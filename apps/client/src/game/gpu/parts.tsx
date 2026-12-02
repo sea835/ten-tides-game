@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import type { ThreeElements } from "@react-three/fiber";
-import { BatchedMesh, BufferAttribute, Group, Mesh, type BufferGeometry, type Material, type Object3D } from "three";
+import { BatchedMesh, BufferAttribute, Group, Matrix4, Mesh, type BufferGeometry, type Material, type Object3D } from "three";
 import { detailMesh } from "../textures.ts";
 
 // Gộp lệnh vẽ của các khối nhỏ đang chuyển động (thân, tay, chân, mũ, trang bị, súng của từng người lính, thân, bánh,
@@ -20,16 +20,16 @@ interface Batch {
   /** Hình đã nạp vào lưới gộp: uuid của hình nguồn → mã hình trong BatchedMesh. */
   geometries: Map<string, number>;
   instances: number;
+  /** Khối (mã instance) không đổ bóng: lượt bóng tạm ẩn chúng. */
+  noCast: Set<number>;
 }
 
 interface Slot {
-  geometry: BufferGeometry;
-  material: Material;
-  cast: boolean;
-  receive: boolean;
   batch: Batch;
   id: number;
   shown: boolean;
+  /** Ma trận đã chép lần cuối: khối đứng yên thì khỏi chép và khỏi tải lại ảnh ma trận lên GPU. */
+  last: Matrix4;
 }
 
 /** Hai hình chỉ nằm chung một BatchedMesh được khi cùng bộ thuộc tính đỉnh và cùng có (hay không có) chỉ số. */
@@ -40,6 +40,11 @@ function signature(g: BufferGeometry): string {
 
 export class PartStore {
   readonly group = new Group();
+  constructor() {
+    // Vẽ sau các vật thường: bản đồ bóng được vẽ lồng ngay trong lần vẽ vật nhận bóng ĐẦU TIÊN của khung, nếu vật đó là
+    // lưới gộp thì danh sách khối vừa cắt cho camera chính bị danh sách của lượt bóng ghi đè trước khi kịp vẽ.
+    this.group.renderOrder = 1;
+  }
   private batches = new Map<string, Batch>();
   private slots = new Map<Object3D, Slot>();
   /** Hình nguồn → hình thật sự nạp vào lưới gộp (đã làm mịn pháp tuyến như Mesh thường). */
@@ -69,18 +74,28 @@ export class PartStore {
     return g;
   }
 
-  private batchFor(node: Object3D, geometry: BufferGeometry, material: Material, cast: boolean, receive: boolean): Batch {
+  private batchFor(node: Object3D, geometry: BufferGeometry, material: Material): Batch {
     // Loại vân khai báo trên nhóm cha (textures.ts dò ngược lên cây) phải đi theo sang lưới gộp nằm ở gốc cảnh.
     let detail = "";
     for (let p: Object3D | null = node; p && !detail; p = p.parent) detail = (p.userData.detail as string | undefined) ?? "";
     // Mọi khối gộp đều nhận bóng (chi tiết nhỏ nhận bóng cũng không hại): khỏi tách thêm lưới theo cờ này.
-    void receive;
-    const key = `${material.uuid}|${cast ? 1 : 0}|${detail}|${signature(geometry)}`;
+    const key = `${material.uuid}|${detail}|${signature(geometry)}`;
     let b = this.batches.get(key);
     if (!b) {
       const mesh = new BatchedMesh(64, 16384, 32768, material);
-      mesh.castShadow = cast;
       mesh.receiveShadow = true;
+      const noCast = new Set<number>();
+      // Khối có và không đổ bóng nằm chung một lưới (tách đôi là gấp đôi lệnh vẽ ở mọi lượt): lượt bóng tạm ẩn khối không
+      // đổ bóng rồi cắt theo vùng bóng như thường.
+      mesh.onBeforeShadow = (...args) => {
+        const hidden: number[] = [];
+        for (const id of noCast) if (mesh.getVisibleAt(id)) {
+          hidden.push(id);
+          mesh.setVisibleAt(id, false);
+        }
+        BatchedMesh.prototype.onBeforeShadow.apply(mesh, args);
+        for (const id of hidden) mesh.setVisibleAt(id, true);
+      };
       // Từng khối tự cắt theo khung nhìn của lượt đang vẽ (cảnh chính, bóng đổ, phản chiếu); cả lưới thì luôn vẽ.
       mesh.perObjectFrustumCulled = true;
       mesh.sortObjects = false;
@@ -91,7 +106,7 @@ export class PartStore {
       // Hình bên trong đã mịn sẵn từng cái; làm mịn cả lưới gộp sẽ trộn pháp tuyến giữa các khối khác nhau.
       mesh.geometry.userData.smooth = true;
       this.group.add(mesh);
-      b = { mesh, geometries: new Map(), instances: 0 };
+      b = { mesh, geometries: new Map(), instances: 0, noCast };
       this.batches.set(key, b);
     }
     return b;
@@ -115,19 +130,20 @@ export class PartStore {
     return id;
   }
 
-  add(node: Object3D, geometry: BufferGeometry, material: Material, cast: boolean, receive: boolean) {
+  add(node: Object3D, geometry: BufferGeometry, material: Material, cast: boolean) {
     this.remove(node);
     let detail = "";
     for (let p: Object3D | null = node; p && !detail; p = p.parent) detail = (p.userData.detail as string | undefined) ?? "";
     const source = this.prepare(geometry, material, detail);
-    const batch = this.batchFor(node, source, material, cast, receive);
+    const batch = this.batchFor(node, source, material);
     const geometryId = this.geometryId(batch, source);
     if (batch.instances >= batch.mesh.maxInstanceCount) batch.mesh.setInstanceCount(batch.mesh.maxInstanceCount * 2);
     const id = batch.mesh.addInstance(geometryId);
     batch.instances++;
     // Chưa có ma trận: ẩn tới lần `sync` đầu tiên.
     batch.mesh.setVisibleAt(id, false);
-    this.slots.set(node, { geometry, material, cast, receive, batch, id, shown: false });
+    if (!cast) batch.noCast.add(id);
+    this.slots.set(node, { batch, id, shown: false, last: new Matrix4().makeScale(0, 0, 0) });
   }
 
   remove(node: Object3D) {
@@ -135,14 +151,16 @@ export class PartStore {
     if (!slot) return;
     this.slots.delete(node);
     slot.batch.mesh.deleteInstance(slot.id);
+    slot.batch.noCast.delete(slot.id);
     slot.batch.instances--;
   }
 
-  /** Bật tắt đổ bóng của một khối (chuyển nó sang lưới có hay không đổ bóng). Trả false nếu `node` không phải khối gộp. */
+  /** Bật tắt đổ bóng của một khối. Trả false nếu `node` không phải khối gộp. */
   setCast(node: Object3D, cast: boolean): boolean {
     const slot = this.slots.get(node);
     if (!slot) return false;
-    if (slot.cast !== cast) this.add(node, slot.geometry, slot.material, cast, slot.receive);
+    if (cast) slot.batch.noCast.delete(slot.id);
+    else slot.batch.noCast.add(slot.id);
     return true;
   }
 
@@ -163,13 +181,19 @@ export class PartStore {
           continue outer;
         }
       }
-      mesh.setMatrixAt(slot.id, node.matrixWorld);
+      if (!slot.last.equals(node.matrixWorld)) {
+        slot.last.copy(node.matrixWorld);
+        mesh.setMatrixAt(slot.id, node.matrixWorld);
+      }
       if (!slot.shown) {
         slot.shown = true;
         mesh.setVisibleAt(slot.id, true);
       }
     }
-    for (const b of this.batches.values()) b.mesh.visible = b.instances > 0;
+    for (const b of this.batches.values()) {
+      b.mesh.visible = b.instances > 0;
+      b.mesh.castShadow = b.noCast.size < b.instances;
+    }
   }
 
   dispose() {
@@ -222,9 +246,9 @@ export function Part({ geometry, material, castShadow = false, receiveShadow = f
   useLayoutEffect(() => {
     const o = node.current;
     if (!batched || !o || !store) return;
-    store.add(o, geometry, material, castShadow, receiveShadow);
+    store.add(o, geometry, material, castShadow);
     return () => store.remove(o);
-  }, [batched, store, geometry, material, castShadow, receiveShadow]);
+  }, [batched, store, geometry, material, castShadow]);
   if (!batched) return <mesh geometry={geometry} material={material} castShadow={castShadow} receiveShadow={receiveShadow} {...rest} />;
   return <object3D ref={node} {...rest} />;
 }

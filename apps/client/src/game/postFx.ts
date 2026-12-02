@@ -80,7 +80,7 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   glow.smoothWidth.value = 0.2;
   const hdr = color.add(glow) as V4;
 
-  const mapped = toneMapping(AgXToneMapping, 1, hdr.rgb) as V3;
+  const mapped = toneMapping(AgXToneMapping, 1, hdr.rgb).rgb as V3;
   let graded = grade(mapped);
   if (view) graded = view.composite(graded);
 

@@ -12,33 +12,124 @@ import { staticShadowLights } from "./staticShadow.ts";
 // vẽ ra màn hình; dịch sai đích thì lúc vẽ thật vẫn phải dịch lại. Nên nơi dựng chuỗi vẽ (Game.tsx) khai báo các đích
 // thật qua `setPrepTargets`.
 
-/** Một đích vẽ cần dịch sẵn: `target` null là màn hình; `camera` riêng nếu lượt đó dùng camera khác (lớp súng trước mặt). */
+/**
+ * Một đích vẽ cần dịch sẵn: `target` null là màn hình; `camera` riêng nếu lượt đó dùng camera khác (lớp súng trước mặt,
+ * ảnh phản chiếu). `nested`: lượt này vẽ lồng bên trong lượt vẽ cảnh chính (ảnh phản chiếu mặt nước).
+ */
 export interface PrepTarget {
   target: RenderTarget | null;
   camera?: Camera;
+  nested?: boolean;
 }
 
 let prepTargets: PrepTarget[] = [{ target: null }];
+/** Đích vẽ phụ do nơi khác khai báo (ảnh phản chiếu của Water.tsx): hàm trả đích hiện tại, hoặc null khi chưa có. */
+export const extraPrepTargets = new Set<(camera: Camera) => PrepTarget | null>();
+
+/**
+ * Trạng thái dịch sẵn (ShaderWarmup đặt lại mỗi khi dựng bản đồ mới hay rời sảnh vào trận, bật khi dịch xong). Chưa
+ * `ready` thì RenderDriver không vẽ cảnh (menu đang che, hay lớp phủ WarmOverlay): lần vẽ đầu dựng node của mọi vật
+ * liệu ĐỒNG BỘ (đo trên M5 Pro: treo luồng chính 4–10 giây), còn compileAsync làm đúng việc đó nhưng nhả luồng chính
+ * sau mỗi vật. `probed`: đã vẽ khung dò để các đích vẽ có ngữ cảnh thật.
+ */
+export const warm = { ready: false, probed: false };
+const warmListeners = new Set<() => void>();
+
+export function setWarm(ready: boolean) {
+  if (warm.ready === ready) return;
+  warm.ready = ready;
+  warmListeners.forEach((l) => l());
+}
+
+export function subscribeWarm(l: () => void) {
+  warmListeners.add(l);
+  return () => void warmListeners.delete(l);
+}
+
+// WebGPURenderer (three 0.186) định danh ngữ cảnh vẽ theo cả ĐỘ SÂU LỒNG của lệnh render (`_callDepth`): cảnh chính vẽ
+// lồng trong chuỗi hậu kỳ (độ sâu 3), còn compileAsync luôn hỏi ngữ cảnh ở độ sâu 0. Khoá đệm shader của vật liệu có
+// chứa mã ngữ cảnh, nên để nguyên thì mọi thứ dịch sẵn đều nằm ở một ngữ cảnh không bao giờ được vẽ, lúc vẽ thật vẫn
+// dựng lại hết (đo: 1879 bản shader, gần nửa là bản thừa). Ta ghi lại độ sâu thật của từng đích vẽ mỗi lần nó được
+// vẽ, và khi compileAsync hỏi ngữ cảnh (không truyền độ sâu) thì trả ngữ cảnh ở đúng độ sâu đó.
+const realDepth = new WeakMap<RenderTarget, number>();
+/** Độ sâu để dùng cho lần hỏi ngữ cảnh kế tiếp của compileAsync; null khi không đang dịch (lời gọi khác giữ nguyên). */
+let prepDepth: number | null = null;
+const hooked = new WeakSet<object>();
+
+interface Contexts {
+  get(target?: RenderTarget | null, mrt?: unknown, depth?: number): unknown;
+}
+interface Internals {
+  _renderContexts?: Contexts;
+  _currentRenderContext: unknown;
+  _nodes?: { _createNodeBuilder(o: { context: unknown }, material: unknown): { _getBindGroup(...args: unknown[]): unknown } };
+}
+
+function hookContexts(gl: WebGPURenderer) {
+  const internals = gl as unknown as Internals;
+  const contexts = internals._renderContexts;
+  const nodes = internals._nodes;
+  // Bản three khác không còn các trường này: bỏ qua, dịch sẵn chạy như cũ.
+  if (!contexts || !nodes || hooked.has(contexts)) return;
+  hooked.add(contexts);
+  // Nhóm uniform dùng chung (camera, đèn) được three nhớ theo `_currentRenderContext` lúc dựng, mà ở phần bất đồng bộ của
+  // compileAsync biến đó đã bị trả lại: mọi ngữ cảnh rơi vào MỘT bộ đệm, lượt phản chiếu (vẽ lồng) ghi đè camera của
+  // cảnh chính, vật trong cảnh chập chờn ở chỗ đối xứng qua mặt nước. Đặt đúng ngữ cảnh của vật trong lúc gom nhóm.
+  const create = nodes._createNodeBuilder;
+  nodes._createNodeBuilder = function (o, material) {
+    const builder = create.call(this, o, material);
+    const bind = builder._getBindGroup;
+    builder._getBindGroup = function (...args) {
+      const prev = internals._currentRenderContext;
+      internals._currentRenderContext = o.context;
+      try {
+        return bind.apply(this, args);
+      } finally {
+        internals._currentRenderContext = prev;
+      }
+    };
+    return builder;
+  };
+  const get = contexts.get.bind(contexts);
+  contexts.get = (target = null, mrt = null, depth?: number) => {
+    if (depth === undefined) return get(target, mrt, prepDepth ?? undefined);
+    if (target && depth >= 0) realDepth.set(target, depth);
+    return get(target, mrt, depth);
+  };
+}
 
 /** Khai báo các đích vẽ thật của khung hình (đổi chuỗi hậu kỳ thì gọi lại; vật liệu sẽ được dịch lại cho đích mới). */
-export function setPrepTargets(targets: PrepTarget[]) {
+export function setPrepTargets(gl: WebGPURenderer, targets: PrepTarget[]) {
+  // Phải gắn trước khung vẽ đầu tiên thì mới ghi được độ sâu thật của các đích.
+  hookContexts(gl);
   prepTargets = targets.length ? targets : [{ target: null }];
+  warm.probed = false;
   compiled = new WeakSet();
   compiledInstanced = new WeakSet();
 }
 
 /** Dịch `o` cho mọi đích vẽ. Trạng thái đích chỉ được đọc ở đoạn chạy đồng bộ đầu compileAsync nên đặt rồi trả lại ngay. */
-function compile(gl: WebGPURenderer, o: Object3D, camera: Camera, scene?: Scene): Promise<unknown> {
+function compile(gl: WebGPURenderer, o: Object3D, camera: Camera, scene?: Scene, all = true): Promise<unknown> {
   const prev = gl.getRenderTarget();
   const jobs: Promise<unknown>[] = [];
-  const restore = reveal(o);
+  const restore = all ? reveal(o) : () => {};
+  const targets = [...prepTargets];
+  for (const extra of extraPrepTargets) {
+    const t = extra(camera);
+    if (t) targets.push(t);
+  }
+  // Lượt lồng (ảnh phản chiếu) vẽ bên trong lượt cảnh chính: sâu hơn đích chính một bậc.
+  const main = prepTargets[0]?.target;
+  const mainDepth = main ? realDepth.get(main) : undefined;
   try {
-    for (const t of prepTargets) {
+    for (const t of targets) {
       gl.setRenderTarget(t.target);
       const cam = t.camera ?? camera;
+      prepDepth = (t.target && realDepth.get(t.target)) ?? (t.nested && mainDepth !== undefined ? mainDepth + 1 : 0);
       jobs.push((scene ? gl.compileAsync(o, cam, scene) : gl.compileAsync(o, cam)).catch(() => {}));
     }
   } finally {
+    prepDepth = null;
     restore();
     gl.setRenderTarget(prev);
   }
@@ -89,9 +180,14 @@ function needsProgram(m: Material, instanced: boolean): boolean {
   return true;
 }
 
-/** Vá vân rồi dịch sẵn shader của mọi vật liệu trong cảnh (kể cả vật đang ẩn, ngoài tầm nhìn). */
-export function prepareScene(gl: WebGPURenderer, scene: Scene, camera: Camera): Promise<unknown> {
+/**
+ * Vá vân rồi dịch sẵn shader: phần camera đang thấy trước (xong thì gọi `onVisible`, cảnh vẽ được rồi), sau đó mọi vật
+ * liệu còn lại trong cảnh (vật đang ẩn, ngoài tầm nhìn).
+ */
+export async function prepareScene(gl: WebGPURenderer, scene: Scene, camera: Camera, onVisible: () => void): Promise<unknown> {
   detailScene(scene);
+  await compile(gl, scene, camera, undefined, false);
+  onVisible();
   return compile(gl, scene, camera);
 }
 

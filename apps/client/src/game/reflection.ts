@@ -1,4 +1,5 @@
-import { Object3D, type Camera, type LightShadow, type Light as BaseLight, type PerspectiveCamera, type Scene } from "three";
+import { Object3D, type Camera, type LightShadow, type Light as BaseLight, type PerspectiveCamera, type RenderTarget, type Scene } from "three";
+import type { PrepTarget } from "./shaderPrep.ts";
 
 type Light = BaseLight & { shadow?: LightShadow };
 import { reflector } from "three/tsl";
@@ -24,7 +25,7 @@ interface ReflectorFrame {
  * `target` phải nằm trong cảnh (con của lưới nước): nó cho vị trí và pháp tuyến mặt phẳng gương.
  */
 /** Tầm xa của ảnh phản chiếu (mét), như bản WebGL cũ. */
-const REFLECT_FAR = 150;
+export const REFLECT_FAR = 150;
 
 export function createReflection(resolutionScale: number) {
   const target = new Object3D();
@@ -33,7 +34,11 @@ export function createReflection(resolutionScale: number) {
   target.rotation.x = -Math.PI / 2;
   target.position.y = -0.05;
   const node = reflector({ target, resolutionScale, bounces: false });
-  const base = node.reflector as unknown as { updateBefore(frame: ReflectorFrame): unknown };
+  const base = node.reflector as unknown as {
+    updateBefore(frame: ReflectorFrame): unknown;
+    getVirtualCamera(camera: Camera): Camera;
+    getRenderTarget(camera: Camera): RenderTarget;
+  };
   const original = base.updateBefore.bind(base);
   /** Bật khi camera ở trên mặt nước và không quá cao (Water.tsx đặt mỗi khung hình). */
   const state = { active: false };
@@ -41,7 +46,9 @@ export function createReflection(resolutionScale: number) {
   let age = 1e9;
   let turn = 0;
   base.updateBefore = (frame: ReflectorFrame) => {
-    if (!state.active) return;
+    // compileAsync gọi cả updateBefore của từng vật: để nó vẽ thì cả cảnh bị dựng shader đồng bộ giữa lúc dịch sẵn (đo:
+    // khựng 1,5–2 giây), lại đổi cỡ ảnh đích làm hỏng các pipeline đang tạo dở.
+    if (!state.active || (frame.renderer as { _isPreCompiling?: boolean })._isPreCompiling) return;
     // Ảnh phản chiếu là một lượt vẽ lại cả cảnh (CPU duyệt và gửi lệnh vẽ thêm lần nữa): vẽ cách khung, khung giữa dùng
     // lại ảnh cũ. Mặt nước gợn sóng làm méo ảnh nên chậm một khung hình không nhận ra.
     if (turn++ & 1) return;
@@ -95,7 +102,12 @@ export function createReflection(resolutionScale: number) {
       for (const o of reflectionHidden) o.visible = hidden[i++]!;
     }
   };
-  return { node, target, state, dispose: () => node.dispose() };
+  /** Đích vẽ và camera gương của lượt phản chiếu ứng với camera chính, để dịch sẵn shader (shaderPrep.ts). */
+  const prepTarget = (camera: Camera): PrepTarget => {
+    const virtual = base.getVirtualCamera(camera);
+    return { target: base.getRenderTarget(virtual), camera: virtual, nested: true };
+  };
+  return { node, target, state, prepTarget, dispose: () => node.dispose() };
 }
 
 export type WaterReflection = ReturnType<typeof createReflection>;

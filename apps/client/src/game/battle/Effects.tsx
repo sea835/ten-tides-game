@@ -13,7 +13,7 @@ import {
   PlaneGeometry,
   Vector3,
   type InstancedMesh,
-  type LineLoop,
+  type LineSegments,
   type Mesh,
   type PointLight,
 } from "three";
@@ -113,11 +113,13 @@ function ZoneWall({ room }: { room: IslandRoom }) {
 
 /** Vòng kế tiếp: đường trắng bám theo mặt đất. */
 function NextZone({ room, world }: { room: IslandRoom; world: World }) {
-  const line = useRef<LineLoop>(null);
+  const line = useRef<LineSegments>(null);
   const key = useRef("");
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(new Float32Array(160 * 3), 3));
+    // WebGPURenderer không vẽ LineLoop: nối vòng bằng các đoạn thẳng.
+    g.setIndex(Array.from({ length: 160 }, (_, i) => [i, (i + 1) % 160]).flat());
     return g;
   }, []);
   useFrame(() => {
@@ -139,9 +141,9 @@ function NextZone({ room, world }: { room: IslandRoom; world: World }) {
     geometry.computeBoundingSphere();
   });
   return (
-    <lineLoop ref={line} geometry={geometry} frustumCulled={false}>
+    <lineSegments ref={line} geometry={geometry} frustumCulled={false}>
       <lineBasicMaterial color="#ffffff" transparent opacity={0.85} toneMapped={false} />
-    </lineLoop>
+    </lineSegments>
   );
 }
 
