@@ -226,11 +226,25 @@ export function withRelief<M extends MeshStandardMaterial>(m: M, kind: ReliefKin
   }
   if (surf.rough) s.roughnessNode = surf.rough((s.roughnessNode ?? materialRoughness) as F, data().x, on);
   if (surf.metal) s.metalnessNode = surf.metal((s.metalnessNode ?? materialMetalness) as F, data().x, on);
-  // Nắn pháp tuyến theo độ dốc: đổi sang toạ độ camera bằng ba trục của vật.
-  const mv = (x: number, y: number, z: number) => normalize(modelViewMatrix.mul(vec4(x, y, z, 0)).xyz);
+  // Nắn pháp tuyến theo độ dốc. Không đổi trục bằng modelViewMatrix: khối của lính vẽ gộp (gpu/parts.tsx) có ma trận vật
+  // là đơn vị, ma trận từng khối nằm trong ảnh. Lấy đạo hàm màn hình của vị trí gốc và vị trí theo camera: hai cặp véc-tơ
+  // tiếp tuyến đó ứng với nhau, biểu diễn độ dốc theo cặp gốc rồi dựng lại bằng cặp kia.
   const baseN = (s.normalNode ?? materialNormal) as V3;
   const g = data().yzw;
-  const gv = mv(1, 0, 0).mul(g.x).add(mv(0, 1, 0).mul(g.y)).add(mv(0, 0, 1).mul(g.z)).mul(amp).mul(fade);
+  const lx = positionGeometry.dFdx();
+  const ly = positionGeometry.dFdy();
+  const xx = dot(lx, lx);
+  const xy = dot(lx, ly);
+  const yy = dot(ly, ly);
+  const det = xx.mul(yy).sub(xy.mul(xy)).max(1e-20);
+  const gx = dot(g, lx);
+  const gy = dot(g, ly);
+  const gv = positionView
+    .dFdx()
+    .mul(gx.mul(yy).sub(gy.mul(xy)).div(det))
+    .add(positionView.dFdy().mul(gy.mul(xx).sub(gx.mul(xy)).div(det)))
+    .mul(amp)
+    .mul(fade) as V3;
   s.normalNode = normalize(baseN.sub(gv.sub(baseN.mul(dot(gv, baseN)))));
   m.needsUpdate = true;
   return m;

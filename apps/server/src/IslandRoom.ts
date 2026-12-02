@@ -40,6 +40,7 @@ import {
   SurvivalMessages,
   JoinOptions,
   KICKED_CLOSE_CODE,
+  REPLACED_CLOSE_CODE,
   KickMessage,
   MAX_PLAYERS,
   Messages,
@@ -431,7 +432,7 @@ export class IslandRoom extends Room<{ state: IslandState }> {
       existing.sessionId = client.sessionId;
       existing.connected = true;
       this.sessions.delete(old);
-      this.clients.find((c) => c.sessionId === old)?.leave();
+      this.clients.find((c) => c.sessionId === old)?.leave(REPLACED_CLOSE_CODE);
       applySkins(existing, auth.skins);
     } else {
       const spawn = spawnPoint(this.state.players.size);

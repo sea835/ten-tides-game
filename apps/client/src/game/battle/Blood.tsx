@@ -350,8 +350,9 @@ export function Blood({ room, world }: { room: IslandRoom; world: World }) {
       dummy.updateMatrix();
       dm.setMatrixAt(nd++, dummy.matrix);
     }
+    dm.visible = nd > 0;
     dm.count = nd;
-    dm.instanceMatrix.needsUpdate = true;
+    if (nd) dm.instanceMatrix.needsUpdate = true;
 
     // Sương: nở nhanh rồi chậm lại, mờ dần.
     let nm = 0;
@@ -382,9 +383,12 @@ export function Blood({ room, world }: { room: IslandRoom; world: World }) {
       tint.setXYZW(nm, 0.42 * shade, 0.02 * shade, 0.02 * shade, mist.alpha[i]! * (1 - k) * (1 - k * 0.3));
       nm++;
     }
+    mm.visible = nm > 0;
     mm.count = nm;
-    mm.instanceMatrix.needsUpdate = true;
-    tint.needsUpdate = true;
+    if (nm) {
+      mm.instanceMatrix.needsUpdate = true;
+      tint.needsUpdate = true;
+    }
   });
 
   return (

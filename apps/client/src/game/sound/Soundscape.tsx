@@ -509,16 +509,16 @@ export function Soundscape({ room, world }: { room: IslandRoom; world: World }) 
     [],
   );
 
-  // M tắt/bật âm thanh, N tắt/bật nhạc.
+  // M tắt/bật âm thanh (trong trận M là bản đồ), N tắt/bật nhạc.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) || e.repeat) return;
-      if (e.code === "KeyM") audio.setMuted(!audio.settings.muted);
+      if (e.code === "KeyM" && room.state.mode !== "battle") audio.setMuted(!audio.settings.muted);
       if (e.code === "KeyN") audio.setMusic(!audio.settings.music);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [room]);
 
   // Tin riêng từ server: chạm trán tốt xấu, bị từ chối.
   useEffect(() => {

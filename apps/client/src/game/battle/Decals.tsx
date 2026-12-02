@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -234,6 +234,10 @@ export function BulletHoles({ world }: { world: World }) {
   const ring = useRef<Record<DecalKind, number>>({ concrete: 0, metal: 0, wood: 0, dirt: 0, blood: 0 });
   const bitMesh = useRef<InstancedMesh>(null);
   const sparkMesh = useRef<InstancedMesh>(null);
+  // Tạo sẵn màu từng vật: WebGPURenderer chỉ nhìn `instanceColor` lúc dựng shader lần đầu, tạo sau thì bị bỏ qua (hạt trắng).
+  useLayoutEffect(() => {
+    bitMesh.current?.setColorAt(0, new Color());
+  }, []);
   const bits = useRef<Bit[]>([]);
   const pending = useRef<Impact[]>([]);
 
@@ -291,6 +295,7 @@ export function BulletHoles({ world }: { world: World }) {
     const i = ring.current[kind] % MAX_DECALS;
     ring.current[kind]++;
     m.count = Math.min(MAX_DECALS, ring.current[kind]);
+    m.visible = true;
     _n.set(nx, ny, nz).normalize();
     _q.setFromUnitVectors(Z, _n);
     _roll.setFromAxisAngle(Z, Math.random() * Math.PI * 2);
@@ -465,11 +470,15 @@ export function BulletHoles({ world }: { world: World }) {
         bm.setColorAt(nb++, b.color);
       }
     }
+    bm.visible = nb > 0;
+    sm.visible = ns > 0;
     bm.count = nb;
     sm.count = ns;
-    bm.instanceMatrix.needsUpdate = true;
-    if (bm.instanceColor) bm.instanceColor.needsUpdate = true;
-    sm.instanceMatrix.needsUpdate = true;
+    if (nb) {
+      bm.instanceMatrix.needsUpdate = true;
+      if (bm.instanceColor) bm.instanceColor.needsUpdate = true;
+    }
+    if (ns) sm.instanceMatrix.needsUpdate = true;
   });
 
   return (
@@ -480,7 +489,10 @@ export function BulletHoles({ world }: { world: World }) {
           ref={(m) => {
             meshes.current[k] = m;
             // Chưa có lỗ nào thì không vẽ gì; mỗi lần thêm thì tăng dần tới MAX.
-            if (m) m.count = Math.min(MAX_DECALS, ring.current[k]);
+            if (m) {
+              m.count = Math.min(MAX_DECALS, ring.current[k]);
+              m.visible = m.count > 0;
+            }
           }}
           args={[res.geometry, materials[k], MAX_DECALS]}
           frustumCulled={false}

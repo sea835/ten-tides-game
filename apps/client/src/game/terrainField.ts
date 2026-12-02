@@ -11,6 +11,31 @@ export const CHUNK = 48;
 export const FINE = 2;
 export const COARSE = 6;
 
+const lattices = new WeakMap<World, (x: number, z: number) => number>();
+
+/**
+ * `world.heightAt` có nhớ theo lưới FINE mét: dựng lưới, pháp tuyến hỏi đi hỏi lại đúng các điểm đó (mỗi điểm chừng sáu
+ * lần, công thức độ cao đắt). Điểm ngoài lưới thì tính thẳng.
+ */
+export function latticeHeight(world: World): (x: number, z: number) => number {
+  let fn = lattices.get(world);
+  if (!fn) {
+    const half = world.half ?? MAP_HALF_SIZE;
+    const n = Math.floor((half * 2) / FINE) + 1;
+    const cache = new Float64Array(n * n).fill(NaN);
+    fn = (x, z) => {
+      const i = (x + half) / FINE;
+      const j = (z + half) / FINE;
+      if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= n || j >= n) return world.heightAt(x, z);
+      const k = j * n + i;
+      const h = cache[k]!;
+      return Number.isNaN(h) ? (cache[k] = world.heightAt(x, z)) : h;
+    };
+    lattices.set(world, fn);
+  }
+  return fn;
+}
+
 /** Một ô địa hình: lưới đỉnh (x, y, z) đều nhau và tam giác (đường chéo nối góc (i+1, j) với (i, j+1)). */
 export interface TerrainGrid {
   cx: number;
@@ -41,12 +66,13 @@ export function terrainGrids(world: World): TerrainGrid[] {
       let deep = true;
       for (let i = 0; i <= CHUNK / FINE && deep; i += 1) {
         for (let j = 0; j <= CHUNK / FINE && deep; j += 1) {
-          if (world.heightAt(origin + cx * CHUNK + i * FINE, origin + cz * CHUNK + j * FINE) > -7) deep = false;
+          if (latticeHeight(world)(origin + cx * CHUNK + i * FINE, origin + cz * CHUNK + j * FINE) > -7) deep = false;
         }
       }
       coarse[cx]!.push(deep);
     }
   }
+  const heightOn = latticeHeight(world);
   const isCoarse = (cx: number, cz: number) => cx >= 0 && cz >= 0 && cx < count && cz < count && coarse[cx]![cz]!;
 
   const grids: TerrainGrid[] = [];
@@ -57,7 +83,6 @@ export function terrainGrids(world: World): TerrainGrid[] {
       const x0 = origin + cx * CHUNK;
       const z0 = origin + cz * CHUNK;
       const verts = new Float32Array((cells + 1) * (cells + 1) * 3);
-      const heightOn = (x: number, z: number) => world.heightAt(x, z);
       for (let j = 0; j <= cells; j++) {
         for (let i = 0; i <= cells; i++) {
           const x = x0 + i * step;

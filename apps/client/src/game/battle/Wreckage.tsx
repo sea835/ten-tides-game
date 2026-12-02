@@ -324,8 +324,10 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
         cm.setMatrixAt(i, dummy.matrix);
         n = Math.max(n, i + 1);
       }
+      // Không có mảnh nào thì ẩn hẳn (đếm 0 vẫn bị duyệt, làm mới và tải cả bộ đệm mỗi khung).
+      cm.visible = n > 0;
       cm.count = n;
-      cm.instanceMatrix.needsUpdate = true;
+      if (n) cm.instanceMatrix.needsUpdate = true;
     }
 
     // --- bụi: nở to, bốc lên chậm, mờ dần; luôn quay mặt về camera
@@ -352,8 +354,9 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
         dummy.updateMatrix();
         dm.setMatrixAt(n++, dummy.matrix);
       }
+      dm.visible = n > 0;
       dm.count = n;
-      dm.instanceMatrix.needsUpdate = true;
+      if (n) dm.instanceMatrix.needsUpdate = true;
     }
   });
 

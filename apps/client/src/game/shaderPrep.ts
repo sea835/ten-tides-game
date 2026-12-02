@@ -2,6 +2,7 @@ import type { Camera, DirectionalLight, Material, Mesh, Object3D, RenderTarget, 
 import type { WebGPURenderer } from "three/webgpu";
 import { detailMesh, detailScene } from "./textures.ts";
 import { staticShadowLights } from "./staticShadow.ts";
+import { renderHints } from "./graphics.ts";
 
 // Dịch sẵn shader để khỏi khựng hình giữa trận. WebGPURenderer dựng node và tạo pipeline của một vật liệu ngay lần
 // đầu vẽ nó, và lần đó chặn cả khung hình (WebGPU: createRenderPipeline; nền WebGL 2: dịch GLSL, trên Windows qua
@@ -30,9 +31,9 @@ export const extraPrepTargets = new Set<(camera: Camera) => PrepTarget | null>()
  * Trạng thái dịch sẵn (ShaderWarmup đặt lại mỗi khi dựng bản đồ mới hay rời sảnh vào trận, bật khi dịch xong). Chưa
  * `ready` thì RenderDriver không vẽ cảnh (menu đang che, hay lớp phủ WarmOverlay): lần vẽ đầu dựng node của mọi vật
  * liệu ĐỒNG BỘ (đo trên M5 Pro: treo luồng chính 4–10 giây), còn compileAsync làm đúng việc đó nhưng nhả luồng chính
- * sau mỗi vật. `probed`: đã vẽ khung dò để các đích vẽ có ngữ cảnh thật.
+ * sau mỗi vật. `jobs`: số lượt dịch đang chạy (FrameDriver không hạ độ phân giải lúc đó). `probed`: đã vẽ khung dò để các đích vẽ có ngữ cảnh thật.
  */
-export const warm = { ready: false, probed: false };
+export const warm = { ready: false, probed: false, jobs: 0 };
 const warmListeners = new Set<() => void>();
 
 export function setWarm(ready: boolean) {
@@ -133,7 +134,8 @@ function compile(gl: WebGPURenderer, o: Object3D, camera: Camera, scene?: Scene,
     restore();
     gl.setRenderTarget(prev);
   }
-  return Promise.all(jobs);
+  warm.jobs++;
+  return Promise.all(jobs).finally(() => warm.jobs--);
 }
 
 /**
@@ -165,30 +167,74 @@ function reveal(root: Object3D): () => void {
 
 /** Vật liệu đã gửi đi dịch (WebGPURenderer không cho hỏi vật liệu đã có shader chưa). */
 let compiled = new WeakSet<Material>();
-/** Cùng vật liệu nhưng vẽ instanced là một shader khác (bảng gộp của gpu/parts.tsx dùng lại vật liệu của Mesh thường). */
-let compiledInstanced = new WeakSet<Material>();
+/** Vật vẽ instanced, gộp: three dựng node riêng cho TỪNG vật (khoá đệm có mã vật), nên nhớ theo vật. */
+let compiledInstanced = new WeakSet<Object3D>();
 
 function materialsOf(o: Object3D): Material[] {
   const m = (o as { material?: Material | Material[] }).material;
   return !m ? [] : Array.isArray(m) ? m : [m];
 }
 
-function needsProgram(m: Material, instanced: boolean): boolean {
-  const set = instanced ? compiledInstanced : compiled;
-  if (set.has(m)) return false;
-  set.add(m);
-  return true;
+function needsProgram(o: Object3D): boolean {
+  const instanced = !!(o as { isInstancedMesh?: boolean }).isInstancedMesh || !!(o as { isBatchedMesh?: boolean }).isBatchedMesh;
+  if (instanced) {
+    if (compiledInstanced.has(o)) return false;
+    compiledInstanced.add(o);
+    return true;
+  }
+  let fresh = false;
+  for (const m of materialsOf(o)) {
+    if (compiled.has(m)) continue;
+    compiled.add(m);
+    fresh = true;
+  }
+  return fresh;
+}
+
+// compileAsync nhường luồng chính sau mỗi vật bằng scheduler.yield(), mà phần tiếp theo của nó được ưu tiên hơn mọi timer,
+// gói mạng: pipeline trùng nhiều (khỏi chờ GPU) thì cả lượt dịch chạy liền một mạch, đo được 8–9 giây không timer nào
+// chạy. Trong lúc có lượt dịch: làm đủ quỹ thời gian rồi nhường thật. Đang che màn hình thì quỹ dài cho chóng xong, đã
+// vẽ cảnh thì mỗi khung một lát ngắn.
+const pending = new Set<(e: Error) => void>();
+let slice = 0;
+const sched = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+const nativeYield = sched?.yield?.bind(sched);
+if (sched && nativeYield)
+  sched.yield = () => {
+    if (warm.jobs === 0) return nativeYield();
+    if (performance.now() - slice < (warm.ready ? 6 : 40)) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      pending.add(reject);
+      const go = () => {
+        pending.delete(reject);
+        slice = performance.now();
+        resolve();
+      };
+      if (warm.ready) requestAnimationFrame(() => setTimeout(go));
+      else setTimeout(go);
+    });
+  };
+
+/** Huỷ các lượt dịch đang dở (bản đồ, pha trận vừa đổi): để chúng chạy tiếp chỉ tranh thời gian với lượt mới. */
+function cancelPending() {
+  for (const reject of pending) reject(new Error("dịch sẵn bị thay"));
+  pending.clear();
 }
 
 /**
  * Vá vân rồi dịch sẵn shader: phần camera đang thấy trước (xong thì gọi `onVisible`, cảnh vẽ được rồi), sau đó mọi vật
  * liệu còn lại trong cảnh (vật đang ẩn, ngoài tầm nhìn).
  */
-export async function prepareScene(gl: WebGPURenderer, scene: Scene, camera: Camera, onVisible: () => void): Promise<unknown> {
+export async function prepareScene(gl: WebGPURenderer, scene: Scene, camera: Camera, onVisible: () => void): Promise<void> {
+  cancelPending();
   detailScene(scene);
-  await compile(gl, scene, camera, undefined, false);
+  // Menu đang che cảnh thì không vội: dịch hết một lượt rồi mới vẽ.
+  if (!renderHints.covered) {
+    await compile(gl, scene, camera, undefined, false);
+    onVisible();
+  }
+  await compile(gl, scene, camera);
   onVisible();
-  return compile(gl, scene, camera);
 }
 
 let busy = false;
@@ -203,15 +249,15 @@ export function scanScene(gl: WebGPURenderer, scene: Scene, camera: Camera) {
   let many = false;
   scene.traverse((o) => {
     if ((o as { isMesh?: boolean }).isMesh) detailMesh(o as Mesh);
-    if (busy || many) return;
+    // Đang dịch cả cảnh (ShaderWarmup) thì thôi: dịch chồng chỉ kéo dài thêm, lượt quét sau bắt phần còn thiếu.
+    if (busy || many || warm.jobs > 0) return;
     if (!(o as { isMesh?: boolean }).isMesh && !(o as { isPoints?: boolean }).isPoints && !(o as { isLine?: boolean }).isLine) return;
-    const instanced = !!(o as { isInstancedMesh?: boolean }).isInstancedMesh || !!(o as { isBatchedMesh?: boolean }).isBatchedMesh;
-    if (materialsOf(o).some((m) => needsProgram(m, instanced))) {
+    if (needsProgram(o)) {
       fresh.push(o);
       if (fresh.length > 24) many = true;
     }
   });
-  if (busy || fresh.length === 0) return;
+  if (busy || warm.jobs > 0 || fresh.length === 0) return;
   busy = true;
   const done = () => {
     busy = false;

@@ -62,6 +62,7 @@ import {
   IslandState,
   JoinOptions,
   KICKED_CLOSE_CODE,
+  REPLACED_CLOSE_CODE,
   KickMessage,
   KillState,
   MAX_PLAYERS,
@@ -103,7 +104,7 @@ import {
   type ShotMessage,
   VoiceMessages,
 } from "@tentides/protocol";
-import { applyProgress, applySkins, resolveIdentity, type Identity } from "../account.ts";
+import { applyProgress, applySkins, refreshSkins, resolveIdentity, type Identity } from "../account.ts";
 import { isPlausibleMove, sanitizeGait } from "../movement.ts";
 import { randomRoomCode } from "../roomCode.ts";
 import { Airdrops } from "./airdrops.ts";
@@ -405,6 +406,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (id) this.placeMine(id);
     });
 
+    // Cảnh, HUD vừa dựng xong (F5 giữa trận): xin lại các tin đã gửi trước khi kịp nghe.
+    this.onMessage(Messages.myMines, (client) => {
+      const id = this.playerOf(client);
+      if (id) this.sendMines(id);
+    });
+    this.onMessage(Messages.matchSummary, (client) => this.resendSummary(client));
+
     this.onMessage(Messages.heal, HealMessage, (client, { kind }) => {
       const id = this.playerOf(client);
       const p = id && this.state.players.get(id);
@@ -663,7 +671,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       existing.sessionId = client.sessionId;
       existing.connected = true;
       this.sessions.delete(old);
-      this.clients.find((c) => c.sessionId === old)?.leave();
+      this.clients.find((c) => c.sessionId === old)?.leave(REPLACED_CLOSE_CODE);
       applySkins(existing, auth.skins);
       applyProgress(existing, auth.progress);
       this.rewards.xp.track(playerId, existing, auth.progress?.xp ?? 0);
@@ -691,7 +699,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.sessions.set(client.sessionId, playerId);
     this.lastMoveAt.set(playerId, Date.now());
     this.stats.track(playerId);
-    if (this.state.phase === "ended" && this.summary) client.send(Messages.matchSummary, this.summary);
+    this.resendSummary(client);
     if (!this.state.hostId || this.state.players.get(this.state.hostId)?.bot) this.state.hostId = playerId;
     this.sendMines(playerId);
   }
@@ -716,6 +724,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     p.connected = true;
     this.lastMoveAt.set(id, Date.now());
     this.sendMines(id);
+    this.resendSummary(client);
   }
 
   onDispose() {
@@ -801,6 +810,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       this.bots.clear();
       this.bots.sync(s.bots);
     }
+    // Skin đổi trong lúc ngồi ở phòng (Gunsmith) vào trận mới có hiệu lực.
+    for (const [id, p] of s.players) void refreshSkins(id, p);
     for (const p of s.players.values()) {
       if (!squad && !war && !naval) p.team = p.role = "";
       p.vehicle = "";
@@ -1003,6 +1014,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.broadcast(Messages.matchSummary, this.summary);
   }
 
+  private resendSummary(client: Client) {
+    if (this.state.phase === "ended" && this.summary) client.send(Messages.matchSummary, this.summary);
+  }
+
   /** Báo mọi người: phe `side` vừa chiếm cứ điểm `name`. */
   broadcastFlag(name: string, side: Side) {
     this.broadcast(Messages.flag, { name, side });
@@ -1163,6 +1178,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     s.projectiles.clear();
     s.smokes.clear();
     this.mines = [];
+    for (const id of s.players.keys()) this.sendMines(id);
     this.thrown = [];
     this.bots.clear();
     this.naval.clear();

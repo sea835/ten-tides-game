@@ -6,7 +6,7 @@ import { BoxGeometry, CylinderGeometry, Euler, MeshBasicMaterial, MeshStandardMa
 import { BULLET_GRAVITY, HMG, MORTAR, MOUNT, NEST, clampElevation, clampTraverse, isEmplacement, mapForState, mortarImpact, mortarMuzzle, mountMuzzle, seatPos, vehicleSpec } from "@tentides/content";
 import { Messages, type MortarFxMessage, type VehicleState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
-import { keys, look, smoothView, view } from "../input.ts";
+import { keys, look, onInputLost, smoothView, view } from "../input.ts";
 import { aimZoom, getSettings } from "../settings.ts";
 import { localPosition, shake } from "../shared.ts";
 import { playMortarFire, playMortarWhistle } from "../sound/mortar.ts";
@@ -276,10 +276,14 @@ export function EmplacementSeat({ room, teamColor }: { room: IslandRoom; teamCol
       if (!es.vid || es.kind !== "mortar" || menuOpen()) return;
       es.wheel += Math.sign(e.deltaY);
     };
+    const offLost = onInputLost(() => {
+      es.fireHeld = es.zoom = false;
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("wheel", onWheel, { passive: true });
     return () => {
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("wheel", onWheel);
@@ -378,7 +382,7 @@ export function EmplacementSeat({ room, teamColor }: { room: IslandRoom; teamCol
       emplacementHud.aimX = (_tmp.up.x + 1) / 2;
       emplacementHud.aimY = (1 - _tmp.up.y) / 2;
       if (es.fireHeld && now >= es.nextShot && room.state.phase === "battle") {
-        es.nextShot = Math.max(es.nextShot + 60000 / HMG.rpm, now);
+        es.nextShot = Math.max(es.nextShot, now) + 60000 / HMG.rpm;
         fireMounted(room, mz, skipOwn, physics, rapier);
         shake.amount = Math.min(0.35, shake.amount + 0.05);
         look.pitch -= 0.003;

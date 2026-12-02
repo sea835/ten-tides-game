@@ -1764,9 +1764,10 @@ export const playCannonReady = safe(() => {
  * Tiếng máy xe tăng: tiếng ồn nâu lọc thấp (máy nổ) cộng răng cưa trầm (động cơ diesel), cao độ và độ to theo tốc
  * độ xe, lạch cạch xích; mỗi xe một vòng tiếng, nhỏ dần theo khoảng cách. Trả về hàm cập nhật và hàm tắt.
  */
-export function tankEngine(): { update: (at: Place, speed: number, local: boolean) => void; stop: () => void } {
+export function tankEngine(): { update: (at: Place, speed: number, local: boolean) => void; stop: () => void } | null {
   const ctx = live();
-  if (!ctx) return { update: noop, stop: noop };
+  // Âm thanh chưa chạy: nơi gọi thử lại khung sau, đừng giữ mãi bản câm.
+  if (!ctx) return null;
   const out = ctx.createGain();
   out.gain.value = 0;
   const pan = ctx.createStereoPanner();

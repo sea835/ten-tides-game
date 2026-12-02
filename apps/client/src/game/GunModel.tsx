@@ -966,7 +966,6 @@ function LooseAttachment({ id }: { id: string }) {
         </group>
       </group>
     );
-  const parts = attachmentParts(host, id === "extmag" ? "quickmag" : id);
   const g = GUNS[host]!;
   const center: [number, number, number] =
     id === "suppressor" || id === "comp" || id === "flashhider" || id === "choke"
@@ -989,7 +988,7 @@ function LooseAttachment({ id }: { id: string }) {
   return (
     <group rotation-y={Math.PI / 2} position={[0, 0.03, 0]}>
       <group position={[-center[0], -center[1], -center[2]]}>
-        <Parts list={gearParts(`loose:${id}`, () => parts)} />
+        <Parts list={gearParts(`loose:${id}`, () => attachmentParts(host, id === "extmag" ? "quickmag" : id))} />
       </group>
     </group>
   );

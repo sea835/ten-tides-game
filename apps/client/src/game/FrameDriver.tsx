@@ -4,6 +4,7 @@ import type { WebGPURenderer } from "three/webgpu";
 import { getGraphics, perfStats, renderHints, targetDpr, useGraphics, useStatsOpen } from "./graphics.ts";
 import { paceInterval } from "./pacing.ts";
 import { rendererInfo } from "./gpu/renderer.ts";
+import { warm } from "./shaderPrep.ts";
 
 // Vòng lặp vẽ tự quản (Canvas đặt frameloop="never"): vẽ tối đa `fpsCap` khung hình mỗi giây thay vì theo tần số
 // màn hình (màn 120 Hz thì GPU làm gấp đôi mà mắt khó thấy khác, máy nóng, quạt rú). Nhịp vẽ là một số nguyên lần chu
@@ -130,10 +131,10 @@ export function FrameDriver({ onDpr }: { onDpr: (dpr: number) => void }) {
       perfStats.textures = info.memory.textures;
       perfStats.programs = info.memory.programs;
 
-      // Nửa giây có một khung chậm vọt lên so với phần còn lại là khựng (tải cảnh, dịch shader), không phải GPU đuối: hạ độ
+      // Nửa giây có một khung chậm vọt lên so với phần còn lại là khựng (tải cảnh, dịch shader; `warm.jobs` là đang dịch ở nền), không phải GPU đuối: hạ độ
       // phân giải chỉ làm hình mờ. GPU đuối thật thì mọi khung chậm đều nhau.
       const hitch = worst > 100 && worst > (span / frames) * 3;
-      if (!hitch && settings.adaptive && focused && !renderHints.idle && !renderHints.covered && document.visibilityState === "visible") {
+      if (!hitch && warm.jobs === 0 && settings.adaptive && focused && !renderHints.idle && !renderHints.covered && document.visibilityState === "visible") {
         const goal = cap > 0 ? 1000 / paceInterval(cap, period) : 60;
         // Chậm vì CPU (logic, React) thì hạ độ phân giải cũng vô ích.
         const gpuBound = perfStats.cpuMs < (1000 / goal) * 0.6;

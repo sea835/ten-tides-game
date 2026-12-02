@@ -141,7 +141,7 @@ function sunsetSea(): NodeMaterial {
   const far = legacy("#b85a4a");
   const m = new NodeMaterial();
   m.fog = false;
-  const t = smoothstep(-8, -60, positionWorld.z) as F;
+  const t = smoothstep(-60, -8, positionWorld.z).oneMinus() as F;
   m.fragmentNode = vec4(mix(near, far, pow(t, 1.6)), 1);
   return m;
 }

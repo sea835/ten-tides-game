@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { WebGPURenderer } from "three/webgpu";
 import type { IslandRoom } from "../../net.ts";
 import { useRoomSnapshot } from "../useRoomSnapshot.ts";
-import { expandShadows, prepareScene, setWarm } from "../shaderPrep.ts";
+import { expandShadows, prepareScene, setWarm, warm } from "../shaderPrep.ts";
 
 // Biên dịch sẵn shader của mọi vật liệu đang có trong cảnh (kể cả vật đang ẩn: hiệu ứng súng, đồ rơi, xe...) ngay khi
 // vào bản đồ và lúc trận bắt đầu, bằng compileAsync (tạo pipeline bất đồng bộ, không chặn khung hình). Trước đây
@@ -28,7 +28,8 @@ export function ShaderWarmup({ room }: { room: IslandRoom }) {
     // Chờ cảnh dựng xong (cây cỏ, công trình, nhân vật) rồi mới dịch.
     const timers = [1200, 4000].map((ms) =>
       window.setTimeout(() => {
-        if (!alive) return;
+        // Lượt sau chỉ để bắt vật hiện muộn: lượt trước chưa xong thì thôi.
+        if (!alive || (ms > 1200 && warm.jobs > 0)) return;
         void prepareScene(gl, scene, camera, () => alive && setWarm(true)).then(() => {
           if (alive && shadows.current.step === 0) shadows.current.step = 1;
         });

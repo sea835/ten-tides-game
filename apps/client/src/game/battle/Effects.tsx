@@ -41,7 +41,7 @@ import { Debris, spawnDebris } from "./Debris.tsx";
 import { MAX_EMBERS, blastPush, emberPosition, emberRing, embers, instancedBillboard, noise2, particleClock, puffPosition, puffRing, puffTint, puffUniforms, puffs, setSmokeClears, sstep } from "./gpuParticles.ts";
 import { NodeMaterial } from "three/webgpu";
 import { Discard, Fn, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, length, mix, modelWorldMatrix, positionLocal, positionWorld, smoothstep, sin, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
-import type { F, V2 } from "../gpu/slots.ts";
+import { hideAo, type F, type V2 } from "../gpu/slots.ts";
 
 // Khói, tia lửa dùng chung (các nơi khác thêm hạt qua đây như trước).
 export { MAX_EMBERS, embers, puffs, type Ember, type Puff } from "./gpuParticles.ts";
@@ -184,6 +184,7 @@ function puffMaterial() {
   })();
   m.transparent = true;
   m.depthWrite = false;
+  hideAo(m);
   return m;
 }
 
@@ -501,15 +502,17 @@ function Blasts() {
       }
     }
     if (m) {
+      m.visible = n > 0;
       m.count = n;
-      m.instanceMatrix.needsUpdate = true;
-      kAttr.needsUpdate = true;
-      seedAttr.needsUpdate = true;
+      m.instanceMatrix.needsUpdate = n > 0;
+      kAttr.needsUpdate = n > 0;
+      seedAttr.needsUpdate = n > 0;
     }
     if (rm) {
+      rm.visible = rn > 0;
       rm.count = rn;
-      rm.instanceMatrix.needsUpdate = true;
-      ringK.needsUpdate = true;
+      rm.instanceMatrix.needsUpdate = rn > 0;
+      ringK.needsUpdate = rn > 0;
     }
     // Tia lửa: GPU tự tính (gpuParticles.ts), ở đây chỉ tải lên các tia vừa thêm.
     emberRing.flush();
@@ -736,8 +739,9 @@ function Tracers() {
       m.setMatrixAt(n, dummy.matrix);
       n++;
     }
+    m.visible = n > 0;
     m.count = n;
-    m.instanceMatrix.needsUpdate = true;
+    m.instanceMatrix.needsUpdate = n > 0;
 
     const f = flashes.current;
     let fn = 0;
@@ -757,8 +761,9 @@ function Tracers() {
       }
     }
     if (f) {
+      f.visible = fn > 0;
       f.count = fn;
-      f.instanceMatrix.needsUpdate = true;
+      f.instanceMatrix.needsUpdate = fn > 0;
     }
     // Đèn chớp đầu nòng: MuzzleLights đọc cùng hàng đợi `effects.flashes`.
   });

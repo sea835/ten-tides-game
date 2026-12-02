@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -251,8 +251,8 @@ function Lightning() {
     }
   });
   return (
-    <lineSegments ref={bolt} visible={false} frustumCulled={false}>
-      <bufferGeometry />
+    // Hình thật ngay từ đầu: shader dựng sẵn trên hình rỗng không có thuộc tính vị trí, tia chớp không bao giờ hiện.
+    <lineSegments ref={bolt} geometry={geometries[0]} visible={false} frustumCulled={false}>
       <lineBasicMaterial color="#eef4ff" transparent fog={false} blending={AdditiveBlending} toneMapped={false} />
     </lineSegments>
   );
@@ -284,6 +284,10 @@ const FIREFLIES = 70;
 
 function Fireflies({ world }: { world: World }) {
   const mesh = useRef<InstancedMesh>(null);
+  // Tạo sẵn màu từng vật: WebGPURenderer chỉ nhìn `instanceColor` lúc dựng shader lần đầu, tạo sau thì bị bỏ qua (hạt trắng).
+  useLayoutEffect(() => {
+    mesh.current?.setColorAt(0, new Color());
+  }, []);
   const flies = useMemo(() => {
     const rand = mulberry32(21);
     return Array.from({ length: FIREFLIES }, () => ({ ox: (rand() - 0.5) * 44, oz: (rand() - 0.5) * 44, h: 0.4 + rand() * 1.8, phase: rand() * 10, speed: 0.3 + rand() * 0.6 }));

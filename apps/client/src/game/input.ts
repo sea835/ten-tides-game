@@ -51,6 +51,19 @@ function lockedIn(root: HTMLElement): boolean {
   return !!el && root.contains(el);
 }
 
+/** Cửa sổ mất tiêu điểm hay chuột hết khoá thì mouseup/keyup không tới nữa: gọi `release` để nhả các nút đang giữ. */
+export function onInputLost(release: () => void): () => void {
+  const onLock = () => {
+    if (!document.pointerLockElement) release();
+  };
+  window.addEventListener("blur", release);
+  document.addEventListener("pointerlockchange", onLock);
+  return () => {
+    window.removeEventListener("blur", release);
+    document.removeEventListener("pointerlockchange", onLock);
+  };
+}
+
 export function bindInput(canvas: HTMLElement): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTyping(e)) return;

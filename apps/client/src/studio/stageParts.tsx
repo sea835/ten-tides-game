@@ -9,6 +9,9 @@ import type { F, V3 } from "../game/gpu/slots.ts";
 // Mảnh dựng cảnh dùng chung cho sân khấu sảnh chờ (StudioStage) và bục vinh danh cuối trận (PodiumStage): ánh sáng
 // môi trường cho kim loại, bụi lơ lửng trong luồng sáng, cột sáng giả thể tích, vệt tối dưới chân.
 
+/** Bản cũ cộng sáng thẳng trên màu màn hình; nay cộng trước tone map và sRGB nên cùng con số sáng hơn nhiều: bớt lại. */
+const SCREEN_ADD = 0.3;
+
 /** Vệt tối mềm dưới chân (thay cho bóng đổ thật, đỡ tốn). */
 export function blobTexture(): CanvasTexture {
   const c = document.createElement("canvas");
@@ -83,7 +86,7 @@ export function Dust({ color }: { color: string }) {
     material.blending = AdditiveBlending;
     material.fog = false;
     material.vertexNode = clip;
-    material.fragmentNode = vec4(uniform(new Color(color)), smoothstep(0.5, 0, d).mul(0.5).mul(vA));
+    material.fragmentNode = vec4(uniform(new Color(color)), smoothstep(0, 0.5, d).oneMinus().mul(0.5 * SCREEN_ADD).mul(vA));
     return { geometry, material, time };
   }, [color]);
   useEffect(
@@ -108,7 +111,7 @@ export function LightCone({ color, opacity, bottom, x = 0, top = 4 }: { color: s
     m.side = DoubleSide;
     m.blending = AdditiveBlending;
     m.fog = false;
-    m.fragmentNode = vec4(uniform(new Color(color)), pow(float(1).sub(uv().y), 1.6).mul(opacity));
+    m.fragmentNode = vec4(uniform(new Color(color)), pow(float(1).sub(uv().y), 1.6).mul(opacity * SCREEN_ADD));
     return m;
   }, [color, opacity]);
   useEffect(() => () => material.dispose(), [material]);

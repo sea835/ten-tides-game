@@ -516,6 +516,7 @@ kbd {
 .game-loading {
   position: fixed;
   inset: 0;
+  z-index: 20;
   display: grid;
   place-items: center;
   align-content: center;
@@ -4196,8 +4197,9 @@ details.more > .hint {
 /* Bảng số liệu hiệu năng (F3). */
 .perf-overlay {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  left: 14px;
+  /* Dưới dòng gợi ý mic (.v-talkers, 40%). */
+  top: calc(40% + 44px);
   z-index: 60;
   padding: 8px 10px;
   border-radius: 8px;

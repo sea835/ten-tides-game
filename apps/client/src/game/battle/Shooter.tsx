@@ -6,7 +6,7 @@ import { DUAL_MAG_RELOAD, HEALS, LEAN, MELEE, RICOCHET, SIGHTS, WEAPON, boxSpan,
 import { Messages, type FireMessage, type HitMessage, type HurtMessage, type KitState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
 import { clampPitch, toggleCameraView } from "../camera.ts";
-import { isTyping, look, view } from "../input.ts";
+import { isTyping, look, onInputLost, view } from "../input.ts";
 import { getSettings } from "../settings.ts";
 import { localAim, localMotion, localPosition, shake } from "../shared.ts";
 import { playArmorHit, playDryFire, playHeal, playHitMarker, playHurt, playReload, playThrow, playGunshot, playBolt, playKnifeHit, playKnifeSwing, playPinPull, playPump, playRicochet, playShotMechanics, playSpoon, playWeaponSwap } from "../sound/guns.ts";
@@ -171,6 +171,9 @@ export function Shooter({ room }: { room: IslandRoom }) {
   const kit = () => room.state.players.get(myId(room))?.kit;
   const alive = () => room.state.players.get(myId(room))?.alive ?? false;
 
+  // Cảnh trận vừa dựng xong (F5 giữa trận): tin mìn của mình tới trước khi BattleEffects kịp nghe, xin lại.
+  useEffect(() => room.send(Messages.myMines), [room]);
+
   // Lệnh từ bàn phím, chuột.
   useEffect(() => {
     const locked = () => !!document.pointerLockElement;
@@ -260,6 +263,8 @@ export function Shooter({ room }: { room: IslandRoom }) {
         case "KeyB": {
           const open = !getBattleHud().buyOpen;
           if (open) {
+            const phase = room.state.phase;
+            if (!alive() || (phase !== "prep" && phase !== "battle")) return;
             setBattleHud({ buyOpen: true });
             document.exitPointerLock?.();
           } else closeBuyMenu();
@@ -310,6 +315,12 @@ export function Shooter({ room }: { room: IslandRoom }) {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
+    const offLost = onInputLost(() => {
+      input.current.fire = input.current.aimHeld = false;
+      // Đang rút chốt lựu đạn thì cắm lại, đừng tự ném.
+      stance.cookAt = 0;
+      setBattleHud({ scoreboard: false });
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("wheel", onWheel, { passive: true });
@@ -317,6 +328,7 @@ export function Shooter({ room }: { room: IslandRoom }) {
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("wheel", onWheel);
@@ -442,6 +454,11 @@ export function Shooter({ room }: { room: IslandRoom }) {
     const me = room.state.players.get(myId(room));
     if (!me || !me.alive || me.kit[kind] <= 0 || me.hp >= HEALS[kind].cap) return;
     room.send(Messages.heal, { kind });
+    // Server bỏ lần nạp dở khi băng bó: máy mình bỏ theo.
+    gun.cancelReload?.();
+    gun.cancelReload = null;
+    gun.reloadUntil = 0;
+    gun.dualPending = "";
     gun.healUntil = performance.now() + HEALS[kind].seconds * 1000;
     gun.cancelHeal = playHeal(kind, HEALS[kind].seconds);
   };

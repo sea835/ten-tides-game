@@ -4,7 +4,6 @@ import { audio, noiseBurst, tone, type Place } from "./engine.ts";
 // cùng kiểu với tiếng xe tăng ở guns.ts: một vòng lặp tiếng ồn qua bộ lọc + dao động răng cưa, chỉnh theo tốc độ.
 // Thêm vài tiếng ngắn: đạn nảy khỏi giáp, xích đứt.
 
-const noop = () => {};
 
 function live(): AudioContext | null {
   const ctx = audio.ctx;
@@ -15,9 +14,10 @@ function live(): AudioContext | null {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Tiếng máy theo loại xe ("jeep", "boat" hay "rhib"); `update` mỗi khung hình với vị trí, tốc độ (m/s), có phải xe mình. */
-export function motorEngine(kind: string): { update: (at: Place, speed: number, local: boolean) => void; stop: () => void } {
+export function motorEngine(kind: string): { update: (at: Place, speed: number, local: boolean) => void; stop: () => void } | null {
   const ctx = live();
-  if (!ctx) return { update: noop, stop: noop };
+  // Âm thanh chưa chạy: nơi gọi thử lại khung sau, đừng giữ mãi bản câm.
+  if (!ctx) return null;
   // Xuồng cao tốc: máy đuôi tôm như thuyền nhưng nhỏ, quay nhanh nên rít cao hơn.
   const boat = kind === "boat" || kind === "rhib";
   const top = kind === "rhib" ? 26 : boat ? 15 : 21;

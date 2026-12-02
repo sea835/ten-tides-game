@@ -1,6 +1,8 @@
 import {
   Color,
   DataTexture,
+  DataUtils,
+  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
@@ -28,6 +30,7 @@ import {
   positionGeometry,
   positionView,
   positionWorld,
+  select,
   smoothstep,
   texture,
   uniform,
@@ -190,8 +193,44 @@ const dirt: Gen = (u, v) => {
   return clamp01(0.18 + soil * 0.5 + pebble * 0.35 * hash(Math.floor(u * 14), Math.floor(v * 14), 83));
 };
 
+/**
+ * Phóng ảnh lặp liền mép SIZE × SIZE lên UP lần bằng nội suy bậc ba Catmull-Rom (tách hàng, cột). Bump lấy đạo hàm của
+ * vân: ảnh nhỏ lọc tuyến tính có độ dốc phẳng trong từng điểm ảnh, nhìn gần tường, xe hiện thành bậc thang.
+ */
+const UP = 4;
+function upsample(src: Float32Array): Float32Array {
+  const size = SIZE * UP;
+  const taps = Array.from({ length: UP }, (_, k) => {
+    const t = k / UP;
+    return [((2 - t) * t - 1) * t * 0.5, ((3 * t - 5) * t * t + 2) * 0.5, ((4 - 3 * t) * t + 1) * t * 0.5, (t - 1) * t * t * 0.5] as const;
+  });
+  const mid = new Float32Array(size * SIZE);
+  const mask = SIZE - 1;
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (x / UP) | 0;
+      const w = taps[x % UP]!;
+      const row = y * SIZE;
+      mid[y * size + x] = src[row + ((i - 1) & mask)]! * w[0] + src[row + i]! * w[1] + src[row + ((i + 1) & mask)]! * w[2] + src[row + ((i + 2) & mask)]! * w[3];
+    }
+  }
+  const out = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const i = (y / UP) | 0;
+    const w = taps[y % UP]!;
+    const r0 = ((i - 1) & mask) * size;
+    const r1 = i * size;
+    const r2 = ((i + 1) & mask) * size;
+    const r3 = ((i + 2) & mask) * size;
+    for (let x = 0; x < size; x++) out[y * size + x] = mid[r0 + x]! * w[0] + mid[r1 + x]! * w[1] + mid[r2 + x]! * w[2] + mid[r3 + x]! * w[3];
+  }
+  return out;
+}
+
 function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
-  const data = new Uint8Array(SIZE * SIZE * 4);
+  const size = SIZE * UP;
+  // Nửa độ chính xác thay vì 8 bit: 256 mức thì độ dốc của bump nhảy bậc.
+  const data = new Uint16Array(size * size * 4);
   // Kéo mỗi kênh về trung bình 0.5 để vân chỉ làm loang màu, không làm cả vật sáng hay tối đi.
   const raw = gens.map((g) => {
     const out = new Float32Array(SIZE * SIZE);
@@ -205,12 +244,12 @@ function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
     }
     const mean = sum / out.length;
     for (let i = 0; i < out.length; i++) out[i] = clamp01(out[i]! - mean + 0.5);
-    return out;
+    return upsample(out);
   });
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    for (let c = 0; c < 4; c++) data[i * 4 + c] = Math.round(raw[c]![i]! * 255);
+  for (let i = 0; i < size * size; i++) {
+    for (let c = 0; c < 4; c++) data[i * 4 + c] = DataUtils.toHalfFloat(clamp01(raw[c]![i]!));
   }
-  const tex = new DataTexture(data, SIZE, SIZE, RGBAFormat);
+  const tex = new DataTexture(data, size, size, RGBAFormat, HalfFloatType);
   tex.wrapS = tex.wrapT = RepeatWrapping;
   tex.magFilter = LinearFilter;
   tex.minFilter = LinearMipmapLinearFilter;
@@ -299,7 +338,9 @@ const perturb = Fn(([n, dHdxy]: [V3, V2]) => {
   const r2 = n.cross(sx);
   const det = sx.dot(r1).mul(faceDirection);
   const grad = det.sign().mul(dHdxy.x.mul(r1).add(dHdxy.y.mul(r2)));
-  return det.abs().mul(n).sub(grad).normalize();
+  const v = det.abs().mul(n).sub(grad);
+  // Không có gân, hay mặt nhìn đúng cạnh (định thức 0): giữ nguyên, chuẩn hoá véc-tơ 0 ra NaN (đốm đen qua bloom).
+  return select(dHdxy.dot(dHdxy).greaterThan(0).and(v.dot(v).greaterThan(1e-14)), v.normalize(), n);
 });
 
 interface Base {
@@ -329,6 +370,7 @@ function assignNodes(material: MeshStandardMaterial, patch: Patch) {
   let rgb: V3 = baseColor.rgb;
   const k = tintAfter();
   const s = slots(material);
+  const bump = (uniforms.bump as unknown as { value: number }).value;
 
   let h: F | null = null;
   let dist: F | null = null;
@@ -392,7 +434,7 @@ function assignNodes(material: MeshStandardMaterial, patch: Patch) {
     s.roughnessNode = mix(baseRough, float(0.32), uWet.mul(0.45));
   }
 
-  if (h && dist) {
+  if (h && dist && bump > 0) {
     const bumpFade = smoothstep(12, 55, dist).oneMinus();
     const n = (base.normal ?? materialNormal) as V3;
     s.normalNode = perturb(n, vec2(h.dFdx(), h.dFdy()).mul(uniforms.bump).mul(bumpFade));

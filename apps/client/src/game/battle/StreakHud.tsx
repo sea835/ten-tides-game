@@ -52,7 +52,6 @@ export function StreakHud({ room, bigMap }: { room: IslandRoom; bigMap: ReactNod
   const [alert, setAlert] = useState<{ at: number; text: string; bad: boolean } | null>(null);
   /** Lần gọi gần nhất từng loại (performance.now): hiện thời gian chờ. */
   const used = useRef<Record<StreakId, number>>({ uav: -Infinity, artillery: -Infinity, airdrop: -Infinity });
-  const sentAt = useRef(-Infinity);
   const [, tick] = useState(0);
   const state = useRef({ menu, tablet, tp, enabled });
   state.current = { menu, tablet, tp, enabled };
@@ -99,9 +98,6 @@ export function StreakHud({ room, bigMap }: { room: IslandRoom; bigMap: ReactNod
         setAlert({ at: now, bad: !mine, text: mine ? `🪂 Hòm tiếp tế siêu cấp của ${m.name} đang rơi (cách ${d} m)` : `🪂 Địch thả hòm tiếp tế siêu cấp (cách ${d} m)!` });
       }
     });
-    const offReject = room.onMessage(Messages.rejected, (r: { reason: string }) => {
-      if (performance.now() - sentAt.current < 2500) toast(r.reason);
-    });
     const prune = window.setInterval(() => {
       const now = performance.now();
       setFeed((f) => (f.length && now - f[0]!.at > 3500 ? f.filter((l) => now - l.at <= 3500) : f));
@@ -111,13 +107,11 @@ export function StreakHud({ room, bigMap }: { room: IslandRoom; bigMap: ReactNod
     return () => {
       offPoints();
       offFx();
-      offReject();
       window.clearInterval(prune);
     };
   }, [room]);
 
   const send = (m: StreakMessage) => {
-    sentAt.current = performance.now();
     room.send(Messages.streak, m);
   };
 

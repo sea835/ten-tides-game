@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defineRoom, defineServer, matchMaker, type Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { Client, type Room } from "@colyseus/sdk";
-import { BATTLE_ROOM_NAME, IslandState, VoiceMessages } from "@tentides/protocol";
+import { BATTLE_ROOM_NAME, IslandState, Messages, REPLACED_CLOSE_CODE, VoiceMessages } from "@tentides/protocol";
 import { BattleRoom, RECONNECT_SECONDS } from "./BattleRoom.ts";
 
 // Chạy một server Colyseus thật trong tiến trình test: rớt mạng (đứt socket không báo trước) rồi nối lại bằng
@@ -75,6 +75,48 @@ describe("vào lại trận sau khi rớt mạng", () => {
     expect(mine.kit.active).toBe("pistol");
     expect(mine.hp).toBe(37);
     await back.leave();
+  });
+
+  it("vào lại bằng kết nối khác: kết nối cũ bị đóng hẳn (không tự nối lại), nhân vật về kết nối mới", async () => {
+    const a = new Client(`ws://localhost:${PORT}`);
+    const b = new Client(`ws://localhost:${PORT}`);
+    const old: Room<any, IslandState> = await a.create(BATTLE_ROOM_NAME, { name: "An", token: token(4) }, IslandState);
+    let code = 0;
+    let dropped = false;
+    old.onDrop(() => (dropped = true));
+    old.onLeave((c) => (code = c));
+    const now: Room<any, IslandState> = await b.joinById(old.roomId, { name: "An", token: token(4) }, IslandState);
+    await until(() => code !== 0);
+    expect(code).toBe(REPLACED_CLOSE_CODE);
+    expect(dropped).toBe(false);
+    const players = [...serverRoom(now.roomId).state.players.values()];
+    expect(players.map((p) => p.sessionId)).toEqual([now.sessionId]);
+    await now.leave();
+  });
+
+  it("dựng xong cảnh thì xin lại được mìn của mình và bảng tổng kết; về sảnh thì mìn bị xoá", async () => {
+    const client = new Client(`ws://localhost:${PORT}`);
+    const room: Room<any, IslandState> = await client.create(BATTLE_ROOM_NAME, { name: "An", token: token(5) }, IslandState);
+    await until(() => !!room.state.players?.size);
+    const sr = serverRoom(room.roomId);
+    const id = [...sr.state.players.keys()][0]!;
+    const inner = sr as unknown as { mines: object[]; summary: object | null; backToLobby: () => void; phaseLeft: number };
+    inner.mines = [{ x: 1, y: 2, z: 3, owner: id, armIn: 0, fuse: -1 }];
+    inner.summary = { rows: [] };
+    inner.phaseLeft = 60;
+    sr.state.phase = "ended";
+    let mines: unknown;
+    let summary: unknown;
+    room.onMessage(Messages.myMines, (m) => (mines = m));
+    room.onMessage(Messages.matchSummary, (m) => (summary = m));
+    room.send(Messages.myMines);
+    room.send(Messages.matchSummary);
+    await until(() => !!mines && !!summary);
+    expect(mines).toEqual([{ x: 1, y: 2, z: 3 }]);
+    expect(summary).toEqual({ rows: [] });
+    inner.backToLobby();
+    await until(() => (mines as unknown[]).length === 0);
+    await room.leave();
   });
 
   it("gói bắt tay giọng nói đi đúng người thật trong cùng phòng", async () => {

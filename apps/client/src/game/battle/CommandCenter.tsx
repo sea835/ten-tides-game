@@ -268,14 +268,15 @@ export function CommandCenter({ room, onLeave }: { room: IslandRoom; onLeave: ()
   const send = (msg: BattleSettingsMessage) => {
     if (isHost) room.send(Messages.battleSettings, msg);
   };
-  const copyCode = () => {
-    void navigator.clipboard?.writeText(room.roomId).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => {},
-    );
+  const copyCode = async () => {
+    try {
+      // Mở qua http://<IP LAN> thì không có navigator.clipboard: hiện hộp cho tự chép.
+      await navigator.clipboard.writeText(room.roomId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      prompt("Mã phòng:", room.roomId);
+    }
   };
 
   return (

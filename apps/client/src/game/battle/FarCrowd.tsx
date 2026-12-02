@@ -234,6 +234,7 @@ export function FarCrowd() {
       }
     }
     meshes.forEach((m, k) => {
+      m.visible = counts[k]! > 0;
       m.count = counts[k]!;
       if (m.count) {
         m.instanceMatrix.needsUpdate = true;
@@ -245,6 +246,7 @@ export function FarCrowd() {
       if (!e.root.visible || !e.root.parent || n >= 64) continue;
       mateMesh.setMatrixAt(n++, _m.makeTranslation(e.root.position.x, e.root.position.y + e.y, e.root.position.z));
     }
+    mateMesh.visible = n > 0;
     mateMesh.count = n;
     if (n) mateMesh.instanceMatrix.needsUpdate = true;
   });

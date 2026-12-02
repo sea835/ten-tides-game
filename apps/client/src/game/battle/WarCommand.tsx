@@ -25,6 +25,10 @@ interface Order {
 /** Lệnh đã giao trong trận này (giữ khi đóng bản đồ). */
 const orders: Order[] = [];
 
+export function clearOrders() {
+  orders.length = 0;
+}
+
 type Pt = { x: number; z: number };
 
 export function WarCommandMap({ room, onClose }: { room: IslandRoom; onClose: () => void }) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Callbacks } from "@colyseus/sdk";
 import type { Group } from "three";
@@ -17,11 +17,23 @@ function useEntries<T>(room: IslandRoom, key: "groundItems" | "projectiles"): [s
   const [list, setList] = useState<[string, T][]>([]);
   useEffect(() => {
     const callbacks = Callbacks.get(room);
-    const refresh = () => setList([...(room.state[key] as unknown as Map<string, T>).entries()]);
+    // Server gửi cả loạt đồ cùng lúc (lúc vào trận): gom lại dựng một lần.
+    let queued = false;
+    let live = true;
+    const apply = () => {
+      queued = false;
+      if (live) setList([...(room.state[key] as unknown as Map<string, T>).entries()]);
+    };
+    const refresh = () => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(apply);
+    };
     const offAdd = callbacks.onAdd(key, refresh);
     const offRemove = callbacks.onRemove(key, refresh);
     refresh();
     return () => {
+      live = false;
       offAdd();
       offRemove();
     };
@@ -126,7 +138,8 @@ function useGroundManager() {
 
 type GroundManager = ReturnType<typeof useGroundManager>;
 
-function Ground({ id, item, battle, manager }: { id: string; item: GroundItemState; battle: boolean; manager: GroundManager }) {
+/** `memo`: thêm bớt một món không dựng lại mọi món khác (mỗi món là một mẫu súng, đồ nhiều khối). */
+const Ground = memo(function Ground({ id, item, battle, manager }: { id: string; item: GroundItemState; battle: boolean; manager: GroundManager }) {
   const g = useRef<Group>(null);
   useEffect(() => {
     manager.add(id, item, g.current!);
@@ -155,7 +168,7 @@ function Ground({ id, item, battle, manager }: { id: string; item: GroundItemSta
       </mesh>
     </group>
   );
-}
+});
 
 function Flying({ p }: { p: ProjectileState }) {
   const g = useRef<Group>(null);

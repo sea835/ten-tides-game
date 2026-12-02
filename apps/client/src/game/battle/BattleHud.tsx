@@ -28,6 +28,7 @@ import {
 } from "@tentides/content";
 import { Messages } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
+import { cameraMode } from "../camera.ts";
 import { look } from "../input.ts";
 import { localPosition } from "../shared.ts";
 import { DEFAULT_SETTINGS, getSettings, setSettings, useSettings } from "../settings.ts";
@@ -59,7 +60,7 @@ import type { MatchSummaryMessage } from "@tentides/protocol";
 import { ClassIcon, GadgetHud, GadgetSlots } from "./GadgetHud.tsx";
 import "./battle.css";
 import { KillSkulls } from "./KillSkulls.tsx";
-import { WarCommandMap } from "./WarCommand.tsx";
+import { WarCommandMap, clearOrders } from "./WarCommand.tsx";
 
 // Giao diện trận Battleground: thanh máu, giáp, súng và đạn, vùng an toàn, số người còn sống, bảng hạ gục,
 // bản đồ nhỏ, la bàn, tâm ngắm co giãn theo độ toả, dấu trúng, hướng bị bắn, ống ngắm, cửa hàng (B),
@@ -698,12 +699,29 @@ function BuyMenu({ room }: { room: IslandRoom }) {
   const kit = useRoomSnapshot(room, (s) => {
     const p = s.players.get(myId(room));
     const k = p?.kit;
-    // Gục rồi hay trận đã xong thì không mua được.
-    return k && p.alive && s.phase !== "ended" ? { money: k.money, outfit: k.outfit, armor: k.armor, helmet: k.helmet } : null;
+    // Gục rồi hay không trong trận thì không mua được.
+    return k && p.alive && (s.phase === "prep" || s.phase === "battle") ? { money: k.money, outfit: k.outfit, armor: k.armor, helmet: k.helmet } : null;
   });
   const [msg, setMsg] = useState("");
-  useEffect(() => room.onMessage(Messages.rejected, (r: { reason: string }) => setMsg(r.reason)), [room]);
-  if (!hud.buyOpen || !kit) return null;
+  const closed = !hud.buyOpen;
+  const barred = !kit;
+  // Gục, hết trận hay rời phòng: đóng hẳn, kẻo cờ còn bật khoá điều khiển ở trận sau.
+  useEffect(() => {
+    if (barred) setBattleHud({ buyOpen: false });
+  }, [barred, closed]);
+  useEffect(() => () => setBattleHud({ buyOpen: false }), []);
+  useEffect(() => {
+    if (!closed) setMsg("");
+  }, [closed]);
+  useEffect(
+    () =>
+      room.onMessage(Messages.rejected, (r: { reason: string }) => {
+        if (getBattleHud().buyOpen) setMsg(r.reason);
+        else setBattleHud({ toast: { at: performance.now(), text: r.reason } });
+      }),
+    [room],
+  );
+  if (closed || !kit) return null;
   const buy = (item: string) => {
     setMsg("");
     room.send(Messages.battleBuy, { item });
@@ -1030,7 +1048,7 @@ function SoundSettings() {
       {row("Môi trường, mưa gió", "ambience")}
       {row("Nhạc nền", "music")}
       <label className="b-set-check">
-        <input type="checkbox" checked={snd.muted} onChange={(e) => audio.setMuted(e.target.checked)} /> Tắt hết âm thanh (M)
+        <input type="checkbox" checked={snd.muted} onChange={(e) => audio.setMuted(e.target.checked)} /> Tắt hết âm thanh{cameraMode.battle ? "" : " (M)"}
       </label>
     </>
   );
@@ -1087,6 +1105,7 @@ export function SettingsButton() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Escape") setOpen(false);
       if (e.code === "KeyO" && !(e.target instanceof HTMLInputElement)) {
         setOpen((o) => !o);
         document.exitPointerLock?.();
@@ -1115,13 +1134,19 @@ export function BattleHud({ room, onLeave }: { room: IslandRoom; onLeave: () => 
   const [bigMap, setBigMap] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "KeyM" && !(e.target instanceof HTMLInputElement)) setBigMap((b) => !b);
+      if (e.code === "KeyM" && !e.repeat && !(e.target instanceof HTMLInputElement)) setBigMap((b) => !b);
       if (e.code === "Escape") setBigMap(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const fighting = phase === "prep" || phase === "battle";
+  // Hết trận, về sảnh: thả chuột ra để bấm nút.
+  useEffect(() => {
+    if (!fighting && document.pointerLockElement) document.exitPointerLock();
+  }, [phase, fighting]);
+  // Trận xong (hay rời phòng): quên lệnh đã vẽ trên bản đồ chỉ huy.
+  useEffect(() => (fighting ? clearOrders : undefined), [fighting]);
   return (
     <div className="hud battle-hud">
       {fighting && <Reticle room={room} />}
