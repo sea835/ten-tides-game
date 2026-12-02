@@ -109,8 +109,9 @@ export function Casings({ world }: { world: World }) {
       dummy.updateMatrix();
       m.setMatrixAt(n++, dummy.matrix);
     }
+    m.visible = n > 0;
     m.count = n;
-    m.instanceMatrix.needsUpdate = true;
+    if (n) m.instanceMatrix.needsUpdate = true;
   });
 
   return <instancedMesh ref={mesh} args={[res.geo, res.mat, MAX_CASINGS]} frustumCulled={false} castShadow={false} />;

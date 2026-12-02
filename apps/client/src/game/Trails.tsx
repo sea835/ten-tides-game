@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Color, Object3D, type InstancedMesh } from "three";
 import type { World } from "@tentides/content";
@@ -36,6 +36,11 @@ interface Ring {
 export function Trails({ room, world }: { room: IslandRoom; world: World }) {
   const dust = useRef<InstancedMesh>(null);
   const ripples = useRef<InstancedMesh>(null);
+  // Tạo sẵn màu từng vật: WebGPURenderer chỉ nhìn `instanceColor` lúc dựng shader lần đầu, tạo sau thì bị bỏ qua (hạt trắng).
+  useLayoutEffect(() => {
+    dust.current?.setColorAt(0, new Color());
+    ripples.current?.setColorAt(0, new Color());
+  }, []);
   const puffs = useRef<Puff[]>([]);
   const rings = useRef<Ring[]>([]);
   const last = useRef(new Map<string, { x: number; z: number; puff: number; ring: number }>());

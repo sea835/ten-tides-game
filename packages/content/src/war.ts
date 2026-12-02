@@ -1,7 +1,7 @@
 import type { ZoneId } from "@tentides/rules";
 import type { GrassPatch } from "./island.ts";
 import { makeRand, subSeed, type Surface, type Tree, type World } from "./worldgen.ts";
-import { Builder, registerMap, buildArmory, buildFortress, buildIndex, container, outside, toWorld, tower, type BattleMap, type BattleSite, type FlagSpot, type WarInfo } from "./battle.ts";
+import { Builder, registerMap, buildArmory, buildFortress, buildIndex, container, farFrom, outside, toWorld, tower, type BattleMap, type BattleSite, type FlagSpot, type WarInfo } from "./battle.ts";
 import { SUPPLY_HQ, ammoCrates, buildHq, heavyLoot, helipadOf, markDeck, stronghold, woodTower } from "./warKit.ts";
 
 // Bản đồ chiến trường 50 vs 50 (phe Xanh đấu phe Đỏ, chiếm cứ điểm): một vùng đất liền rộng gần gấp ba đảo sinh
@@ -241,6 +241,7 @@ function toLocal(s: BattleSite, x: number, z: number): { u: number; v: number } 
 function warHeight(x: number, z: number): number {
   let h = rawWarHeight(x, z);
   for (const s of WAR_SITES) {
+    if (farFrom(s, x, z, 18)) continue;
     const out = outside(s, x, z);
     if (out > 18) continue;
     h = lerp(h, s.h, 1 - smooth(0, 18, out));
@@ -646,7 +647,7 @@ export function warMap(seed: number): BattleMap {
   buildBridge(bridge);
   boxes.push(...bridge.boxes);
 
-  const inSite = (x: number, z: number, grow: number) => WAR_SITES.find((s) => outside(s, x, z, grow) === 0) ?? null;
+  const inSite = (x: number, z: number, grow: number) => WAR_SITES.find((s) => !farFrom(s, x, z, grow * 2) && outside(s, x, z, grow) === 0) ?? null;
   const surface = (x: number, z: number): Surface => {
     const inland = warInland(x, z);
     const st = inSite(x, z, 1);

@@ -41,7 +41,7 @@ import {
 } from "@tentides/content";
 import { Messages, type AirFxMessage, type VehicleMoveMessage, type VehicleState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
-import { isTyping, keys, look, smoothView, view } from "../input.ts";
+import { isTyping, keys, look, onInputLost, smoothView, view } from "../input.ts";
 import { aimZoom, getSettings } from "../settings.ts";
 import { localPosition, shake } from "../shared.ts";
 import { playCockpitWarning, playFlares, playMissileLaunch, rotorSound } from "../sound/air.ts";
@@ -343,7 +343,7 @@ export function Heli({ room, id, v, teamColor }: { room: IslandRoom; id: string;
     if (a.spin > 0.02 && d < 330) {
       sound.current ??= rotorSound();
       const load = mine && hdrive.seat === 0 ? Math.min(1, Math.abs(hdrive.lift) * 0.7 + Math.abs(hdrive.pose.tilt) * 1.5) : Math.min(1, a.speed / HELI.maxSpeed);
-      sound.current.update({ x: a.x, y: a.y + 2, z: a.z }, a.spin, load, mine);
+      sound.current?.update({ x: a.x, y: a.y + 2, z: a.z }, a.spin, load, mine);
     } else if (sound.current) {
       sound.current.stop();
       sound.current = null;
@@ -427,10 +427,14 @@ export function HeliSeat({ room }: { room: IslandRoom }) {
         room.send(Messages.heliFlare);
       }
     };
+    const offLost = onInputLost(() => {
+      hdrive.fireHeld = hdrive.zoom = false;
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
@@ -597,7 +601,7 @@ export function HeliSeat({ room }: { room: IslandRoom }) {
         }
       }
       if (hdrive.fireHeld && now >= hdrive.nextShot && room.state.phase === "battle") {
-        hdrive.nextShot = Math.max(hdrive.nextShot + 60000 / HMG.rpm, now);
+        hdrive.nextShot = Math.max(hdrive.nextShot, now) + 60000 / HMG.rpm;
         fireMounted(room, mz, skipOwn, physics, rapier);
         shake.amount = Math.min(0.35, shake.amount + 0.05);
         look.pitch -= 0.003;

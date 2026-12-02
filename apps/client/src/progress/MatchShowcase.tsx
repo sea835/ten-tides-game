@@ -24,7 +24,12 @@ const PODIUM: MvpKind[] = ["captures", "kills", "support"];
 export function useMatchSummary(room: IslandRoom): MatchSummaryMessage | null {
   const [summary, setSummary] = useState<MatchSummaryMessage | null>(null);
   const phase = useRoomSnapshot(room, (s) => s.phase);
-  useEffect(() => room.onMessage(Messages.matchSummary, (m: MatchSummaryMessage) => setSummary(m)), [room]);
+  useEffect(() => {
+    const off = room.onMessage(Messages.matchSummary, (m: MatchSummaryMessage) => setSummary(m));
+    // Vào lúc đang tổng kết: tin gửi trước khi kịp nghe, xin lại.
+    room.send(Messages.matchSummary);
+    return off;
+  }, [room]);
   useEffect(() => {
     if (phase !== "ended") setSummary(null);
   }, [phase]);

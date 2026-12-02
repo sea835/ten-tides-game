@@ -385,8 +385,8 @@ export function Vegetation({ world }: { world: World }) {
     // Đảo lớn hơn (bản đồ Battleground) thì rải nhiều hơn theo diện tích để độ dày như nhau.
     const area = Math.min(3.2, ((world.extent ?? 112) / 112) ** 2);
     const d = (n: number, k = 1) => Math.round(n * density * area * k);
-    const underPalm = (x: number, z: number) => world.palms.some((p) => Math.hypot(p.x - x, p.z - z) < 4);
-    const nearTree = (x: number, z: number, r: number) => world.trees.some((t) => Math.hypot(t.x - x, t.z - z) < r);
+    const underPalm = (x: number, z: number) => world.palms.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 16);
+    const nearTree = (x: number, z: number, r: number) => world.trees.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < r * r);
     /** Bãi cát: trên mặt nước, sát mép bờ (đảo đá, đảo núi lửa không có). */
     const sandy = (x: number, z: number, h: number) => {
       if (h < 0.25 || h > 3 || inLake(x, z)) return false;

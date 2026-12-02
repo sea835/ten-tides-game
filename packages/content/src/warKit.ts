@@ -5,7 +5,7 @@ import {
   Builder,
   buildArmory,
   buildIndex,
-  outside,
+  farFrom, outside,
   registerMap,
   toWorld,
   type BattleBox,
@@ -544,7 +544,7 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
   for (const hq of [hqb!, hqr!]) supplies.push({ ...toWorld(hq, SUPPLY_HQ[0], SUPPLY_HQ[1]), y: hq.h });
   flags.sort((a, b) => (a.id < b.id ? -1 : 1));
 
-  const inSite = (x: number, z: number, grow: number) => def.sites.find((s) => outside(s, x, z, grow) === 0) ?? null;
+  const inSite = (x: number, z: number, grow: number) => def.sites.find((s) => !farFrom(s, x, z, grow * 2) && outside(s, x, z, grow) === 0) ?? null;
   const surface = (x: number, z: number): Surface => {
     const inland = def.inland(x, z);
     const st = inSite(x, z, 1);
@@ -632,6 +632,7 @@ export function grassPatches(rand: () => number, world: World, n: number, x0: nu
 /** Nền khu: san phẳng theo độ cao `s.h`, chuyển dần trong `blend` mét ngoài mép. */
 export function flattenSites(sites: readonly BattleSite[], x: number, z: number, h: number, blend = 18): number {
   for (const s of sites) {
+    if (farFrom(s, x, z, blend)) continue;
     const out = outside(s, x, z);
     if (out > blend) continue;
     h = lerp(h, s.h, 1 - smooth(0, blend, out));

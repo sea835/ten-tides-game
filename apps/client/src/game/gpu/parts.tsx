@@ -137,7 +137,12 @@ export class PartStore {
     const source = this.prepare(geometry, material, detail);
     const batch = this.batchFor(node, source, material);
     const geometryId = this.geometryId(batch, source);
-    if (batch.instances >= batch.mesh.maxInstanceCount) batch.mesh.setInstanceCount(batch.mesh.maxInstanceCount * 2);
+    if (batch.instances >= batch.mesh.maxInstanceCount) {
+      batch.mesh.setInstanceCount(batch.mesh.maxInstanceCount * 2);
+      // Nới chỗ là thay ảnh ma trận; shader đã dựng vẫn giữ ảnh cũ (three chỉ so phiên bản vật liệu). Báo huỷ để mọi lượt
+      // vẽ (cảnh, bóng, phản chiếu) dựng lại với ảnh mới, không thì các khối đứng hình hay biến mất.
+      batch.mesh.dispatchEvent({ type: "dispose" } as never);
+    }
     const id = batch.mesh.addInstance(geometryId);
     batch.instances++;
     // Chưa có ma trận: ẩn tới lần `sync` đầu tiên.

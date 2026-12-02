@@ -351,6 +351,6 @@ export const emberPosition = Fn(() => {
   const alive = life.greaterThan(0).and(age.greaterThanEqual(0)).and(age.lessThan(life));
   const travel = float(1).sub(exp(age.mul(-1.2))).div(1.2);
   const p = aStart.xyz.add(vec3(aVel.x.mul(travel), aVel.y.mul(age).sub(age.mul(age).mul(4.9)), aVel.z.mul(travel)));
-  const size = aSize.x.mul(float(1).sub(age.div(life))).mul(2.2).mul(select(alive, float(1), float(0)));
+  const size = aSize.x.mul(float(1).sub(age.div(life.max(1e-3)))).mul(2.2).mul(select(alive, float(1), float(0)));
   return p.add(billboardOffset(size));
 });

@@ -1327,7 +1327,7 @@ export const Messages = {
   hurt: "hurt",
   boom: "boom",
   collapse: "collapse",
-  /** Server báo riêng: vị trí mìn của chính mình (người khác không thấy). */
+  /** Server báo riêng: vị trí mìn của chính mình (người khác không thấy). Máy mình gửi (không kèm gì) để xin lại sau khi dựng xong cảnh. */
   myMines: "myMines",
   /** Server báo mọi người: mìn kêu tích (sắp nổ). */
   mineClick: "mineClick",
@@ -1361,7 +1361,7 @@ export const Messages = {
   flag: "flag",
   /** Server báo riêng: vừa được cộng XP (XpMessage). */
   xp: "xp",
-  /** Server báo mọi người lúc hết trận: bảng vinh danh MVP và bảng điểm đầy đủ (MatchSummaryMessage). */
+  /** Server báo mọi người lúc hết trận: bảng vinh danh MVP và bảng điểm đầy đủ (MatchSummaryMessage). Máy mình gửi để xin lại (tải lại trang lúc đang tổng kết). */
   matchSummary: "matchSummary",
   /** Dùng khí tài lớp lính (GadgetMessage); chọn lớp lính ở sảnh (PickClassMessage). */
   gadget: "gadget",
@@ -1472,6 +1472,8 @@ export interface XpMessage {
 
 /** Mã đóng kết nối khi bị chủ phòng mời ra. */
 export const KICKED_CLOSE_CODE = 4001;
+/** Mã đóng kết nối cũ khi cùng người chơi vào lại bằng kết nối khác (4000–4010 là mã riêng của Colyseus). */
+export const REPLACED_CLOSE_CODE = 4020;
 
 export * from "./voice.ts";
 export * from "./survival.ts";

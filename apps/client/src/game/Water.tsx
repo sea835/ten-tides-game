@@ -357,8 +357,8 @@ function makeWaterMaterial(half: number, reflection: ReturnType<typeof createRef
   if (reflection) {
     // Ảnh phản chiếu thật (nửa độ phân giải), gợn sóng làm lệch toạ độ; chỗ trống (trời) giữ bầu trời ở trên.
     const rn = reflection.node;
-    const ruv = (rn.uvNode as unknown as V2).add(vec2(n.x.negate(), n.z).mul(uWaveScale.mul(0.02).add(0.035).mul(detail.mul(0.6).add(0.4))));
-    const redge = smoothstep(0, 0.04, ruv.x).mul(smoothstep(1, 0.96, ruv.x)).mul(smoothstep(0, 0.04, ruv.y)).mul(smoothstep(1, 0.96, ruv.y));
+    const ruv = (rn.uvNode as unknown as V2).add(vec2(n.x, n.z.negate()).mul(uWaveScale.mul(0.02).add(0.035).mul(detail.mul(0.6).add(0.4))));
+    const redge = smoothstep(0, 0.04, ruv.x).mul(smoothstep(0.96, 1, ruv.x).oneMinus()).mul(smoothstep(0, 0.04, ruv.y)).mul(smoothstep(0.96, 1, ruv.y).oneMinus());
     rn.uvNode = clamp(ruv, 0.002, 0.998) as never;
     const rt = rn as unknown as { rgb: V3; a: F };
     refl = mix(refl, rt.rgb, clamp(rt.a, 0, 1).mul(redge).mul(uReflect)) as V3;
@@ -384,7 +384,7 @@ function makeWaterMaterial(half: number, reflection: ReturnType<typeof createRef
   const band = smoothstep(0, 0.06, wash).mul(float(1).sub(smoothstep(0.06, 0.35, wash)));
   const band2 = smoothstep(0, 0.05, wash2).mul(float(1).sub(smoothstep(0.05, 0.22, wash2))).mul(0.7);
   const shore = float(1).sub(smoothstep(0, 1.8, depth));
-  const edge = smoothstep(0.22, 0, depth.add(foamTex.sub(0.5).mul(0.2)));
+  const edge = smoothstep(0, 0.22, depth.add(foamTex.sub(0.5).mul(0.2))).oneMinus();
   let foam: F = edge.mul(1.1).add(shore.mul(band.add(band2.mul(float(1).sub(smoothstep(0.4, 1.2, depth)))))) as F;
   // Đầu sóng bạc trắng khi gió to.
   foam = foam.add(smoothstep(0.55, 0.9, crest).mul(smoothstep(0.9, 1.6, uWaveScale)).mul(0.9)) as F;

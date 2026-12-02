@@ -25,7 +25,7 @@ import {
 } from "@tentides/content";
 import { Messages, type NavalUnitState, type ShipState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
-import { isTyping, keys, look, smoothView, view } from "../input.ts";
+import { isTyping, keys, look, onInputLost, smoothView, view } from "../input.ts";
 import { debugCam, localEnv, localPosition, shake } from "../shared.ts";
 import { aimZoom, getSettings } from "../settings.ts";
 import { menuOpen, seat } from "../battle/runtime.ts";
@@ -218,11 +218,15 @@ export function NavalControl({ room }: { room: IslandRoom }) {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
+    const offLost = onInputLost(() => {
+      ctl.current.fireHeld = ctl.current.altHeld = ctl.current.fHeld = false;
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
     };

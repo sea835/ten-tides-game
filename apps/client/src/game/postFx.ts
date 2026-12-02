@@ -1,10 +1,11 @@
-import { AgXToneMapping, NoToneMapping, SRGBColorSpace, type Camera, type Scene } from "three";
+import { AgXToneMapping, NoToneMapping, SRGBColorSpace, type Camera, type PerspectiveCamera, type Scene } from "three";
 import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
-import { clamp, distance, mix, pass, renderOutput, sRGBTransferEOTF, sRGBTransferOETF, toneMapping, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, clamp, convertToTexture, distance, float, fwidth, int, mix, pass, perspectiveDepthToViewZ, smoothstep, uniform, renderOutput, sRGBTransferEOTF, sRGBTransferOETF, toneMapping, uv, vec2, vec3, vec4 } from "three/tsl";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
+import type { TextureNode } from "three/webgpu";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
-import type { V3, V4 } from "./gpu/slots.ts";
+import type { F, V2, V3, V4 } from "./gpu/slots.ts";
 import { createGodRays } from "./GodRays.tsx";
 import type { ViewLayer } from "./battle/ViewModel.tsx";
 import { barrelFxScene } from "./battle/BarrelFx.tsx";
@@ -49,6 +50,34 @@ function grade(rgb: V3): V3 {
 }
 
 /**
+ * Khử hạt AO: GTAO tính nửa độ phân giải với tia xoay ngẫu nhiên theo ô, để nguyên thì nền lấm tấm hạt đen. Trung bình 4×4
+ * điểm ảnh AO quanh chỗ đang xét, điểm lệch độ sâu (mép vật) thì bỏ để bóng khe không lem ra ngoài. Không dùng
+ * DenoiseNode của three: nó dựng lại pháp tuyến từ độ sâu ở từng mẫu, quá nặng khi vẽ 2x.
+ */
+function smoothAo(aoTex: TextureNode, depth: TextureNode, near: F, far: F): F {
+  return Fn(() => {
+    const at = uv();
+    const zOf = (p: V2) => perspectiveDepthToViewZ(depth.sample(p).r, near, far).negate();
+    const z = zOf(at).toVar();
+    const texel = vec2(1, 1).div(vec2(aoTex.size(int(0)) as unknown as V2));
+    // Mặt nhìn xiên (đất ở xa) độ sâu đổi nhanh theo điểm ảnh: nới ngưỡng theo độ dốc. Mẫu giữa luôn có trọng số nhỏ.
+    const tol = z.mul(0.02).add(0.03).add(fwidth(z).mul(4)).toVar();
+    const sum = aoTex.sample(at).r.mul(0.05).toVar();
+    const weight = float(0.05).toVar();
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const p = at.add(vec2(x - 1.5, y - 1.5).mul(texel));
+        const w = zOf(p).sub(z).abs().div(tol).oneMinus().max(0);
+        sum.addAssign(aoTex.sample(p).r.mul(w));
+        weight.addAssign(w);
+      }
+    }
+    // Ở xa AO chỉ còn là nhiễu dưới một điểm ảnh, lại phủ lên cả sương mù: tắt dần.
+    return mix(sum.div(weight), float(1), smoothstep(45, 130, z));
+  })() as unknown as F;
+}
+
+/**
  * `full`: có AO (mức Cao); `view`: lớp súng trước mặt (chỉ trong trận). AO tính ở nửa độ phân giải, đọc độ sâu của
  * cảnh và tự dựng lại pháp tuyến từ độ sâu (khỏi vẽ thêm bản đồ pháp tuyến).
  */
@@ -60,6 +89,8 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   barrelFxScene.texture = scenePass.getTexture("output");
 
   let color = sceneColor as unknown as V4;
+  const uNear = uniform(0.1);
+  const uFar = uniform(500);
   const aoPass = full ? ao(sceneDepth, null as never, camera) : null;
   if (aoPass) {
     // Tương đương N8AO cũ: bán kính 1.6, nửa độ phân giải, cường độ vừa phải (GTAO nâng độ che sáng lên luỹ thừa `scale`).
@@ -68,15 +99,19 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
     aoPass.distanceFallOff.value = 1;
     aoPass.scale.value = 1.6;
     aoPass.samples.value = 12;
-    color = vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a) as V4;
+    const ao1 = smoothAo(aoPass.getTextureNode() as unknown as TextureNode, sceneDepth as unknown as TextureNode, uNear as unknown as F, uFar as unknown as F);
+    // Alpha của ảnh cảnh: 1 ở vật đục, giảm theo độ dày khói (SmokeShell.tsx).
+    color = vec4(color.rgb.mul(mix(float(1), ao1, color.a.clamp(0, 1))), color.a) as V4;
   }
 
   // Mức Cao lấy nhiều mẫu hơn cho tia mịn; Trung bình ít mẫu (tia hơi lấm tấm nhưng nhẹ).
   const rays = createGodRays(full ? 32 : 20);
-  color = rays.apply(color, sceneColor, sceneDepth);
+  // Ra một ảnh: bloom và tone map cùng đọc, không thì khử hạt AO và tia nắng (vòng lặp nhiều mẫu) tính hai lần.
+  color = convertToTexture(rays.apply(color, sceneColor, sceneDepth)) as unknown as V4;
 
+  // Độ mạnh 0.25: BloomNode CỘNG cả năm tầng mờ (tổng trọng số 3), bản cũ trộn trung bình với độ mạnh 0.7.
   // Ngưỡng 1: chỉ chỗ sáng hơn trắng (lửa, dung nham, mặt trời loá) mới toả quầng.
-  const glow = bloom(color, 0.7, 0.75, 1);
+  const glow = bloom(color, 0.25, 0.75, 1);
   glow.smoothWidth.value = 0.2;
   const hdr = color.add(glow) as V4;
 
@@ -94,6 +129,8 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   return {
     render: () => {
       rays.update(camera);
+      uNear.value = (camera as PerspectiveCamera).near;
+      uFar.value = (camera as PerspectiveCamera).far;
       pipeline.render();
     },
     targets,

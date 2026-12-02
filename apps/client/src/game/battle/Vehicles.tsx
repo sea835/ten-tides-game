@@ -7,7 +7,7 @@ import { BoxGeometry, CylinderGeometry, Euler, MeshStandardMaterial, Quaternion,
 import { TANK, TEAM_COLORS, isEmplacement, mapForState, cannonMuzzle, cannonPitch, tankGround, vehicleSpec, vehicleStep, type TankPose } from "@tentides/content";
 import { Messages, type VehicleMoveMessage, type VehicleState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
-import { isTyping, keys, look, smoothView, view } from "../input.ts";
+import { isTyping, keys, look, onInputLost, smoothView, view } from "../input.ts";
 import { getSettings, aimZoom } from "../settings.ts";
 import { localPosition, shake } from "../shared.ts";
 import { playCannon, playCannonReady, tankEngine } from "../sound/guns.ts";
@@ -212,7 +212,7 @@ function Tank({ room, id, v }: { room: IslandRoom; id: string; v: VehicleState }
     if (!wreck && d < 110) {
       engine.current ??= tankEngine();
       const speed = mine ? drive.speed : v.moving ? 5 : 0;
-      engine.current.update({ x: a.x, y: a.y + 1, z: a.z }, speed, mine);
+      engine.current?.update({ x: a.x, y: a.y + 1, z: a.z }, speed, mine);
     } else if (engine.current) {
       engine.current.stop();
       engine.current = null;
@@ -248,7 +248,7 @@ function TankDriver({ room }: { room: IslandRoom }) {
   // Chuột trái bắn, chuột phải kính ngắm pháo thủ (giữ).
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (!seat.id || !document.pointerLockElement || menuOpen()) return;
+      if (seatOwner.kind !== "tank" || !document.pointerLockElement || menuOpen()) return;
       if (e.button === 0) drive.fireHeld = true;
       if (e.button === 2) drive.zoom = true;
     };
@@ -257,14 +257,18 @@ function TankDriver({ room }: { room: IslandRoom }) {
       if (e.button === 2) drive.zoom = false;
     };
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e) || e.repeat || !seat.id) return;
+      if (isTyping(e) || e.repeat || seatOwner.kind !== "tank") return;
       // Chuột phải bật tắt kính ngắm nếu cài đặt "bấm để ngắm".
       if (e.code === "KeyQ") drive.zoom = !drive.zoom;
     };
+    const offLost = onInputLost(() => {
+      drive.fireHeld = drive.zoom = false;
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
@@ -337,6 +341,8 @@ function TankDriver({ room }: { room: IslandRoom }) {
       drive.speed = 0;
       drive.readyAt = performance.now() + 1500;
       drive.ready = false;
+      // Kính ngắm, cò còn bật từ lần ngồi trước.
+      drive.fireHeld = drive.zoom = false;
       look.yaw = v.turret + Math.PI;
       look.pitch = 0.25;
       if (getBattleHud().nearTank) setBattleHud({ nearTank: "" });

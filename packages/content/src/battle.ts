@@ -195,6 +195,13 @@ export function outside(site: BattleSite, x: number, z: number, grow = 0): numbe
   const dv = Math.max(0, Math.abs(v) - site.rz - grow);
   return Math.hypot(du, dv);
 }
+/** Chắc chắn `outside(site, x, z) > margin` (so với đường tròn bao khu): loại nhanh trước khi tính đúng. */
+export function farFrom(site: BattleSite, x: number, z: number, margin: number): boolean {
+  const dx = x - site.x;
+  const dz = z - site.z;
+  const r = site.rx + site.rz + margin;
+  return dx * dx + dz * dz > r * r;
+}
 
 function rawHeight(x: number, z: number): number {
   const r = Math.hypot(x, z);
@@ -219,6 +226,7 @@ function rawHeight(x: number, z: number): number {
 function siteHeight(x: number, z: number): number {
   let h = rawHeight(x, z);
   for (const site of BATTLE_SITES) {
+    if (farFrom(site, x, z, 16)) continue;
     const out = outside(site, x, z);
     if (out > 16) continue;
     h = lerp(h, site.h, 1 - smoothstep(0, 16, out));

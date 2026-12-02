@@ -34,12 +34,13 @@ import { SurvivalWorld } from "./SurvivalWorld.tsx";
 import { tide } from "./tide.ts";
 import { detailed } from "./textures.ts";
 import { Fn, cameraViewMatrix, color, cos, diffuseColor, float, length, materialColor, materialRoughness, mix, normalView, positionWorld, sin, smoothstep, step, transformDirection, vec2, vec3, vec4 } from "three/tsl";
+import { cloudShade } from "./atmosphere.ts";
 import { wrapSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { skyUniforms } from "./Sky.tsx";
 import { GrassField } from "./Grass.tsx";
 import { Flame } from "./Flame.tsx";
 import { useProfile } from "./graphics.ts";
-import { FINE, terrainField, terrainGrids, type TerrainGrid } from "./terrainField.ts";
+import { latticeHeight, FINE, terrainField, terrainGrids, type TerrainGrid } from "./terrainField.ts";
 import { StaticShadowRoot } from "./StaticShadows.tsx";
 
 // ---------------------------------------------------------------------------
@@ -161,7 +162,11 @@ function faceColor(world: World, out: Color, x: number, z: number, h: number, sl
   else out.copy(C.forest).lerp(n > 0.2 ? C.forestDark : C.grassLight, Math.abs(n) * 0.8);
   // Nền dưới đám cỏ tranh ngả màu rơm.
   for (const p of world.tallGrass) {
-    const d = Math.hypot(p.x - x, p.z - z) / p.radius;
+    const dx = p.x - x;
+    const dz = p.z - z;
+    const reach = p.radius * 1.2;
+    if (dx * dx + dz * dz >= reach * reach) continue;
+    const d = Math.hypot(dx, dz) / p.radius;
     if (d < 1.2) out.lerp(C.straw, 0.55 * Math.min(1, (1.2 - d) * 2));
   }
   return out;
@@ -224,7 +229,7 @@ interface TerrainChunk {
 function buildTerrain(world: World, grids: readonly TerrainGrid[]): TerrainChunk[] {
   const chunks: TerrainChunk[] = [];
   const tint = new Color();
-  const heightOn = (x: number, z: number) => world.heightAt(x, z);
+  const heightOn = latticeHeight(world);
   for (const { verts, indices, cells } of grids) {
     // Lưới dùng chung đỉnh: pháp tuyến và màu nội suy mượt giữa các đỉnh (không còn tô phẳng từng mặt).
     const grid = new BufferGeometry();
@@ -298,9 +303,9 @@ function seabedLight(m: MeshStandardMaterial) {
   // nhân đúng phần ánh sáng trực tiếp thật (có bóng đổ), ở đây ước theo cường độ mặt trời của DayCycle.
   const fade = smoothstep(0, 0.6, depth).mul(smoothstep(4, 14, depth).oneMinus());
   const sunView = transformDirection(skyUniforms.uSunDir, cameraViewMatrix);
-  const sunLit = normalView.dot(sunView).max(0).mul(skyUniforms.uSunDir.y.max(0).pow(0.6).mul(2.1).add(0.6)).mul(skyUniforms.uNight.oneMinus()).mul(1 / Math.PI);
+  const sunLit = normalView.dot(sunView).max(0).mul(skyUniforms.uSunDir.y.max(0).pow(0.6).mul(2.1).add(0.6)).mul(skyUniforms.uNight.oneMinus()).mul(cloudShade(positionWorld.xz)).mul(1 / Math.PI);
   const c = caustic(positionWorld.xz.mul(0.4).add(vec2(0, uTime.mul(0.03))).mod(6.28318).sub(250), uTime.mul(0.5));
-  wrapSlot(m, "emissiveNode", color(0, 0, 0), (cur) => (cur as V3).add(diffuseColor.rgb.mul(sunLit).mul(c).mul(2.2).mul(fade).mul(step(above, 0))));
+  wrapSlot(m, "emissiveNode", color(0, 0, 0), (cur) => (cur as V3).add(diffuseColor.rgb.mul(skyUniforms.uSunColor).mul(sunLit).mul(c).mul(2.2).mul(fade).mul(step(above, 0))));
 }
 
 /** Trại, điểm sự kiện, chỗ đào: không mọc cỏ dày (người qua lại giẫm hết). */

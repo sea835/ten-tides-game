@@ -6,7 +6,7 @@ import { BoxGeometry, CylinderGeometry, Euler, MeshStandardMaterial, Quaternion,
 import { BOAT, HMG, JEEP, MOUNT, RHIB, SEATS, isBoat, isEmplacement, mapForState, mountMuzzle, rayBody, seatPos, vehicleSpec, vehicleStep, type TankPose, type VehicleKind } from "@tentides/content";
 import { Messages, type VehicleFxMessage, type VehicleGunMessage, type VehicleMoveMessage, type VehicleState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
-import { isTyping, keys, look, smoothView, view } from "../input.ts";
+import { isTyping, keys, look, onInputLost, smoothView, view } from "../input.ts";
 import { aimZoom, getSettings } from "../settings.ts";
 import { localPosition, shake } from "../shared.ts";
 import { playGunshot } from "../sound/guns.ts";
@@ -354,7 +354,7 @@ export function Carrier({ room, id, v, teamColor }: { room: IslandRoom; id: stri
     const d = camera.position.distanceTo(g?.position ?? camera.position);
     if (!wreck && d < 90 && (v.driver || mine)) {
       engine.current ??= motorEngine(kind);
-      engine.current.update({ x: a.x, y: a.y + 1, z: a.z }, mine ? cdrive.speed : a.speed, mine);
+      engine.current?.update({ x: a.x, y: a.y + 1, z: a.z }, mine ? cdrive.speed : a.speed, mine);
     } else if (engine.current) {
       engine.current.stop();
       engine.current = null;
@@ -420,10 +420,14 @@ export function CarrierSeat({ room }: { room: IslandRoom }) {
       const m = /^Digit([1-5])$/.exec(e.code);
       if (m) room.send(Messages.vehicleSeat, { seat: Number(m[1]) - 1 });
     };
+    const offLost = onInputLost(() => {
+      cdrive.fireHeld = cdrive.zoom = false;
+    });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
+      offLost();
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
@@ -579,7 +583,7 @@ export function CarrierSeat({ room }: { room: IslandRoom }) {
       }
       // Bắn theo nhịp đại liên.
       if (cdrive.fireHeld && now >= cdrive.nextShot && room.state.phase === "battle") {
-        cdrive.nextShot = Math.max(cdrive.nextShot + 60000 / HMG.rpm, now);
+        cdrive.nextShot = Math.max(cdrive.nextShot, now) + 60000 / HMG.rpm;
         fireMounted(room, mz, skipOwn, physics, rapier);
         shake.amount = Math.min(0.35, shake.amount + 0.06);
         look.pitch -= 0.004;

@@ -49,6 +49,17 @@ export function applySkins(p: PlayerState, skins: Record<string, string>) {
   for (const [weapon, skin] of Object.entries(skins)) p.skins.set(weapon, skin);
 }
 
+/** Đọc lại skin đang lắp của người có tài khoản. Khách, máy, database lỗi: giữ nguyên. */
+export async function refreshSkins(playerId: string, p: PlayerState) {
+  const userId = userIdOfPlayer(playerId);
+  if (userId === null || !accountsEnabled()) return;
+  try {
+    applySkins(p, await equippedSkins(userId));
+  } catch (err) {
+    console.warn("Không đọc lại được skin khi vào trận:", err instanceof Error ? err.message : err);
+  }
+}
+
 /** Chép quân hàm, thẻ tên, huy hiệu vào state (khách: không có quân hàm). */
 export function applyProgress(p: PlayerState, progress: Progress | null | undefined) {
   p.badge.rank = progress?.rank ?? 0;

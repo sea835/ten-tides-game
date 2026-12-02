@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import { BATTLE_ROOM_NAME, DEFAULT_SERVER_PORT, IslandState, KICKED_CLOSE_CODE, ROOM_NAME } from "@tentides/protocol";
+import { BATTLE_ROOM_NAME, DEFAULT_SERVER_PORT, IslandState, KICKED_CLOSE_CODE, REPLACED_CLOSE_CODE, ROOM_NAME } from "@tentides/protocol";
 import { listenPrivate } from "./game/privateStore.ts";
 import { sessionToken } from "./account/account.ts";
 
@@ -91,24 +91,44 @@ export function myId(room: IslandRoom): string {
   return "";
 }
 
+/** Chờ state đầu tiên lâu nhất chừng này. */
+const READY_TIMEOUT_MS = 10_000;
+
 /** Chờ tới khi state có nhân vật của mình, để biết điểm xuất phát. */
 function whenReady(room: IslandRoom): Promise<IslandRoom> {
   storage()?.setItem(LAST_ROOM_KEY, room.roomId);
   rememberResume(room);
   // Rớt mạng thoáng qua: SDK tự nối lại (lùi dần, chừng một phút), token có thể đổi sau mỗi lần nối lại.
   room.reconnection.maxRetries = 15;
-  room.onReconnect(() => rememberResume(room));
+  // SDK gọi onReconnect trước khi gán token mới: đợi xong lượt này rồi mới lưu.
+  room.onReconnect(() => queueMicrotask(() => rememberResume(room)));
   // Nghe thông tin riêng ngay từ lúc vào phòng: server gửi vai ngay khi mình vừa vào, trước khi HUD kịp hiện.
   listenPrivate(room);
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (room.state?.players && myId(room)) return resolve(room);
-    const check = () => {
-      if (myId(room)) {
-        room.onStateChange.remove(check);
-        resolve(room);
-      }
+    const stop = () => {
+      clearTimeout(timer);
+      room.onStateChange.remove(check);
+      room.onLeave.remove(closed);
     };
+    const check = () => {
+      if (!myId(room)) return;
+      stop();
+      resolve(room);
+    };
+    const closed = () => {
+      stop();
+      reject(new Error("Phòng đã đóng trước khi vào xong."));
+    };
+    const timer = setTimeout(() => {
+      stop();
+      // Thả ra như rớt mạng (server còn giữ chỗ), đừng để SDK tự nối lại phòng không ai dùng.
+      room.reconnection.enabled = false;
+      void room.leave(false);
+      reject(new Error("Vào phòng quá lâu, hãy thử lại."));
+    }, READY_TIMEOUT_MS);
     room.onStateChange(check);
+    room.onLeave(closed);
   });
 }
 
@@ -126,11 +146,25 @@ export async function joinRoom(code: string, name: string): Promise<IslandRoom> 
 }
 
 function rememberResume(room: IslandRoom) {
-  if (room.reconnectionToken) storage()?.setItem(RESUME_KEY, room.reconnectionToken);
+  // Phòng đã rời (forgetLastRoom) thì thôi, kẻo đè lên phòng mới vào.
+  if (room.reconnectionToken && lastRoom() === room.roomId) storage()?.setItem(RESUME_KEY, room.reconnectionToken);
 }
 
 export function wasKicked(code: number): boolean {
   return code === KICKED_CLOSE_CODE;
+}
+
+/** Tài khoản (hay tab nhân bản) đã vào phòng này bằng kết nối khác. */
+export function wasReplaced(code: number): boolean {
+  return code === REPLACED_CLOSE_CODE;
+}
+
+/** Rời hẳn phòng, kể cả lúc đang rớt mạng: thôi tự nối lại, lượt nối đang dở mà thành công thì rời ngay. */
+export function leaveRoom(room: IslandRoom) {
+  forgetLastRoom();
+  if (room.connection.isOpen) return void room.leave();
+  room.reconnection.enabled = false;
+  room.onReconnect(() => queueMicrotask(() => void room.leave()));
 }
 
 export function describeJoinError(error: unknown): string {

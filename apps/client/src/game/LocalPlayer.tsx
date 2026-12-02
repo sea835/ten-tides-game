@@ -468,6 +468,10 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
       stance.moving = stance.sprinting = false;
       s.lean = stance.lean = localMotion.lean = 0;
       localMotion.moving = false;
+      if (getBattleHud().nearItem) setBattleHud({ nearItem: null });
+      localEnv.indoor *= 1 - Math.min(1, dt * 3);
+      // Đứng vị trí trên tàu chiến thì NavalControl tự tính.
+      if (room.state.battleMode !== "naval") localEnv.underwater = state.camera.position.y < tide.level - 0.05;
       return;
     }
     const firstFrame = !s.started;
@@ -503,6 +507,12 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
     const battle = room.state.mode === "battle";
     // Battleground: gục rồi thì đứng im (camera đi theo người khác).
     const dead = battle && !!sheet && !sheet.alive;
+    if (dead) {
+      // Gục: bỏ tư thế, đà đang dở để hồi sinh không còn ngồi, trượt, vượt rào hay bị đẩy tiếp.
+      s.crouching = s.crouchPressed = false;
+      s.slide = s.vault = null;
+      knock.vx = knock.vz = 0;
+    }
     const frozen = room.state.paused || isBusy(room.state, myId(room)) || stunned || dead;
     const dizzy = sheet?.dizzy ?? 0;
     s.clock += dt;

@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   AgXToneMapping,
-  AdditiveBlending,
+  CustomBlending,
+  OneFactor,
+  SrcAlphaFactor,
+  ZeroFactor,
   CylinderGeometry,
   DoubleSide,
   MeshStandardMaterial,
@@ -671,7 +674,14 @@ function overlayMaterial(fragment: V4, additive: boolean): NodeMaterial {
   m.side = DoubleSide;
   m.fog = false;
   m.lights = false;
-  if (additive) m.blending = AdditiveBlending;
+  if (additive) {
+    // Cộng sáng, không đụng alpha của lớp súng: alpha là độ che cảnh phía sau, cộng vào thì lửa đầu nòng làm tối cảnh.
+    m.blending = CustomBlending;
+    m.blendSrc = SrcAlphaFactor;
+    m.blendDst = OneFactor;
+    m.blendSrcAlpha = ZeroFactor;
+    m.blendDstAlpha = OneFactor;
+  }
   return m;
 }
 
@@ -706,7 +716,7 @@ function MuzzleFlash() {
 function Reticle({ weapon, sight }: { weapon: string; sight: string }) {
   const def = SIGHTS[sight as SightId];
   const res = useMemo(() => {
-    const m = overlayMaterial(vec4(3, 0.15, 0.1, 1) as V4, false);
+    const m = overlayMaterial(vec4(1.1, 0, 0, 1) as V4, false);
     return { m, dot: new CircleGeometry(0.0009, 12), ring: new RingGeometry(0.0055, 0.0064, 32) };
   }, []);
   useEffect(

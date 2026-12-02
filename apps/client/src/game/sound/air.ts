@@ -4,7 +4,6 @@ import { audio, noiseBurst, tone, type Place } from "./engine.ts";
 // tua-bin rít), tiếng bíp khoá mục tiêu của IGLA, còi cảnh báo bị khoá / tên lửa bay tới trong buồng lái, pháo sáng
 // nổ lốp bốp, tên lửa rời ống. Cùng kiểu với motors.ts: dựng bằng nút Web Audio, không cần tệp âm thanh.
 
-const noop = () => {};
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 function live(): AudioContext | null {
@@ -20,9 +19,10 @@ const ROTOR_HEARING = 320;
  * Tiếng trực thăng; `update` mỗi khung hình với vị trí, độ quay cánh (0 tắt máy … 1 đủ vòng tua), tải (0–1: kéo cần,
  * chúc mũi thì cánh "cắn gió" mạnh hơn), có phải trực thăng mình đang ngồi.
  */
-export function rotorSound(): { update: (at: Place, spin: number, load: number, local: boolean) => void; stop: () => void } {
+export function rotorSound(): { update: (at: Place, spin: number, load: number, local: boolean) => void; stop: () => void } | null {
   const ctx = live();
-  if (!ctx) return { update: noop, stop: noop };
+  // Âm thanh chưa chạy: nơi gọi thử lại khung sau, đừng giữ mãi bản câm.
+  if (!ctx) return null;
   const out = ctx.createGain();
   out.gain.value = 0;
   const pan = ctx.createStereoPanner();

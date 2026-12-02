@@ -1,4 +1,4 @@
-import type { Material } from "three";
+import { CustomBlending, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, type Material } from "three";
 import type { Node } from "three/webgpu";
 
 // Chỗ gắn node TSL trên vật liệu. Game vẫn dùng các lớp vật liệu chuẩn của three (MeshStandardMaterial,
@@ -64,4 +64,16 @@ export function setSlot(material: Material, name: SlotName, node: Node | null) {
 export function wrapSlot(material: Material, name: SlotName, fallback: Node, fn: (current: Node) => Node) {
   const s = slots(material);
   s[name] = fn(s[name] ?? fallback);
+}
+
+/**
+ * Khói: trộn màu như thường, riêng alpha của ảnh cảnh thì NHÂN bớt đi. Hậu kỳ (postFx.ts) đọc alpha đó để không phủ bóng
+ * khe (AO, tính từ độ sâu của vật SAU khói) lên mặt khói.
+ */
+export function hideAo(m: Material) {
+  m.blending = CustomBlending;
+  m.blendSrc = SrcAlphaFactor;
+  m.blendDst = OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = ZeroFactor;
+  m.blendDstAlpha = OneMinusSrcAlphaFactor;
 }

@@ -87,6 +87,23 @@ describe("hải chiến: đổi vị trí với máy", () => {
   });
 });
 
+describe("hải chiến: người lái rời phòng", () => {
+  it("trả lại ghế lái, kể cả khi xin xuống xe lúc đang đứng vị trí", () => {
+    const { room } = navalRoom("battleship", "destroyer");
+    const ship = room.state.naval.ships.get("blue")!;
+    const me = room.state.players.get("nb_blue0")!;
+    me.bot = false;
+    me.sessionId = "s1";
+    (room as unknown as { sessions: Map<string, string> }).sessions.set("s1", "nb_blue0");
+    room.vehicles.exit("nb_blue0");
+    expect(me.vehicle).toBe("ship:blue:0");
+    expect(ship.crew.get("0")).toBe("nb_blue0");
+    room.onLeave({ sessionId: "s1" } as Parameters<typeof room.onLeave>[0]);
+    expect(room.state.players.has("nb_blue0")).toBe(false);
+    expect(ship.crew.has("0")).toBe(false);
+  });
+});
+
 describe("hải chiến: tàu sân bay cất cánh lại", () => {
   it("máy bay dẫn đầu đâm vào tàu địch: hết giờ chờ thì cất cánh được phi đội mới", () => {
     const { room } = navalRoom("carrier", "battleship");

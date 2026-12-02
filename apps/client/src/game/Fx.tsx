@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Color, Object3D, type InstancedMesh } from "three";
@@ -83,6 +83,10 @@ interface Bit {
 export function Fx() {
   const [words, setWords] = useState<Word[]>([]);
   const mesh = useRef<InstancedMesh>(null);
+  // Tạo sẵn màu từng vật: WebGPURenderer chỉ nhìn `instanceColor` lúc dựng shader lần đầu, tạo sau thì bị bỏ qua (hạt trắng).
+  useLayoutEffect(() => {
+    mesh.current?.setColorAt(0, new Color());
+  }, []);
   const bits = useRef<Bit[]>([]);
   // Số ô đã vẽ ở khung hình trước, để tẩy đúng phần dư. Phải khai báo ở đây chứ không gọi `useRef`
   // bên trong `useFrame`: hook chạy mỗi khung hình, React báo "Invalid hook call".

@@ -4,7 +4,7 @@ import { Callbacks } from "@colyseus/sdk";
 import { BackSide, Color, FrontSide, SphereGeometry, Vector3, type Mesh } from "three";
 import { NodeMaterial } from "three/webgpu";
 import { Break, Discard, Fn, If, Loop, select, cameraPosition, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionWorld, screenCoordinate, smoothstep, sqrt, uniform, vec3, vec4 } from "three/tsl";
-import type { F, V3 } from "../gpu/slots.ts";
+import { hideAo, type F, type V3 } from "../gpu/slots.ts";
 import { SMOKE, SMOKE_CLEAR, SMOKE_SIGHT } from "@tentides/content";
 import type { SmokeState } from "@tentides/protocol";
 import type { IslandRoom } from "../../net.ts";
@@ -118,6 +118,7 @@ function shellMaterial(u: ShellUniforms) {
   })();
   m.transparent = true;
   m.depthWrite = false;
+  hideAo(m);
   return m;
 }
 

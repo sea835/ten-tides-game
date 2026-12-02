@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Matrix4, MeshStandardMaterial, SphereGeometry, Vector3, type Group, type Mesh, type Object3D } from "three";
 import { stockLength, supportOffset } from "../GunModel.tsx";
 import { mulberry32 } from "../nature.ts";
+import { Part } from "../gpu/parts.tsx";
 import { facePoint } from "./head.ts";
 import { withRim } from "./rim.ts";
 import { TORSO, block, capsule, ellipsoid, loft, merge, ringAt, strap, type V3 } from "./shapes.ts";
@@ -289,18 +290,18 @@ export function TorsoDangles({ armor, pack, gear, metal, opacity }: { armor: num
     <>
       {/* Đổi áo giáp thì dựng lại (dáng nghỉ khác). */}
       <Dangle key={armored ? "vest" : "shirt"} spec={tags}>
-        <mesh geometry={tagsShape(armored)} material={steel(opacity)} userData={TINY} />
+        <Part geometry={tagsShape(armored)} material={steel(opacity)} userData={TINY} />
       </Dangle>
       {(pack === 1 || pack === 3) &&
         ([1, -1] as const).map((s) => (
           <Dangle key={s} spec={tail(s)}>
-            <mesh geometry={tailShape(s, packBottom, packBack)} material={gear} castShadow />
+            <Part geometry={tailShape(s, packBottom, packBack)} material={gear} castShadow />
           </Dangle>
         ))}
       {pack === 2 && (
         // Ăng-ten: con lắc ngược (lò xo cứng giữ dựng đứng), rung lắc khi chạy, tiếp đất.
         <Dangle spec={{ pivot: [0.09, 0.41, -0.165], rest: [0.015, 0.37, -0.055], len: 0.37, stiff: 160, damp: 4, grav: 0.35, max: 0.6 }}>
-          <mesh geometry={antennaShape()} material={metal} />
+          <Part geometry={antennaShape()} material={metal} />
         </Dangle>
       )}
     </>
@@ -316,7 +317,7 @@ export function BeltDangles({ gear }: { gear: MeshStandardMaterial }) {
   return (
     <group position={[x, 0.975, z]} rotation-y={a}>
       <Dangle spec={{ pivot: [0, 0, 0], rest: [0, -1, 0], len: 0.1, stiff: 45, damp: 4.5, grav: 1, max: 0.75, wall: [0, 0, 1], wallMin: -0.12 }}>
-        <mesh geometry={canteenShape()} material={gear} castShadow />
+        <Part geometry={canteenShape()} material={gear} castShadow />
       </Dangle>
     </group>
   );
@@ -342,7 +343,7 @@ export function GunSling({ weaponId, material }: { weaponId: string; material: M
   if (!sling) return null;
   return (
     <Dangle key={weaponId} spec={sling.spec}>
-      <mesh geometry={sling.geo} material={material} castShadow />
+      <Part geometry={sling.geo} material={material} castShadow />
     </Dangle>
   );
 }

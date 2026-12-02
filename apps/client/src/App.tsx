@@ -1,6 +1,7 @@
+import { CloseCode } from "@colyseus/sdk";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Lobby } from "./Lobby.tsx";
-import { canResume, forgetLastRoom, resumeRoom, wasKicked, type IslandRoom } from "./net.ts";
+import { canResume, forgetLastRoom, leaveRoom, resumeRoom, wasKicked, wasReplaced, type IslandRoom } from "./net.ts";
 import { GunsmithHost } from "./gunsmith/GunsmithHost.tsx";
 import { installUiSounds } from "./game/sound/ui.ts";
 
@@ -50,7 +51,11 @@ export function App() {
       if (wasKicked(code)) {
         forgetLastRoom();
         setNotice("Chủ phòng đã mời bạn ra khỏi phòng.");
-      } else if (code !== 1000) {
+      } else if (wasReplaced(code)) {
+        // Không tự nối lại: giành chỗ qua lại với tab kia.
+        forgetLastRoom();
+        setNotice("Tài khoản đã mở ở tab khác.");
+      } else if (code !== CloseCode.NORMAL_CLOSURE && code !== CloseCode.CONSENTED) {
         setNotice("Mất kết nối với phòng. Vào lại bằng mã phòng để chơi tiếp đúng nhân vật cũ.");
         // Tự nối lại không được (vd. rớt ngay sau khi vào): thử thêm một lần bằng token đã lưu.
         if (canResume()) setResuming(true);
@@ -93,20 +98,21 @@ export function App() {
       </>
     );
   }
+  const leave = () => {
+    leaveRoom(room);
+    setDropped(false);
+    setRoom(null);
+  };
   return (
     <Suspense fallback={<div className="game-loading">Đang tải chiến trường…</div>}>
-      <Game
-        room={room}
-        onLeave={() => {
-          forgetLastRoom();
-          void room.leave();
-          setRoom(null);
-        }}
-      />
+      <Game room={room} onLeave={leave} />
+      {/* Kho Quân Nhu mở từ Trung tâm chỉ huy. */}
+      <GunsmithHost />
       {dropped && (
         <div className="reconnecting overlay" role="status">
           <div className="spinner" aria-hidden />
           Mất kết nối, đang nối lại…
+          <button onClick={leave}>Về sảnh</button>
         </div>
       )}
     </Suspense>

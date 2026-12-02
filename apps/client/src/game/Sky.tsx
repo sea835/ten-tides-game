@@ -89,7 +89,7 @@ const skyColor = Fn(([d]: [V3]) => {
   const cell = d.mul(160);
   const id = floor(cell);
   const nStar = hash3(id);
-  const point = smoothstep(0.32, 0.0, length(fract(cell).sub(0.5)));
+  const point = smoothstep(0, 0.32, length(fract(cell).sub(0.5))).oneMinus();
   const twinkle = sin(uTime.mul(2.5).add(nStar.mul(60))).mul(0.35).add(0.65);
   const stars = vec3(step(0.994, nStar).mul(point).mul(twinkle).mul(uNight).mul(smoothstep(0.02, 0.3, h)));
 

@@ -76,7 +76,8 @@ export function createGodRays(samples: number): GodRays {
     if (strength > 0.001) {
       sunPoint.copy(camera.position).addScaledVector(dir, 100).project(camera);
       const x = sunPoint.x * 0.5 + 0.5;
-      const y = sunPoint.y * 0.5 + 0.5;
+      // `uv()` của lượt hậu kỳ (WebGPURenderer) có gốc ở góc TRÊN trái.
+      const y = 0.5 - sunPoint.y * 0.5;
       // Mặt trời ra ngoài mép khung hình thì tia tắt dần (tâm tia ra quá xa thì vân tia lộ ra).
       const out = Math.max(Math.max(-x, x - 1), Math.max(-y, y - 1));
       strength *= 1 - smoothstepJs(0, 0.35, out);

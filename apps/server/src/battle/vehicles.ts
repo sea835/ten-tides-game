@@ -44,6 +44,7 @@ import type { BattleRoom } from "./BattleRoom.ts";
 import { Air } from "./air.ts";
 import { Emplacements } from "./emplacements.ts";
 import { Fleet } from "./fleet.ts";
+import { parseSeat } from "./naval.ts";
 
 // Xe tăng: server giữ máu, người lái, hướng tháp pháo; người lái là người chơi thì máy họ tự lái (server kiểm tra tốc
 // độ), là máy thì server lái (theo đội hình, tránh nhà cửa, lùi ra khi kẹt). Pháo bắn đạn nổ bay theo đường cong: server
@@ -303,7 +304,8 @@ export class Vehicles {
     const p = this.room.state.players.get(pid);
     const v = p?.vehicle ? this.room.state.vehicles.get(p.vehicle) : undefined;
     if (!p || !v) {
-      if (p) p.vehicle = "";
+      // Vị trí trên tàu chiến do Naval giữ: xoá ở đây thì Naval không biết đường trả ghế lái.
+      if (p && !parseSeat(p.vehicle)) p.vehicle = "";
       return;
     }
     const at = this.exitSpot(v);

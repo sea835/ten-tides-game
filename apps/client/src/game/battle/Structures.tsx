@@ -21,7 +21,7 @@ import { Wreckage, wreck } from "./Wreckage.tsx";
 import type { IslandRoom } from "../../net.ts";
 
 type Collider = ReturnType<ReturnType<typeof useRapier>["world"]["createCollider"]>;
-import { normalWorldGeometry, positionWorld, select, texture, vec3, vec4 } from "three/tsl";
+import { normalWorldGeometry, positionWorld, select, texture, uv, vec2, vec3, vec4 } from "three/tsl";
 import { detailed, type DetailKind } from "../textures.ts";
 
 // Công trình của bản đồ Battleground: hàng nghìn khối hộp gom theo chất liệu và theo ô đất TILE mét, mỗi nhóm một
@@ -127,11 +127,12 @@ function signTexture() {
  * dây xa ra những dải đen dày (cưa răng) thay vì màu kim loại.
  */
 function wireTexture() {
-  const t = canvasTexture(128, 64, (g) => {
+  const t = canvasTexture(256, 256, (g) => {
     g.fillStyle = "#000";
-    g.fillRect(0, 0, 128, 64);
+    g.fillRect(0, 0, 256, 256);
+    g.scale(2, 4);
     g.strokeStyle = "#fff";
-    g.lineWidth = 2;
+    g.lineWidth = 0.9;
     for (const y of [8, 24, 40, 56]) {
       g.beginPath();
       g.moveTo(0, y);
@@ -182,8 +183,12 @@ function makeMaterial(mat: BoxMat): MeshStandardMaterial {
   if (mat === "road") m.map = roadTexture();
   if (mat === "sign") m.map = signTexture();
   if (mat === "fence") {
-    m.alphaMap = wireTexture();
-    m.alphaTest = 0.4;
+    // Ảnh lặp theo mét dọc hàng rào (UV của khối phủ cả đoạn dài: một ảnh kéo giãn thành dải dày lượn sóng). Trộn trong
+    // suốt thay vì cắt ngưỡng: dây mảnh ở xa mờ dần theo mipmap thay vì đứt đoạn, lấp lánh.
+    const n = normalWorldGeometry;
+    m.opacityNode = texture(wireTexture(), vec2(positionWorld.x.mul(n.z).sub(positionWorld.z.mul(n.x)).div(1.2), uv().y)).g;
+    m.transparent = true;
+    m.depthWrite = false;
     m.side = DoubleSide;
   }
   if (def.kind === "none") m.userData.detail = "none";
