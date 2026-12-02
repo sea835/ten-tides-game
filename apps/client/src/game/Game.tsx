@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { ANCHORS } from "@tentides/content";
@@ -29,7 +29,7 @@ import { updateWorld } from "./gpu/world.ts";
 import { weatherUniforms } from "./textures.ts";
 import { trampleUniforms } from "./trample.ts";
 import { createPostFx, type PostFx } from "./postFx.ts";
-import { setPrepTargets } from "./shaderPrep.ts";
+import { setPrepTargets, subscribeWarm, warm } from "./shaderPrep.ts";
 import { RainGlass } from "./RainGlass.tsx";
 import { profileOf, cycleQuality, getGraphics, perfStats, renderHints, targetDpr, toggleStats, useProfile, useQuality, type Profile } from "./graphics.ts";
 import { platform } from "./platform.ts";
@@ -113,7 +113,7 @@ function RenderDriver({ post, battle }: { post: Profile["post"]; battle: boolean
   useEffect(() => {
     const f = post === "none" ? null : createPostFx(gl, scene, camera, post === "full", battle ? createViewLayer(scene, camera) : null);
     // Dịch sẵn shader đúng đích vẽ thật (ảnh của pass khi có hậu kỳ, màn hình khi không), cả lớp súng trước mặt.
-    setPrepTargets(f ? f.targets : battle ? [{ target: null }, { target: null, camera: viewCamera }] : [{ target: null }]);
+    setPrepTargets(gl, f ? f.targets : battle ? [{ target: null }, { target: null, camera: viewCamera }] : [{ target: null }]);
     setFx(f);
     return () => {
       setFx(null);
@@ -132,12 +132,30 @@ function RenderDriver({ post, battle }: { post: Profile["post"]; battle: boolean
     const t0 = performance.now();
     updateWorld(scene);
     parts.current?.sync();
+    // Shader chưa dịch sẵn xong (shaderPrep.ts; màn hình đang là menu hay WarmOverlay): chưa vẽ. Riêng khung đầu vẽ chuỗi
+    // hậu kỳ với cảnh ẩn, để các đích vẽ có ngữ cảnh thật cho việc dịch sẵn.
+    if (battle && !warm.ready) {
+      if (warm.probed || !fx) return;
+      warm.probed = true;
+      scene.visible = false;
+      try {
+        fx.render();
+      } finally {
+        scene.visible = true;
+      }
+      return;
+    }
     if (fx) fx.render();
     else gl.render(scene, camera);
     // Bảng F3: tách riêng phần CPU dành cho việc vẽ (còn lại là logic trận, vật lý, React).
     perfStats.drawMs += (performance.now() - t0 - perfStats.drawMs) * 0.05;
   }, 1);
   return null;
+}
+
+/** Che cảnh trong lúc dịch sẵn shader của trận (ShaderWarmup). */
+function WarmOverlay() {
+  return useSyncExternalStore(subscribeWarm, () => warm.ready) ? null : <div className="game-loading">Đang chuẩn bị chiến trường…</div>;
 }
 
 /**
@@ -223,8 +241,8 @@ function GameView({ room, onLeave }: { room: IslandRoom; onLeave: () => void }) 
   const quality = useQuality();
   const profile = useProfile();
   const post = profile.post !== "none";
-  // Độ phân giải lúc tạo canvas; sau đó FrameDriver tự chỉnh.
-  const [initialDpr] = useState(() => targetDpr(getGraphics()));
+  // Độ phân giải vẽ: FrameDriver tính (cài đặt, màn hình, tự thích ứng) rồi báo về đây; Canvas nhận qua prop `dpr`.
+  const [dpr, setDpr] = useState(() => targetDpr(getGraphics()));
   // Thông số canvas / ngữ cảnh đồ hoạ (chỉ đặt được lúc tạo canvas):
   // - Có hậu kỳ thì cảnh vẽ vào ảnh trung gian và đã có SMAA khử răng cưa: bộ đệm MSAA của canvas chỉ tốn thêm băng
   //   thông (nặng nhất trên Windows, nơi ANGLE phải gộp mẫu MSAA mỗi khung; ảnh của `pass` hậu kỳ cũng không dùng MSAA). Chỉ
@@ -236,6 +254,8 @@ function GameView({ room, onLeave }: { room: IslandRoom; onLeave: () => void }) 
   const world = useWorld(room);
   // Phòng Battleground: bản đồ, luật, điều khiển và giao diện riêng; đồ hoạ, nhân vật, vật lý dùng chung.
   const battle = useRoomSnapshot(room, (s) => s.mode) === "battle";
+  // Ở sảnh thì Trung tâm chỉ huy đã che cảnh.
+  const inMatch = useRoomSnapshot(room, (s) => s.mode === "battle" && s.phase !== "lobby");
   cameraMode.battle = battle;
   // Hải chiến 3 vs 3: hai chiến hạm, biển rộng, nhìn xa hơn nhiều (đánh nhau ở tầm gần một cây số).
   const naval = useRoomSnapshot(room, (s) => s.mode === "battle" && s.battleMode === "naval");
@@ -260,8 +280,8 @@ function GameView({ room, onLeave }: { room: IslandRoom; onLeave: () => void }) 
 
   return (
     <div className="game" ref={wrapper}>
-      <Canvas shadows="percentage" frameloop="never" dpr={initialDpr} gl={glFactory} camera={{ fov: 60, near: 0.1, far: 500 }} onCreated={onCreated}>
-        <FrameDriver />
+      <Canvas shadows="percentage" frameloop="never" dpr={dpr} gl={glFactory} camera={{ fov: 60, near: 0.1, far: 500 }} onCreated={onCreated}>
+        <FrameDriver onDpr={setDpr} />
         <ShadowScheduler sun={sun} hz={profile.shadowHz} />
         <color attach="background" args={[HORIZON]} />
         <fog attach="fog" args={[HORIZON, 70, 230]} />
@@ -315,6 +335,7 @@ function GameView({ room, onLeave }: { room: IslandRoom; onLeave: () => void }) 
         </Suspense>
       </Canvas>
       <RainGlass />
+      {inMatch && <WarmOverlay />}
       <PerfOverlay />
       {battle ? (
         <BattleHud room={room} onLeave={onLeave} />

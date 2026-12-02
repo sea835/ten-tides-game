@@ -163,3 +163,23 @@ export function fieldHeight(f: TerrainField, x: number, z: number): number {
   const d = H(ix + 1, iz + 1);
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
+
+/** Quạt lấy mẫu của `waterAhead`: 5 hướng trong khoảng ±60° quanh hướng nhìn, 6 khoảng cách. */
+const FAN_ANGLES = [-1.05, -0.52, 0, 0.52, 1.05];
+const FAN_STEPS = [0.07, 0.18, 0.32, 0.5, 0.72, 1];
+
+/**
+ * Trong tầm `reach` mét phía trước (hướng nhìn `dirX`, `dirZ` trên mặt bằng, ±60°) hay ngay dưới chân có chỗ nào địa
+ * hình thấp hơn mặt nước `sea` không. Dùng để khỏi vẽ ảnh phản chiếu (một lượt vẽ lại cả cảnh) khi trước mặt không có
+ * nước. Lấy mẫu thưa (31 điểm): vũng nước hẹp hơn chừng 15 m ở xa có thể lọt.
+ */
+export function waterAhead(heightAt: (x: number, z: number) => number, sea: number, x: number, z: number, dirX: number, dirZ: number, reach: number): boolean {
+  if (heightAt(x, z) < sea) return true;
+  const yaw = Math.atan2(dirZ, dirX);
+  for (const a of FAN_ANGLES) {
+    const cx = Math.cos(yaw + a);
+    const cz = Math.sin(yaw + a);
+    for (const t of FAN_STEPS) if (heightAt(x + cx * reach * t, z + cz * reach * t) < sea) return true;
+  }
+  return false;
+}

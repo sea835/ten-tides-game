@@ -14,7 +14,9 @@ import {
   RepeatWrapping,
   RGBAFormat,
   UnsignedByteType,
+  type Camera,
   type Mesh,
+  Vector3,
 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
@@ -49,7 +51,9 @@ import {
 } from "three/tsl";
 import { MAP_HALF_SIZE, WATER_LEVEL, type World } from "@tentides/content";
 import { useProfile } from "./graphics.ts";
-import { createReflection } from "./reflection.ts";
+import { createReflection, REFLECT_FAR } from "./reflection.ts";
+import { waterAhead } from "./terrainField.ts";
+import { extraPrepTargets } from "./shaderPrep.ts";
 import { sky, weatherFx } from "./shared.ts";
 import { skyUniforms } from "./Sky.tsx";
 import { fbm } from "./textures.ts";
@@ -410,6 +414,8 @@ function makeWaterMaterial(half: number, reflection: ReturnType<typeof createRef
 
 // ---------------------------------------------------------------------------- thành phần
 
+const _look = new Vector3();
+
 /** `tidal`: mặt biển dâng hạ theo thủy triều (đảo sinh tồn); Battleground để mặc định (mặt biển đứng yên ở mốc). */
 export function Water({ world, tidal = false }: { world: World; tidal?: boolean }) {
   const headroom = tidal ? TIDE_HEADROOM : 0;
@@ -429,6 +435,14 @@ export function Water({ world, tidal = false }: { world: World; tidal?: boolean 
   // Phản chiếu thật (đồ hoạ Cao): dựng lại cả vật liệu khi bật/tắt vì nó đổi cấu trúc shader.
   const reflection = useMemo(() => (reflectScale > 0 ? createReflection(reflectScale) : null), [reflectScale]);
   useEffect(() => () => reflection?.dispose(), [reflection]);
+  // Lượt phản chiếu có ngữ cảnh vẽ riêng: khai báo để shader của nó được dịch sẵn (không thì lần đầu nhìn ra mặt nước
+  // phải dựng lại shader của mọi vật liệu, đo trên M5 Pro: treo vài giây).
+  useEffect(() => {
+    if (!reflection) return;
+    const provide = (camera: Camera) => reflection.prepTarget(camera);
+    extraPrepTargets.add(provide);
+    return () => void extraPrepTargets.delete(provide);
+  }, [reflection]);
   const built = useMemo(() => makeWaterMaterial(world.half ?? MAP_HALF_SIZE, reflection), [reflection]); // eslint-disable-line react-hooks/exhaustive-deps
   const { material, u } = built;
   useEffect(() => () => material.dispose(), [material]);
@@ -442,6 +456,7 @@ export function Water({ world, tidal = false }: { world: World; tidal?: boolean 
   u.uDepthBias.value = headroom;
   const scene = useThree((s) => s.scene);
   void scene;
+  const near = useRef({ next: 0, water: true });
 
   useFrame(({ clock, camera }) => {
     waterUniforms.uTime.value = clock.elapsedTime;
@@ -463,9 +478,16 @@ export function Water({ world, tidal = false }: { world: World; tidal?: boolean 
     const above = camera.position.y - sea;
     const amp = 1.2 * waterUniforms.uWaveScale.value;
     material.side = above > amp ? FrontSide : above < -amp ? BackSide : DoubleSide;
-    // Phản chiếu chỉ khi ở trên mặt nước, không quá cao (trên cao nhìn xuống gần như chỉ thấy màu nước), mặt nước hiện.
+    // Phản chiếu chỉ khi ở trên mặt nước, không quá cao (trên cao nhìn xuống gần như chỉ thấy màu nước), mặt nước hiện,
+    // và phía trước có nước trong tầm phản chiếu: đo trên M5 Pro, lượt phản chiếu tốn 5–13 ms CPU mỗi lần vẽ kể cả khi
+    // đứng giữa đất liền không thấy giọt nước nào. Dò lại 4 lần mỗi giây.
     if (reflection) {
-      const on = !!mesh.current?.visible && camera.position.y > sea + 0.15 && camera.position.y < sea + 70;
+      if (clock.elapsedTime >= near.current.next) {
+        near.current.next = clock.elapsedTime + 0.25;
+        camera.getWorldDirection(_look);
+        near.current.water = waterAhead((x, z) => world.heightAt(x, z), sea, camera.position.x, camera.position.z, _look.x, _look.z, REFLECT_FAR);
+      }
+      const on = !!mesh.current?.visible && near.current.water && camera.position.y > sea + 0.15 && camera.position.y < sea + 70;
       reflection.state.active = on;
       u.uReflect.value = on ? 1 : 0;
     }

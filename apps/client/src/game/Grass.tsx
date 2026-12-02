@@ -59,8 +59,10 @@ const CLEARINGS = 32;
  * vòng lặp khung hình (vẽ ngay lúc React dựng cây thì renderer chưa sẵn sàng, ảnh ra trống).
  */
 function bakeGround(gl: WebGPURenderer, geometries: BufferGeometry[], half: number) {
-  // Mỗi đỉnh tự đặt vị trí trên màn hình theo (x, z) của thế giới (nhìn từ trên xuống).
-  const vertexNode = vec4(positionGeometry.x.div(half), positionGeometry.z.div(half), 0.5, 1);
+  // Mỗi đỉnh tự đặt vị trí trên màn hình theo (x, z) của thế giới (nhìn từ trên xuống). Trục z đảo dấu: với
+  // WebGPURenderer, v = 0 của ảnh vẽ ra là hàng TRÊN CÙNG (y màn hình = +1) trên cả hai nền; không đảo thì lá cỏ đọc độ
+  // cao của điểm đối xứng qua z = 0 (ở giữa bản đồ trông vẫn đúng, ra xa thì cỏ lơ lửng hay chìm dưới đất).
+  const vertexNode = vec4(positionGeometry.x.div(half), positionGeometry.z.div(half).negate(), 0.5, 1);
   // Cỏ mọc ở chỗ trọng số cỏ cao, trên mặt nước một đoạn.
   const splat = attribute("splat", "vec4") as V4;
   const grass: F = splat.y.div(splat.x.add(splat.y).add(splat.z).add(splat.w).max(1e-3)).mul(smoothstep(0.5, 1, positionGeometry.y)).toVarying("tenBakeGrass");

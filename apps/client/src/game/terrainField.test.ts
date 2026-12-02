@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAP_HALF_SIZE, mapForMode } from "@tentides/content";
-import { fieldHeight, terrainField, terrainGrids } from "./terrainField.ts";
+import { fieldHeight, terrainField, terrainGrids, waterAhead } from "./terrainField.ts";
 
 describe("terrainField", () => {
   for (const mode of ["war", "solo"]) {
@@ -28,4 +28,17 @@ describe("terrainField", () => {
       expect(worst).toBeLessThan(0.002);
     });
   }
+});
+
+describe("waterAhead", () => {
+  // Bờ biển thẳng: x > 50 là biển (đáy -3), còn lại là đất cao 2 m; mặt nước ở 0.
+  const shore = (x: number) => (x > 50 ? -3 : 2);
+  it("thấy nước khi nhìn ra biển trong tầm, không thấy khi quay lưng hay ngoài tầm", () => {
+    expect(waterAhead(shore, 0, 0, 0, 1, 0, 150)).toBe(true);
+    expect(waterAhead(shore, 0, 0, 0, -1, 0, 150)).toBe(false);
+    expect(waterAhead(shore, 0, -200, 0, 1, 0, 150)).toBe(false);
+  });
+  it("đứng trên mặt nước thì luôn có", () => {
+    expect(waterAhead(shore, 0, 80, 0, -1, 0, 20)).toBe(true);
+  });
 });

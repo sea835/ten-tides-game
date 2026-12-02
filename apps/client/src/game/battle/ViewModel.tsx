@@ -138,7 +138,7 @@ export function createViewLayer(scene: Scene, camera: Camera): ViewLayer {
     camera: viewCamera,
     composite: (base) => {
       const v = viewPass.getTextureNode() as unknown as V4;
-      const gun = toneMapping(AgXToneMapping, 1, v.rgb) as V3;
+      const gun = toneMapping(AgXToneMapping, 1, v.rgb).rgb as V3;
       return base.mul(v.a.mul(enabled).oneMinus()).add(gun.mul(enabled)) as V3;
     },
     dispose: () => viewPass.dispose(),

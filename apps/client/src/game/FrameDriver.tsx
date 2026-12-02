@@ -19,10 +19,14 @@ const BACKGROUND_FPS = 20;
 /** Số khung hình khi cảnh bị nền 3D của menu che kín (vẫn chạy logic, dịch sẵn shader, chỉ không cần vẽ mượt). */
 const COVERED_FPS = 6;
 
-export function FrameDriver() {
+/**
+ * `onDpr`: báo độ phân giải cần vẽ cho nơi giữ prop `dpr` của <Canvas>. Không gọi `setDpr` của R3F ở đây: mỗi lần
+ * Canvas render lại (đổi kích thước cửa sổ, kéo sang màn hình khác) R3F áp lại prop `dpr`, đè mất giá trị vừa đặt (bảng
+ * F3 báo 2.00x mà canvas vẫn vẽ 1x, hình mờ; hoặc ngược lại vẽ 2x trên màn 1x, nặng gấp bốn).
+ */
+export function FrameDriver({ onDpr }: { onDpr: (dpr: number) => void }) {
   const store = useStore();
   const gl = useThree((s) => s.gl);
-  const setDpr = useThree((s) => s.setDpr);
   const g = useGraphics();
 
   // Độ phân giải: theo cài đặt, nhân hệ số tự thích ứng.
@@ -37,13 +41,13 @@ export function FrameDriver() {
       const dpr = Math.max(MIN_DPR, targetDpr(getGraphics()) * scale);
       perfStats.dpr = dpr;
       perfStats.scale = scale;
-      setDpr(dpr);
+      onDpr(dpr);
     };
     apply();
     // Kéo cửa sổ sang màn hình khác thì tỉ lệ điểm ảnh của màn hình đổi.
     window.addEventListener("resize", apply);
     return () => window.removeEventListener("resize", apply);
-  }, [g.quality, g.maxDpr, scale, setDpr]);
+  }, [g.quality, g.maxDpr, scale, onDpr]);
   // Đổi cài đặt đồ hoạ thì bắt đầu lại từ độ phân giải đủ.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setScale(1), [g.quality, g.maxDpr, g.adaptive]);
@@ -126,7 +130,10 @@ export function FrameDriver() {
       perfStats.textures = info.memory.textures;
       perfStats.programs = info.memory.programs;
 
-      if (settings.adaptive && focused && !renderHints.idle && !renderHints.covered && document.visibilityState === "visible") {
+      // Nửa giây có một khung chậm vọt lên so với phần còn lại là khựng (tải cảnh, dịch shader), không phải GPU đuối: hạ độ
+      // phân giải chỉ làm hình mờ. GPU đuối thật thì mọi khung chậm đều nhau.
+      const hitch = worst > 100 && worst > (span / frames) * 3;
+      if (!hitch && settings.adaptive && focused && !renderHints.idle && !renderHints.covered && document.visibilityState === "visible") {
         const goal = cap > 0 ? 1000 / paceInterval(cap, period) : 60;
         // Chậm vì CPU (logic, React) thì hạ độ phân giải cũng vô ích.
         const gpuBound = perfStats.cpuMs < (1000 / goal) * 0.6;
