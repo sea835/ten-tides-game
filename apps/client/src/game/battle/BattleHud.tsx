@@ -238,7 +238,7 @@ function Reticle({ room }: { room: IslandRoom }) {
       const dmgAt = h.hit && t - h.hit.at < 800 && h.hit.kind !== "kill" ? h.hit.at : 0;
       const flashAt = newestHurt(h, t) ?? 0;
       const hurtAts = h.hurts.filter((x) => t - x.at < 1400).map((x) => x.at).join(",");
-      return `${p?.alive}|${p?.vehicle}|${(p?.hp ?? 100) < 30}|${stance.aiming}|${stance.scoped}|${stance.firstPerson}|${stance.sight}|${stance.zero}|${gun.weapon}|${hitAt}|${dmgAt}|${flashAt}|${hurtAts}`;
+      return `${p?.alive}|${p?.vehicle}|${(p?.hp ?? 100) < 30}|${stance.aiming}|${stance.scoped}|${stance.firstPerson}|${stance.sight}|${stance.zero}|${gun.weapon}|${hitAt}|${dmgAt}|${h.hit?.amount}|${flashAt}|${hurtAts}`;
     },
   );
   if (!me?.alive || me.vehicle) return null;
@@ -257,7 +257,8 @@ function Reticle({ room }: { room: IslandRoom }) {
       )}
       {/* Mờ dần bằng CSS animation (key đổi thì chạy lại từ đầu). */}
       {hit && <div key={hit.at} className={`b-hitmark ${hit.kind}${hit.armor ? " armor" : ""}`} style={{ animationDelay: `${-(now - hit.at)}ms` }} />}
-      {dmg && (
+      {/* 0 = server chưa xác nhận / từ chối / nảy giáp: không hiện số. */}
+      {dmg && dmg.amount > 0 && (
         <div key={dmg.at} className={`b-dmg ${dmg.kind}${dmg.armor ? " armor" : ""}`} style={{ animationDelay: `${-(now - dmg.at)}ms` }}>
           {dmg.amount}
         </div>

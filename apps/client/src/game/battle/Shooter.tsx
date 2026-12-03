@@ -357,7 +357,10 @@ export function Shooter({ room }: { room: IslandRoom }) {
         playHitMarker(h.kind);
         lastMarkerAt = at;
       }
-      setBattleHud({ hit: { at, kind: h.kind, armor: h.armor, amount: h.amount } });
+      // Dấu trúng tạm ở máy (số 0) vẫn đang hiện thì giữ mốc thời gian, chỉ điền số thật: không chạy lại hiệu ứng (trông như trúng 2 lần).
+      const prev = getBattleHud().hit;
+      const keep = confirmed && h.kind !== "kill" && prev && prev.kind !== "kill" && prev.amount === 0 && at - prev.at < 800;
+      setBattleHud({ hit: { at: keep ? prev.at : at, kind: h.kind, armor: h.armor, amount: h.amount } });
       // Đóng băng ngắn cho cú đánh trúng trả về, lâu hơn nếu hạ được.
       stopHit(h.kind === "kill" ? 90 : 45);
     });
