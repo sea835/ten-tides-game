@@ -20,6 +20,9 @@ import { skinMaterial, skinViewMaterial } from "./skinMaterials.ts";
 import { withRim } from "./character/rim.ts";
 import { withRelief, type ReliefKind } from "./character/relief.ts";
 import { applyDrawOnTop, applyGlint, applyViewWet } from "./viewGlint.ts";
+import { float, materialColor, mix, positionGeometry, positionView, smoothstep, vec2, vec3, vec4 } from "three/tsl";
+import { slots, type F, type V4 } from "./gpu/slots.ts";
+import { noise2 } from "./battle/gpuParticles.ts";
 
 // Mô hình 3D dựng bằng khối cho chế độ Battleground: súng (cầm trên tay và nằm dưới đất), đạn, giáp, mũ, lựu đạn,
 // bom khói, mìn, băng gạc, hộp cứu thương, tiền. Mỗi mô hình gộp các khối cùng vật liệu thành một hình (ít lệnh vẽ),
@@ -100,6 +103,7 @@ export function gearMaterial(key: string, opacity = 1): MeshStandardMaterial {
   m = new MeshStandardMaterial({ color: d.color, metalness: d.metal ?? 0, roughness: d.rough ?? 0.7, transparent: alpha < 1, opacity: alpha });
   if (d.double) m.side = DoubleSide;
   if (alpha < 1) m.depthWrite = false;
+  if (alpha === 1) wearMetal(m, key);
   m.userData.detail = d.detail ?? "none";
   m.userData.detailSpace = "object";
   // Áo giáp, mũ: viền sáng như người mặc, nổi gân bề mặt (sợi Kevlar, gốm lục giác, mũ sắt trầy xước).
@@ -107,6 +111,24 @@ export function gearMaterial(key: string, opacity = 1): MeshStandardMaterial {
   if (relief) withRelief(withRim(m), relief[0], relief[1]);
   matCache.set(id, m);
   return m;
+}
+
+/**
+ * Kim loại súng không đồng nhất: vệt gia công dọc thân, chỗ mòn cầm nắm lộ thép sáng hơn (độ kim loại cao hơn, nhám giảm),
+ * thay cho một độ kim loại không đổi. Theo toạ độ trong vật (mét) nên đi theo khẩu súng; xa quá 6 m thì về giá trị
+ * trung bình (nhiễu mịn ở xa chỉ nhấp nháy). Chỉ thép xử lý nhiệt và thép trần; đồng, kính, nhựa giữ nguyên.
+ */
+function wearMetal(m: MeshStandardMaterial, key: string) {
+  if (key !== "metal" && key !== "steel") return;
+  const p = positionGeometry;
+  const near = smoothstep(2, 6, positionView.length()).oneMinus();
+  const scratch = mix(float(0.5), noise2(vec2(p.x.add(p.y).mul(420), p.z.mul(36))), near);
+  const patch = noise2(vec2(p.x.mul(90).add(p.z.mul(60)), p.y.mul(90)));
+  const worn = smoothstep(0.55, 0.85, patch.mul(0.6).add(scratch.mul(0.4))).mul(near);
+  const s = slots(m);
+  s.metalnessNode = mix(float(m.metalness), float(0.95), worn.mul(0.8));
+  s.roughnessNode = mix(scratch.mul(0.36).add(0.82).mul(m.roughness), float(0.26), worn.mul(0.6)) as F;
+  s.colorNode = vec4(mix((materialColor as unknown as V4).rgb, vec3(0.42, 0.43, 0.45), worn.mul(0.45)), 1);
 }
 
 const GEAR_RELIEF: Record<string, [ReliefKind, number]> = {
@@ -128,7 +150,10 @@ const viewCache = new Map<string, MeshStandardMaterial>();
 export function viewMaterial(key: string): MeshStandardMaterial {
   let m = viewCache.get(key);
   if (m) return m;
-  m = drawOnTop(gearMaterial(key).clone());
+  m = gearMaterial(key).clone();
+  // Bản sao không mang theo node của vật liệu gốc: gắn lại phần kim loại mòn.
+  wearMetal(m, key);
+  m = drawOnTop(m);
   viewCache.set(key, m);
   return m;
 }
@@ -1009,7 +1034,7 @@ export function railMount(weaponId: string): V3 {
 
 /** Tâm ống ngắm cao hơn mặt ray chừng này (mắt nhìn qua đúng tâm ống khi ngắm). */
 export function opticHeight(sight: string): number {
-  return sight === "reddot" ? 0.024 : sight === "holo" ? 0.028 : sight === "x2" ? 0.032 : sight === "x4" ? 0.036 : sight === "x8" ? 0.04 : 0.012;
+  return sight === "reddot" ? 0.024 : sight === "holo" ? 0.028 : sight === "x2" ? 0.032 : sight === "x4" ? 0.036 : sight === "x8" ? 0.04 : sight === "x15" ? 0.044 : sight === "x20" ? 0.048 : 0.012;
 }
 
 /** Độ cao đường ngắm so với tay cầm khi lắp ống này (không có ống thì là thước ngắm sắt). */
@@ -1060,6 +1085,32 @@ function sightParts(id: string): Part[] {
         cyl("metal", 0.018, 0.035, [0, h, -0.08], { segs: 16, r2: 0.021 }),
         cyl("lens", 0.023, 0.003, [0, h, 0.106], { segs: 16 }),
         cyl("metal", 0.01, 0.016, [0, h + 0.022, 0.005], { axis: "y", segs: 10 }),
+      ];
+    case "x15":
+      // 15x (DMR): ống dài hơn 8x, thân đậm, chụp nắng ở đầu trước, núm chỉnh gió bên hông và độ cao trên nóc.
+      return [
+        ...mount(0.13),
+        cyl("metal", 0.019, 0.25, [0, h, 0], { segs: 16 }),
+        cyl("metal", 0.031, 0.075, [0, h, 0.145], { segs: 18, r2: 0.02 }),
+        cyl("metal", 0.034, 0.03, [0, h, 0.205], { segs: 18, open: true }),
+        cyl("metal", 0.02, 0.055, [0, h, -0.14], { segs: 18, r2: 0.026 }),
+        cyl("lens", 0.029, 0.003, [0, h, 0.178], { segs: 18 }),
+        cyl("metal", 0.013, 0.022, [0, h + 0.024, 0.01], { axis: "y", segs: 10 }),
+        cyl("metal", 0.013, 0.022, [-0.024, h, 0.01], { axis: "x", segs: 10 }),
+      ];
+    case "x20":
+      // 20x (bắn tỉa): ống dài nhất, vòng chỉnh thị sai ở đầu trước, vỏ bọc nắng dài, hai núm chỉnh.
+      return [
+        ...mount(0.15),
+        cyl("metal", 0.02, 0.29, [0, h, 0], { segs: 16 }),
+        cyl("metal", 0.034, 0.085, [0, h, 0.165], { segs: 20, r2: 0.021 }),
+        cyl("metal", 0.037, 0.045, [0, h, 0.24], { segs: 20, open: true }),
+        cyl("metal", 0.022, 0.06, [0, h, -0.16], { segs: 18, r2: 0.028 }),
+        cyl("metal", 0.026, 0.012, [0, h, 0.108], { segs: 16 }),
+        cyl("lens", 0.032, 0.003, [0, h, 0.205], { segs: 20 }),
+        cyl("metal", 0.014, 0.024, [0, h + 0.026, 0.012], { axis: "y", segs: 10 }),
+        cyl("metal", 0.014, 0.024, [-0.026, h, 0.012], { axis: "x", segs: 10 }),
+        cyl("metal", 0.012, 0.02, [0.026, h, 0.012], { axis: "x", segs: 10 }),
       ];
     default:
       // 8x: ống dài, hai đầu loe, núm chỉnh trên nóc và hông.

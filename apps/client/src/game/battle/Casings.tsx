@@ -23,6 +23,9 @@ interface Live extends Casing {
   bounces: number;
   rest: number;
   started: boolean;
+  /** Chỗ dò sàn gần nhất (để dò lại khi vỏ đã trượt xa). */
+  px: number;
+  pz: number;
 }
 
 const dummy = new Object3D();
@@ -54,7 +57,7 @@ export function Casings({ world }: { world: World }) {
       // Xa quá thì không cần vẽ vỏ đạn.
       if (Math.hypot(c.x - camera.position.x, c.z - camera.position.z) > 40) continue;
       if (live.current.length >= MAX_CASINGS) live.current.shift();
-      live.current.push({ ...c, floor: 0, hard: true, rx: Math.random() * 6, ry: Math.random() * 6, rz: 0, spin: 18 + Math.random() * 20, bounces: 0, rest: 0, started: false });
+      live.current.push({ ...c, floor: 0, hard: true, rx: Math.random() * 6, ry: Math.random() * 6, rz: 0, spin: 18 + Math.random() * 20, bounces: 0, rest: 0, started: false, px: c.x, pz: c.z });
     }
     let n = 0;
     const list = live.current;
@@ -84,6 +87,15 @@ export function Casings({ world }: { world: World }) {
         c.rz += c.spin * 0.6 * dt;
         c.vx *= Math.exp(-dt * 0.4);
         c.vz *= Math.exp(-dt * 0.4);
+        // Sàn dò từ lúc văng ra: vỏ trượt/nảy ra khỏi mép (bậc thang, sàn nhà) thì dò lại, khỏi dừng lơ lửng ở độ cao sàn cũ.
+        if (c.hard && Math.hypot(c.x - c.px, c.z - c.pz) > 0.12) {
+          c.px = c.x;
+          c.pz = c.z;
+          const ground = world.heightAt(c.x, c.z);
+          const hit = physicsProbe.cast?.(c.x, c.y + 0.1, c.z, 0, -1, 0, Math.max(0.1, c.y + 0.1 - ground + 0.5));
+          c.floor = hit ? c.y + 0.1 - hit.t : ground;
+          c.hard = !!hit && c.floor > ground + 0.05;
+        }
         const r = 0.005 * c.size;
         if (c.y < c.floor + r) {
           c.y = c.floor + r;

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BoxGeometry, CapsuleGeometry, Color, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Group, type Material } from "three";
 import { withRim } from "../character/rim.ts";
+import { phaseRate, swingAmp } from "../character/gait.ts";
 import { getGraphics } from "../graphics.ts";
 
 // Đám đông vẽ chung (instancing). Nhân vật đầy đủ (Character) tốn khoảng 70 khối vẽ cộng 60 khối đổ bóng mỗi người, mỗi
@@ -26,6 +27,7 @@ export interface CrowdEntry {
 interface Gait {
   phase: number;
   amount: number;
+  speed: number;
   x: number;
   z: number;
 }
@@ -119,6 +121,29 @@ const METAL = new Color("#222325");
 const HELMET = new Color("#3e4632");
 const counts = new Int32Array(PARTS.length);
 const MATE_GEO = new OctahedronGeometry(0.16, 0);
+const _fwd = new Vector3();
+/** Người nằm sau lưng camera xa hơn mức này (m) thì khỏi ghép ma trận (không thấy; chỉ mất bóng đổ ở rất xa phía sau). */
+const BEHIND_SKIP = 30;
+
+/** Màu từ chuỗi, nhớ lại (chỉ vài màu áo/băng tay): khỏi phân tích chuỗi màu mỗi bộ phận mỗi khung. */
+const colorCache = new Map<string, Color>();
+function colorOf(css: string): Color {
+  let c = colorCache.get(css);
+  if (!c) colorCache.set(css, (c = new Color(css)));
+  return c;
+}
+/** Bộ phận `k` có ô màu nào vừa đổi (chỉ khi đó mới đẩy bộ đệm màu lên GPU). */
+const colorDirty = new Uint8Array(PARTS.length);
+/** Ghi màu ô `i` của khối `mesh` chỉ khi khác giá trị đang có. */
+function paint(mesh: InstancedMesh, k: number, i: number, c: Color) {
+  const a = mesh.instanceColor!.array as Float32Array;
+  const o = i * 3;
+  if (a[o] === Math.fround(c.r) && a[o + 1] === Math.fround(c.g) && a[o + 2] === Math.fround(c.b)) return;
+  a[o] = c.r;
+  a[o + 1] = c.g;
+  a[o + 2] = c.b;
+  colorDirty[k] = 1;
+}
 
 /** Ma trận bộ phận: dời tới khớp (x, y, z), xoay quanh trục ngang `rx` (và nghiêng `rz`). */
 function joint(out: Matrix4, x: number, y: number, z: number, rx = 0, rz = 0): Matrix4 {
@@ -170,18 +195,26 @@ export function FarCrowd() {
     }
 
     counts.fill(0);
+    camera.getWorldDirection(_fwd);
     for (const [id, e] of crowd) {
       if (!e.root.visible || !e.root.parent) continue;
       const p = e.root.position;
       // Nhịp bước: đo tốc độ từ vị trí đang vẽ, chân tay đánh theo.
       let g = gaits.get(id);
-      if (!g) gaits.set(id, (g = { phase: Math.random() * 6, amount: 0, x: p.x, z: p.z }));
+      if (!g) gaits.set(id, (g = { phase: Math.random() * 6, amount: 0, speed: 0, x: p.x, z: p.z }));
       const speed = dt > 0 ? Math.hypot(p.x - g.x, p.z - g.z) / dt : 0;
       g.x = p.x;
       g.z = p.z;
-      g.amount += ((speed > 0.6 && e.pose !== "prone" ? 1 : 0) - g.amount) * Math.min(1, dt * 8);
-      g.phase += dt * Math.min(12, 2.2 + speed * 1.15);
-      const swing = Math.sin(g.phase) * 0.55 * g.amount;
+      // Tốc độ làm mượt: vị trí nội suy rung nhẹ giữa các gói, đo thẳng thì nhịp chân giật.
+      g.speed += (Math.min(15, speed) - g.speed) * Math.min(1, dt * 8);
+      g.amount += ((g.speed > 0.6 && e.pose !== "prone" ? 1 : 0) - g.amount) * Math.min(1, dt * 8);
+      // Nhịp chung với nhân vật đầy đủ (character/gait.ts): đổi gần ↔ xa không đổi nhịp chân.
+      g.phase += dt * phaseRate(g.speed, e.pose === "crouch" ? "crouch" : "stand");
+      const swing = Math.sin(g.phase) * swingAmp(g.speed) * g.amount;
+      // Sau lưng camera và xa: không vẽ (bước chân vẫn cập nhật ở trên để lúc quay lại không giật).
+      const bx = p.x - camera.position.x;
+      const bz = p.z - camera.position.z;
+      if (bx * _fwd.x + bz * _fwd.z < 0 && bx * bx + bz * bz > BEHIND_SKIP * BEHIND_SKIP) continue;
 
       _q.setFromAxisAngle(_v.set(0, 1, 0), e.yaw.rotation.y);
       _root.compose(p, _q, _one);
@@ -230,7 +263,7 @@ export function FarCrowd() {
         counts[k] = i + 1;
         const mesh = meshes[k]!;
         mesh.setMatrixAt(i, _m.multiplyMatrices(_root, _part));
-        mesh.setColorAt(i, part.tint === "cloth" ? _c.set(e.cloth) : part.tint === "band" ? _c.set(e.band!) : part.tint === "skin" ? SKIN : part.tint === "helmet" ? HELMET : METAL);
+        paint(mesh, k, i, part.tint === "cloth" ? colorOf(e.cloth) : part.tint === "band" ? colorOf(e.band!) : part.tint === "skin" ? SKIN : part.tint === "helmet" ? HELMET : METAL);
       }
     }
     meshes.forEach((m, k) => {
@@ -238,8 +271,9 @@ export function FarCrowd() {
       m.count = counts[k]!;
       if (m.count) {
         m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        if (colorDirty[k] && m.instanceColor) m.instanceColor.needsUpdate = true;
       }
+      colorDirty[k] = 0;
     });
     let n = 0;
     for (const e of mates.values()) {

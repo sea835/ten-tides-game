@@ -184,6 +184,8 @@
 .b-scope {
   position: absolute;
   inset: 0;
+  /* Kính hiện dần trong lúc đưa súng lên ngắm (thời gian ngắm của súng, --ads). */
+  animation: b-scope-in var(--ads, 0.2s) ease-out both;
   background: radial-gradient(circle at center, transparent 0, transparent var(--eye, 34vmin), rgba(0, 0, 0, 0.94) calc(var(--eye, 34vmin) + 0.4vmin));
 }
 .b-scope-ring {
@@ -250,9 +252,19 @@
   border-bottom: 1.6vh solid #ff3b2f;
   filter: drop-shadow(0 0 3px rgba(255, 60, 40, 0.9));
 }
+@keyframes b-scope-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .b-scope-tick {
   position: absolute;
   left: 50%;
+  /* --ta: tan góc rơi của đạn ở cự ly vạch; --ht: tan nửa góc nhìn dọc đang dùng thật (HUD cập nhật mỗi khung). */
+  top: calc(50% + 50vh * var(--ta, 0) / var(--ht, 0.05));
   height: 1px;
   transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.9);
@@ -283,6 +295,38 @@
 }
 .b-scope-zero kbd {
   font-size: 11px;
+}
+/* Thước đo khoảng cách và thanh hơi thở (nín thở bằng Shift), ngay ngoài vành kính bên phải. */
+.b-scope-meter {
+  position: absolute;
+  left: calc(50% + var(--eye, 34vmin) + 2vmin);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ddd;
+  font-size: 13px;
+  line-height: 1.6;
+  text-shadow: 0 1px 2px #000;
+}
+.b-scope-meter em {
+  font-style: normal;
+  font-weight: 700;
+  color: #fff;
+}
+.b-breath {
+  width: 90px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.b-breath i {
+  display: block;
+  height: 100%;
+  background: #cfd8dc;
+}
+.b-breath i.hold {
+  background: #7fd8ff;
+}
+.b-breath i.low {
+  background: #ff8a65;
 }
 
 /* La bàn trên cùng. */

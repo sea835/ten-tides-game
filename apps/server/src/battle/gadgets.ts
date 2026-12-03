@@ -43,6 +43,12 @@ import { awardXp } from "./xp.ts";
 
 /** Số chỗ trống cuối danh sách khối dành cho bao cát (cả phòng). */
 export const SANDBAG_SLOTS = 48;
+/**
+ * Hộp tiếp đạn của Quân Nhu kiêm trạm cứu thương (thay lớp quân y): đồng đội dưới `cap` máu đứng trong `radius` m, đã
+ * ngoài giao tranh (không bắn, không trúng đạn) `calm` giây thì hồi `rate` máu mỗi giây, tới `cap`. Luật chung cho cả
+ * người chơi và máy.
+ */
+export const BOX_HEAL = { radius: 4, rate: 10, cap: 70, calm: 2, every: 0.5 };
 
 interface Deployed {
   kind: "ammobox" | "sandbag";
@@ -54,6 +60,8 @@ interface Deployed {
   /** Hộp đạn: còn bao lâu, tới nhịp nạp kế tiếp. Bao cát: chỗ trong chỉ mục khối. */
   life: number;
   pulse: number;
+  /** Nhịp hồi máu kế tiếp (giây). */
+  mend: number;
   slot: number;
   /** Thứ tự đặt (để dỡ cái cũ nhất khi vượt giới hạn). */
   n: number;
@@ -62,7 +70,7 @@ interface Deployed {
 export type GadgetSlot = "gadget1" | "gadget2";
 
 export class Gadgets {
-  private ready = new Map<string, number>();
+  private readyAt = new Map<string, number>();
   private deployed = new Map<string, Deployed>();
   private seq = 0;
   /** Tiếp tế: lần cuối người đặt hộp được XP nhờ người nhận này (id đặt|id nhận → ms). */
@@ -79,7 +87,7 @@ export class Gadgets {
   clear() {
     for (const key of [...this.deployed.keys()]) this.remove(key);
     this.room.state.traps.clear();
-    this.ready.clear();
+    this.readyAt.clear();
     this.xpAt.clear();
     this.repaired.clear();
     this.repairAt.clear();
@@ -151,17 +159,38 @@ export class Gadgets {
    * đang trận, đang cầm đúng khí tài đó, còn lượt, hết thời gian chờ.
    */
   use(id: string, m: GadgetMessage): boolean {
-    const room = this.room;
-    const p = room.state.players.get(id);
-    if (!p || !p.alive || p.vehicle || !room.fighting()) return false;
-    const slot = p.kit.active;
-    if ((slot !== "gadget1" && slot !== "gadget2") || this.gadgetOf(p, slot) !== m.use || !this.hasCharge(p, slot)) return false;
+    const p = this.room.state.players.get(id);
+    const slot = p?.kit.active;
+    if (!p || (slot !== "gadget1" && slot !== "gadget2")) return false;
+    return this.trigger(id, p, slot, m);
+  }
+
+  /**
+   * Máy dùng khí tài: cùng mọi kiểm tra, thời gian chờ, lượt và tác động như người chơi (`use`), chỉ khỏi đổi món đang
+   * cầm (máy đổi sang bao cát giữa trận dễ kẹt cầm nhầm).
+   */
+  botUse(id: string, m: GadgetMessage): boolean {
+    const p = this.room.state.players.get(id);
+    if (!p?.bot) return false;
+    const slot = this.gadgetOf(p, "gadget1") === m.use ? "gadget1" : this.gadgetOf(p, "gadget2") === m.use ? "gadget2" : null;
+    return !!slot && this.trigger(id, p, slot, m);
+  }
+
+  /** Còn dùng được khí tài `use` ngay lúc này không (đúng lớp, còn lượt, hết thời gian chờ): máy hỏi trước khi tính đường ném. */
+  ready(p: PlayerState, id: string, use: GadgetId): boolean {
+    const slot = this.gadgetOf(p, "gadget1") === use ? "gadget1" : this.gadgetOf(p, "gadget2") === use ? "gadget2" : null;
+    return !!slot && this.hasCharge(p, slot) && this.now() >= (this.readyAt.get(`${id}|${use}`) ?? 0);
+  }
+
+  private trigger(id: string, p: PlayerState, slot: GadgetSlot, m: GadgetMessage): boolean {
+    if (!p.alive || p.vehicle || !this.room.fighting()) return false;
+    if (this.gadgetOf(p, slot) !== m.use || !this.hasCharge(p, slot)) return false;
     const now = this.now();
     const key = `${id}|${m.use}`;
-    if (now < (this.ready.get(key) ?? 0)) return false;
+    if (now < (this.readyAt.get(key) ?? 0)) return false;
     const ok = this.apply(id, p, slot, m, now);
     if (!ok) return false;
-    this.ready.set(key, now + GADGETS[m.use].cooldown * 1000 * 0.9);
+    this.readyAt.set(key, now + GADGETS[m.use].cooldown * 1000 * 0.9);
     this.consume(p, slot);
     return true;
   }
@@ -263,7 +292,7 @@ export class Gadgets {
 
   private put(kind: Deployed["kind"], owner: string, team: string, x: number, y: number, z: number, rot: number, slot: number, life: number): string {
     const key = `d${++this.seq}`;
-    this.deployed.set(key, { kind, owner, team, x, y, z, life, pulse: 0, slot, n: this.seq });
+    this.deployed.set(key, { kind, owner, team, x, y, z, life, pulse: 0, mend: 0, slot, n: this.seq });
     const t = new TrapState();
     t.defId = kind;
     t.x = x;
@@ -312,12 +341,16 @@ export class Gadgets {
     const fz = Math.cos(p.rotY);
     const x = p.x + fx * SANDBAG.ahead;
     const z = p.z + fz * SANDBAG.ahead;
-    const ground = floorBelow(map, x, p.y + 1.2, z);
-    if (Math.abs(ground - p.y) > 0.8 || ground < 0.3) return false;
-    const box: BattleBox = { x, y: ground + SANDBAG.h / 2, z, w: SANDBAG.w, h: SANDBAG.h, d: SANDBAG.d, rot: p.rotY, pitch: 0, mat: "sandbag", solid: true, part: "prop" };
-    // Hai đầu và giữa bờ không được lấn vào tường có sẵn.
     const rx = Math.cos(p.rotY);
     const rz = -Math.sin(p.rotY);
+    // Khối thẳng không nghiêng được theo dốc: lấy mặt sàn cao nhất ở giữa và hai đầu (chìm nhẹ bên thấp, không lơ lửng), dốc ngang quá thì không dựng.
+    const hMid = floorBelow(map, x, p.y + 1.2, z);
+    const hA = floorBelow(map, x + rx * SANDBAG.w * 0.5, p.y + 1.2, z + rz * SANDBAG.w * 0.5);
+    const hB = floorBelow(map, x - rx * SANDBAG.w * 0.5, p.y + 1.2, z - rz * SANDBAG.w * 0.5);
+    const ground = Math.max(hMid, hA, hB);
+    if (Math.abs(ground - p.y) > 0.8 || ground < 0.3 || ground - Math.min(hMid, hA, hB) > 0.45) return false;
+    const box: BattleBox = { x, y: ground + SANDBAG.h / 2, z, w: SANDBAG.w, h: SANDBAG.h, d: SANDBAG.d, rot: p.rotY, pitch: 0, mat: "sandbag", solid: true, part: "prop" };
+    // Hai đầu và giữa bờ không được lấn vào tường có sẵn.
     for (const k of [-0.5, 0, 0.5]) if (insideBox(index, x + rx * SANDBAG.w * k, box.y, z + rz * SANDBAG.w * k, 0.05)) return false;
     for (const q of this.room.state.players.values()) if (q.alive && !q.vehicle && Math.hypot(q.x - x, q.z - z) < 1.15 && Math.abs(q.y - ground) < 1.8) return false;
     for (const v of this.room.state.vehicles.values()) if (Math.hypot(v.x - x, v.z - z) < 4.5) return false;
@@ -442,12 +475,23 @@ export class Gadgets {
     }
     if (!this.room.fighting()) return;
     const now = this.now();
+    const fightAt = this.room.bots?.fightAt;
     for (const [key, d] of [...this.deployed]) {
       if (d.kind !== "ammobox") continue;
       d.life -= dt;
       if (d.life <= 0) {
         this.remove(key);
         continue;
+      }
+      d.mend -= dt;
+      if (d.mend <= 0 && d.team) {
+        d.mend = BOX_HEAL.every;
+        for (const [qid, q] of s.players) {
+          if (!q.alive || q.vehicle || q.team !== d.team || q.hp >= BOX_HEAL.cap) continue;
+          if (Math.hypot(q.x - d.x, q.z - d.z) > BOX_HEAL.radius || Math.abs(q.y - d.y) > 2) continue;
+          if (fightAt && now - (fightAt.get(qid) ?? -Infinity) < BOX_HEAL.calm * 1000) continue;
+          q.hp = Math.min(BOX_HEAL.cap, q.hp + BOX_HEAL.rate * BOX_HEAL.every);
+        }
       }
       d.pulse -= dt;
       if (d.pulse > 0) continue;

@@ -2,6 +2,7 @@ import { Room, matchMaker, type Client } from "@colyseus/core";
 import { ADRENALINE, AT_MINE, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
 import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
 import { Comms } from "./comms.ts";
+import { LAG_SLACK, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
 import { Gadgets, SANDBAG_SLOTS } from "./gadgets.ts";
 import {
@@ -18,13 +19,13 @@ import {
   SMOKE_CLEAR,
   ATTACHMENTS,
   ATTACHMENT_IDS,
-  SIGHT_IDS,
   START_MONEY,
   WEAPON,
   WEAPONS,
   mapForMode,
   bulletAt,
   bulletSteps,
+  maxRangeOf,
   battleSpawn,
   checkBodyPoint,
   falloff,
@@ -204,6 +205,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   private kicked = new Set<string>();
   private lastMoveAt = new Map<string, number>();
   private lastShotAt = new Map<string, number>();
+  /** Lịch sử tư thế ~1 s mỗi người + rtt: tua lại khi dò trúng (lagComp.ts). */
+  lag = new LagComp();
   private lastMeleeAt = new Map<string, number>();
   private lastChatAt = new Map<string, number>();
   private timers = new Map<string, Timed>();
@@ -518,6 +521,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (bot) this.comms.acknowledge(id, Date.now(), bot);
     });
 
+    // Client dội lại gói đo trễ server gửi mỗi giây (xem tick): rtt dùng để tua lại khi dò trúng.
+    this.onMessage(Messages.rtt, (client, m: unknown) => {
+      const id = this.playerOf(client);
+      const t = (m as { t?: unknown } | null)?.t;
+      if (id && typeof t === "number") this.lag.noteRtt(id, Date.now() - t);
+    });
+
     this.onMessage(Messages.ping, PingMessage, (client, m) => {
       const id = this.playerOf(client);
       if (id) this.comms.ping(id, m);
@@ -792,7 +802,6 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.thrown = [];
     this.mines = [];
     this.field = null;
-    this.usedField.clear();
     this.timers.clear();
     this.vehicles.clear();
     this.airdrops.clear();
@@ -1097,6 +1106,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
    * tuyết); Stalingrad tuyết rơi, mây mù; Verdun mưa dầm, sương mù; rừng rậm Điện Biên mưa rừng, sương núi.
    */
   private weatherTable(): [string, number][] {
+    // Pha Đin (map bắn tỉa): trời nắng, ít mây, sương mỏng; không mưa bão cho tầm nhìn xa còn dùng được.
+    if (this.state.battleMode === "war" && this.state.settings.warMap === "phadin") return [["sunny", 6], ["cloudy", 2], ["fog", 0.4]];
     switch (this.map?.world.biome) {
       case "desert":
         return [["sunny", 6], ["cloudy", 1.5], ["fog", 0.5]];
@@ -1139,6 +1150,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.secondAcc += dt;
     const second = this.secondAcc >= 1;
     if (second) this.secondAcc -= 1;
+    this.lag.record(s.players, Date.now());
+    if (second) for (const id of s.players.keys()) this.clientOf(id)?.send(Messages.rtt, { t: Date.now() });
 
     if (s.phase === "prep" || s.phase === "ended") {
       this.phaseLeft -= dt;
@@ -1279,7 +1292,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const p = this.state.players.get(id);
     if (!p) return;
     const weaponId = def.id;
-    const maxRange = Math.min(600, def.range * 3);
+    const maxRange = maxRangeOf(def);
     const dirs = rays.slice(0, def.pellets).map((r) => {
       const l = Math.hypot(r[0], r[1], r[2]) || 1;
       return [r[0] / l, r[1] / l, r[2] / l] as [number, number, number];
@@ -1342,14 +1355,18 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       // Không bắn trúng đồng đội.
       if (p.team && target.team === p.team) continue;
       if (h.d > maxRange) continue;
-      const body = { x: target.x, y: target.y, z: target.z, rotY: target.rotY, crouch: target.crouching, prone: target.prone, lean: target.lean };
+      // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy họ (tua lại theo rtt), dung sai hẹp; máy bắn, hay
+      // chưa đủ lịch sử thì dùng chỗ đứng hiện tại với dung sai rộng như cũ.
+      const rewound = this.clientOf(id) ? this.lag.poseAt(h.target, Date.now() / 1000 - this.lag.rewind(id)) : null;
+      const body = rewound ?? { x: target.x, y: target.y, z: target.z, rotY: target.rotY, crouch: target.crouching, prone: target.prone, lean: target.lean };
+      const slack = rewound ? LAG_SLACK : undefined;
       const rico = stops[h.ray]!.rico;
       // Phát thẳng (trước chỗ găm), hoặc viên nảy (sau chỗ găm, trong quãng bay của viên nảy).
-      let check = h.d <= walls[h.ray]! + HITBOX.wallSlack ? checkBodyPoint(bulletAt(o, d, def.velocity, h.d), body, h.part === "head") : null;
+      let check = h.d <= walls[h.ray]! + HITBOX.wallSlack ? checkBodyPoint(bulletAt(o, d, def.velocity, h.d), body, h.part === "head", slack) : null;
       let bounce = 1;
       if (!check && rico && h.d > rico.s && h.d <= rico.s + rico.len + HITBOX.wallSlack) {
         const k = h.d - rico.s;
-        check = checkBodyPoint([rico.p[0] + rico.d[0] * k, rico.p[1] + rico.d[1] * k, rico.p[2] + rico.d[2] * k], body, h.part === "head");
+        check = checkBodyPoint([rico.p[0] + rico.d[0] * k, rico.p[1] + rico.d[1] * k, rico.p[2] + rico.d[2] * k], body, h.part === "head", slack);
         bounce = rico.mult;
       }
       if (!check) continue;
@@ -1369,7 +1386,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     });
     // Máy ở gần nghe tiếng súng (súng to nghe xa hơn, giảm thanh thì chỉ nghe rất gần) thì đi dò về hướng đó.
     const loud = def.class === "sniper" || def.class === "dmr" ? 140 : def.class === "pistol" || def.class === "smg" ? 60 : 90;
-    this.bots.onShot(id, p.x, p.z, suppressed ? loud * 0.25 : loud);
+    this.bots.onShot(id, p.x, p.z, suppressed ? loud * 0.25 : loud, o, ends);
     const shot: ShotMessage = { id, w: weaponId, o, e: ends, ...(suppressed ? { s: 1 as const } : {}) };
     this.broadcast(Messages.shot, shot, { except: this.clientOf(id) });
     if (this.state.phase !== "battle") return;
@@ -1611,9 +1628,16 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     items.forEach((itemId, i) => {
       const a = (i / Math.max(1, items.length)) * Math.PI * 2 + this.rand();
       const r = 0.6 + (i % 3) * 0.35;
-      const gx = x + Math.cos(a) * r;
-      const gz = z + Math.sin(a) * r;
-      this.putItem(itemId, gx, floorBelow(this.map, gx, y + 1, gz), gz);
+      let gx = x + Math.cos(a) * r;
+      let gz = z + Math.sin(a) * r;
+      let gy = floorBelow(this.map, gx, y + 1, gz);
+      // Chỗ lệch nằm trong tường/thùng, ở bên kia tường, hay trên bậc cao hơn hẳn: thả ngay dưới chân.
+      if (insideBox(this.map.index, gx, gy + 0.3, gz, 0.1) || gy - y > 1.2 || raycastBoxes(this.map.index, [x, y + 0.8, z], [(gx - x) / r, 0, (gz - z) / r], r) < Infinity) {
+        gx = x;
+        gz = z;
+        gy = floorBelow(this.map, x, y + 1, z);
+      }
+      this.putItem(itemId, gx, gy, gz);
     });
   }
 
@@ -1647,10 +1671,11 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const r2 = this.rand();
       if (spot.tier >= 2 && r2 < 0.4) extras.push(this.rand() < 0.5 ? `armor:${Math.min(3, spot.tier)}` : `helmet:${Math.min(3, spot.tier)}`);
       else if (r2 < 0.3) extras.push(this.rand() < 0.5 ? "armor:1" : "helmet:1");
-      // Ống ngắm: chỗ thường ra kính phản xạ, 2x; chỗ khá tới 4x; kho vũ khí có 8x.
+      // Ống ngắm: chỗ thường ra kính phản xạ, 2x; chỗ khá tới 4x; kho vũ khí có 8x. Danh sách rõ ràng (không cắt theo chỉ số):
+      // ống 15x, 20x không rơi ở loot thường, chỉ mua ở cửa hàng (hoặc thùng thính kèm AWM).
       const r4 = this.rand();
       if (r4 < (spot.tier === 1 ? 0.18 : spot.tier === 2 ? 0.3 : 0.6)) {
-        const pool = spot.tier === 1 ? SIGHT_IDS.slice(0, 3) : spot.tier === 2 ? SIGHT_IDS.slice(0, 4) : SIGHT_IDS.slice(2);
+        const pool = spot.tier === 1 ? ["reddot", "holo", "x2"] : spot.tier === 2 ? ["reddot", "holo", "x2", "x4"] : ["x2", "x4", "x8"];
         extras.push(`sight:${pick(pool)}`);
       }
       // Phụ kiện khác: đầu nòng, tay cầm, băng đạn, báng (hàng hiếm ở kho vũ khí).
@@ -1664,8 +1689,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       extras.forEach((itemId, i) => {
         const a = this.rand() * Math.PI * 2;
         const r = i === 0 ? 0 : 0.7;
-        const x = spot.x + Math.cos(a) * r;
-        const z = spot.z + Math.sin(a) * r;
+        let x = spot.x + Math.cos(a) * r;
+        let z = spot.z + Math.sin(a) * r;
+        // Đồ lệch quanh chỗ nhặt không được kẹt trong tường/thùng: vướng khối thì đặt đúng tâm chỗ nhặt.
+        if (r > 0 && insideBox(this.map.index, x, floorBelow(this.map, x, spot.y + 0.6, z) + 0.3, z, 0.1)) {
+          x = spot.x;
+          z = spot.z;
+        }
         this.putItem(itemId, x, floorBelow(this.map, x, spot.y + 0.6, z), z);
       });
     }
@@ -1851,16 +1881,26 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   private placeMine(id: string) {
     const p = this.state.players.get(id);
     if (!p || !p.alive || p.vehicle || p.kit.mine <= 0 || !this.fighting()) return;
+    const y = this.mineY(p.x, p.y, p.z);
+    if (y === null) return;
     p.kit.mine -= 1;
     if (p.kit.mine <= 0 && p.kit.active === "mine") p.kit.active = p.kit.primary1 ? "primary1" : p.kit.pistol ? "pistol" : "";
-    this.mines.push({ x: p.x, y: p.y, z: p.z, owner: id, armIn: MINE.arm, fuse: -1 });
+    this.mines.push({ x: p.x, y, z: p.z, owner: id, armIn: MINE.arm, fuse: -1 });
     this.sendMines(id);
   }
 
-  /** Gài mìn ở (x, y, z) cho người `owner` (`at`: mìn chống tăng của lính Kỹ Thuật). */
+  /** Mặt sàn dưới chân để cài mìn; null khi đang nhảy/rơi/trượt trên không (mìn lơ lửng sẽ không bao giờ bị giẫm). */
+  mineY(x: number, y: number, z: number): number | null {
+    const floor = floorBelow(this.map, x, y + 0.6, z);
+    return y - floor > 0.6 ? null : floor;
+  }
+
+  /** Gài mìn ở (x, y, z) cho người `owner` (`at`: mìn chống tăng của lính Kỹ Thuật); y hạ xuống mặt sàn (xem `mineY`). */
   plantMine(owner: string, x: number, y: number, z: number, at = false): boolean {
     if (!this.fighting()) return false;
-    this.mines.push({ x, y, z, owner, armIn: at ? AT_MINE.arm : MINE.arm, fuse: -1, at });
+    const floor = this.mineY(x, y, z);
+    if (floor === null) return false;
+    this.mines.push({ x, y: floor, z, owner, armIn: at ? AT_MINE.arm : MINE.arm, fuse: -1, at });
     this.sendMines(owner);
     return true;
   }
@@ -1872,11 +1912,15 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
   private tickMines(dt: number) {
     if (this.state.phase !== "battle") return;
-    // Mìn của bãi mìn (chôn sẵn) và mìn người chơi gài.
-    const fieldMines = this.fieldMines();
-    const all = [...fieldMines, ...this.mines];
-    const exploded = new Set<Mine>();
-    for (const m of all) {
+    // Mìn của bãi mìn (chôn sẵn, mảng chỉ còn mìn sống) và mìn người chơi gài: duyệt hai mảng, không ghép/cấp phát.
+    const field = this.fieldMines();
+    const total = field.length + this.mines.length;
+    if (total === 0) return;
+    // Người đi bộ còn sống: gom một lần mỗi tick (và chỉ khi có mìn cần so), thay vì quét mọi người cho từng mìn.
+    let foot: [string, PlayerState][] | undefined;
+    let exploded: Mine[] | undefined;
+    for (let k = 0; k < total; k++) {
+      const m = k < field.length ? field[k]! : this.mines[k - field.length]!;
       if (m.armIn > 0) {
         m.armIn -= dt;
         continue;
@@ -1894,8 +1938,9 @@ export class BattleRoom extends Room<{ state: IslandState }> {
           }
         }
         if (m.fuse >= 0 || m.at) continue;
-        for (const [id, p] of this.state.players) {
-          if (!p.alive || p.vehicle || id === m.owner) continue;
+        foot ??= [...this.state.players].filter(([, p]) => p.alive && !p.vehicle);
+        for (const [id, p] of foot) {
+          if (id === m.owner || Math.abs(p.x - m.x) >= MINE.trigger || Math.abs(p.z - m.z) >= MINE.trigger) continue;
           if (Math.hypot(p.x - m.x, p.z - m.z) < MINE.trigger && Math.abs(p.y - m.y) < 1.2) {
             m.fuse = 0.35;
             this.broadcast(Messages.mineClick, { x: m.x, y: m.y, z: m.z });
@@ -1905,23 +1950,25 @@ export class BattleRoom extends Room<{ state: IslandState }> {
         continue;
       }
       m.fuse -= dt;
-      if (m.fuse <= 0) exploded.add(m);
+      if (m.fuse <= 0) (exploded ??= []).push(m);
     }
+    if (!exploded) return;
     for (const m of exploded) {
       if (m.at) this.gadgets.atBlast(m.x, m.y, m.z, m.owner);
       else this.explode(m.x, m.y + 0.2, m.z, "mine", m.owner, MINE.radius, MINE.damage);
-      if (this.mines.includes(m)) {
-        this.mines = this.mines.filter((x) => x !== m);
+      const i = this.mines.indexOf(m);
+      if (i >= 0) {
+        this.mines.splice(i, 1);
         this.sendMines(m.owner);
-      } else this.usedField.add(m);
+      } else this.field?.splice(this.field.indexOf(m), 1);
     }
   }
 
+  /** Bãi mìn chôn sẵn: chỉ còn mìn chưa nổ (nổ thì gỡ khỏi mảng). */
   private field: Mine[] | null = null;
-  private usedField = new Set<Mine>();
   private fieldMines(): Mine[] {
     this.field ??= this.map.mines.map((m) => ({ x: m.x, y: this.map.world.heightAt(m.x, m.z), z: m.z, owner: "", armIn: 0, fuse: -1 }));
-    return this.field.filter((m) => !this.usedField.has(m));
+    return this.field;
   }
 
   // -------------------------------------------------------------------------- tiện ích

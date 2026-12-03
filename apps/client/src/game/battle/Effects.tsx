@@ -46,6 +46,9 @@ import { hideAo, type F, type V2 } from "../gpu/slots.ts";
 // Khói, tia lửa dùng chung (các nơi khác thêm hạt qua đây như trước).
 export { MAX_EMBERS, embers, puffs, type Ember, type Puff } from "./gpuParticles.ts";
 import { MuzzleLights } from "./MuzzleLights.tsx";
+import { reflectionHidden } from "../reflection.ts";
+import { scopeFogReach } from "../DayCycle.tsx";
+import { aimZoom } from "../settings.ts";
 import { LootModel } from "../GunModel.tsx";
 
 // Hiệu ứng của trận đấu: tường vùng an toàn (màn xanh cao vút, vân chạy), vòng kế tiếp vẽ trên mặt đất,
@@ -242,6 +245,7 @@ function SmokeEmitters({ room }: { room: IslandRoom }) {
           b: grey * 1.02,
           alpha: 0.7,
           dense: true,
+          ground: smoke.y - 0.2,
         });
       }
       acc.current.set(key, a);
@@ -638,6 +642,8 @@ function useBooms(room: IslandRoom) {
           b: kind === "column" ? dark * 0.95 : kind === "dust" ? 0.4 : 0.2,
           alpha: kind === "column" ? 0.75 : kind === "dust" ? 0.5 : 0.8,
           dense: false,
+          // Vòng bụi bò sát đất: mờ dần ở chân thay vì cắm cứng vào địa hình.
+          ground: kind === "dust" ? b.y - 0.35 : undefined,
         });
       }
     });
@@ -672,6 +678,13 @@ function Tracers() {
     },
     [material, flashMat],
   );
+  // Vệt đạn quay mặt theo camera chính: trong ảnh phản chiếu mặt nước nó thành một vệt thứ hai lệch hướng.
+  useEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    reflectionHidden.add(m);
+    return () => void reflectionHidden.delete(m);
+  }, []);
   const geometry = useMemo(() => new PlaneGeometry(1, 1).translate(0, 0.5, 0), []);
   const flashGeo = useMemo(() => new PlaneGeometry(1, 1), []);
   useFrame(({ camera }) => {
@@ -806,7 +819,8 @@ function remoteImpact(ox: number, oy: number, oz: number, ex: number, ey: number
   ty /= tl;
   tz /= tl;
   // Xa quá thì khỏi dò (không thấy rõ lỗ đạn), chỉ phụt bụi.
-  const far = Math.hypot(ex - localPosition.x, ez - localPosition.z) > 160;
+  // Ngưỡng nới theo mức phóng của ống đang nhìn (sương cũng lùi xa theo, DayCycle).
+  const far = Math.hypot(ex - localPosition.x, ez - localPosition.z) > 160 * scopeFogReach(aimZoom.value);
   const back = Math.min(2, len);
   const hit = far ? null : physicsProbe.cast?.(ex - tx * back, ey - ty * back, ez - tz * back, tx, ty, tz, back + 1);
   if (hit && Math.abs(hit.t - back) < 0.8) {
@@ -894,7 +908,8 @@ function useShots(room: IslandRoom) {
       const lz = alive ? eyeZ : ear.z;
       let whizzed = false;
       // Bắn nhau ở rất xa (ngoài tầm sương mù): chỉ còn tiếng, khỏi vẽ vệt đạn, dò lỗ đạn.
-      const farFrom = (x: number, z: number) => Math.hypot(x - localPosition.x, z - localPosition.z) > 260;
+      const cut = 260 * scopeFogReach(aimZoom.value);
+      const farFrom = (x: number, z: number) => Math.hypot(x - localPosition.x, z - localPosition.z) > cut;
       if (farFrom(ox, oz) && m.e.every(([ex, , ez]) => farFrom(ex, ez))) return;
       for (const [ex, ey, ez] of m.e) {
         effects.tracers.push({ ox, oy, oz, ex, ey, ez, born: now, mine: false, speed: def?.velocity });

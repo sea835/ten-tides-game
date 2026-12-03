@@ -121,7 +121,11 @@ export function refreshSoon() {
   force = true;
 }
 
-const PERIOD = 2.5;
+/**
+ * Chu kỳ vẽ lại bản đồ tĩnh dù không có gì đổi (giây). Mọi thay đổi thật đã gọi `refreshSoon` (cây đổ/trồng, khối vỡ,
+ * nhà sập, nhánh tĩnh gắn/gỡ) hay đổi tâm / hướng mặt trời, nên chỉ còn là lưới an toàn: vẽ mỗi 2,5 s gây khựng định kỳ.
+ */
+const PERIOD = 15;
 const MIN_GAP = 0.25;
 /** Mặt trời xoay quá chừng này (cos góc ≈ 0.4°) thì vẽ lại cho bóng khỏi lệch. */
 const TURN = Math.cos((0.4 * Math.PI) / 180);

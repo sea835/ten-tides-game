@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObjec
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Callbacks } from "@colyseus/sdk";
-import type { Group } from "three";
+import type { Group, PerspectiveCamera } from "three";
 import { GAIT, type PlayerState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../net.ts";
 import { currentWorld } from "./world.ts";
@@ -16,8 +16,10 @@ import { physicsProbe } from "./battle/surface.ts";
 import { muzzleOffset } from "./GunModel.tsx";
 import { parts } from "./gpu/parts.tsx";
 import { localPosition } from "./shared.ts";
+import { getSettings } from "./settings.ts";
 import { playFootstep, playLand } from "./sound/guns.ts";
 import { groundProbe } from "./character/motionFx.ts";
+import { cadence } from "./character/gait.ts";
 import { FarCrowd, OUTFIT_COLOR, SHADOW_BUDGET, crowdRank, fullBudget, setCrowd, setMateMark, setRemoteRoot } from "./battle/FarCrowd.tsx";
 import { playerTracks, sampleTrack, trackRoom } from "./netInterp.ts";
 import { shipPose } from "./naval/navalRuntime.ts";
@@ -62,7 +64,7 @@ function deckUnder(room: IslandRoom, p: { x: number; y: number; z: number }): st
   return hit;
 }
 
-function RemotePlayer({ room, id, player, carrying }: { room: IslandRoom; id: string; player: PlayerState; carrying: boolean }) {
+function RemotePlayer({ room, id, player, carrying, war, myTeam }: { room: IslandRoom; id: string; player: PlayerState; carrying: boolean; war: boolean; myTeam: string }) {
   const world = currentWorld(room);
   const battle = room.state.mode === "battle";
   useEffect(() => () => void bodies.delete(id), [id]);
@@ -147,7 +149,7 @@ function RemotePlayer({ room, id, player, carrying }: { room: IslandRoom; id: st
     if (nextPose !== pose) setPose(nextPose);
   });
 
-  if (battle) return <BattleRemote room={room} id={id} player={player} root={root} avatar={avatar} alive={alive} />;
+  if (battle) return <BattleRemote room={room} id={id} player={player} root={root} avatar={avatar} alive={alive} war={war} myTeam={myTeam} />;
   return (
     <group ref={root} position={[player.x, player.y, player.z]}>
       <Character ref={avatar} color={player.color} opacity={alive && connected ? 1 : 0.35} carrying={carrying} held={alive ? held : ""} motion={() => player} />
@@ -179,7 +181,30 @@ const SHADOW_FAR = 32;
 /** Xa hơn chừng này thì ẩn chi tiết nhỏ trên mặt. */
 const DETAIL_FAR = 16;
 
-function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandRoom; id: string; player: PlayerState; root: RefObject<Group | null>; avatar: RefObject<Group | null>; alive: boolean }) {
+/** Bộ đồ người khác đang cầm: súng, phụ kiện, ống ngắm, đồ ném, áo, giáp, mũ (dữ liệu thường để so sánh được). */
+function buildLook(room: IslandRoom, player: PlayerState) {
+  const k = player.kit;
+  // Khí tài lớp lính: M203 thì cầm súng trường chính; khí tài khác cầm trên tay phải như đồ ném.
+  const gadget = room.state.battleMode !== "solo" && (k.active === "gadget1" || k.active === "gadget2") ? gadgetIn(player.gear.cls, k.active) : "";
+  const slot = gadget === "m203" ? "primary1" : k.active;
+  const weapon = slot === "primary1" || slot === "primary2" || slot === "pistol" ? k[slot] : "";
+  let atts = slot === "primary1" ? k.att1 : slot === "primary2" ? k.att2 : slot === "pistol" ? k.attP : "";
+  // Lính Đột Kích: ống phóng lựu M203 dưới nòng súng trường.
+  if (player.gear.cls === "assault" && room.state.battleMode !== "solo" && WEAPON.get(weapon)?.class === "ar") atts = atts ? `${atts},m203` : "m203";
+  return {
+    weapon,
+    atts,
+    skin: weapon ? (player.skins.get(weapon) ?? "") : "",
+    sight: slot === "primary1" ? k.sight1 : slot === "primary2" ? k.sight2 : slot === "pistol" ? k.sightP : "",
+    throwable: ["frag", "smoke", "flash", "mine"].includes(slot) ? slot : gadget && gadget !== "m203" ? gadget : "",
+    knife: slot === "",
+    outfit: k.outfit,
+    armor: player.gear.jugg ? 3 : k.armor,
+    helmet: player.gear.jugg ? 3 : k.helmet,
+  };
+}
+
+function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { room: IslandRoom; id: string; player: PlayerState; root: RefObject<Group | null>; avatar: RefObject<Group | null>; alive: boolean; war: boolean; myTeam: string }) {
   // Ở xa: hình người rút gọn; ngồi trong xe tăng: không vẽ người. Mới vào thì vẽ trong đám đông trước, được xếp hạng
   // gần camera mới dựng nhân vật đầy đủ (khỏi dựng cả trăm nhân vật cùng lúc khi vào trận).
   const [far, setFar] = useState(true);
@@ -190,25 +215,16 @@ function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandR
   useEffect(() => {
     shadow.current = { on: true, detail: true, at: 0 };
   }, [far]);
-  const war = useRoomSnapshot(room, (s) => s.battleMode === "war");
-  const mate = useRoomSnapshot(room, (s) => {
-    const me = s.players.get(myId(room));
-    return !!me?.team && me.team === player.team;
-  });
+  // `war`, `myTeam` đọc một lần ở RemotePlayers (cha) rồi truyền xuống: trước đây mỗi lính từ xa tự đăng ký hai selector nữa
+  // chạy mỗi gói state (trận 100 người là 200 lần gọi mỗi gói).
+  const mate = !!myTeam && myTeam === player.team;
+  // Bộ đồ đang cầm chỉ dựng lại khi một trường nguồn đổi (khoá chuỗi rẻ hơn dựng object + so sánh sâu mỗi gói state).
+  const lookMemo = useRef<{ key: string; value: ReturnType<typeof buildLook> | null }>({ key: "", value: null });
   const look = useRoomSnapshot(room, () => {
     const k = player.kit;
-    // Khí tài lớp lính: M203 thì cầm súng trường chính; khí tài khác cầm trên tay phải như đồ ném.
-    const gadget = room.state.battleMode !== "solo" && (k.active === "gadget1" || k.active === "gadget2") ? gadgetIn(player.gear.cls, k.active) : "";
-    const slot = gadget === "m203" ? "primary1" : k.active;
-    const weapon = slot === "primary1" || slot === "primary2" || slot === "pistol" ? k[slot] : "";
-    let atts = slot === "primary1" ? k.att1 : slot === "primary2" ? k.att2 : slot === "pistol" ? k.attP : "";
-    // Lính Đột Kích: ống phóng lựu M203 dưới nòng súng trường.
-    if (player.gear.cls === "assault" && room.state.battleMode !== "solo" && WEAPON.get(weapon)?.class === "ar") atts = atts ? `${atts},m203` : "m203";
-    return {
-      weapon,
-      atts,
-      skin: weapon ? (player.skins.get(weapon) ?? "") : "",
-      sight: slot === "primary1" ? k.sight1 : slot === "primary2" ? k.sight2 : slot === "pistol" ? k.sightP : "", throwable: ["frag", "smoke", "flash", "mine"].includes(slot) ? slot : gadget && gadget !== "m203" ? gadget : "", knife: slot === "", outfit: k.outfit, armor: player.gear.jugg ? 3 : k.armor, helmet: player.gear.jugg ? 3 : k.helmet };
+    const key = `${k.active}|${k.primary1}|${k.primary2}|${k.pistol}|${k.att1}|${k.att2}|${k.attP}|${k.sight1}|${k.sight2}|${k.sightP}|${k.outfit}|${k.armor}|${k.helmet}|${player.gear.cls}|${player.gear.jugg}|${room.state.battleMode}|${player.skins.get((k as unknown as Record<string, string>)[k.active] ?? "") ?? ""}`;
+    if (lookMemo.current.key !== key || !lookMemo.current.value) lookMemo.current = { key, value: buildLook(room, player) };
+    return lookMemo.current.value!;
   });
   // Súng người khác chạm tường: dò tia từ ngực theo hướng họ ngắm (vài lần mỗi giây, chỉ khi ở gần).
   const wall = useRef({ value: 0, at: 0 });
@@ -268,13 +284,14 @@ function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandR
       m.aimPitch = src.aimPitch;
       m.lean = src.lean;
       m.firing = src.shots;
+      m.hp = player.hp;
       m.act = player.act;
       m.actN = player.actN;
       return m;
     };
   }, [player, look.weapon, id]);
   // Tiếng bước chân: nhịp theo tốc độ đi thật (đo từ vị trí), mặt đất bê tông hay cỏ; ngồi xổm thì rón rén.
-  const steps = useRef({ acc: 0, x: player.x, z: player.z });
+  const steps = useRef({ acc: 0 });
   // Tốc độ thật (đo từ vị trí đang vẽ, làm mượt) để chân bước khớp tốc độ, không lướt.
   const speedNow = useRef(0);
   const lastPos = useRef<{ x: number; z: number } | null>(null);
@@ -282,7 +299,10 @@ function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandR
     const r = root.current;
     // Mức chi tiết theo khoảng cách tới camera.
     if (r) {
-      const d = camera.position.distanceTo(r.position);
+      // Khoảng cách hiệu dụng: qua ống phóng đại người ở xa choán khung như người ở gần, nên chọn độ chi tiết theo
+      // d·tan(fov/2)/tan(fov gốc/2) (không bao giờ lớn hơn khoảng cách thật) thay vì khoảng cách thẳng.
+      const zoomK = Math.min(1, Math.tan((camera as PerspectiveCamera).fov * Math.PI / 360) / Math.tan((getSettings().fov * Math.PI) / 360));
+      const d = camera.position.distanceTo(r.position) * Math.max(0.05, zoomK);
       // Trận đông (chiến trường 100 người): vẽ đầy đủ ở gần hơn. Dù gần, chỉ vài người gần camera nhất (theo mức đồ
       // hoạ) được vẽ nhân vật đầy đủ; còn lại vẽ chung trong đám đông instanced (FarCrowd): lúc xuất phát vài chục đồng
       // đội đứng quanh căn cứ không còn thành hàng nghìn lệnh vẽ.
@@ -349,13 +369,13 @@ function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandR
       j.air = air;
     }
     const st = steps.current;
-    const speed = Math.hypot(player.x - st.x, player.z - st.z) / Math.max(dt, 1e-3);
-    st.x = player.x;
-    st.z = player.z;
+    // Tốc độ đo từ vị trí đang vẽ (mượt), không đo từ gói server (giật bậc thang theo nhịp gói).
+    const speed = speedNow.current;
     if (!player.alive || !player.moving || speed < 0.5 || player.swimming || player.vehicle) return;
     const run = speed > 6;
     st.acc += dt;
-    const interval = player.prone ? 0.9 : player.crouching ? 0.75 : run ? 0.32 : 0.5;
+    // Một tiếng mỗi bước, nhịp chung với chân nhân vật (character/gait.ts).
+    const interval = 1 / cadence(speed, player.prone ? "prone" : player.crouching ? "crouch" : "stand");
     if (st.acc < interval) return;
     st.acc = 0;
     if (Math.hypot(player.x - localPosition.x, player.z - localPosition.z) > 60) return;
@@ -407,6 +427,9 @@ function BattleRemote({ room, id, player, root, avatar, alive }: { room: IslandR
 export function RemotePlayers({ room }: { room: IslandRoom }) {
   const [others, setOthers] = useState<[string, PlayerState][]>([]);
   const carrier = useRoomSnapshot(room, (s) => (s.treasureSafe ? "" : s.treasureCarrier));
+  // Đọc một lần cho mọi lính từ xa (BattleRemote nhận qua props thay vì tự đăng ký selector).
+  const war = useRoomSnapshot(room, (s) => s.battleMode === "war");
+  const myTeam = useRoomSnapshot(room, (s) => s.players.get(myId(room))?.team ?? "");
 
   // Ghi băng vị trí từng gói server để nội suy (netInterp.ts).
   useEffect(() => trackRoom(room), [room]);
@@ -428,7 +451,7 @@ export function RemotePlayers({ room }: { room: IslandRoom }) {
     <>
       {battle && <FarCrowd />}
       {others.map(([id, player]) => (
-        <RemotePlayer key={id} room={room} id={id} player={player} carrying={id === carrier} />
+        <RemotePlayer key={id} room={room} id={id} player={player} carrying={id === carrier} war={war} myTeam={myTeam} />
       ))}
     </>
   );

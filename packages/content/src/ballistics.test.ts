@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PEN_THICK, RICOCHET, boxNormalAt, caliberOf, penetration, ricochet, ricochetLimit } from "./ballistics.ts";
 import { buildIndex, bulletThrough, type BattleBox, type BoxMat } from "./battle.ts";
-import { ATTACHMENTS, DUAL_MAG_RELOAD, HELMETS, WEAPON, attachmentFits, bulletAt, flightDistance, flightTime, projectileAt, weaponDrop, withAttachments } from "./battleItems.ts";
+import { ATTACHMENTS, DUAL_MAG_RELOAD, HELMETS, SIGHTS, WEAPON, adsTime, attachmentFits, maxRangeOf, sightFits, bulletAt, flightDistance, flightTime, projectileAt, weaponDrop, withAttachments } from "./battleItems.ts";
 
 const box = (mat: BoxMat, o: Partial<BattleBox> = {}): BattleBox => ({ x: 0, y: 0, z: 0, w: 4, h: 3, d: 0.2, rot: 0, pitch: 0, mat, solid: true, ...o });
 
@@ -154,5 +154,28 @@ describe("phụ kiện mới", () => {
     expect(attachmentFits("dualmag", WEAPON.get("s1897")!)).toBe(false);
     expect(ATTACHMENTS.dualmag.slot).toBe("mag");
     expect(DUAL_MAG_RELOAD).toBeLessThan(1);
+  });
+});
+
+describe("ống ngắm 15x và 20x", () => {
+  it("AWM nhận 20x, SKS nhận 15x không nhận 20x, M416 và súng máy giữ 8x", () => {
+    expect(sightFits("x20", WEAPON.get("awm")!)).toBe(true);
+    expect(sightFits("x20", WEAPON.get("kar98k")!)).toBe(true);
+    expect(sightFits("x15", WEAPON.get("sks")!)).toBe(true);
+    expect(sightFits("x20", WEAPON.get("sks")!)).toBe(false);
+    expect(sightFits("x15", WEAPON.get("m416")!)).toBe(false);
+    expect(sightFits("x8", WEAPON.get("m416")!)).toBe(true);
+    expect(sightFits("x15", WEAPON.get("m249")!)).toBe(false);
+    expect(sightFits("x15", WEAPON.get("ump45")!)).toBe(false);
+    expect(sightFits("x15", WEAPON.get("p92")!)).toBe(false);
+    expect(SIGHTS.x15.zoom).toBe(15);
+    expect(SIGHTS.x20.zoom).toBe(20);
+  });
+
+  it("tầm đạn tối đa và thời gian ngắm", () => {
+    expect(maxRangeOf(WEAPON.get("awm")!)).toBe(600);
+    expect(maxRangeOf(WEAPON.get("p92")!)).toBe(135);
+    // Súng nặng, súng bắn tỉa ngắm chậm hơn súng lục.
+    expect(adsTime(WEAPON.get("awm")!)).toBeGreaterThan(adsTime(WEAPON.get("p92")!));
   });
 });

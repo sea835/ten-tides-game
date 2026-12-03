@@ -16,7 +16,7 @@ import {
   type InstancedMesh,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CLIMBABLE_GROWTH, type Tree, type World } from "@tentides/content";
+import { CLIMBABLE_GROWTH, PALM_BEND, PALM_SEGMENTS, palmTopOffset, palmYaw, type Tree, type World } from "@tentides/content";
 import type { IslandRoom } from "../net.ts";
 import { useFx } from "./fxStore.ts";
 import { grain, mulberry32, swayMaterial } from "./nature.ts";
@@ -29,7 +29,7 @@ import { refreshSoon } from "./staticShadow.ts";
 // cộng cây mới trồng lớn dần. Cây bị đốn thì đổ rạp xuống theo hướng nhát chặt cuối.
 
 /** Độ cong của thân dừa ở độ cao t (0 gốc, 1 ngọn), tính theo bề ngang. */
-const TRUNK_BEND = 0.9;
+const TRUNK_BEND = PALM_BEND;
 export const bend = (t: number) => TRUNK_BEND * t * t;
 
 function buildTrunk(): BufferGeometry {
@@ -86,7 +86,8 @@ const CANOPY_BLOBS: [number, number, number, number][] = [
 /** Tán cây rừng: vài chùm lá lớn chồng lệch nhau quanh ngọn thân, lõi đặc sẫm màu che khoảng trống giữa các lá. */
 function canopy(): { leaves: BufferGeometry; core: BufferGeometry } {
   const leaves = leafCluster(CANOPY_BLOBS, 3.2, 1.25, 31);
-  const core = mergeGeometries(CANOPY_BLOBS.map(([x, y, z, r]) => new IcosahedronGeometry(r * 0.72, 2).translate(x, y, z)))!;
+  // Lõi chỉ là nền sẫm sau lá: chia mức 1 (80 mặt/khối) là đủ, mức 2 tốn gấp bốn tam giác.
+  const core = mergeGeometries(CANOPY_BLOBS.map(([x, y, z, r]) => new IcosahedronGeometry(r * 0.72, 1).translate(x, y, z)))!;
   core.computeVertexNormals();
   return { leaves, core };
 }
@@ -139,7 +140,9 @@ function hashId(id: string): number {
 /** Dáng cố định của từng cây (theo id, nên chặt cây này không làm cây khác đổi dáng). */
 function pose(tree: { id: string; x: number; z: number; kind: string }) {
   const rand = mulberry32(hashId(tree.id));
-  const yaw = tree.kind === "palm" ? -Math.atan2(tree.z, tree.x) + (rand() - 0.5) * 0.8 : rand() * Math.PI * 2;
+  // Lần rút đầu: hướng cây rừng; với dừa `palmYaw` (content, server dùng chung để dựng hitbox cong) rút cùng số đó.
+  const draw = rand();
+  const yaw = tree.kind === "palm" ? palmYaw(tree.id, tree.x, tree.z) : draw * Math.PI * 2;
   return { yaw, tilt: [(rand() - 0.5) * 0.25, rand() * Math.PI * 2, (rand() - 0.5) * 0.25] as const, hue: rand(), sat: rand(), light: rand() };
 }
 
@@ -302,10 +305,22 @@ function crownTint(world: World, c: Color, i: number): Color {
   return c;
 }
 
-function BroadleafForest({ trees, world, indices }: { trees: Tree[]; world: World; indices: number[] }) {
+/** Lõi tán chỉ vẽ trong tầm này (m) tính tới mép ô rừng: xa hơn lá che đủ, bỏ lõi bớt ~70% tam giác cây. */
+const CORE_RANGE = 90;
+
+function BroadleafForest({ trees, world, indices, cell }: { trees: Tree[]; world: World; indices: number[]; cell: string }) {
   const trunks = useRef<InstancedMesh>(null);
   const canopies = useRef<InstancedMesh>(null);
   const cores = useRef<InstancedMesh>(null);
+  const [cx, cz] = useMemo(() => cell.split(",").map(Number) as [number, number], [cell]);
+  useFrame(({ camera }) => {
+    const c = cores.current;
+    if (!c) return;
+    const p = camera.position;
+    const dx = Math.max(cx * FOREST_CELL - p.x, 0, p.x - (cx + 1) * FOREST_CELL);
+    const dz = Math.max(cz * FOREST_CELL - p.z, 0, p.z - (cz + 1) * FOREST_CELL);
+    c.visible = dx * dx + dz * dz < CORE_RANGE * CORE_RANGE;
+  });
   useLayoutEffect(() => {
     if (!trunks.current || !canopies.current || !cores.current) return;
     const dummy = new Object3D();
@@ -383,6 +398,8 @@ function Planted({ plant }: { plant: PlantView }) {
 
 interface FallingTree extends TreeLike {
   y: number;
+  /** Phần thân chìm dưới mặt đất ở gốc (cây rừng cắm theo điểm thấp nhất quanh gốc). */
+  drop: number;
 }
 
 /** Cây đang đổ chuyển động từng khung: bóng vẽ vào bản đồ động, không vào bản đồ tĩnh. */
@@ -418,9 +435,9 @@ function Falling({ tree, dir, onDone }: { tree: FallingTree; dir: number; onDone
           </group>
         ) : (
           <>
-            <mesh geometry={shared.trunk} material={mats.bark} scale={[tree.lean, tree.height, tree.lean]} castShadow />
-            <mesh geometry={shared.canopy} material={mats.leaf} position-y={tree.height * 0.95} scale={tree.lean} castShadow />
-            <mesh geometry={shared.core} material={mats.leafCore} position-y={tree.height * 0.95} scale={tree.lean} />
+            <mesh geometry={shared.trunk} material={mats.bark} scale={[tree.lean, tree.height + tree.drop, tree.lean]} castShadow />
+            <mesh geometry={shared.canopy} material={mats.leaf} position-y={tree.height * 0.95 + tree.drop} scale={tree.lean} castShadow />
+            <mesh geometry={shared.core} material={mats.leafCore} position-y={tree.height * 0.95 + tree.drop} scale={tree.lean} />
           </>
         )}
       </group>
@@ -467,6 +484,8 @@ export function Trees({ room, world }: { room: IslandRoom; world: World }) {
   const stumps = useMemo(() => world.trees.filter((t) => felled.has(t.id)), [world, felled]);
   // Cây vừa đổ biến khỏi rừng: bóng tĩnh vẽ lại ngay.
   useEffect(() => refreshSoon(), [felled]);
+  // Cây trồng nhú/lớn (làm tròn 1/25): bóng tĩnh vẽ lại theo, không đợi chu kỳ dài.
+  useEffect(() => refreshSoon(), [plants]);
   const palmChunks = useMemo(() => forestChunks(palms), [palms]);
   const broadChunks = useMemo(() => forestChunks(broad), [broad]);
   const [falling, setFalling] = useState<{ key: number; tree: FallingTree; dir: number }[]>([]);
@@ -478,15 +497,27 @@ export function Trees({ room, world }: { room: IslandRoom; world: World }) {
     const t = world.trees.find((x) => x.id === fx.treeId);
     const planted = lastPlants.current.find((p) => p.id === fx.treeId);
     const growth = planted?.growth ?? 0.6;
+    // Cây của bản đồ đổ từ đúng tư thế đang đứng (gốc cắm theo `rootDepth` như trong rừng), không nhảy lên khi đổ.
+    const rd = t ? rootDepth(world, t.x, t.z, t.kind === "palm" ? 0.4 : 0.75 * t.lean) : null;
     const tree: FallingTree = t
-      ? { ...t, y: world.heightAt(t.x, t.z) }
-      : { id: fx.treeId, kind: planted?.kind ?? "broadleaf", x: fx.x, y: fx.y, z: fx.z, height: (planted?.kind === "palm" ? 7 : 5.5) * growth, lean: growth };
+      ? { ...t, y: t.kind === "palm" ? rd!.root + 0.1 : rd!.root, drop: t.kind === "palm" ? 0 : rd!.ground - rd!.root }
+      : { id: fx.treeId, kind: planted?.kind ?? "broadleaf", x: fx.x, y: fx.y, z: fx.z, height: (planted?.kind === "palm" ? 7 : 5.5) * growth, lean: growth, drop: 0 };
     setFalling((list) => [...list, { key: performance.now() + Math.random(), tree, dir: fx.dir ?? 0 }]);
   });
 
   const colliders = useMemo(
     () => [
-      ...[...palms, ...broad].map((t) => ({ id: t.id, x: t.x, z: t.z, y: world.heightAt(t.x, t.z), h: t.height, r: t.kind === "palm" ? 0.3 : 0.35 * t.lean })),
+      ...broad.map((t) => ({ id: t.id, x: t.x, z: t.z, y: world.heightAt(t.x, t.z), h: t.height, r: 0.35 * t.lean })),
+      // Thân dừa cong: nhiều trụ chồng nhau dời theo độ cong (cùng công thức server trong raycastTrunksHit).
+      ...palms.flatMap((t) => {
+        const [ox, oz] = palmTopOffset(t);
+        const y = world.heightAt(t.x, t.z);
+        const h = t.height / PALM_SEGMENTS;
+        return Array.from({ length: PALM_SEGMENTS }, (_, s) => {
+          const m = ((s + 0.5) / PALM_SEGMENTS) ** 2;
+          return { id: `${t.id}:${s}`, x: t.x + ox * m, z: t.z + oz * m, y: y + s * h, h, r: 0.3 };
+        });
+      }),
       ...plants.filter((p) => p.growth >= 0.3).map((p) => ({ id: p.id, x: p.x, z: p.z, y: p.y, h: 5 * p.growth, r: 0.3 * p.growth })),
     ],
     [palms, broad, plants, world],
@@ -498,11 +529,14 @@ export function Trees({ room, world }: { room: IslandRoom; world: World }) {
         <PalmForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} />
       ))}
       {broadChunks.map((c) => (
-        <BroadleafForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} indices={c.indices} />
+        <BroadleafForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} indices={c.indices} cell={c.key} />
       ))}
-      {stumps.map((t) => (
-        <mesh key={t.id} geometry={shared.stump} material={mats.stump} position={[t.x, world.heightAt(t.x, t.z) - 0.05, t.z]} scale={t.kind === "palm" ? 0.8 : t.lean} castShadow receiveShadow />
-      ))}
+      {stumps.map((t) => {
+        // Gốc cắm theo điểm thấp nhất quanh gốc (như cây đứng) và kéo dài xuống đó, trên dốc không hở đáy phía thấp.
+        const sc = t.kind === "palm" ? 0.8 : t.lean;
+        const { ground, root } = rootDepth(world, t.x, t.z, 0.36 * sc);
+        return <mesh key={t.id} geometry={shared.stump} material={mats.stump} position={[t.x, root, t.z]} scale={[sc, (ground + 0.4 - root) / 0.425, sc]} castShadow receiveShadow />;
+      })}
       {plants.map((p) => (
         <Planted key={p.id} plant={p} />
       ))}

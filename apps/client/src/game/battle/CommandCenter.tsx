@@ -46,7 +46,7 @@ const MODES: { id: Mode; title: string; tag: string; icon: ReactNode; facts: str
     icon: <Flag size={22} aria-hidden />,
     facts: ["100 quân", "6 bản đồ", "Hồi sinh"],
     brief:
-      "Sáu chiến trường rộng gần 700 m (trận đánh nổi tiếng: Điện Biên Phủ, Normandy, Verdun, Stalingrad, El Alamein), hai căn cứ hai đầu, 7 cứ điểm A–G có công sự, chiến hào, pháo đài. Đứng trong vùng cứ điểm để chiếm; phe giữ ít cứ điểm hơn bị trừ vé dần, mỗi lần gục mất một vé; hết vé là thua. Gục thì chọn lớp lính và chỗ hồi sinh.",
+      "Bảy chiến trường rộng gần 700 m (trận đánh nổi tiếng: Điện Biên Phủ, Normandy, Verdun, Stalingrad, El Alamein; thêm sống núi Pha Đin cho xạ thủ bắn tỉa), hai căn cứ hai đầu, 7 cứ điểm A–G có công sự, chiến hào, pháo đài. Đứng trong vùng cứ điểm để chiếm; phe giữ ít cứ điểm hơn bị trừ vé dần, mỗi lần gục mất một vé; hết vé là thua. Gục thì chọn lớp lính và chỗ hồi sinh.",
   },
   {
     id: "naval",

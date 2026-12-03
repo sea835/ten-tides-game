@@ -67,7 +67,7 @@ export const CLASSES: Record<SoldierClass, ClassDef> = {
     id: "recon",
     name: "Bắn Tỉa",
     icon: "◎",
-    info: "Kar98k / SKS / AWM ống 4x–8x · Ghillie, ống nhòm",
+    info: "Kar98k / SKS / AWM ống 4x–20x · Ghillie, ống nhòm",
     role: "sniper",
     guns: ["kar98k", "sks", "awm"],
     sight: "x8",

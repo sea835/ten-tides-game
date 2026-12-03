@@ -1,4 +1,4 @@
-import { boxDurability, treeDurability, trunkRadius, type BattleBox, type BattleMap } from "@tentides/content";
+import { boxDurability, floorBelow, treeDurability, trunkRadius, type BattleBox, type BattleMap } from "@tentides/content";
 import { Messages, type CollapseMessage, type FxMessage, type IslandState } from "@tentides/protocol";
 
 // Phá huỷ công trình và cây trong trận: tường, vách, bao cát mất độ bền khi trúng đạn, trúng nổ; hết độ bền thì vỡ
@@ -151,6 +151,11 @@ export class Destruction {
       if (!p.alive || p.vehicle) continue;
       if (p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ || p.y < minY - 0.5 || p.y > maxY) continue;
       this.host.crush(id, COLLAPSE_DAMAGE, by);
+    }
+    // Sàn đã vỡ thì đồ nhặt nằm trên đó rơi xuống mặt sàn còn lại / mặt đất bên dưới (không lơ lửng giữa trời).
+    for (const item of this.host.state.groundItems.values()) {
+      if (item.x < minX || item.x > maxX || item.z < minZ || item.z > maxZ || item.y < minY - 0.5 || item.y > maxY) continue;
+      item.y = Math.min(item.y, floorBelow(this.host.map, item.x, item.y + 0.3, item.z));
     }
     this.host.broadcast(Messages.collapse, { building, x: (minX + maxX) / 2, y: minY, z: (minZ + maxZ) / 2, r: Math.max(maxX - minX, maxZ - minZ) / 2, h: maxY - minY } satisfies CollapseMessage);
   }

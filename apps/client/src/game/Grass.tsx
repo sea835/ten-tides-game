@@ -38,7 +38,8 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MAP_HALF_SIZE } from "@tentides/content";
+import { ANCHORS, MAP_HALF_SIZE, TREASURE_SITES } from "@tentides/content";
+import { useProfile } from "./graphics.ts";
 import { cloudTexture } from "./atmosphere.ts";
 import { setSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { mulberry32, wind, windStrength } from "./nature.ts";
@@ -52,7 +53,7 @@ import { tenTrample } from "./trample.ts";
 
 const BAKE_SIZE = 1024;
 /** Số khoảng trống không có cỏ (trại, điểm sự kiện, chỗ đào). */
-const CLEARINGS = 32;
+const CLEARINGS = 1 + ANCHORS.length + TREASURE_SITES.length;
 
 /**
  * Chụp địa hình từ trên xuống: ảnh màu (RGB màu đất, A mật độ cỏ) và ảnh độ cao. `run` vẽ vào hai ảnh, gọi trong
@@ -241,6 +242,8 @@ function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[]
  */
 export function GrassField({ geometries, count, clearings, heightAt, half = MAP_HALF_SIZE }: { geometries: BufferGeometry[]; count: number; clearings: (out: Vector3[]) => void; heightAt: (x: number, z: number) => number; half?: number }) {
   const gl = useThree((s) => s.gl) as unknown as WebGPURenderer;
+  // Nhận bóng là một biến thể shader riêng: ShaderWarmup dịch sẵn đúng bản của mức đồ hoạ đang dùng (dịch cả cảnh thật).
+  const grassShadow = useProfile().grassShadow;
   // Tạo và huỷ ảnh nướng trong cùng một effect (StrictMode, sửa nóng khi dev chạy effect hai lần).
   const [baked, setBaked] = useState<ReturnType<typeof bakeGround> | null>(null);
   useEffect(() => {
@@ -347,7 +350,7 @@ export function GrassField({ geometries, count, clearings, heightAt, half = MAP_
           }}
           geometry={g}
           material={material}
-          receiveShadow
+          receiveShadow={grassShadow}
         />
       ))}
     </>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BATTLE_SITES, battleMap, battleSpawn, boxAt, insideBox, raycastBoxes, raycastTerrain, raycastTrunks, trunkRadius } from "./battle.ts";
+import { BATTLE_SITES, PALM_SEGMENTS, battleMap, battleSpawn, boxAt, insideBox, palmTopOffset, raycastBoxes, raycastTerrain, raycastTrunks, trunkRadius } from "./battle.ts";
 import { WEAPON, WEAPONS, bulletAt, bulletDrop, falloff, hitPart, hitboxHeight, HITBOX } from "./battleItems.ts";
 
 describe("bản đồ Battleground", () => {
@@ -72,9 +72,28 @@ describe("thân cây", () => {
     const y = map.world.heightAt(t.x, t.z) + 1.2;
     const r = trunkRadius(t);
     const hit = raycastTrunks(map.world, [t.x - 10, y, t.z], [1, 0, 0], 20);
-    expect(hit).toBeGreaterThan(10 - r - 0.01);
-    expect(hit).toBeLessThan(10 - r + 0.01);
+    // Dừa cong nhẹ ở gốc (đoạn thân thấp lệch vài cm so với gốc): dung sai 5 cm.
+    expect(hit).toBeGreaterThan(10 - r - 0.05);
+    expect(hit).toBeLessThan(10 - r + 0.05);
     expect(raycastTrunks(map.world, [t.x - 10, y + t.height + 2, t.z], [1, 0, 0], 20)).toBe(Infinity);
+  });
+
+  it("thân dừa cong: hitbox dời theo độ cong ở phần trên, không còn là trụ thẳng trên gốc", () => {
+    const map = battleMap(12345);
+    const t = map.world.trees.find((x) => x.kind === "palm")!;
+    const [ox, oz] = palmTopOffset(t);
+    expect(Math.hypot(ox, oz)).toBeGreaterThan(0.8);
+    // Đoạn trên cùng (3/4–1 chiều cao): tâm trụ lệch 0,766 độ lệch ngọn.
+    const m = (3.5 / PALM_SEGMENTS) ** 2;
+    const cx = t.x + ox * m;
+    const cz = t.z + oz * m;
+    const y = map.world.heightAt(t.x, t.z) + t.height * 0.875;
+    const r = trunkRadius(t);
+    // Bắn trúng tâm đoạn cong: chặn; bắn đúng chỗ trụ thẳng cũ (trên gốc) ở độ cao đó: lọt (thân đã cong đi chỗ khác).
+    expect(raycastTrunks(map.world, [cx - 10, y, cz], [1, 0, 0], 20)).toBeCloseTo(10 - r, 1);
+    const straight = raycastTrunks(map.world, [t.x - 10, y, t.z], [1, 0, 0], 20);
+    expect(Math.hypot(ox * m, oz * m)).toBeGreaterThan(r);
+    expect(straight === Infinity || Math.abs(straight - (10 - r)) > 0.1).toBe(true);
   });
 });
 

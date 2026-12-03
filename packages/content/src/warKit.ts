@@ -5,7 +5,7 @@ import {
   Builder,
   buildArmory,
   buildIndex,
-  farFrom, outside,
+  farFrom, insideBox, outside, trunkRadius,
   registerMap,
   toWorld,
   type BattleBox,
@@ -236,12 +236,13 @@ export function lineTrench(b: Builder, t: Trench, ground: (x: number, z: number)
       if (len < 0.4) continue;
       const ux = (bx - ax) / len;
       const uz = (bz - az) / len;
-      const pieces = Math.ceil(len / 6);
+      // Đoạn ≤2 m, đáy theo mặt đất cao nhất ở giữa/hai đầu (khối thẳng không nghiêng được: chìm nhẹ bên thấp thay vì lơ lửng trên dốc).
+      const pieces = Math.ceil(len / 2);
       for (let k = 0; k < pieces; k++) {
         const piece = len / pieces;
         const px = ax + ux * piece * (k + 0.5);
         const pz = az + uz * piece * (k + 0.5);
-        const g = ground(px, pz);
+        const g = Math.max(ground(px, pz), ground(px - ux * piece * 0.5, pz - uz * piece * 0.5), ground(px + ux * piece * 0.5, pz + uz * piece * 0.5));
         if (mat === "sandbag") b.add(px, g + H / 2 - 0.1, pz, piece + 0.25, H, 0.9, "sandbag", { rot: alongRot(ux, uz) });
         else b.add(px, g + H / 2 - 0.1, pz, piece + 0.15, H, 0.25, "wood", { rot: alongRot(ux, uz), tint: "#5d4a34" });
       }
@@ -255,12 +256,13 @@ export function wireLine(b: Builder, a: Pt, c: Pt, ground: (x: number, z: number
   if (len < 1) return;
   const ux = (c[0] - a[0]) / len;
   const uz = (c[1] - a[1]) / len;
-  const n = Math.ceil(len / 5);
+  // Đoạn ≤2 m, đáy theo mặt đất cao nhất ở giữa/hai đầu (không lơ lửng trên dốc).
+  const n = Math.ceil(len / 2);
   for (let k = 0; k < n; k++) {
     const piece = len / n;
     const mx = a[0] + ux * (k + 0.5) * piece;
     const mz = a[1] + uz * (k + 0.5) * piece;
-    const g = ground(mx, mz);
+    const g = Math.max(ground(mx, mz), ground(mx - ux * piece * 0.5, mz - uz * piece * 0.5), ground(mx + ux * piece * 0.5, mz + uz * piece * 0.5));
     b.add(mx, g + 0.5, mz, piece, 1, 0.7, "fence", { rot: alongRot(ux, uz), tint: "#59524a" });
     b.add(mx - ux * piece * 0.5, g + 0.6, mz - uz * piece * 0.5, 0.1, 1.2, 0.1, "metal", { tint: "#3b3632", solid: false });
   }
@@ -578,7 +580,18 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
   // Đánh số lại cây cho chắc không trùng id giữa các cụm (server giữ cây đã đốn theo id).
   let palms = 0;
   let broad = 0;
-  world.trees = def.trees(rand, world).map((t) => ({ ...t, id: t.kind === "palm" ? `p${palms++}` : `b${broad++}` }));
+  // Bỏ cây mọc trong khối đã dựng (bao cát, dây thép, tường), dưới nước/sát mép nước, hay dưới đáy hào/hố bom: các hàng cây xếp
+  // sẵn (bờ giậu...) không tự kiểm những chỗ này.
+  const treeIndex = buildIndex(boxes);
+  const rooted = (t: Tree) => {
+    const h = world.heightAt(t.x, t.z);
+    if (h < 0.8) return false;
+    const rim = (world.heightAt(t.x + 3, t.z) + world.heightAt(t.x - 3, t.z) + world.heightAt(t.x, t.z + 3) + world.heightAt(t.x, t.z - 3)) / 4;
+    if (rim - h > 0.6) return false;
+    for (const dy of [0.4, 1.2, 2.5]) if (insideBox(treeIndex, t.x, h + dy, t.z, trunkRadius(t) + 0.2)) return false;
+    return true;
+  };
+  world.trees = def.trees(rand, world).filter(rooted).map((t) => ({ ...t, id: t.kind === "palm" ? `p${palms++}` : `b${broad++}` }));
   world.palms = world.trees.filter((t) => t.kind === "palm").map((t) => ({ x: t.x, z: t.z, height: t.height, lean: t.lean }));
   world.tallGrass = def.grass(rand, world);
   const war: WarInfo = {
@@ -590,7 +603,7 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
     route: def.route,
   };
   const mines = def.mines ? def.mines(makeRand(subSeed(seed, `${def.id}:mines`))) : [];
-  const map: BattleMap = { layout: "war", war, half: def.half, flags, world, sites: def.sites, boxes, loot, mines, supplies, index: buildIndex(boxes) };
+  const map: BattleMap = { layout: "war", war, half: def.half, flags, world, sites: def.sites, boxes, loot, mines, supplies, index: treeIndex };
   assembled.set(key, map);
   registerMap(map);
   return map;
@@ -629,9 +642,23 @@ export function grassPatches(rand: () => number, world: World, n: number, x0: nu
   return out;
 }
 
+/** Bãi đỗ xe tăng của căn cứ (buildHq) nhô ra tới u = rx + 21: nền căn cứ phải phẳng cả dải đó, không thì tấm nhựa đường lơ lửng/chìm. */
+const HQ_APRON = 24;
+const paddedCache = new WeakMap<BattleSite, BattleSite>();
+function padded(s: BattleSite): BattleSite {
+  if (!s.id.startsWith("hq")) return s;
+  let p = paddedCache.get(s);
+  if (!p) {
+    p = { ...s, ...toWorld(s, HQ_APRON / 2, 0), rx: s.rx + HQ_APRON / 2 };
+    paddedCache.set(s, p);
+  }
+  return p;
+}
+
 /** Nền khu: san phẳng theo độ cao `s.h`, chuyển dần trong `blend` mét ngoài mép. */
 export function flattenSites(sites: readonly BattleSite[], x: number, z: number, h: number, blend = 18): number {
-  for (const s of sites) {
+  for (const raw of sites) {
+    const s = padded(raw);
     if (farFrom(s, x, z, blend)) continue;
     const out = outside(s, x, z);
     if (out > blend) continue;

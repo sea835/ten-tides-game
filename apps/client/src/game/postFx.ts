@@ -1,6 +1,6 @@
 import { AgXToneMapping, NoToneMapping, SRGBColorSpace, type Camera, type PerspectiveCamera, type Scene } from "three";
 import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
-import { Fn, clamp, convertToTexture, distance, float, fwidth, int, mix, pass, perspectiveDepthToViewZ, smoothstep, uniform, renderOutput, sRGBTransferEOTF, sRGBTransferOETF, toneMapping, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, clamp, convertToTexture, distance, dot, float, fwidth, int, mix, pass, perspectiveDepthToViewZ, smoothstep, uniform, renderOutput, sRGBTransferEOTF, sRGBTransferOETF, toneMapping, uv, vec2, vec3, vec4 } from "three/tsl";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
 import type { TextureNode } from "three/webgpu";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -10,6 +10,11 @@ import { createGodRays } from "./GodRays.tsx";
 import type { ViewLayer } from "./battle/ViewModel.tsx";
 import { barrelFxScene } from "./battle/BarrelFx.tsx";
 import type { PrepTarget } from "./shaderPrep.ts";
+import { getGraphics, targetDpr } from "./graphics.ts";
+import { gradeUniforms } from "./atmosphere.ts";
+
+/** Tỉ lệ điểm ảnh từ mức này trở lên thì khỏi khử răng cưa SMAA. */
+const SMAA_OFF_DPR = 1.75;
 
 // Chuỗi hậu kỳ của cảnh, dựng bằng RenderPipeline của three (node TSL, chạy cả WebGPU lẫn WebGL 2):
 //   cảnh (tuyến tính, HDR) → bóng tối ở khe, góc, chân cây (AO, chỉ mức Cao) → tia nắng xuyên cây, nhà (GodRays.tsx)
@@ -115,12 +120,21 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   glow.smoothWidth.value = 0.2;
   const hdr = color.add(glow) as V4;
 
-  const mapped = toneMapping(AgXToneMapping, 1, hdr.rgb).rgb as V3;
+  // Đêm: chỗ tối ngả xanh lạnh (mắt thấy trong đêm mất màu, nghiêng về xanh), nguồn sáng mạnh (lửa, đạn lửa) giữ màu.
+  // Rồi nhân phơi sáng (mắt thích nghi với tối, DayCycle chỉnh dần). Cả hai là uniform: ngày thì cả hai về mức trung tính.
+  const luma = dot(hdr.rgb, vec3(0.2126, 0.7152, 0.0722));
+  const cool = vec3(luma.mul(0.82), luma.mul(1.0), luma.mul(1.42));
+  const scotopic = gradeUniforms.uNightGrade.mul(0.6).mul(smoothstep(0.02, 0.7, luma).oneMinus());
+  const exposed = mix(hdr.rgb, cool, scotopic).mul(gradeUniforms.uExposure) as V3;
+  const mapped = toneMapping(AgXToneMapping, 1, exposed).rgb as V3;
   let graded = grade(mapped);
   if (view) graded = view.composite(graded);
 
-  const smaaPass = smaa(renderOutput(vec4(graded, 1), NoToneMapping, SRGBColorSpace));
-  const pipeline = new RenderPipeline(renderer, smaaPass);
+  const encoded = renderOutput(vec4(graded, 1), NoToneMapping, SRGBColorSpace);
+  // Vẽ từ 1,75x trở lên thì răng cưa nhỏ hơn một điểm ảnh màn hình: bỏ SMAA (5–12% GPU). Quyết một lần lúc dựng chuỗi,
+  // theo độ phân giải đích của cài đặt (độ phân giải thích ứng hạ tạm thời không dựng lại chuỗi).
+  const smaaPass = targetDpr(getGraphics()) >= SMAA_OFF_DPR ? null : smaa(encoded);
+  const pipeline = new RenderPipeline(renderer, smaaPass ?? encoded);
   pipeline.outputColorTransform = false;
 
   const targets: PrepTarget[] = [{ target: scenePass.renderTarget }];
@@ -136,7 +150,7 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
     targets,
     dispose: () => {
       pipeline.dispose();
-      smaaPass.dispose();
+      smaaPass?.dispose();
       glow.dispose();
       aoPass?.dispose();
       scenePass.dispose();

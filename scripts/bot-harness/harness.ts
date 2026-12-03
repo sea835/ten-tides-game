@@ -9,6 +9,7 @@ import { Bots } from "../../apps/server/src/battle/bots.ts";
 import { Vehicles } from "../../apps/server/src/battle/vehicles.ts";
 import { War } from "../../apps/server/src/battle/war.ts";
 import { applyPatches } from "./patches.ts";
+import { Openness } from "../../apps/server/src/battle/danger.ts";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -63,8 +64,57 @@ P.steer = function (p: PlayerState, b: any, gx: number, gz: number) {
   return r;
 };
 
+// ---- chỉ số chiến đấu (pha 1 mục 5.8): K/D theo vai trò, thời gian sống, chết khi chạy ngoài bãi trống, số cờ chiếm,
+// số vai trò trên sân, ms CPU của bots.tick.
+interface Combat {
+  kills: Record<string, number>;
+  deaths: Record<string, number>;
+  lifeSum: number;
+  lifeN: number;
+  openRunDeaths: number;
+  captures: number;
+  roleSamples: Record<string, number>;
+  samples: number;
+  botMs: number;
+}
+const freshCombat = (): Combat => ({ kills: {}, deaths: {}, lifeSum: 0, lifeN: 0, openRunDeaths: 0, captures: 0, roleSamples: {}, samples: 0, botMs: 0 });
+let combat = freshCombat();
+let simTime = 0;
+let openness: Openness | null = null;
+const spawnAt = new Map<object, number>();
+const R = BattleRoom.prototype as any;
+const origKill = R.kill;
+R.kill = function (id: string, killer: string, weapon: string, headshot: boolean) {
+  const p = this.state.players.get(id);
+  if (p && p.alive && p.bot && p.role !== "tanker") {
+    combat.deaths[p.role] = (combat.deaths[p.role] ?? 0) + 1;
+    const k = this.state.players.get(killer);
+    if (k && k !== p && k.team !== p.team) combat.kills[k.role] = (combat.kills[k.role] ?? 0) + 1;
+    const t0 = spawnAt.get(p);
+    if (t0 !== undefined) {
+      combat.lifeSum += simTime - t0;
+      combat.lifeN++;
+    }
+    if (p.moving && !p.vehicle && openness && openness.at(p.x, p.z) > 1.2) combat.openRunDeaths++;
+  }
+  return origKill.call(this, id, killer, weapon, headshot);
+};
+const origFlag = R.broadcastFlag;
+R.broadcastFlag = function (...a: unknown[]) {
+  combat.captures++;
+  return origFlag.apply(this, a);
+};
+const origBotTick = P.tick;
+P.tick = function (dt: number) {
+  const t = performance.now();
+  const r = origBotTick.call(this, dt);
+  combat.botMs += performance.now() - t;
+  return r;
+};
+
 function makeWar(mapId: string, seed: number, perSide = 50) {
   seedRandom(seed * 7919 + mapId.length);
+  fakeNow = 1_800_000_000_000;
   const room = new BattleRoom();
   room.broadcast = (() => {}) as typeof room.broadcast;
   room.state.battleMode = "war";
@@ -100,6 +150,10 @@ interface Incident {
 }
 
 const DT = 0.05;
+// Đồng hồ giả theo giờ trận: phòng bốc seed thời tiết theo Date.now(), thời gian chờ khí tài, lệnh... dùng đồng hồ thật
+// làm hai lần chạy cùng seed ra khác nhau. Giả đồng hồ thì kết quả lặp lại được.
+let fakeNow = 1_800_000_000_000;
+Date.now = () => fakeNow;
 const SAMPLE = 0.5;
 const WIN = 8; // seconds
 const WN = WIN / SAMPLE;
@@ -107,6 +161,11 @@ const WN = WIN / SAMPLE;
 function runOne(mapId: string, seed: number, secs: number) {
   const room = makeWar(mapId, seed);
   const s = room.state;
+  combat = freshCombat();
+  simTime = 0;
+  openness = new Openness(room.map);
+  spawnAt.clear();
+  const wasAlive = new Map<object, boolean>();
   const hist = new Map<string, { x: number; z: number; ok: boolean; steerFrac: number; far: boolean }[]>();
   const stuckSince = new Map<string, number>();
   const incidents: Incident[] = [];
@@ -118,6 +177,7 @@ function runOne(mapId: string, seed: number, secs: number) {
   const acc = new Map<object, { steer: number; moving: number; unstick: number }>();
   for (let k = 1; k <= nT; k++) {
     ticks.clear();
+    fakeNow += DT * 1000;
     (room as any).tick(DT);
     for (const [pp, t] of ticks) {
       const a = acc.get(pp) ?? { steer: 0, moving: 0, unstick: 0 };
@@ -128,6 +188,16 @@ function runOne(mapId: string, seed: number, secs: number) {
       lastTick.set(pp, t);
     }
     if (s.phase !== "battle") break;
+    simTime = k * DT;
+    for (const p of s.players.values()) {
+      if (!p.bot) continue;
+      if (p.alive && !wasAlive.get(p)) spawnAt.set(p, simTime);
+      wasAlive.set(p, p.alive);
+    }
+    if (k % Math.round(5 / DT) === 0) {
+      combat.samples++;
+      for (const p of s.players.values()) if (p.bot && p.alive) combat.roleSamples[p.role] = (combat.roleSamples[p.role] ?? 0) + 1;
+    }
     if (k % per) continue;
     const time = k * DT;
     for (const [id, p] of s.players) {
@@ -165,7 +235,7 @@ function runOne(mapId: string, seed: number, secs: number) {
     }
   }
   const ms = performance.now() - t0;
-  return { room, incidents, stuckBotSec, movingBotSec, ms };
+  return { room, incidents, stuckBotSec, movingBotSec, ms, combat };
 }
 const lastTick = new Map<object, Tick>();
 
@@ -213,6 +283,7 @@ const seeds = values.seeds.split(",").map(Number);
 const secs = Number(values.secs);
 const all: any[] = [];
 const summary: any[] = [];
+const combats: Combat[] = [];
 for (const mapId of maps) {
   for (const seed of seeds) {
     const r = runOne(mapId, seed, secs);
@@ -222,7 +293,10 @@ for (const mapId of maps) {
       (cl.get(key) ?? cl.set(key, []).get(key)!).push(i);
     }
     const hot = [...cl.values()].sort((a, b) => b.length - a.length);
-    summary.push({ map: mapId, seed, incidents: r.incidents.length, stuckBotSec: r.stuckBotSec, movingBotSec: Math.round(r.movingBotSec), hot2plus: hot.filter((h) => h.length >= 2).reduce((n, h) => n + h.length, 0), ms: Math.round(r.ms) });
+    const c = r.combat;
+    const deaths = Object.values(c.deaths).reduce((n, v) => n + v, 0);
+    summary.push({ map: mapId, seed, incidents: r.incidents.length, stuckBotSec: r.stuckBotSec, movingBotSec: Math.round(r.movingBotSec), hot2plus: hot.filter((h) => h.length >= 2).reduce((n, h) => n + h.length, 0), ms: Math.round(r.ms), botMs: Math.round(c.botMs), deaths, life: +(c.lifeSum / Math.max(1, c.lifeN)).toFixed(1), openRun: c.openRunDeaths, caps: c.captures, wx: `${r.room.state.weather}@${r.room.state.clock.toFixed(2)}` });
+    combats.push(c);
     if (!values.quiet) {
       console.log(`\n=== ${mapId} seed ${seed}: ${r.incidents.length} incidents, ${r.stuckBotSec}s stuck-bot-time / ${Math.round(r.movingBotSec)}s moving, ${Math.round(r.ms)}ms`);
       for (const h of hot.slice(0, Number(values.top))) {
@@ -241,4 +315,11 @@ for (const mapId of maps) {
 console.log("\nSUMMARY");
 console.table(summary);
 console.log("TOTAL incidents", summary.reduce((n, s) => n + s.incidents, 0), "stuck-bot-sec", summary.reduce((n, s) => n + s.stuckBotSec, 0));
+{
+  const sum = (f: (c: Combat) => number) => combats.reduce((n, c) => n + f(c), 0);
+  const roles = [...new Set(combats.flatMap((c) => [...Object.keys(c.deaths), ...Object.keys(c.roleSamples)]))].sort();
+  const deaths = sum((c) => Object.values(c.deaths).reduce((n, v) => n + v, 0));
+  console.log("COMBAT life(avg s)", (sum((c) => c.lifeSum) / Math.max(1, sum((c) => c.lifeN))).toFixed(1), "deaths", deaths, "openRunDeaths", sum((c) => c.openRunDeaths), `(${((100 * sum((c) => c.openRunDeaths)) / Math.max(1, deaths)).toFixed(1)}%)`, "captures", sum((c) => c.captures), "botMs", Math.round(sum((c) => c.botMs)));
+  console.table(Object.fromEntries(roles.map((r) => [r, { kills: sum((c) => c.kills[r] ?? 0), deaths: sum((c) => c.deaths[r] ?? 0), kd: +(sum((c) => c.kills[r] ?? 0) / Math.max(1, sum((c) => c.deaths[r] ?? 0))).toFixed(2), onField: +(sum((c) => c.roleSamples[r] ?? 0) / Math.max(1, sum((c) => c.samples))).toFixed(1) }])));
+}
 if (values.json) (await import("node:fs")).writeFileSync(values.json, JSON.stringify({ summary, all }, null, 1));

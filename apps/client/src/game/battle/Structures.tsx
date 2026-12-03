@@ -13,6 +13,7 @@ import {
   NoColorSpace,
   SRGBColorSpace,
   Vector3,
+  InstancedBufferAttribute,
   type InstancedMesh,
 } from "three";
 import { bulletPasses, mapOf, type BattleBox, type BoxMat, type World } from "@tentides/content";
@@ -21,8 +22,11 @@ import { Wreckage, wreck } from "./Wreckage.tsx";
 import type { IslandRoom } from "../../net.ts";
 
 type Collider = ReturnType<ReturnType<typeof useRapier>["world"]["createCollider"]>;
-import { normalWorldGeometry, positionWorld, select, texture, uv, vec2, vec3, vec4 } from "three/tsl";
-import { detailed, type DetailKind } from "../textures.ts";
+import { Fn, attribute, cameraViewMatrix, cross, float, floor, fract, fwidth, materialColor, materialRoughness, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionView, positionWorld, select, sign, smoothstep, texture, uv, vec2, vec3, vec4 } from "three/tsl";
+import { detailNoise, detailed, perturb, tintAfter, type DetailKind } from "../textures.ts";
+import { slots, wrapSlot, type F, type V2, type V3, type V4 } from "../gpu/slots.ts";
+import { hash2 } from "./gpuParticles.ts";
+import { useProfile } from "../graphics.ts";
 
 // Công trình của bản đồ Battleground: hàng nghìn khối hộp gom theo chất liệu và theo ô đất TILE mét, mỗi nhóm một
 // InstancedMesh (vài chục lệnh vẽ cho cả thành phố), màu riêng từng khối. Chia ô để three.js bỏ qua được phần
@@ -158,28 +162,157 @@ function wireTexture() {
  */
 function worldMapped(m: MeshStandardMaterial, scale: number) {
   const map = m.map;
-  if (!map) return;
+  if (!map) return null;
   // Vị trí thế giới (đã tính ma trận instance) và pháp tuyến gốc của khối: quay theo khối, không bị co giãn làm lệch.
   const n = normalWorldGeometry.normalize().abs();
   const uv = select(n.x.greaterThan(n.z).and(n.x.greaterThan(n.y)), positionWorld.zy, select(n.z.greaterThan(n.y), positionWorld.xy, positionWorld.xz));
   // Ảnh lấy theo toạ độ thế giới (không qua UV của khối như materialColor). Màu gốc của chất liệu là hằng số, không
   // tham chiếu vật liệu lúc vẽ vì lượt vẽ bóng đổi sang vật liệu khác, không có thuộc tính màu.
   const tint = vec3(m.color.r, m.color.g, m.color.b);
-  m.colorNode = vec4(tint.mul(texture(map, uv.mul(scale)).rgb), 1);
+  const sample = texture(map, uv.mul(scale));
+  m.colorNode = vec4(tint.mul(sample.rgb), 1);
+  return sample;
 }
 
-function makeMaterial(mat: BoxMat): MeshStandardMaterial {
+// ---------------------------------------------------------------------------- bề mặt khối hộp (mức Cao, Trung bình)
+
+/** Mỗi khối hộp đi kèm cỡ (w, h, d) và góc quay: shader biết khoảng cách tới cạnh theo mét và hướng thật của các mặt. */
+const BOX_SIZE = "aBoxSize";
+const BOX_QUAT = "aBoxQuat";
+/** Bề rộng dải vát cạnh giả (mét) và độ nghiêng pháp tuyến ở mép dải. */
+const BEVEL = 0.05;
+
+/** Quay véc-tơ `v` theo quaternion `q` (xyz, w). */
+const qrot = (q: V4, v: V3): V3 => {
+  const t = cross(q.xyz, v).mul(2);
+  return v.add(t.mul(q.w)).add(cross(q.xyz, t)) as V3;
+};
+
+/** Mọi khối có bề mặt mới đều vát cạnh giả: pháp tuyến nghiêng dần về mép (bắt sáng ở cạnh) mà không thêm đỉnh. */
+interface BoxFx {
+  /** Sơn, vữa tróc ở mép: màu lộ ra (tuyến tính), mức tróc 0–1. */
+  wear?: { color: [number, number, number]; amount: number };
+  /** Độ kim loại: lớp sơn / bề mặt nguyên, và chỗ tróc lộ kim loại (nhám giảm theo vết mòn). */
+  metal?: { paint: number; bare: number };
+}
+
+/**
+ * Cạnh khối hộp trong shader (khối instanced hình hộp đơn vị, nhân co giãn theo từng khối): khoảng cách (mét) từ điểm
+ * đang tô tới cạnh gần nhất của MẶT đó, và pháp tuyến đã vát về phía cạnh (hệ camera). Cần hai thuộc tính instance
+ * `aBoxSize`, `aBoxQuat` (BoxGroup ghi).
+ */
+function boxEdge(): { dist: F; view: V3 } {
+  const p = positionGeometry;
+  const n = normalGeometry.abs();
+  const size = attribute(BOX_SIZE, "vec3");
+  const q = attribute(BOX_QUAT, "vec4");
+  // Trục pháp tuyến của mặt thì bỏ (khoảng cách 9 m), hai trục còn lại tính (0,5 - |p|) × cỡ.
+  const away = (a: F, k: F, sz: F) => select(a.greaterThan(0.5), float(9), float(0.5).sub(k.abs()).mul(sz)) as F;
+  const dx = away(n.x, p.x, size.x);
+  const dy = away(n.y, p.y, size.y);
+  const dz = away(n.z, p.z, size.z);
+  const dist = min(min(dx, dy), dz);
+  // Ở xa dải vát nhỏ hơn một điểm ảnh: tắt dần cho khỏi lấp lánh.
+  const near = smoothstep(14, 48, positionView.length()).oneMinus();
+  const band = (d: F) => float(1).sub(smoothstep(0, BEVEL, d)).mul(near);
+  const bent = normalGeometry.add(vec3(sign(p.x).mul(band(dx)), sign(p.y).mul(band(dy)), sign(p.z).mul(band(dz))).mul(1.1)).normalize();
+  const world = qrot(q, bent);
+  const view = cameraViewMatrix.mul(vec4(world, 0)).xyz.normalize() as V3;
+  return { dist, view };
+}
+
+/** Gắn bề mặt mới (vát cạnh, tróc mép, độ kim loại, gân nổi) vào một vật liệu khối hộp. `relief`: độ cao (mét) cho gân nổi. */
+function boxFx(m: MeshStandardMaterial, fx: BoxFx, relief?: F) {
+  const { dist: dmin, view: nrm } = boxEdge();
+  const s = slots(m);
+  s.normalNode = relief ? perturb(nrm, vec2(relief.dFdx(), relief.dFdy())) : nrm;
+  const w = fx.wear;
+  if (!w) return;
+  // Chỗ tróc: dải sát cạnh, rách mép theo nhiễu thô, rỗ theo nhiễu mịn; xa thì nhạt dần.
+  const coarse = detailNoise(positionWorld.mul(2.6));
+  const fine = detailNoise(positionWorld.mul(11));
+  const far = smoothstep(40, 110, positionView.length()).oneMinus();
+  const band = float(1).sub(smoothstep(0, 0.12, dmin.add(coarse.sub(0.5).mul(0.1))));
+  const wear = band.mul(smoothstep(0.38, 0.62, fine).mul(0.65).add(0.35)).mul(w.amount).mul(far).clamp(0, 1).toVar("tenWear");
+  const k = tintAfter();
+  const lit = vec3(w.color[0], w.color[1], w.color[2]).div(k);
+  wrapSlot(m, "colorNode", materialColor, (cur) => {
+    const c = vec4(cur as V4);
+    return vec4(mix(c.rgb, lit, wear), c.a);
+  });
+  wrapSlot(m, "roughnessNode", materialRoughness, (cur) => mix(cur as F, fx.metal ? float(0.42) : float(1), wear.mul(0.7)));
+  if (fx.metal) {
+    // Sơn thì phi kim (0,04) tới chỗ tróc lộ thép; thép trần (paint cao) lốm đốm theo nhiễu thô.
+    const mottle = fx.metal.paint > 0.3 ? smoothstep(0.4, 0.65, coarse).mul(0.6) : float(0);
+    s.metalnessNode = mix(float(fx.metal.paint), float(fx.metal.bare), wear.max(mottle));
+  }
+}
+
+/** Gạch xếp so le dựng thẳng trong shader (toạ độ mét trên mặt khối: gạch bắt đầu từ góc, thẳng hàng theo tường dù khối xoay). */
+const BRICK_W = 0.26;
+const BRICK_H = 0.095;
+const MORTAR = 0.013;
+const brickPattern = Fn(([c]: [V2]) => {
+  const row = floor(c.y.div(BRICK_H));
+  const x = c.x.div(BRICK_W).add(fract(row.mul(0.5)));
+  const cell = vec2(floor(x), row);
+  const f = vec2(fract(x), fract(c.y.div(BRICK_H)));
+  // Khoảng cách (mét) tới mạch vữa gần nhất; mạch rộng MORTAR, rìa mềm theo cỡ điểm ảnh (xa thì gộp thành màu trung bình).
+  const d = min(min(f.x, f.x.oneMinus()).mul(BRICK_W), min(f.y, f.y.oneMinus()).mul(BRICK_H));
+  const aa = fwidth(d).max(0.0015);
+  const brick = smoothstep(aa.negate().add(MORTAR * 0.5), aa.add(MORTAR * 0.5), d).toVar("tenBrick");
+  const blur = smoothstep(MORTAR * 0.8, MORTAR * 3, aa);
+  const cover = mix(brick, float(0.88), blur);
+  const r1 = hash2(cell);
+  const r2 = hash2(cell.add(vec2(7.3, 1.9)));
+  // Gạch đậm nhạt từng viên, ngả cam hay nâu chút; mạch vữa sáng, bẩn theo vệt.
+  const clay = vec3(0.34, 0.085, 0.045).mul(r1.mul(0.55).add(0.72)).mul(vec3(1, r2.mul(0.5).add(0.85), r2.mul(0.4).add(0.8)));
+  const grime = detailNoise(positionWorld.mul(0.9)).mul(0.45).add(0.78);
+  const mortar = vec3(0.64, 0.6, 0.53);
+  return vec4(mix(mortar, clay, cover).mul(grime), cover);
+});
+
+/** Bề mặt mới theo chất liệu (chỉ khi `Profile.surface`). Chất liệu không có ở đây giữ nguyên như cũ. */
+const FX: Partial<Record<BoxMat, BoxFx>> = {
+  concrete: { wear: { color: [0.6, 0.58, 0.54], amount: 0.5 } },
+  plaster: { wear: { color: [0.3, 0.24, 0.19], amount: 0.65 } },
+  brick: { wear: { color: [0.52, 0.42, 0.33], amount: 0.5 } },
+  metal: { wear: { color: [0.55, 0.56, 0.58], amount: 0.7 }, metal: { paint: 0.55, bare: 0.92 } },
+  container: { wear: { color: [0.55, 0.56, 0.58], amount: 0.85 }, metal: { paint: 0.04, bare: 0.9 } },
+  hull: { wear: { color: [0.52, 0.53, 0.55], amount: 0.8 }, metal: { paint: 0.04, bare: 0.9 } },
+  wood: { wear: { color: [0.5, 0.36, 0.21], amount: 0.55 } },
+  stone: {},
+  roof: { wear: { color: [0.36, 0.3, 0.27], amount: 0.5 } },
+};
+
+function makeMaterial(mat: BoxMat, surface: boolean): MeshStandardMaterial {
   const def = MAT[mat];
+  const fx = surface ? FX[mat] : undefined;
   // Màu gốc của chất liệu đi theo từng khối (khối có màu riêng thì thay hẳn), không nhân hai lần cho tối đi.
   const m = new MeshStandardMaterial({ color: "#ffffff", roughness: def.roughness, metalness: def.metalness ?? 0 });
+  let relief: F | undefined;
   if (mat === "brick") {
-    m.map = brickTexture();
-    worldMapped(m, 1 / 2.2);
+    if (fx) {
+      // Gạch dựng trong shader: mạch vữa thật, mỗi viên một màu, mạch lõm xuống (gân nổi 8 mm).
+      const size = attribute(BOX_SIZE, "vec3");
+      const an = normalGeometry.abs();
+      const pm = positionGeometry.add(0.5).mul(size);
+      const c = select(an.x.greaterThan(0.5), vec2(pm.z, pm.y), select(an.z.greaterThan(0.5), vec2(pm.x, pm.y), vec2(pm.x, pm.z)));
+      const b = brickPattern(c);
+      m.colorNode = vec4(b.rgb, 1);
+      relief = b.a.mul(0.008) as unknown as F;
+    } else {
+      m.map = brickTexture();
+      worldMapped(m, 1 / 2.2);
+    }
   }
   if (mat === "container") {
     m.map = corrugatedTexture();
-    worldMapped(m, 1 / 3);
+    const sample = worldMapped(m, 1 / 3);
+    // Tôn sóng nổi gân thật: ảnh gân sáng tối đọc làm độ cao (3 cm).
+    if (fx && sample) relief = sample.r.mul(0.03) as unknown as F;
   }
+  if (fx) boxFx(m, fx, relief);
   if (mat === "road") m.map = roadTexture();
   if (mat === "sign") m.map = signTexture();
   if (mat === "fence") {
@@ -201,18 +334,33 @@ const euler = new Euler();
 const quat = new Quaternion();
 const pos = new Vector3();
 const scl = new Vector3();
+const quat_ = new Quaternion();
 export function boxQuaternion(b: BattleBox, out = new Quaternion()) {
   euler.set(b.pitch, b.rot, 0, "YXZ");
   return out.setFromEuler(euler);
 }
 
-function BoxGroup({ mat, boxes, ids, material, geometry }: { mat: BoxMat; boxes: BattleBox[]; ids: number[]; material: MeshStandardMaterial; geometry: BoxGeometry }) {
+function BoxGroup({ mat, boxes, ids, material, geometry: shared, surface }: { mat: BoxMat; boxes: BattleBox[]; ids: number[]; material: MeshStandardMaterial; geometry: BoxGeometry; surface: boolean }) {
   const mesh = useRef<InstancedMesh>(null);
+  // Bề mặt mới cần cỡ và góc quay của từng khối (thuộc tính instance trên hình): mỗi nhóm một bản hình riêng (24 đỉnh).
+  const fx = surface && FX[mat] !== undefined;
+  const geometry = useMemo(() => (fx ? shared.clone() : shared), [fx, shared]);
+  useEffect(() => () => void (geometry !== shared && geometry.dispose()), [geometry, shared]);
   useLayoutEffect(() => {
     const m = mesh.current;
     if (!m) return;
     const matrix = new Matrix4();
     const color = new Color();
+    if (fx) {
+      const size = new Float32Array(boxes.length * 3);
+      const quat = new Float32Array(boxes.length * 4);
+      boxes.forEach((b, i) => {
+        size.set([b.w, b.h, b.d], i * 3);
+        boxQuaternion(b, quat_).toArray(quat, i * 4);
+      });
+      geometry.setAttribute(BOX_SIZE, new InstancedBufferAttribute(size, 3));
+      geometry.setAttribute(BOX_QUAT, new InstancedBufferAttribute(quat, 4));
+    }
     boxes.forEach((b, i) => {
       pos.set(b.x, b.y, b.z);
       scl.set(b.w, b.h, b.d);
@@ -226,7 +374,7 @@ function BoxGroup({ mat, boxes, ids, material, geometry }: { mat: BoxMat; boxes:
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
-  }, [boxes, ids]);
+  }, [boxes, ids, fx, geometry]);
   const solid = mat !== "road" && mat !== "sign" && mat !== "fence";
   return <instancedMesh ref={mesh} args={[geometry, material, boxes.length]} matrixAutoUpdate={false} castShadow={solid} receiveShadow />;
 }
@@ -275,6 +423,12 @@ function Colliders({ boxes }: { boxes: readonly BattleBox[] }) {
 }
 
 export function BattleStructures({ room, world }: { room: IslandRoom; world: World }) {
+  // Đổi mức đồ hoạ làm đổi đồ thị shader khối hộp: dựng lại cả cụm (vật liệu, nhóm khối) thay vì vá tại chỗ.
+  const surface = useProfile().surface;
+  return <StructuresInner key={String(surface)} room={room} world={world} surface={surface} />;
+}
+
+function StructuresInner({ room, world, surface }: { room: IslandRoom; world: World; surface: boolean }) {
   const map = mapOf(world);
   // Mỗi chất liệu một vật liệu và một hình hộp dùng chung cho mọi ô.
   const materials = useMemo(() => new Map<BoxMat, MeshStandardMaterial>(), []);
@@ -313,7 +467,7 @@ export function BattleStructures({ room, world }: { room: IslandRoom; world: Wor
   const materialOf = (mat: BoxMat) => {
     let m = materials.get(mat);
     if (!m) {
-      m = makeMaterial(mat);
+      m = makeMaterial(mat, surface);
       materials.set(mat, m);
     }
     return m;
@@ -321,7 +475,7 @@ export function BattleStructures({ room, world }: { room: IslandRoom; world: Wor
   return (
     <>
       {groups.map(([key, g]) => (
-        <BoxGroup key={key} mat={g.mat} boxes={g.boxes} ids={g.ids} material={materialOf(g.mat)} geometry={geometry} />
+        <BoxGroup key={key} mat={g.mat} boxes={g.boxes} ids={g.ids} material={materialOf(g.mat)} geometry={geometry} surface={surface} />
       ))}
       <Colliders boxes={map.boxes} />
       <Wreckage room={room} world={world} />

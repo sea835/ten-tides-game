@@ -19,6 +19,8 @@ import {
   WEAPONS,
   isEmplacement,
   bulletDrop,
+  adsTime,
+  maxRangeOf,
   lootLabel,
   shipClass,
   sightFits,
@@ -124,31 +126,52 @@ function Flashed({ room }: { room: IslandRoom }) {
 // ---------------------------------------------------------------------------- tâm ngắm, dấu trúng, bị bắn, ống ngắm
 
 /**
- * Nhìn qua ống kính: khung đen tròn, tâm theo loại ống (2x chữ thập, 4x ACOG chữ V đỏ, 8x vạch mil), kèm vạch bù đạn
+ * Nhìn qua ống kính: khung đen tròn, tâm theo loại ống (2x chữ thập, 4x ACOG chữ V đỏ, 8x–20x vạch mil), kèm vạch bù đạn
  * rơi (BDC) tính đúng theo sơ tốc khẩu đang cầm và cự ly đã chỉnh: đặt vạch "300" lên mục tiêu cách 300 m là trúng.
+ * Vạch kéo dài tới tầm đạn tối đa; vị trí vạch theo góc nhìn THẬT của camera (stance.fov, đang thu dần lúc đưa súng lên
+ * ngắm) chứ không theo mức phóng đích. Thước đo khoảng cách và thanh hơi thở cập nhật mỗi khung, không dựng lại React.
  */
 function ScopeView() {
   const def = WEAPON.get(gun.weapon);
   const sight = SIGHTS[stance.sight as SightId];
+  const root = useRef<HTMLDivElement>(null);
+  const rangeEl = useRef<HTMLElement>(null);
+  const breathEl = useRef<HTMLElement>(null);
+  useLive(
+    () => {
+      root.current?.style.setProperty("--ht", Math.tan((stance.fov * Math.PI) / 360).toFixed(5));
+      if (rangeEl.current) rangeEl.current.textContent = stance.range > 0 ? `${stance.range} m` : "---";
+      const b = breathEl.current;
+      if (b) {
+        b.style.width = `${Math.round(stance.breath * 100)}%`;
+        b.className = stance.holding ? "hold" : stance.breath < 0.4 ? "low" : "";
+      }
+    },
+    () => "",
+  );
   if (!def || !sight) return null;
-  // Điểm ảnh theo chiều dọc: nửa màn hình (50vh) ứng với tan(FOV/2) của góc nhìn đã phóng đại.
+  // Điểm ảnh theo chiều dọc: nửa màn hình (50vh) ứng với tan(FOV/2) của góc nhìn đã phóng đại (chỉ để lọc vạch nằm ngoài khung).
   const halfTan = Math.tan((getSettings().fov * Math.PI) / 360) / sight.zoom;
   const vh = (angle: number) => (50 * Math.tan(angle)) / halfTan;
   const lift = bulletDrop(def.velocity, stance.zero) / stance.zero;
-  const ticks: { d: number; y: number }[] = [];
+  const ticks: { d: number; ta: number }[] = [];
+  let lastY = 0;
   // Vạch bù đạn rơi chỉ có ở ống từ 4x trở lên (2x bắn gần, chỉ cần chữ V).
   if (sight.zoom >= 4)
-    for (let d = Math.ceil((stance.zero + 1) / 100) * 100; d <= 800; d += 100) {
-      const y = vh(bulletDrop(def.velocity, d) / d - lift);
+    for (let d = Math.ceil((stance.zero + 1) / 100) * 100; d <= maxRangeOf(def); d += 100) {
+      const angle = bulletDrop(def.velocity, d) / d - lift;
+      const y = vh(angle);
       if (y > 30) break;
       // Vạch quá sát vạch trước (đạn nhanh, cự ly gần) thì bỏ, khỏi chồng chữ lên nhau.
-      if (y - (ticks[ticks.length - 1]?.y ?? 0) < 1.4) continue;
-      ticks.push({ d, y });
+      if (y - lastY < 1.4) continue;
+      lastY = y;
+      ticks.push({ d, ta: Math.tan(angle) });
     }
   const red = sight.reticle === "chevron";
+  // Ống bội thấp có ô nhìn (eye box) rộng hơn: 2x gần như cả màn hình, 8x hẹp, 15x trở lên hẹp nhất (ống dài, ô nhỏ).
+  const eye = sight.zoom <= 2 ? 44 : sight.zoom <= 4 ? 36 : sight.zoom < 15 ? 32 : 28;
   return (
-    // Ống bội thấp có ô nhìn (eye box) rộng hơn: 2x gần như cả màn hình, 8x hẹp nhất.
-    <div className="b-scope" style={{ "--eye": `${sight.zoom <= 2 ? 44 : sight.zoom <= 4 ? 36 : 32}vmin` } as CSSProperties}>
+    <div ref={root} className="b-scope" style={{ "--eye": `${eye}vmin`, "--ht": Math.tan((stance.fov * Math.PI) / 360).toFixed(5), "--ads": `${adsTime(def)}s` } as CSSProperties}>
       <div className="b-scope-ring" />
       {sight.reticle === "cross" && (
         <>
@@ -168,13 +191,26 @@ function ScopeView() {
       )}
       {red && <div className="b-scope-chevron" />}
       {ticks.map((t) => (
-        <div key={t.d} className={`b-scope-tick ${red ? "red" : ""}`} style={{ top: `calc(50% + ${t.y}vh)`, width: `${Math.max(1.2, 6 - t.d / 150)}vh` }}>
+        <div key={t.d} className={`b-scope-tick ${red ? "red" : ""}`} style={{ "--ta": t.ta, width: `${Math.max(1.2, 6 - t.d / 150)}vh` } as CSSProperties}>
           <span>{t.d / 100}</span>
         </div>
       ))}
       <div className="b-scope-zero">
         {sight.name} · chỉnh {stance.zero} m <kbd>PgUp</kbd>/<kbd>PgDn</kbd>
       </div>
+      {sight.zoom >= 4 && (
+        <div className="b-scope-meter">
+          <div>
+            Cự ly <em ref={rangeEl}>---</em>
+          </div>
+          <div className="b-breath">
+            <i ref={breathEl} />
+          </div>
+          <div>
+            <kbd>Shift</kbd> nín thở
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -219,7 +255,7 @@ function Reticle({ room }: { room: IslandRoom }) {
       // Khoảng hở tâm ngắm theo độ toả. Ánh xạ radian → điểm ảnh bằng tan() theo chiều cao màn hình và
       // FOV đang dùng: trước đây dùng hằng số 900 nên ở FOV 100 khoảng hở báo thiếu ~30% so với
       // góc tán thật, tức tâm ngắm nói dối về độ chính xác.
-      const pxPerRad = window.innerHeight / 2 / Math.tan((getSettings().fov * Math.PI) / 360 / (stance.aiming ? stance.zoom : 1));
+      const pxPerRad = window.innerHeight / 2 / Math.tan((stance.fov * Math.PI) / 360);
       const gap = Math.max(3, Math.min(60, Math.tan(stance.spread) * pxPerRad));
       cross.current?.style.setProperty("--gap", `${gap.toFixed(1)}px`);
       // Hướng bị bắn so với hướng mình đang nhìn (look.yaw là hướng camera nhìn về −sin, −cos): xoay theo chuột.
@@ -357,7 +393,8 @@ function useShore(seed: number, mode: string) {
  * sự kiện chuột (`handlers`) và lớp vẽ riêng (`overlay`: lính đang chọn, vùng đã giao lệnh).
  */
 export function BattleMinimap({ room, big, overlay, svgRef, handlers }: { room: IslandRoom; big?: boolean; overlay?: ReactNode; svgRef?: Ref<SVGSVGElement>; handlers?: SVGProps<SVGSVGElement> }) {
-  useFrameTick(8);
+  // Bản đồ nhỏ 8 lần/s (cửa sổ trượt theo mình), bản đồ lớn chậm hơn (4 lần/s, cả đảo, tốn nhiều hơn).
+  useFrameTick(big ? 4 : 8);
   const seed = useRoomSnapshot(room, (s) => s.worldSeed);
   const mode = useMapKey(room);
   const shore = useShore(seed, mode);
@@ -374,12 +411,20 @@ export function BattleMinimap({ room, big, overlay, svgRef, handlers }: { room: 
   const cx = big ? 0 : localPosition.x;
   const cz = big ? 0 : localPosition.z;
   const u = span / (big ? Math.min(window.innerHeight, window.innerWidth) * 0.8 : 240);
-  return (
-    <svg ref={svgRef} {...handlers} className={big ? "b-map big" : "b-map"} viewBox={`${cx - span / 2} ${cz - span / 2} ${span} ${span}`}>
-      <rect x={-H * 2} y={-H * 2} width={H * 4} height={H * 4} className="bm-sea" />
-      {naval ? NAVAL_ISLETS.map((it, i) => <circle key={i} cx={it.x} cy={it.z} r={it.r} className="bm-land" />) : <polygon points={shore} className="bm-land" />}
-      {naval && <ShipMarks room={room} u={u} />}
-      {map.sites.map((s) => (
+  // Lớp tĩnh (biển, bờ đảo, khu công trình): dựng một lần, React bỏ qua cả cây con khi phần tử không đổi tham chiếu, nên
+  // mỗi nhịp chỉ dựng lại lớp động (đồng đội, xe, cứ điểm, mũi tên) bên dưới.
+  const still = useMemo(
+    () => (
+      <>
+        <rect x={-H * 2} y={-H * 2} width={H * 4} height={H * 4} className="bm-sea" />
+        {naval ? NAVAL_ISLETS.map((it, i) => <circle key={i} cx={it.x} cy={it.z} r={it.r} className="bm-land" />) : <polygon points={shore} className="bm-land" />}
+      </>
+    ),
+    [H, naval, shore],
+  );
+  const sites = useMemo(
+    () =>
+      map.sites.map((s) => (
         <g key={s.id} transform={`translate(${s.x} ${s.z}) rotate(${(-s.rot * 180) / Math.PI})`}>
           <rect x={-s.rx} y={-s.rz} width={s.rx * 2} height={s.rz * 2} className={`bm-site ${s.kind}`} />
           {big && (
@@ -388,7 +433,14 @@ export function BattleMinimap({ room, big, overlay, svgRef, handlers }: { room: 
             </text>
           )}
         </g>
-      ))}
+      )),
+    [mode, seed, big], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  return (
+    <svg ref={svgRef} {...handlers} className={big ? "b-map big" : "b-map"} viewBox={`${cx - span / 2} ${cz - span / 2} ${span} ${span}`}>
+      {still}
+      {naval && <ShipMarks room={room} u={u} />}
+      {sites}
       {/* Chiến trường: cứ điểm (vòng màu phe giữ, chữ cái). */}
       {war &&
         [...room.state.flags.entries()].map(([id, f]) => (
@@ -788,7 +840,7 @@ function BuyMenu({ room }: { room: IslandRoom }) {
               const fits = WEAPONS.filter((w) => sightFits(id, w)).length === WEAPONS.length ? "mọi súng" : WEAPONS.filter((w) => sightFits(id, w) && w.price > 0).map((w) => w.name).join(", ");
               return item(`sight:${id}`, SIGHTS[id].name, SIGHTS[id].price, `phóng ${SIGHTS[id].zoom}x · ${SIGHTS[id].scope ? "ống kính" : "kính phản xạ"} · lắp cho ${fits}`);
             })}
-            <p className="b-buy-note">Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).</p>
+            <p className="b-buy-note">Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Shift khi nhìn qua ống để nín thở (giữ vững tay). Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).</p>
           </section>
         )}
         {tab === "ammo" && (
@@ -1075,8 +1127,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
       </header>
       {slider("Độ nhạy chuột", "sensitivity", 0.1, 3, 0.05, (v) => v.toFixed(2))}
       {slider("Độ nhạy khi ngắm", "adsSensitivity", 0.1, 2, 0.05, (v) => v.toFixed(2))}
-      {slider("Độ nhạy ống ngắm", "scopeSensitivity", 0.1, 2, 0.05, (v) => v.toFixed(2))}
-      {slider("Góc nhìn (FOV)", "fov", 55, 100, 1, (v) => `${v}°`)}
+      {slider("Độ nhạy ống ngắm", "scopeSensitivity", 0.1, 3, 0.05, (v) => v.toFixed(2))}
+      {/* three.js dùng FOV DỌC: 70° dọc ở màn 16:9 là ~102° ngang. Giữ nguyên giá trị đã lưu của người chơi, chỉ ghi đúng tên và hiện thêm góc ngang quy đổi. */}
+      {slider("Góc nhìn dọc (FOV)", "fov", 55, 100, 1, (v) => `${v}° dọc (~${Math.round((2 * Math.atan(Math.tan((v * Math.PI) / 360) * (window.innerWidth / Math.max(1, window.innerHeight))) * 180) / Math.PI)}° ngang)`)}
       {slider("Làm mượt camera", "smoothing", 0, 1, 0.05, (v) => (v === 0 ? "Tắt" : `${Math.round(v * 100)}%`))}
       {slider("Nhún camera khi đi", "headBob", 0, 1, 0.05, (v) => (v === 0 ? "Tắt" : `${Math.round(v * 100)}%`))}
       <label className="b-set-check">

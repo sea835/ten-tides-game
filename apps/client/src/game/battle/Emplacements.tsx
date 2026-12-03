@@ -88,7 +88,7 @@ function Sandbags({ r, rows, gap, wreck, front = 0 }: { r: number; rows: number;
   return (
     <StaticShadowRoot>
       {bags.map((b, i) => (
-        <Part key={i} geometry={G.bag} material={wreck ? WRECK : b.dark ? SANDBAG_DARK : SANDBAG} position={[b.x, b.y, b.z]} rotation-y={b.ry + Math.PI / 2} castShadow receiveShadow />
+        <Part key={i} geometry={G.bag} material={wreck ? WRECK : b.dark ? SANDBAG_DARK : SANDBAG} position={[b.x, b.y, b.z]} rotation-y={b.ry} castShadow receiveShadow />
       ))}
     </StaticShadowRoot>
   );

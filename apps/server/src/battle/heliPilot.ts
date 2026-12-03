@@ -73,7 +73,8 @@ export class HeliPilots {
     let bestD = Infinity;
     for (const f of s.flags.values()) {
       if (f.owner === p.team) continue;
-      const d = Math.hypot(f.x - v.x, f.z - v.z);
+      // Tránh cứ điểm vừa có IGLA địch phóng lên từ đó (coi như xa thêm 300 m).
+      const d = Math.hypot(f.x - v.x, f.z - v.z) + (room.bots?.aaThreat(p.team, f.x, f.z) ? 300 : 0);
       if (d < bestD) {
         bestD = d;
         area = f;

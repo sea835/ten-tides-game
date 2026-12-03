@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { BackSide, Color, CubeCamera, HalfFloatType, Mesh, Scene, SphereGeometry, Vector3, type Texture } from "three";
 import { CubeRenderTarget, NodeMaterial, PMREMGenerator, type RenderTarget, type WebGPURenderer } from "three/webgpu";
 import { Fn, cameraProjectionMatrix, dot, float, floor, fract, length, max, mix, modelViewMatrix, normalize, positionLocal, sin, smoothstep, step, uniform, vec2, vec3, vec4 } from "three/tsl";
-import type { F, V2, V3 } from "./gpu/slots.ts";
+import type { F, V2, V3, V4 } from "./gpu/slots.ts";
 import { reflectionHidden } from "./reflection.ts";
 import { localEnv, weatherFx } from "./shared.ts";
 
@@ -132,10 +132,21 @@ const skyClip = Fn((builder: { renderer: { reversedDepthBuffer?: boolean } }) =>
   return vec4(p.x, p.y, z, p.w);
 });
 
-function skyMaterial() {
+/**
+ * Ánh sáng môi trường nửa dưới: mặt đất che khuất bầu trời nên ánh hắt lên từ phía dưới yếu và ngả màu đất, không sáng
+ * như màu sương chân trời. Chỉ dùng cho ảnh chụp ánh sáng môi trường (vòm nhìn thấy được giữ nguyên): mặt hướng xuống
+ * (gầm xe, dưới mái hiên, chân tường) và mặt bóng nhìn xuống đất hết "phát sáng", đúng cái cần của che sáng phản xạ.
+ */
+const envGround = Fn(([c, d]: [V4, V3]) => {
+  const below = smoothstep(-0.3, 0.02, d.y).oneMinus();
+  return vec4(mix(c.rgb, c.rgb.mul(vec3(0.5, 0.45, 0.38)), below), 1);
+});
+
+function skyMaterial(env = false) {
   const m = new NodeMaterial();
   m.vertexNode = skyClip();
-  m.fragmentNode = skyColor(normalize(positionLocal));
+  const dir = normalize(positionLocal);
+  m.fragmentNode = env ? envGround(skyColor(dir), dir) : skyColor(dir);
   m.side = BackSide;
   m.depthWrite = false;
   m.fog = false;
@@ -201,7 +212,7 @@ export function SkyEnvironment({ intensity = 1 }: { intensity?: number }) {
   } | null>(null);
   useEffect(() => {
     const envScene = new Scene();
-    const dome = new Mesh(new SphereGeometry(100, 32, 16), skyMaterial());
+    const dome = new Mesh(new SphereGeometry(100, 32, 16), skyMaterial(true));
     envScene.add(dome);
     const target = new CubeRenderTarget(64, { type: HalfFloatType });
     const camera = new CubeCamera(1, 1000, target as never);

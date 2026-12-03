@@ -3,7 +3,7 @@ import { Part } from "../gpu/parts.tsx";
 import { useFrame } from "@react-three/fiber";
 import { useRapier } from "@react-three/rapier";
 import { BoxGeometry, CylinderGeometry, Euler, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type Group, type PerspectiveCamera } from "three";
-import { BOAT, HMG, JEEP, MOUNT, RHIB, SEATS, isBoat, isEmplacement, mapForState, mountMuzzle, rayBody, seatPos, vehicleSpec, vehicleStep, type TankPose, type VehicleKind } from "@tentides/content";
+import { BOAT, HMG, JEEP, MOUNT, RHIB, SEATS, isBoat, isEmplacement, mapForState, mountMuzzle, rayBody, seatPos, tankGround, vehicleSpec, vehicleStep, type TankPose, type VehicleKind } from "@tentides/content";
 import { Messages, type VehicleFxMessage, type VehicleGunMessage, type VehicleMoveMessage, type VehicleState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
 import { isTyping, keys, look, onInputLost, smoothView, view } from "../input.ts";
@@ -287,16 +287,17 @@ export function Carrier({ room, id, v, teamColor }: { room: IslandRoom; id: stri
     const c = teamColor(v.team);
     if (c !== color) setColor(c);
     const t = performance.now() / 1000;
-    const world = mapForState(room.state).world;
+    const bmap = mapForState(room.state);
     const s = Math.sin(a.rotY);
     const co = Math.cos(a.rotY);
     let y = a.y;
     if (kind === "jeep") {
       // Nhún theo mặt đất: nghiêng theo dốc (trước sau, trái phải), lò xo nhún nhẹ khi chạy nhanh trên đất gồ ghề.
-      const hf = world.heightAt(a.x + s * 1.5, a.z + co * 1.5);
-      const hb = world.heightAt(a.x - s * 1.5, a.z - co * 1.5);
-      const hr = world.heightAt(a.x + co * 0.95, a.z - s * 0.95);
-      const hl = world.heightAt(a.x - co * 0.95, a.z + s * 0.95);
+      // `tankGround` (có cả mặt cầu): xe trên cầu không nghiêng theo lòng sông bên dưới.
+      const hf = tankGround(bmap, a.x + s * 1.5, a.z + co * 1.5);
+      const hb = tankGround(bmap, a.x - s * 1.5, a.z - co * 1.5);
+      const hr = tankGround(bmap, a.x + co * 0.95, a.z - s * 0.95);
+      const hl = tankGround(bmap, a.x - co * 0.95, a.z + s * 0.95);
       a.tiltX += (Math.atan2(hb - hf, 3) - a.tiltX) * Math.min(1, dt * 9);
       a.tiltZ += (Math.atan2(hr - hl, 1.9) - a.tiltZ) * Math.min(1, dt * 9);
       const rough = Math.min(1, Math.abs(a.speed) / JEEP.forward);

@@ -12,8 +12,8 @@ bằng monkeypatch). Chạy: `cd apps/server && npx tsx ../../scripts/bot-harnes
 
 | Bước | Nội dung | Công | Rủi ro |
 |---|---|---|---|
-| 1 | Bot kẹt (4 bản vá đã đo) + lỗi 2 viên đạn + dấu trúng | 0,5–1 ngày | thấp |
-| 2 | Cảm giác bắn + scope (độ nhạy tuyến tính, sương nới khi soi, giật, phát đầu chính xác) + ống ngắm 15x/20x | 2–3 ngày | thấp–vừa |
+| 1 | Bot kẹt (4 bản vá đã đo) + lỗi 2 viên đạn + dấu trúng — **ĐÃ LÀM** (harness mã thật: 119.196 → 96 bot-giây kẹt) | 0,5–1 ngày | thấp |
+| 2 | (ĐÃ LÀM: độ nhạy chia zoom, giữ cú bấm phát một, hồi giật ngang đủ) Cảm giác bắn + scope (độ nhạy tuyến tính, sương nới khi soi, giật, phát đầu chính xác) + ống ngắm 15x/20x | 2–3 ngày | thấp–vừa |
 | 3 | Bot theo vai trò: tỉ lệ spawn → bản đồ nguy hiểm → di chuyển theo chặng + áp chế → kỹ năng vai trò → phối hợp cấp đội | 8–10 ngày | vừa |
 | 4 | Map bắn tỉa "Sống Núi Pha Đin" | 2–3 ngày | thấp |
 | 5 | Lỗi vật thể dễ + hiệu năng rẻ | 2 ngày | thấp |

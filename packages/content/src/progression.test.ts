@@ -82,6 +82,11 @@ describe("Gunsmith", () => {
     expect(loadoutOptions("s686", "muzzle")).toEqual(["choke"]);
     expect(loadoutOptions("p92", "sight")).toEqual(["reddot", "holo"]);
     expect(loadoutOptions("awm", "sight")).toContain("x8");
+    // Gunsmith hiện ống mới: bắn tỉa tới 20x, DMR tới 15x, súng trường không có.
+    expect(loadoutOptions("awm", "sight")).toContain("x20");
+    expect(loadoutOptions("sks", "sight")).toContain("x15");
+    expect(loadoutOptions("sks", "sight")).not.toContain("x20");
+    expect(loadoutOptions("m416", "sight")).not.toContain("x15");
     expect(loadoutOptions("không-có", "grip")).toEqual([]);
     for (const w of GUNSMITH_WEAPON_IDS) for (const s of LOADOUT_SLOTS) expect(Array.isArray(loadoutOptions(w, s))).toBe(true);
   });
@@ -91,6 +96,8 @@ describe("Gunsmith", () => {
     expect(ok).toEqual({ ok: true, loadout: { ...EMPTY_LOADOUT, muzzle: "comp", grip: "vgrip", sight: "x4" } });
     expect(validateLoadout("m416", { muzzle: "vgrip" }).ok).toBe(false);
     expect(validateLoadout("p92", { sight: "x8" }).ok).toBe(false);
+    expect(validateLoadout("awm", { sight: "x20" }).ok).toBe(true);
+    expect(validateLoadout("m416", { sight: "x15" }).ok).toBe(false);
     expect(validateLoadout("không-có", {}).ok).toBe(false);
     expect(loadoutAtts({ muzzle: "comp", grip: "", mag: "extmag", sight: "x4" })).toBe("comp,extmag");
   });

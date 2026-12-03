@@ -14,6 +14,8 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ANCHORS, CAMP, CAVE, LAKE, TREASURE_SITES, type GrassPatch, type World } from "@tentides/content";
 import { useProfile } from "./graphics.ts";
+import { scopeFogReach } from "./DayCycle.tsx";
+import { aimZoom } from "./settings.ts";
 import { grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
 import { broadLeafTexture, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
@@ -323,16 +325,19 @@ function Instances({ spots, geometry, material, tint, heightScale = false, cast 
   const meshes = useRef(new Map<string, InstancedMesh>());
   // Chỗ camera lần xét gần nhất: đi chưa quá 2 m thì giữ nguyên (khỏi duyệt lại hàng trăm ô mỗi khung hình),
   // nhưng cứ 30 khung hình vẫn xét lại một lần (ô vừa dựng lại, tầm nhìn đổi theo mức đồ họa).
-  const seen = useRef({ x: Infinity, z: Infinity, frames: 0 });
+  const seen = useRef({ x: Infinity, z: Infinity, frames: 0, reach: 1 });
   useFrame(({ camera }) => {
     if (!farthest) return;
     const last = seen.current;
     const { x, z } = camera.position;
-    if (++last.frames < 30 && Math.abs(x - last.x) < 2 && Math.abs(z - last.z) < 2) return;
+    // Qua ống phóng đại sương lùi xa (scopeFogReach) nên tầm vẽ cũng nới theo: không thì cỏ trụi ở 80–200 m trông lạ.
+    const reach = scopeFogReach(aimZoom.value);
+    if (++last.frames < 30 && Math.abs(x - last.x) < 2 && Math.abs(z - last.z) < 2 && Math.abs(reach - last.reach) < 0.08) return;
     last.x = x;
     last.z = z;
+    last.reach = reach;
     last.frames = 0;
-    const limit = farthest + CELL * 0.71;
+    const limit = (farthest + CELL * 0.71) * reach;
     for (const c of chunks) {
       const m = meshes.current.get(c.key);
       if (m) m.visible = Math.hypot(c.cx - camera.position.x, c.cz - camera.position.z) < limit;

@@ -1111,7 +1111,8 @@ export function deckTop(index: BoxIndex, x: number, z: number): number {
 export function floorBelow(map: BattleMap, x: number, yTop: number, z: number): number {
   let best = map.world.heightAt(x, z);
   const t = raycastBoxes(map.index, [x, yTop, z], [0, -1, 0], yTop - best);
-  if (t < Infinity) best = Math.max(best, yTop - t);
+  // t = 0: điểm gốc nằm trong khối (tia xuất phát từ trong lòng khối) → không coi yTop là sàn, trả mặt đất, khỏi kẹt giữa tường.
+  if (t > 1e-6 && t < Infinity) best = Math.max(best, yTop - t);
   return best;
 }
 
@@ -1123,33 +1124,65 @@ export function trunkRadius(t: Tree): number {
   return t.kind === "palm" ? 0.3 : 0.35 * t.lean;
 }
 
+/** Độ cong ngang của thân dừa ở ngọn (đơn vị thân, chưa nhân co giãn bề ngang); client dựng thân theo đúng số này. */
+export const PALM_BEND = 0.9;
+
+/** Hướng cong của thân dừa (radian, quanh trục y): client xoay thân theo góc này, server dựng collider theo cùng góc. */
+export function palmYaw(id: string, x: number, z: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  // Một lần rút số của mulberry32 (cùng thuật toán client nature.ts) cho độ lệch ngẫu nhiên.
+  const a = ((h >>> 0) + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(a ^ (a >>> 15), a | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return -Math.atan2(z, x) + (r - 0.5) * 0.8;
+}
+
+/** Độ lệch ngang (x, z thế giới) của ngọn thân dừa so với gốc do thân cong; cây rừng thẳng nên 0. */
+export function palmTopOffset(t: Tree): [number, number] {
+  if (t.kind !== "palm") return [0, 0];
+  const off = PALM_BEND * (1 + (t.lean + 0.25) * 0.3);
+  const yaw = palmYaw(t.id, t.x, t.z);
+  return [off * Math.cos(yaw), -off * Math.sin(yaw)];
+}
+
+/** Thân dừa cong được xấp xỉ bằng chừng này trụ chồng nhau, mỗi trụ dời theo độ cong tại giữa đoạn. */
+export const PALM_SEGMENTS = 4;
+const TRUNK_STRIDE = 7;
+
 interface TrunkIndex {
   cell: number;
   grid: Map<number, number[]>;
-  /** x, z, bán kính, chân, đỉnh của từng thân. */
+  /** x, z, bán kính, chân, đỉnh, độ lệch x và z của ngọn, của từng thân. */
   data: Float64Array;
+  /** Đánh dấu thân đã thử trong lần dò hiện tại (so với `stamp`), thay cho tạo Set mới mỗi tia. */
+  seen: Uint32Array;
+  stamp: number;
 }
 const trunkIndexes = new WeakMap<World, TrunkIndex>();
 
 function trunkIndex(world: World): TrunkIndex {
   let idx = trunkIndexes.get(world);
-  if (idx && idx.data.length === world.trees.length * 5) return idx;
+  if (idx && idx.data.length === world.trees.length * TRUNK_STRIDE) return idx;
   const cell = 8;
   const grid = new Map<number, number[]>();
-  const data = new Float64Array(world.trees.length * 5);
+  const data = new Float64Array(world.trees.length * TRUNK_STRIDE);
   world.trees.forEach((t, i) => {
     const r = trunkRadius(t);
     const y = world.heightAt(t.x, t.z);
-    data.set([t.x, t.z, r, y - 0.2, y + t.height], i * 5);
-    for (let gx = Math.floor((t.x - r) / cell); gx <= Math.floor((t.x + r) / cell); gx++)
-      for (let gz = Math.floor((t.z - r) / cell); gz <= Math.floor((t.z + r) / cell); gz++) {
+    const [ox, oz] = palmTopOffset(t);
+    data.set([t.x, t.z, r, y - 0.2, y + t.height, ox, oz], i * TRUNK_STRIDE);
+    // Ô lưới phủ cả đoạn thân cong (ngọn lệch tới ox, oz).
+    for (let gx = Math.floor((t.x - r - Math.max(0, -ox)) / cell); gx <= Math.floor((t.x + r + Math.max(0, ox)) / cell); gx++)
+      for (let gz = Math.floor((t.z - r - Math.max(0, -oz)) / cell); gz <= Math.floor((t.z + r + Math.max(0, oz)) / cell); gz++) {
         const key = cellKey(gx, gz);
         const list = grid.get(key);
         if (list) list.push(i);
         else grid.set(key, [i]);
       }
   });
-  idx = { cell, grid, data };
+  idx = { cell, grid, data, seen: new Uint32Array(world.trees.length), stamp: 0 };
   trunkIndexes.set(world, idx);
   return idx;
 }
@@ -1165,10 +1198,15 @@ export function raycastTrunks(world: World, o: readonly [number, number, number]
 /** Như `raycastTrunks` nhưng cho biết cả cây bị chạm (`i` theo `world.trees`, −1 nếu không). */
 export function raycastTrunksHit(world: World, o: readonly [number, number, number], d: readonly [number, number, number], max: number, dead?: Uint8Array): { t: number; i: number } {
   if (!world.trees.length) return { t: Infinity, i: -1 };
-  const { cell, grid, data } = trunkIndex(world);
+  const idx = trunkIndex(world);
+  const { cell, grid, data, seen } = idx;
   let best = max;
   let bi = -1;
-  const tried = new Set<number>();
+  if (++idx.stamp >= 0xffffffff) {
+    seen.fill(0);
+    idx.stamp = 1;
+  }
+  const stamp = idx.stamp;
   // Đi từng đoạn dài một ô, xét mọi ô mà hộp bao của đoạn chạm tới (không lọt ô nào khi tia đi chéo).
   for (let t0 = 0; t0 < best; t0 += cell) {
     const t1 = Math.min(t0 + cell, best);
@@ -1181,10 +1219,23 @@ export function raycastTrunksHit(world: World, o: readonly [number, number, numb
         const list = grid.get(cellKey(gx, gz));
         if (!list) continue;
         for (const i of list) {
-          if (tried.has(i) || dead?.[i]) continue;
-          tried.add(i);
-          const k = i * 5;
-          const hit = rayTrunk(o, d, data[k]!, data[k + 1]!, data[k + 2]!, data[k + 3]!, data[k + 4]!, best);
+          if (seen[i] === stamp || dead?.[i]) continue;
+          seen[i] = stamp;
+          const k = i * TRUNK_STRIDE;
+          let hit = Infinity;
+          const ox = data[k + 5]!;
+          const oz = data[k + 6]!;
+          if (ox === 0 && oz === 0) hit = rayTrunk(o, d, data[k]!, data[k + 1]!, data[k + 2]!, data[k + 3]!, data[k + 4]!, best);
+          else {
+            // Thân dừa cong: từng đoạn là một trụ dời theo độ cong (offset ∝ t², t = độ cao tương đối) tại giữa đoạn.
+            const y0 = data[k + 3]!;
+            const dy = data[k + 4]! - y0;
+            for (let s = 0; s < PALM_SEGMENTS; s++) {
+              const m = ((s + 0.5) / PALM_SEGMENTS) ** 2;
+              const h = rayTrunk(o, d, data[k]! + ox * m, data[k + 1]! + oz * m, data[k + 2]!, y0 + (dy * s) / PALM_SEGMENTS, y0 + (dy * (s + 1)) / PALM_SEGMENTS, Math.min(best, hit));
+              if (h < hit) hit = h;
+            }
+          }
           if (hit < best) {
             best = hit;
             bi = i;

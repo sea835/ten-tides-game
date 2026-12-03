@@ -85,6 +85,24 @@ describe("hành trang Battleground", () => {
     expect(everything(k)).toContain("sight:x8");
     expect(priceOf("sight:x8")).toBeNull();
     expect(priceOf("sight:x2")).toBe(300);
+    expect(priceOf("sight:x15")).toBe(2500);
+    expect(priceOf("sight:x20")).toBe(3500);
+  });
+
+  it("ống 15x, 20x: SKS nhận 15x không nhận 20x, AWM nhận 20x, M416 từ chối", () => {
+    const dropped: string[] = [];
+    const k = kit();
+    receive(k, "m416", dropped);
+    expect(receive(k, "sight:x15", dropped)).toBe(false);
+    receive(k, "sks", dropped);
+    k.active = "primary2";
+    expect(receive(k, "sight:x20", dropped)).toBe(false);
+    expect(receive(k, "sight:x15", dropped)).toBe(true);
+    expect(k.sight2).toBe("x15");
+    receive(k, "awm", dropped);
+    k.active = "primary2";
+    expect(receive(k, "sight:x20", dropped)).toBe(true);
+    expect(k.sight2).toBe("x20");
   });
 
   it("phụ kiện: lắp đúng khẩu hợp, thay món cùng chỗ (món cũ rơi), băng mở rộng thêm đạn, tháo thì trả đạn thừa", () => {

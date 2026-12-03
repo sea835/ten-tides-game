@@ -1354,6 +1354,8 @@ export const Messages = {
   squadBoard: "squadBoard",
   /** Đánh dấu chuột giữa, câu bộ đàm: gửi lên server, server chuyển cho đồng đội. */
   ping: "ping",
+  /** Đo trễ: server gửi {t} mỗi giây, client dội lại nguyên gói; server tính rtt để tua lại khi dò trúng. */
+  rtt: "rtt",
   radio: "radio",
   respawn: "respawn",
   pickSide: "pickSide",

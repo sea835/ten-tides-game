@@ -40,6 +40,7 @@ import { viewGlint } from "../viewGlint.ts";
 import { BarrelFx, barrelFxHook, type BarrelFxApi } from "./BarrelFx.tsx";
 import { INSPECT_DUR, cancelInspect, cancelsInspect, inspect, inspectPose, newPose, startInspect } from "./viewInspect.ts";
 import { landKick, newInertia, resetInertia, updateInertia } from "./viewInertia.ts";
+import { phaseRate } from "../character/gait.ts";
 
 // Súng trước mặt khi nhìn bằng mắt (góc thứ nhất): cầm thấp bên phải, lắc theo bước chân, trễ theo cú xoay chuột,
 // giật như lò xo khi bắn (báng lùi vào vai, nòng hất lên, lệch ngang, nghiêng), nhún khi đáp đất; ngắm thì nâng
@@ -127,6 +128,8 @@ export interface ViewLayer {
  */
 export function createViewLayer(scene: Scene, camera: Camera): ViewLayer {
   const viewPass = pass(scene, viewCamera);
+  // Súng trước mặt chiếm vùng nhỏ của khung hình mà vẽ đủ 2x thì tốn: 0,75 độ phân giải vẫn nét (ảnh được phóng lại khi ghép).
+  viewPass.setResolutionScale(0.75);
   const enabled = uniform(0);
   const draw = viewPass.updateBefore.bind(viewPass);
   viewPass.updateBefore = (frame) => {
@@ -312,7 +315,8 @@ export function ViewModel({ room }: { room: IslandRoom }) {
     const aimTarget = stance.aiming ? 1 - st.wall : 0;
     st.aim += (aimTarget - st.aim) * ease(14);
     st.sprint += ((stance.sprinting && !stance.aiming ? 1 : 0) - st.sprint) * ease(8);
-    if (stance.moving && !stance.airborne) st.bob += dt * (4 + stance.speed * 1.25);
+    // Nhịp chung với thân và camera (character/gait.ts): lắc ngang mỗi hai bước, nhún mỗi bước.
+    if (stance.moving && !stance.airborne) st.bob += dt * phaseRate(stance.speed, stance.prone ? "prone" : stance.crouching ? "crouch" : "stand");
 
     // Rút món mới: đưa từ dưới lên (0 là đã cầm chắc).
     const raise = 1 - ramp((now - stance.swapAt) / 1000, 0, stance.swapDur);
