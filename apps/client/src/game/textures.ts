@@ -1,8 +1,6 @@
 import {
   Color,
   DataTexture,
-  DataUtils,
-  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
@@ -39,6 +37,7 @@ import {
   vec4,
   vertexColor,
 } from "three/tsl";
+import { WATER_LEVEL } from "@tentides/content";
 import { setSlot, slots, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -229,8 +228,8 @@ function upsample(src: Float32Array): Float32Array {
 
 function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
   const size = SIZE * UP;
-  // Nửa độ chính xác thay vì 8 bit: 256 mức thì độ dốc của bump nhảy bậc.
-  const data = new Uint16Array(size * size * 4);
+  // 8 bit: ảnh half-float tự sinh mipmap trên WebGPU ra rác (đất, cát ở xa trắng loang lổ).
+  const data = new Uint8Array(size * size * 4);
   // Kéo mỗi kênh về trung bình 0.5 để vân chỉ làm loang màu, không làm cả vật sáng hay tối đi.
   const raw = gens.map((g) => {
     const out = new Float32Array(SIZE * SIZE);
@@ -247,9 +246,9 @@ function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
     return upsample(out);
   });
   for (let i = 0; i < size * size; i++) {
-    for (let c = 0; c < 4; c++) data[i * 4 + c] = DataUtils.toHalfFloat(clamp01(raw[c]![i]!));
+    for (let c = 0; c < 4; c++) data[i * 4 + c] = Math.round(clamp01(raw[c]![i]!) * 255);
   }
-  const tex = new DataTexture(data, size, size, RGBAFormat, HalfFloatType);
+  const tex = new DataTexture(data, size, size, RGBAFormat);
   tex.wrapS = tex.wrapT = RepeatWrapping;
   tex.magFilter = LinearFilter;
   tex.minFilter = LinearMipmapLinearFilter;
@@ -321,7 +320,7 @@ const SNOW_COLOR = vec3(0.9, 0.93, 0.97);
  * Tích các màu mà three nhân vào màu nền SAU `colorNode` (màu đỉnh, màu instance). Trộn về một màu cố định (tuyết,
  * đất lộ) thì chia màu đích cho tích này trước, để sau khi three nhân vào vẫn ra đúng màu đích.
  */
-const tintAfter = Fn((builder: NodeBuilder) => {
+export const tintAfter = Fn((builder: NodeBuilder) => {
   let k: V3 = vec3(1);
   const material = builder.material as Material | null;
   const object = builder.object as (Object3D & { instanceColor?: unknown }) | null;
@@ -331,7 +330,7 @@ const tintAfter = Fn((builder: NodeBuilder) => {
 });
 
 /** Pháp tuyến bị đẩy lệch theo độ dốc của một trường độ cao `h` (bump không cần UV). `dHdxy` đã nhân cường độ. */
-const perturb = Fn(([n, dHdxy]: [V3, V2]) => {
+export const perturb = Fn(([n, dHdxy]: [V3, V2]) => {
   const sx = positionView.dFdx();
   const sy = positionView.dFdy();
   const r1 = sy.cross(n);
@@ -342,6 +341,12 @@ const perturb = Fn(([n, dHdxy]: [V3, V2]) => {
   // Không có gân, hay mặt nhìn đúng cạnh (định thức 0): giữ nguyên, chuẩn hoá véc-tơ 0 ra NaN (đốm đen qua bloom).
   return select(dHdxy.dot(dHdxy).greaterThan(0).and(v.dot(v).greaterThan(1e-14)), v.normalize(), n);
 });
+
+/**
+ * Nhiễu mềm (0–1) theo vị trí thế giới, một lần đọc ảnh: dùng cho vết mòn, bẩn, loang của các vật liệu tự dựng (không có
+ * toạ độ UV). Cùng tấm vân đất của bản vẽ chi tiết nên không tốn thêm ảnh.
+ */
+export const detailNoise = Fn(([p]: [V3]) => texture(detailTextures().b, vec2(p.x.add(p.z.mul(0.71)), p.y.add(p.z.mul(0.37)).add(p.x.mul(0.29))), null, float(1)).a);
 
 interface Base {
   color: Node | undefined;
@@ -400,13 +405,27 @@ function assignNodes(material: MeshStandardMaterial, patch: Patch) {
       const macro = texture(tex.b, positionWorld.xz.mul(0.011)).a;
       const macro2 = texture(tex.a, positionWorld.xz.mul(0.0045)).y;
       rgb = rgb.mul(macro.mul(0.32).add(0.84));
+      // Càng lên cao đất càng mỏng: cỏ thưa và ngả nâu, đất lộ ra nhiều hơn (sườn đồi, chân núi), ven biển cỏ xanh dày.
+      const alt = smoothstep(WATER_LEVEL + 4, WATER_LEVEL + 22, positionWorld.y);
       // Mảng cỏ khô ngả vàng, mảng đất lộ ra giữa bãi cỏ.
       rgb = mix(rgb, rgb.mul(vec3(1.15, 1.02, 0.72)), smoothstep(0.45, 0.72, macro2).mul(splat.y).mul(0.7));
-      rgb = mix(rgb, vec3(0.2, 0.15, 0.1).div(k), smoothstep(0.66, 0.8, macro).mul(splat.y).mul(0.35));
+      rgb = mix(rgb, rgb.mul(vec3(1.06, 0.93, 0.8)), alt.mul(splat.y).mul(0.45));
+      rgb = mix(rgb, vec3(0.2, 0.15, 0.1).div(k), smoothstep(float(0.66).sub(alt.mul(0.2)), float(0.8).sub(alt.mul(0.2)), macro).mul(splat.y).mul(float(0.35).add(alt.mul(0.2))));
       // Hạt mịn ở gần: sỏi cát, rễ cỏ.
       const fine = texture(tex.b, positionWorld.xz.mul(uniforms.scale).mul(4.3));
       rgb = rgb.mul(fine.dot(splat).div(splat.dot(one).max(1e-3)).sub(0.5).mul(0.3).mul(fade).add(1));
     }
+  }
+
+  // Đá, vách đá, vỏ cây: loang sáng tối cỡ lớn (khỏi lộ vân lặp trên mảng đá to) và vệt nước mưa chảy dọc mặt dốc đứng.
+  if (full && world && (options.kind === "rock" || options.kind === "cliff") && !options.splat) {
+    const tex = detailTextures();
+    const wp = positionWorld;
+    const wide = texture(tex.a, vec2(wp.x.add(wp.z.mul(0.7)), wp.y).mul(0.037), null, float(2)).y;
+    const streak = texture(tex.b, vec2(wp.x.add(wp.z).mul(0.8), wp.y.mul(0.07)), null, float(2)).a;
+    const wall = smoothstep(0.15, 0.6, up).oneMinus();
+    rgb = rgb.mul(wide.sub(0.5).mul(0.55).add(1));
+    rgb = rgb.mul(streak.sub(0.55).max(0).mul(1.1).mul(wall).oneMinus());
   }
 
   // Thời tiết: mưa thì mặt đất, tường sẫm lại (ướt); tuyết phủ trắng các mặt hướng lên (đất, mái tôn, bậu cửa, nắp
@@ -433,6 +452,13 @@ function assignNodes(material: MeshStandardMaterial, patch: Patch) {
   } else {
     s.roughnessNode = mix(baseRough, float(0.32), uWet.mul(0.45));
   }
+
+  // Che sáng ở khe (cavity AO): hốc của vân (nứt đá, rãnh vỏ cây, mạch cát) nhận ít ánh sáng môi trường và ánh trời phản
+  // chiếu hơn gờ nổi; lớp che sáng phản xạ của three (AONode) tự giảm cả phản chiếu theo độ bóng. Nhạt dần ở xa.
+  if (h && dist && bump > 0 && world) {
+    const k = Math.min(0.6, 0.55 * bump + 0.1);
+    s.aoNode = mix(float(1), mix(float(1 - k), float(1), smoothstep(0.28, 0.58, h)), smoothstep(10, 60, dist).oneMinus());
+  } else setSlot(material, "aoNode", null);
 
   if (h && dist && bump > 0) {
     const bumpFade = smoothstep(12, 55, dist).oneMinus();

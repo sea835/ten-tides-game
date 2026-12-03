@@ -86,7 +86,10 @@ describe("bóng tĩnh vẽ sẵn", () => {
     // Lâu không đổi gì vẫn vẽ lại (nhà sập, vật mới).
     updateStaticShadow(sun, keep, 22, 103);
     expect(keep.shadow.needsUpdate).toBe(false);
-    updateStaticShadow(sun, keep, 22, 105);
+    updateStaticShadow(sun, keep, 22, 110);
+    expect(keep.shadow.needsUpdate).toBe(false);
+    // Quá chu kỳ an toàn (15 s) kể từ lần vẽ trước (102).
+    updateStaticShadow(sun, keep, 22, 118);
     expect(keep.shadow.needsUpdate).toBe(true);
   });
 });

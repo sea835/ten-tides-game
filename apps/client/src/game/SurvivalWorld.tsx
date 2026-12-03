@@ -231,7 +231,7 @@ function Cracks({ world, stage }: { world: World; stage: number }) {
     m.instanceMatrix.needsUpdate = true;
   }, [cracks, world]);
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} visible={stage >= 2} receiveShadow>
+    <instancedMesh ref={mesh} args={[undefined, undefined, count]} visible={stage >= 2} frustumCulled={false} receiveShadow>
       <boxGeometry args={[1, 0.06, 1]} />
       <meshStandardMaterial color="#1a1513" emissive="#ff3d00" emissiveIntensity={stage >= 3 ? 1.4 : 0} roughness={1} />
     </instancedMesh>

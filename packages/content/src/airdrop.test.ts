@@ -47,6 +47,8 @@ describe("thùng thính", () => {
       expect(items).toContain(`ammo:${gun!.ammo}`);
       const sight = items.find((i) => i.startsWith("sight:"))!.slice(6);
       expect(sightFits(sight, gun!)).toBe(true);
+      // Thùng thính không bao giờ kèm ống 20x (chỉ cửa hàng bán).
+      expect(sight).not.toBe("x20");
       // Phụ kiện đi theo súng (không kể món thêm ngẫu nhiên cho súng trường).
       for (const a of items.filter((i) => i.startsWith("att:") && i !== "att:comp" && i !== "att:vgrip")) expect(attachmentFits(a.slice(4), gun!)).toBe(true);
     }

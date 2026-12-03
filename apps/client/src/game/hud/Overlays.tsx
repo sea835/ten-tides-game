@@ -462,6 +462,8 @@ export function EndScreen({ room, onLeave }: { room: IslandRoom; onLeave: () => 
   const days = [...new Set(end.nights.map((n) => n.day))];
   const copyChronicle = () => {
     const text = [`TEN TIDES · ${end.chronicle.title}`, label.title, ...end.chronicle.paragraphs].join("\n\n");
+    // Mở qua http://<IP LAN> thì không có navigator.clipboard (gọi thẳng là lỗi): hiện hộp cho tự chép.
+    if (!navigator.clipboard) return void prompt("Sao chép biên niên sử:", text);
     void navigator.clipboard.writeText(text).then(
       () => setCopied(true),
       () => prompt("Sao chép biên niên sử:", text),

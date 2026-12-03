@@ -103,9 +103,15 @@ export class Airdrops {
     this.special.delete(a);
     const items = preset ?? airdropLoot(() => this.host.random());
     const map = this.host.map;
+    // Hai vòng liền nhau (nửa đầu vòng trong, nửa sau vòng ngoài lệch nửa bước) để đồ không chồng lên nhau và thùng.
+    const inner = Math.ceil(items.length / 2);
+    const outer = items.length - inner;
     items.forEach((itemId, i) => {
-      const ang = (i / items.length) * Math.PI * 2 + this.host.random() * 0.2;
-      const r = AIRDROP.ring + (i % 2) * 0.45;
+      const isInner = i < inner;
+      const k = isInner ? i : i - inner;
+      const n = isInner ? inner : outer;
+      const ang = (k + (isInner ? 0 : 0.5)) / n * Math.PI * 2;
+      const r = isInner ? AIRDROP.ring : AIRDROP.ring + 0.95;
       const x = a.x + Math.cos(ang) * r;
       const z = a.z + Math.sin(ang) * r;
       this.host.putItem(itemId, x, floorBelow(map, x, a.ground + 1.5, z), z);

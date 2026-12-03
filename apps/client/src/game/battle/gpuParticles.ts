@@ -147,7 +147,15 @@ export interface Puff {
   alpha: number;
   /** Khói dày (bom khói): đứng yên chỗ (không trôi theo gió), không mờ dần theo tuổi cho tới gần cuối. */
   dense: boolean;
+  /**
+   * Độ cao mặt đất ở chỗ sinh hạt (mét): hạt tới sát mặt đất thì mờ dần (tấm khói cắm vào đất không lộ đường cắt cứng).
+   * Bỏ trống: không mờ (khói đạn bay giữa trời).
+   */
+  ground?: number;
 }
+
+/** Không có mặt đất để mờ theo (thấp hơn mọi địa hình). */
+const NO_GROUND = -1000;
 
 export const MAX_PUFFS = 1400;
 export const puffRing = new ParticleRing(MAX_PUFFS, ["aStart", "aVel", "aSize", "aTint"]);
@@ -163,7 +171,7 @@ export const puffs = {
           [p.x, p.y, p.z, t0],
           [p.vx, p.vy, p.vz, p.life],
           [p.size, p.grow, p.dense ? 1 : 0, p.alpha],
-          [p.r, p.g, p.b, 0],
+          [p.r, p.g, p.b, p.ground ?? NO_GROUND],
         ],
         t0 + p.life,
       );
@@ -239,7 +247,11 @@ function puffState() {
   }
   const f = age.div(life);
   alpha.mulAssign(select(dense, min(float(1), age.mul(1.5)).mul(float(1).sub(max(float(0), f.sub(0.8)).div(0.2))), float(1).sub(f)));
-  const size = aSize.x.add(aSize.y.mul(age)).mul(select(alive, float(1), float(0)));
+  const rawSize = aSize.x.add(aSize.y.mul(age));
+  // Sát mặt đất thì mờ dần (soft particle theo độ cao): tấm khói to thì dải mờ rộng hơn, tối đa 1,2 m.
+  const ground = attribute("aTint", "vec4").w;
+  alpha.mulAssign(sstep(ground.sub(0.05), ground.add(rawSize.mul(0.35).min(1.2)), p.y));
+  const size = rawSize.mul(select(alive, float(1), float(0)));
   return { p, alpha, size };
 }
 

@@ -195,30 +195,48 @@ function needsProgram(o: Object3D): boolean {
 // gói mạng: pipeline trùng nhiều (khỏi chờ GPU) thì cả lượt dịch chạy liền một mạch, đo được 8–9 giây không timer nào
 // chạy. Trong lúc có lượt dịch: làm đủ quỹ thời gian rồi nhường thật. Đang che màn hình thì quỹ dài cho chóng xong, đã
 // vẽ cảnh thì mỗi khung một lát ngắn.
-const pending = new Set<(e: Error) => void>();
+interface Waiter {
+  resolve: () => void;
+  reject: (e: Error) => void;
+}
+/** Các lượt dịch đang chờ lượt chạy: mỗi nhịp chỉ một lượt chạy (các lượt cùng chạy thì mỗi lượt tiêu trọn quỹ, cộng dồn). */
+const queue: Waiter[] = [];
 let slice = 0;
+let pumping = false;
+/** Quỹ thời gian mỗi lát (ms): che màn hình chờ thì dài cho chóng xong, menu đang mở thì ngắn cho menu mượt, đã vẽ cảnh thì mỗi khung một lát. */
+const budget = () => (warm.ready ? 6 : renderHints.covered ? 12 : 40);
+
+function pump() {
+  pumping = false;
+  const next = queue.shift();
+  if (!next) return;
+  slice = performance.now();
+  next.resolve();
+  if (queue.length) schedule();
+}
+
+function schedule() {
+  if (pumping) return;
+  pumping = true;
+  if (warm.ready) requestAnimationFrame(() => setTimeout(pump));
+  else setTimeout(pump);
+}
+
 const sched = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
 const nativeYield = sched?.yield?.bind(sched);
 if (sched && nativeYield)
   sched.yield = () => {
     if (warm.jobs === 0) return nativeYield();
-    if (performance.now() - slice < (warm.ready ? 6 : 40)) return Promise.resolve();
+    if (performance.now() - slice < budget()) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
-      pending.add(reject);
-      const go = () => {
-        pending.delete(reject);
-        slice = performance.now();
-        resolve();
-      };
-      if (warm.ready) requestAnimationFrame(() => setTimeout(go));
-      else setTimeout(go);
+      queue.push({ resolve, reject });
+      schedule();
     });
   };
 
 /** Huỷ các lượt dịch đang dở (bản đồ, pha trận vừa đổi): để chúng chạy tiếp chỉ tranh thời gian với lượt mới. */
 function cancelPending() {
-  for (const reject of pending) reject(new Error("dịch sẵn bị thay"));
-  pending.clear();
+  for (const w of queue.splice(0)) w.reject(new Error("dịch sẵn bị thay"));
 }
 
 /**

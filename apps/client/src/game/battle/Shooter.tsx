@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useRapier } from "@react-three/rapier";
 import { Vector3 } from "three";
-import { DUAL_MAG_RELOAD, HEALS, LEAN, MELEE, RICOCHET, SIGHTS, WEAPON, boxSpan, caliberOf, mapForState, penetrableBy, penetration, ricochet, withAttachments, bulletAt, bulletSteps, rayBody, weaponDrop, zoomOf, type SightId, type WeaponDef } from "@tentides/content";
+import { DUAL_MAG_RELOAD, HEALS, LEAN, MELEE, RICOCHET, SIGHTS, WEAPON, adsTime, boxSpan, maxRangeOf, caliberOf, mapForState, penetrableBy, penetration, ricochet, withAttachments, bulletAt, bulletSteps, rayBody, weaponDrop, zoomOf, type SightId, type WeaponDef } from "@tentides/content";
 import { Messages, type FireMessage, type HitMessage, type HurtMessage, type KitState } from "@tentides/protocol";
 import { myId, type IslandRoom } from "../../net.ts";
 import { clampPitch, toggleCameraView } from "../camera.ts";
-import { isTyping, look, onInputLost, view } from "../input.ts";
+import { isTyping, keys, look, onInputLost, view } from "../input.ts";
 import { getSettings } from "../settings.ts";
 import { localAim, localMotion, localPosition, shake } from "../shared.ts";
 import { playArmorHit, playDryFire, playHeal, playHitMarker, playHurt, playReload, playThrow, playGunshot, playBolt, playKnifeHit, playKnifeSwing, playPinPull, playPump, playRicochet, playShotMechanics, playSpoon, playWeaponSwap } from "../sound/guns.ts";
@@ -49,7 +49,9 @@ export function zeroRange(def: WeaponDef, sight: string): { base: number; max: n
   const base = def.class === "pistol" || def.class === "shotgun" || def.class === "smg" ? 50 : 100;
   const scoped = sight in SIGHTS && SIGHTS[sight as SightId].scope;
   if (!scoped) return { base, max: base };
-  return { base, max: def.class === "sniper" ? 1000 : def.class === "dmr" ? 800 : def.class === "ar" || def.class === "lmg" ? 500 : 300 };
+  const cls = def.class === "sniper" ? 1000 : def.class === "dmr" ? 800 : def.class === "ar" || def.class === "lmg" ? 500 : 300;
+  // Chỉnh nòng không vượt tầm đạn còn dò trúng (maxRange), làm tròn xuống bội số 100 m: chỉnh xa hơn chỉ làm nòng ngóc vô ích.
+  return { base, max: Math.max(base, Math.min(cls, Math.floor(maxRangeOf(def) / 100) * 100)) };
 }
 
 /**
@@ -69,8 +71,19 @@ const BUFFER_INPUT = 180;
 const HITMARKER_COOLDOWN = 200;
 /** Lần cuối phát tiếng hitmarker (client tự dò hay server báo). */
 let lastMarkerAt = 0;
-/** Mốc các phát client đã tự báo trúng, chờ tin Messages.hit của server để khỏi kêu lần hai. */
-const localMarks: number[] = [];
+/**
+ * Các phát client tự dò trúng, chờ tin Messages.hit của server để khỏi kêu lần hai. Dấu trúng hiện lúc đạn TỚI (bay mất
+ * `d / sơ tốc` giây), không phải lúc bóp cò; tin server về sớm hơn thì giữ lại trong `data` tới khi đạn tới.
+ */
+interface LocalMark {
+  /** Lúc bắn (performance.now) và lúc đạn tới. */
+  sent: number;
+  arrive: number;
+  kind: "head" | "body";
+  shown: boolean;
+  data: HitMessage | null;
+}
+const localMarks: LocalMark[] = [];
 
 /** Vừa ngừng chạy thì phải chờ chừng này (ms) mới bắn được như thường, và phát đầu dễ trượt hơn. */
 const RAISE_TIME = 220;
@@ -81,6 +94,9 @@ function weaponSeed(id: string): number {
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return ((h >>> 0) % 1000) / 1000;
 }
+
+/** Phần cú hất màn hình (punch) bị bù ngược khỏi hướng đạn: đạn chỉ nhận 1 − 0,7 = 30% của nó. */
+const PUNCH_BULLET_CUT = 0.7;
 
 /** Giật chung nhân thêm (nặng tay hơn số liệu gốc của từng khẩu). */
 const RECOIL_SCALE = 1.4;
@@ -132,6 +148,32 @@ function rayPerson(o: Vector3, d: Vector3, b: Body): { t: number; part: "head" |
 function enemy(id: string, b: Body, me: string, team: string): boolean {
   return id !== me && b.alive && !(team && b.team === team);
 }
+
+/** Đạn tới nơi: bật dấu trúng, tiếng; dùng số liệu server nếu đã về, không thì dấu tạm của máy mình (số 0). */
+function presentMark(m: LocalMark) {
+  m.shown = true;
+  const at = performance.now();
+  const h = m.data;
+  if (h?.kind === "kill") {
+    lastMarkerAt = at;
+    confirmKill(h);
+    setBattleHud({ hit: { at, kind: "kill", armor: h.armor, amount: h.amount } });
+    stopHit(90);
+    return;
+  }
+  if (at - lastMarkerAt <= HITMARKER_COOLDOWN) return;
+  const kind = h?.kind ?? m.kind;
+  playHitMarker(kind);
+  lastMarkerAt = at;
+  setBattleHud({ hit: { at, kind, armor: h?.armor ?? false, amount: h?.amount ?? 0 } });
+  stopHit(45);
+}
+
+const _cr = new Vector3();
+const _cu = new Vector3();
+/** Lần đo khoảng cách cuối (ms), và đã hết hơi (nín thở tới cạn) chưa. */
+const lastRange = { at: 0 };
+const steady = { exhausted: false, k: 1 };
 
 export function Shooter({ room }: { room: IslandRoom }) {
   const { world: physics, rapier } = useRapier();
@@ -346,9 +388,14 @@ export function Shooter({ room }: { room: IslandRoom }) {
       // Client đã tự phát tiếng trúng cho loạt này thì server chỉ xác nhận, không phát đè. Mỗi dấu trúng ở
       // máy đổi đúng một tin server (bỏ các dấu cũ quá 1s, coi như server đã từ chối); thêm cooldown 200ms
       // phòng trường hợp không có dấu nào chờ. Riêng hạ gục vẫn kêu vì là tiếng khác, mang thông tin mới.
-      while (localMarks.length && at - localMarks[0]! > 1000) localMarks.shift();
-      const confirmed = localMarks.length > 0;
-      if (confirmed) localMarks.shift();
+      while (localMarks.length && at - localMarks[0]!.sent > 1500) localMarks.shift();
+      const mark = localMarks.shift();
+      // Đạn chưa tới nơi: để dấu trúng hiện đúng lúc đạn tới (presentMark), mang theo loại/số sát thương thật của server.
+      if (mark && !mark.shown) {
+        mark.data = h;
+        return;
+      }
+      const confirmed = !!mark;
       // Hạ gục: tiếng xác nhận riêng (chuông kim loại nếu trúng đầu), đầu lâu, chuỗi hạ, khựng hình súng tỉa (killConfirm.ts).
       if (h.kind === "kill") {
         lastMarkerAt = at;
@@ -357,7 +404,10 @@ export function Shooter({ room }: { room: IslandRoom }) {
         playHitMarker(h.kind);
         lastMarkerAt = at;
       }
-      setBattleHud({ hit: { at, kind: h.kind, armor: h.armor, amount: h.amount } });
+      // Dấu trúng tạm ở máy (số 0) vẫn đang hiện thì giữ mốc thời gian, chỉ điền số thật: không chạy lại hiệu ứng (trông như trúng 2 lần).
+      const prev = getBattleHud().hit;
+      const keep = confirmed && h.kind !== "kill" && prev && prev.kind !== "kill" && prev.amount === 0 && at - prev.at < 800;
+      setBattleHud({ hit: { at: keep ? prev.at : at, kind: h.kind, armor: h.armor, amount: h.amount } });
       // Đóng băng ngắn cho cú đánh trúng trả về, lâu hơn nếu hạ được.
       stopHit(h.kind === "kill" ? 90 : 45);
     });
@@ -373,9 +423,12 @@ export function Shooter({ room }: { room: IslandRoom }) {
       gun.cancelHeal = null;
       gun.healUntil = 0;
     });
+    // Đo trễ: dội lại nguyên gói server gửi, server tính rtt để tua lại khi dò trúng (lag compensation).
+    const offRtt = room.onMessage(Messages.rtt, (m: unknown) => room.send(Messages.rtt, m));
     return () => {
       offHit();
       offHurt();
+      offRtt();
     };
   }, [room]);
 
@@ -472,6 +525,9 @@ export function Shooter({ room }: { room: IslandRoom }) {
     updateRecoil(dt, now);
     if (!me || !k || !me.alive || menuOpen() || seat.id) {
       stance.aiming = false;
+      stance.adsT = 0;
+      stance.swayYaw = stance.swayPitch = 0;
+      stance.holding = false;
       inp.fire = false;
       // Chết / gục / lên xe: bỏ hết lệnh bắn đang chờ, không thì hồi sinh xong súng tự nhả đạn.
       inp.firePressed = false;
@@ -522,6 +578,10 @@ export function Shooter({ room }: { room: IslandRoom }) {
     // Ngắm.
     const wantAim = (getSettings().toggleAim ? inp.aimToggle : inp.aimHeld) && !!def && !reloading && !stance.sprinting && now >= gun.readyAt;
     stance.aiming = wantAim;
+    // Tiến độ đưa súng lên ngắm (0 hông → 1 ngắm xong): theo súng (adsTime), buông ngắm thì về nhanh hơn. Độ toả, góc
+    // nhìn (LocalPlayer), lớp kính ống ngắm đều trộn theo đây thay vì nhảy tức thì.
+    const adsDur = def ? adsTime(def) : 0.2;
+    stance.adsT = wantAim ? Math.min(1, stance.adsT + dt / adsDur) : Math.max(0, stance.adsT - dt / (adsDur * 0.6));
     gun.atts = def ? attsOf(k, slot) : "";
     stance.zoom = def ? zoomOf(def, sight) : 1;
     stance.scoped = !!sight && SIGHTS[sight as SightId]?.scope === true;
@@ -541,10 +601,13 @@ export function Shooter({ room }: { room: IslandRoom }) {
       return;
     }
 
-    // Độ toả: ngắm thì chụm, đi lại, nhảy thì toả; bắn liền nhiều phát thì toả dần (hồi lại khi thả cò).
-    bloom.current = Math.max(0, bloom.current - dt * 0.12);
+    // Độ toả: ngắm thì chụm, đi lại, nhảy thì toả; bắn liền nhiều phát thì toả dần (hồi chậm 0,03 rad/s khi thả cò, đủ
+    // để bắn lia liền nhau thấy lệch hẳn, còn nhịp bắn thưa thì vẫn chính xác).
+    bloom.current = Math.max(0, bloom.current - dt * 0.03);
     if (def) {
-      let spread = stance.aiming ? def.adsSpread : def.hipSpread;
+      // Trộn toả hông → toả ngắm theo tiến độ đưa súng lên (ease smoothstep).
+      const adsK = stance.adsT * stance.adsT * (3 - 2 * stance.adsT);
+      let spread = def.hipSpread + (def.adsSpread - def.hipSpread) * adsK;
       if (stance.moving) spread *= stance.aiming ? 1.6 : stance.speed > 6.5 ? 1.9 : 1.5;
       if (stance.airborne) spread *= 3;
       // Ngồi xổm giảm 35% độ toả (kế hoạch 5.2); nằm yên giảm một nửa.
@@ -552,13 +615,30 @@ export function Shooter({ room }: { room: IslandRoom }) {
       else if (stance.crouching) spread *= 0.65;
       // Phụ kiện: tay cầm nghiêng chụm hơn khi bắn hông, choke làm chùm đạn shotgun chụm lại.
       spread *= withAttachments(def, gun.atts).spread;
+      // Phát đầu của loạt khi đã ngắm (nòng nằm yên) gần như chính xác: còn 20% độ toả nền. Bắn hông giữ nguyên toả,
+      // shotgun không co chùm đạn.
+      if (recoil.shot === 0 && def.pellets <= 1) spread *= 1 - 0.8 * adsK;
       stance.spread = spread + bloom.current;
     }
 
     // Hướng camera, trục ngang.
     const { right, fwd } = tmp.current;
     camera.getWorldDirection(fwd);
+    // Cú hất màn hình (punch) chỉ để nhìn: hướng đạn chỉ nhận 30% của nó. Trước đây cộng trọn vào đạn nên giật thật gần gấp đôi
+    // (cú hất cộng vào cả góc nhìn thật). Bù ngược 70% quanh trục phải / trục lên của camera.
+    if (recoil.punchPitch !== 0 || recoil.punchYaw !== 0) {
+      _cr.setFromMatrixColumn(camera.matrixWorld, 0);
+      _cu.setFromMatrixColumn(camera.matrixWorld, 1);
+      fwd.applyAxisAngle(_cr, -recoil.punchPitch * PUNCH_BULLET_CUT).applyAxisAngle(_cu, -recoil.punchYaw * PUNCH_BULLET_CUT);
+    }
     right.set(-fwd.z, 0, fwd.x).normalize();
+    // Nhìn qua ống: rung tay nhẹ (LocalPlayer đọc stance.sway*), Shift nín thở làm tay vững; nín tối đa ~4 s rồi thở dốc.
+    updateSteady(dt, now, def);
+    // Thước đo khoảng cách trong ống: tia thẳng từ mắt, 10 lần/giây.
+    if (stance.aiming && stance.scoped && now - lastRange.at > 100) {
+      lastRange.at = now;
+      stance.range = measureRange(camera.position, fwd, def ? maxRangeOf(def) : 600);
+    }
 
     // Lựu đạn, bom khói, bom choáng: bấm giữ chuột trái là rút chốt (tay vung ra sau), thả ra thì ném; đang giữ mà
     // bấm chuột phải thì ném thấp tay (lăn gần). Đổi món thì cắm lại chốt.
@@ -585,6 +665,7 @@ export function Shooter({ room }: { room: IslandRoom }) {
     // (holdFire), vài khung sau súng giơ lên là phát bắn ra. Trước đây cú bấm bị nuốt mất ở đây.
     if (stance.sprinting) return;
     const pressed = inp.firePressed || buffered || inp.fireAfterReload;
+    const pressedAt = inp.firePressedAt;
     inp.firePressed = false;
     inp.firePressedAt = 0;
     // Lệnh chỉ dùng một lần: nếu vẫn đang nạp thì nhánh dưới đặt lại, nạp xong thì thành đúng một phát.
@@ -633,7 +714,11 @@ export function Shooter({ room }: { room: IslandRoom }) {
     const rpm = streakRpm(def, now);
     if (rpm <= 0) return;
     const interval = 60000 / rpm;
-    if (now < gun.nextShotAt) return;
+    if (now < gun.nextShotAt) {
+      // Súng phát một bấm nhanh hơn nhịp súng: giữ cú bấm lại (trong khung BUFFER_INPUT) để bắn ngay khi tới nhịp, đừng nuốt.
+      if (!def.auto && pressed) inp.firePressedAt = pressedAt || now;
+      return;
+    }
     fire(def, camera.position, fwd, right);
     noteStreakShot(def, now);
     // Phát kế tiếp cách phát này đúng một chu kỳ. Kiểu cũ `max(next + interval, now)` sau một quãng nghỉ
@@ -641,6 +726,46 @@ export function Shooter({ room }: { room: IslandRoom }) {
     // nhanh hơn 80% RPM) từ chối phát thứ hai, băng đạn lệch với server.
     gun.nextShotAt = Math.max(gun.nextShotAt, now) + interval;
   });
+
+  /**
+   * Rung tay khi nhìn qua ống (độ lớn theo tư thế: nằm sấp vững nhất, di chuyển rung nhiều) và nín thở bằng Shift: hơi còn
+   * thì giữ được ~4 s, cạn thì thở dốc (rung mạnh) tới khi hồi đủ 40%. Kết quả ghi vào stance.sway*, LocalPlayer xoay camera.
+   */
+  const updateSteady = (dt: number, now: number, def: WeaponDef | undefined) => {
+    const scopedNow = !!def && stance.aiming && stance.scoped && stance.adsT > 0.6;
+    const wantHold = scopedNow && (keys.has("ShiftLeft") || keys.has("ShiftRight")) && !steady.exhausted;
+    stance.holding = wantHold && stance.breath > 0;
+    if (stance.holding) {
+      stance.breath = Math.max(0, stance.breath - dt / 4);
+      if (stance.breath <= 0) steady.exhausted = true;
+    } else stance.breath = Math.min(1, stance.breath + dt / (steady.exhausted ? 3 : 2));
+    if (steady.exhausted && stance.breath >= 0.4) steady.exhausted = false;
+    if (!scopedNow) {
+      stance.swayYaw = stance.swayPitch = 0;
+      return;
+    }
+    // Trộn mượt giữa các trạng thái (không giật hình khi bắt đầu / thả nín thở).
+    steady.k += ((stance.holding ? 0.12 : steady.exhausted ? 1.7 : 1) - steady.k) * Math.min(1, dt * 6);
+    const t = now / 1000;
+    const amp = 0.0014 * steady.k * (stance.prone ? 0.3 : stance.crouching ? 0.65 : 1) * (stance.moving ? 2.2 : 1);
+    stance.swayYaw = amp * (Math.sin(t * 1.27) + 0.45 * Math.sin(t * 3.1 + 1.3));
+    stance.swayPitch = amp * (0.8 * Math.sin(t * 0.93 + 2) + 0.5 * Math.sin(t * 2.7 + 0.4));
+  };
+
+  /** Khoảng cách (m) tới vật/người đầu tiên theo tia thẳng từ mắt, 0 nếu không gặp gì trong tầm. */
+  const measureRange = (camPos: Vector3, dir: Vector3, max: number): number => {
+    const { o } = tmp.current;
+    o.copy(camPos).addScaledVector(dir, 0.3);
+    const hit = physics.castRay(scratchRayFrom(rapier, o, dir), max, true, undefined, BULLET_GROUPS, undefined, localBody.current ?? undefined);
+    let t = hit ? hit.timeOfImpact : Infinity;
+    const me = myId(room);
+    for (const [id, b] of bodies) {
+      if (id === me || !b.alive) continue;
+      const h = rayPerson(o, dir, b);
+      if (h && h.t < t) t = h.t;
+    }
+    return t <= max ? Math.round(t + 0.3) : 0;
+  };
 
   /**
    * Mỗi khung hình: rải phần giật còn nợ vào góc nhìn (khoảng 35 ms, không giật cục một khung), thả cò một nhịp thì
@@ -668,7 +793,7 @@ export function Shooter({ room }: { room: IslandRoom }) {
       recoil.pitch -= bp;
       recoil.yaw -= by;
       look.pitch = clampPitch(look.pitch + bp);
-      look.yaw -= by * 0.5;
+      look.yaw -= by;
     }
     // Lò xo tắt dần (gần tới hạn): hất lên rồi về, không nảy qua lại.
     const kStiff = 260;
@@ -696,7 +821,7 @@ export function Shooter({ room }: { room: IslandRoom }) {
     // Điểm muốn bắn: tia từ camera qua tâm ngắm, bỏ qua đoạn từ camera tới trước mặt nhân vật (khỏi trúng chính mình).
     const first = stance.firstPerson;
     const skip = first ? 0.3 : Math.max(0, (localPosition.x - camPos.x) * fwd.x + (localPosition.y + 1.5 - camPos.y) * fwd.y + (localPosition.z - camPos.z) * fwd.z) + 0.6;
-    const maxRange = Math.min(600, def.range * 3);
+    const maxRange = maxRangeOf(def);
     o.copy(camPos).addScaledVector(fwd, skip);
     let aimT = maxRange;
     const hitCam = physics.castRay(scratchRayFrom(rapier, o, fwd), maxRange, true, undefined, BULLET_GROUPS, undefined, localBody.current ?? undefined);
@@ -839,8 +964,7 @@ export function Shooter({ room }: { room: IslandRoom }) {
         }
         const arrive = now / 1000 + sHit / def.velocity;
         const stop = from.clone().addScaledVector(rd, t2);
-        // Viên nảy bay chậm hơn hẳn (mất nhiều năng lượng); vệt chỉ bắt đầu khi đạn tới chỗ nảy.
-        effects.tracers.push({ ox: end.x, oy: end.y, oz: end.z, ex: stop.x, ey: stop.y, ez: stop.z, born: arrive, mine: true, speed: def.velocity * 0.4 });
+        // Không vẽ vệt đạn cho viên nảy: trông y như viên thứ hai bắn ra. Tia lửa văng theo hướng nảy đã có (Decals, `ricochet`).
         if (hit2) {
           hits.push({ target: hit2, part: part2, d: sHit + 0.02 + t2, ray: k });
           const at2 = arrive + t2 / (def.velocity * 0.4);
@@ -868,7 +992,14 @@ export function Shooter({ room }: { room: IslandRoom }) {
     const seconds = now / 1000;
     // Vệt đạn: góc nhất thì bay ra từ đầu nòng khẩu súng trước mặt (chỗ lửa đầu nòng), không phải từ mắt.
     const from = first && muzzleView.valid ? new Vector3(muzzleView.x, muzzleView.y, muzzleView.z) : muzzle;
-    if (!def.explosive) for (const e of ends) effects.tracers.push({ ox: from.x, oy: from.y, oz: from.z, ex: e.at.x, ey: e.at.y, ez: e.at.z, born: seconds, mine: true, speed: def.velocity });
+    // Đang ngắm/soi: súng vẽ bằng FOV gốc còn vệt bằng FOV phóng, nên vệt bắt đầu ở nòng thành cái nêm to lệch tâm.
+    // Bắt đầu vệt xa 9 m dọc đường đạn (đúng lúc đạn tới đó), mắt không phân biệt được.
+    const lead = stance.aiming ? 9 : 0;
+    if (!def.explosive)
+      for (const e of ends) {
+        const k = lead && e.s > lead * 1.5 ? lead / from.distanceTo(e.at) : 0;
+        effects.tracers.push({ ox: from.x + (e.at.x - from.x) * k, oy: from.y + (e.at.y - from.y) * k, oz: from.z + (e.at.z - from.z) * k, ex: e.at.x, ey: e.at.y, ez: e.at.z, born: seconds + (k ? lead / def.velocity : 0), mine: true, speed: def.velocity });
+      }
     // Lửa đầu nòng: góc nhất thì ViewModel tự vẽ trên súng; góc ba vẽ ở đầu nòng thật.
     const eff = withAttachments(def, gun.atts);
     // Giảm thanh, che lửa: không loé lửa (không lộ vị trí), giảm thanh thì tiếng đục nhỏ.
@@ -905,35 +1036,33 @@ export function Shooter({ room }: { room: IslandRoom }) {
     if (def.class === "sniper") setTimeout(() => playBolt(), 450);
     // Shotgun bơm: kéo ốp lót tay lên đạn ngay sau phát bắn (vỏ đạn đỏ văng ra lúc kéo về).
     if (def.pump) setTimeout(() => playPump(), 220);
-    // Báo trúng ngay ở máy: trước đây dấu trúng chỉ hiện khi tin server về (1 RTT), trong khi máu và
-    // tia lửa đã hiện từ khung bắn — trên LAN thì quên, nhưng 60–120ms RTT thì dấu X hiện sau
-    // vệt máu một cách vô lý. Server vẫn giữ quyền quyết định và sẽ ghi đè loại/số sát thương.
+    // Dấu trúng báo từ máy mình nhưng hiện lúc đạn TỚI nơi (d / sơ tốc giây sau): trước đây hiện ngay lúc bóp cò, tức 0,4 s
+    // trước khi viên 300 m chạm đích. Server vẫn giữ quyền quyết định: tin Messages.hit về trước thì chờ (xem handler), về sau
+    // thì điền số thật vào dấu đang hiện. `part` đã đến từ rayPerson, tức đã dùng HITBOX chung với server.
     if (hits.length) {
-      // `part` đã đến từ rayPerson, tức đã dùng HITBOX chung với server.
-      const head = hits.some((h) => h.part === "head");
-      const at = performance.now();
-      localMarks.push(at);
-      if (at - lastMarkerAt > HITMARKER_COOLDOWN) {
-        playHitMarker(head ? "head" : "body");
-        lastMarkerAt = at;
-        setBattleHud({ hit: { at, kind: head ? "head" : "body", armor: false, amount: 0 } });
-        stopHit(45);
-      }
+      const sent = performance.now();
+      const delay = Math.min(...hits.map((h) => h.d)) / def.velocity;
+      const mark: LocalMark = { sent, arrive: sent + delay * 1000, kind: hits.some((h) => h.part === "head") ? "head" : "body", shown: false, data: null };
+      localMarks.push(mark);
+      if (delay < 0.03) presentMark(mark);
+      else setTimeout(() => presentMark(mark), delay * 1000);
     }
     room.send(Messages.fire, { weapon: def.id, o: [muzzle.x, muzzle.y, muzzle.z], rays, hits } satisfies FireMessage);
     // Giật: dồn vào góc nhìn trong vài khung hình tới (updateRecoil), hất màn hình một cái, súng trên tay lùi lại.
     const raw = recoilFor(def, recoil.shot, stance);
     // Phụ kiện đỡ giật: bù giật, tay cầm, báng; chân chống chỉ đỡ khi nằm sấp, đứng yên.
     const bipod = stance.prone && !stance.moving ? eff.proneRecoil : 1;
-    const up = raw.up * eff.recoilV * bipod;
-    const side = raw.side * eff.recoilH * bipod;
+    // Qua ống phóng đại thì cùng góc giật nhìn thành nhảy quá xa (mục tiêu văng khỏi ống): giảm theo căn của mức phóng.
+    const scopeK = stance.aiming && stance.scoped ? Math.min(1, Math.sqrt(4 / stance.zoom)) : 1;
+    const up = raw.up * eff.recoilV * bipod * scopeK;
+    const side = raw.side * eff.recoilH * bipod * scopeK;
     recoil.shot++;
     recoil.pendPitch += up;
     recoil.pendYaw += side;
     const punch = PUNCH[def.class];
     recoil.vPitch += up * punch.pitch * 60;
     recoil.vYaw += side * 35 + (Math.random() - 0.5) * up * 12;
-    recoil.vRoll += (Math.random() - 0.5) * 2 * punch.roll * 70;
+    recoil.vRoll += (Math.random() - 0.5) * 2 * punch.roll * 70 * scopeK;
     recoil.kick = Math.min(1.4, recoil.kick + punch.body);
     recoil.fired++;
     recoil.power = punch.body;

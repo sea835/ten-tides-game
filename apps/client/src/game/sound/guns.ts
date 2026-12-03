@@ -823,6 +823,15 @@ export const playGunshot = safe((weaponId: string, at: Place, local: boolean, su
     v.noise(0.012, { type: "bandpass", freq: rand(1000, 1300), q: 6, decay: 0.035, peak: 0.12 * m }, v.side);
     v.osc(0.012, { type: "triangle", freq: rand(430, 520), freqEnd: 380, decay: 0.05, peak: 0.05 * m }, v.side);
   }
+  // 5b. Lớp trầm "thump" khi bắn gần (trong ~40 m, và luôn có với súng của mình): cú đấm vào ngực sau tiếng nổ chát, theo súng
+  // nặng thì sâu hơn. Xa thì mất dần (âm trầm cũng tắt nhanh theo khoảng cách như phần khô).
+  const near = local ? 1 : clamp(1 - d / 40, 0, 1);
+  if (near > 0.05) {
+    const weight = cls === "sniper" || cls === "shotgun" || cls === "launcher" ? 1 : cls === "lmg" || cls === "dmr" ? 0.8 : cls === "ar" ? 0.65 : 0.45;
+    const thump = dryLevel * weight * near * (suppressed ? 0.25 : 1);
+    v.osc(0, { type: "sine", freq: rand(95, 118) * (1.1 - 0.3 * heavy), freqEnd: 40, attack: 0.001, decay: 0.12 + heavy * 0.08, peak: 0.5 * thump });
+    v.noise(0, { type: "lowpass", freq: 240, q: 0.7, attack: 0.001, decay: 0.08, peak: 0.45 * thump });
+  }
   // RPG: động cơ tên lửa rít xa dần sau cú phụt.
   if (cls === "launcher") {
     v.noise(0.03, { type: "bandpass", freq: 2200, freqEnd: 900, q: 0.8, attack: 0.03, decay: 0.9, peak: 0.5 * dryLevel });

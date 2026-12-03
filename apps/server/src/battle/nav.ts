@@ -10,6 +10,8 @@ import { WATER_LEVEL, insideBox, raycastBoxes, type BattleMap } from "@tentides/
 const CELL = 1.5;
 /** Mắt cá tới hông: độ cao dò tường so với mặt đất, và bán kính thân người. */
 const PROBE_Y = 0.9;
+/** Tia thứ hai ngang gối: bao cát 0,8 m, ván hào 0,75 m chặn thân máy (vật lý dò 0,9 ± 0,35) mà tia 0,9 bay qua. */
+const LOW_Y = 0.6;
 const BODY = 0.35;
 /** Chênh độ cao tối đa giữa hai ô kề (m) mà vẫn leo được. */
 const MAX_STEP = 1.2;
@@ -176,12 +178,15 @@ export class NavGrid {
       if (Math.abs(hb - ha) > MAX_STEP * DIRS[d]![2]) ok = false;
       else if (this.bare(this.cx(a), this.cz(a)) && this.bare(this.cx(b), this.cz(b))) ok = true;
       else {
-        const o: [number, number, number] = [this.cx(a), ha + PROBE_Y, this.cz(a)];
-        const dx = this.cx(b) - o[0];
+        const dx = this.cx(b) - this.cx(a);
         const dy = hb - ha;
-        const dz = this.cz(b) - o[2];
+        const dz = this.cz(b) - this.cz(a);
         const l = Math.hypot(dx, dy, dz) || 1;
-        ok = raycastBoxes(this.map.index, o, [dx / l, dy / l, dz / l], l) >= l - 0.01 && len > 0;
+        const dir: [number, number, number] = [dx / l, dy / l, dz / l];
+        ok =
+          len > 0 &&
+          raycastBoxes(this.map.index, [this.cx(a), ha + PROBE_Y, this.cz(a)], dir, l) >= l - 0.01 &&
+          raycastBoxes(this.map.index, [this.cx(a), ha + LOW_Y, this.cz(a)], dir, l) >= l - 0.01;
       }
     }
     this.edge[a] = (this.edge[a]! & ~(3 << (d * 2))) | ((ok ? 1 : 2) << (d * 2));
@@ -223,6 +228,30 @@ export class NavGrid {
     return best;
   }
 
+  /** Ô trống trong ±2 ô quanh (x, z), gần nhất trước, mà thân người đi thẳng tới được (dò khối mỗi 0,25 m). */
+  private reachableOpen(x: number, z: number): NavPoint | null {
+    const c: [number, number][] = [];
+    for (let dj = -2; dj <= 2; dj++)
+      for (let di = -2; di <= 2; di++) {
+        const id = this.idx(x + di * CELL, z + dj * CELL);
+        if (id >= 0 && this.open(id)) c.push([Math.hypot(this.cx(id) - x, this.cz(id) - z), id]);
+      }
+    c.sort((a, b) => a[0] - b[0]);
+    for (const [d, id] of c) {
+      const ex = this.cx(id);
+      const ez = this.cz(id);
+      const steps = Math.max(1, Math.ceil(d / 0.25));
+      let ok = true;
+      for (let k = 1; k <= steps && ok; k++) {
+        const px = x + ((ex - x) * k) / steps;
+        const pz = z + ((ez - z) * k) / steps;
+        ok = !insideBox(this.map.index, px, this.heightAt(px, pz) + PROBE_Y, pz, BODY);
+      }
+      if (ok) return { x: ex, z: ez };
+    }
+    return null;
+  }
+
   /** Đi thẳng từ A tới B (không vướng tường, nước sâu, vách dốc) được không. */
   clearLine(ax: number, az: number, bx: number, bz: number): boolean {
     const d = Math.hypot(bx - ax, bz - az);
@@ -237,15 +266,18 @@ export class NavGrid {
       if (id < 0 || !this.open(id)) return false;
       const y = this.heightAt(x, z);
       if (Math.abs(y - py) > MAX_STEP) return false;
+      const ox = ax + ((bx - ax) * (k - 1)) / steps;
+      const oz = az + ((bz - az) * (k - 1)) / steps;
+      const dx = x - ox;
+      const dy = y - py;
+      const dz = z - oz;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      const dir: [number, number, number] = [dx / l, dy / l, dz / l];
+      // Tường thấp: dò ngang gối mỗi bước (khối thấp nằm gọn trong một ô vẫn chặn được).
+      if (raycastBoxes(this.map.index, [ox, py + LOW_Y, oz], dir, l) < l) return false;
       if (id !== prev) {
         // Đổi ô: dò tường giữa điểm trước và điểm này.
-        const ox = ax + ((bx - ax) * (k - 1)) / steps;
-        const oz = az + ((bz - az) * (k - 1)) / steps;
-        const dx = x - ox;
-        const dy = y - py;
-        const dz = z - oz;
-        const l = Math.hypot(dx, dy, dz) || 1;
-        if (raycastBoxes(this.map.index, [ox, py + PROBE_Y, oz], [dx / l, dy / l, dz / l], l) < l) return false;
+        if (raycastBoxes(this.map.index, [ox, py + PROBE_Y, oz], dir, l) < l) return false;
         prev = id;
       }
       py = y;
@@ -255,12 +287,19 @@ export class NavGrid {
 
   /**
    * Đường đi từ (sx, sz) tới (tx, tz): danh sách điểm (không gồm điểm xuất phát), đã làm mượt. Đích không tới được
-   * hay hết hạn mức `budget` ô: đường tới ô gần đích nhất đã duyệt. null nếu đang đứng ở chỗ không có lưới.
+   * hay hết hạn mức `budget` ô: đường tới ô gần đích nhất đã duyệt. null nếu đang đứng ở chỗ không có lưới. `extra`:
+   * hệ số chi phí riêng cho lần tìm này (bản đồ nguy hiểm của đội, bãi trống), nhân thêm vào chi phí của lưới.
    */
-  findPath(sx: number, sz: number, tx: number, tz: number, budget = 6000): NavPoint[] | null {
+  findPath(sx: number, sz: number, tx: number, tz: number, budget = 6000, extra?: (x: number, z: number) => number): NavPoint[] | null {
     let start = this.idx(sx, sz);
     if (start < 0) return null;
     if (!this.open(start)) {
+      // Đứng sát rào mỏng (ô bị chặn): lấy ô trống gần nhất mà thân đi thẳng tới được, đừng lấy ô bên kia rào.
+      const snap = this.reachableOpen(sx, sz);
+      if (snap) {
+        const rest = this.findPath(snap.x, snap.z, tx, tz, budget, extra);
+        return rest ? [snap, ...rest] : [snap];
+      }
       const near = this.nearestWalkable(sx, sz, 3);
       if (!near) return null;
       start = this.idx(near.x, near.z);
@@ -272,10 +311,13 @@ export class NavGrid {
     }
     const gx = goal >= 0 ? this.cx(goal) : tx;
     const gz = goal >= 0 ? this.cz(goal) : tz;
+    // Có hệ số chi phí riêng (đa số ô bãi trống ×1,4): ước lượng nặng tay hơn (A* có trọng số) để khỏi duyệt tràn ra
+    // cả vùng; đường có thể dài hơn tối ưu chút ít.
+    const hw = extra ? 1.3 : 1;
     const heur = (id: number) => {
       const dx = Math.abs(this.cx(id) - gx) / CELL;
       const dz = Math.abs(this.cz(id) - gz) / CELL;
-      return (Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz)) * CELL;
+      return (Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz)) * CELL * hw;
     };
     if (++this.gen >= 0xffffffff) {
       this.stamp.fill(0);
@@ -317,7 +359,9 @@ export class NavGrid {
           if (a < 0 || b < 0 || !this.pass(cur, a, DIRS[d]![0] > 0 ? 0 : 1) || !this.pass(cur, b, DIRS[d]![1] > 0 ? 2 : 3)) continue;
         }
         if (!this.pass(cur, nb, d)) continue;
-        const ng = this.g[cur]! + DIRS[d]![2] * CELL * this.cost(this.cx(nb), this.cz(nb));
+        const nx = this.cx(nb);
+        const nz = this.cz(nb);
+        const ng = this.g[cur]! + DIRS[d]![2] * CELL * this.cost(nx, nz) * (extra ? extra(nx, nz) : 1);
         if (this.stamp[nb] === gen && ng >= this.g[nb]!) continue;
         this.stamp[nb] = gen;
         this.g[nb] = ng;
@@ -333,19 +377,32 @@ export class NavGrid {
     const raw: NavPoint[] = cells.map((c) => ({ x: this.cx(c), z: this.cz(c) }));
     // Tới được đúng ô đích: điểm cuối là đích thật (không phải tâm ô).
     if (found >= 0 && raw.length && this.walkable(tx, tz)) raw[raw.length - 1] = { x: tx, z: tz };
-    return this.smooth(sx, sz, raw);
+    return this.smooth(sx, sz, raw, extra);
   }
 
-  /** Bỏ các điểm giữa khi đi thẳng qua được (nhìn trước tối đa 10 điểm cho rẻ). */
-  private smooth(sx: number, sz: number, pts: NavPoint[]): NavPoint[] {
+  /**
+   * Bỏ các điểm giữa khi đi thẳng qua được (nhìn trước tối đa 10 điểm cho rẻ). Có hệ số chi phí riêng (`extra`) thì
+   * không cắt thẳng qua chỗ đắt hơn hẳn các điểm bị bỏ (đường vòng né chỗ nguy hiểm không bị làm thẳng lại).
+   */
+  private smooth(sx: number, sz: number, pts: NavPoint[], extra?: (x: number, z: number) => number): NavPoint[] {
     if (pts.length <= 2) return pts;
     const out: NavPoint[] = [];
     let ax = sx;
     let az = sz;
     let i = 0;
+    const costly = (j: number) => {
+      if (!extra) return false;
+      let ref = 0;
+      for (let k = i; k <= j; k++) ref = Math.max(ref, extra(pts[k]!.x, pts[k]!.z));
+      const bx = pts[j]!.x;
+      const bz = pts[j]!.z;
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / CELL);
+      for (let k = 1; k < n; k++) if (extra(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n) > ref + 0.25) return true;
+      return false;
+    };
     while (i < pts.length) {
       let j = Math.min(pts.length - 1, i + 10);
-      while (j > i && !this.clearLine(ax, az, pts[j]!.x, pts[j]!.z)) j--;
+      while (j > i && (costly(j) || !this.clearLine(ax, az, pts[j]!.x, pts[j]!.z))) j--;
       out.push(pts[j]!);
       ax = pts[j]!.x;
       az = pts[j]!.z;

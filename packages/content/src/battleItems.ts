@@ -69,7 +69,16 @@ export interface WeaponDef {
   shell?: number;
   /** Súng bơm: sau mỗi phát kéo ốp lót tay lên đạn (hoạt ảnh, tiếng). */
   pump?: boolean;
+  /** Thời gian đưa súng lên ngắm (giây); không có thì theo nhóm súng (`adsTime`). */
+  ads?: number;
 }
+
+/** Thời gian ngắm mặc định theo nhóm súng (giây): súng lục nhanh, bắn tỉa và súng máy chậm. */
+const ADS_TIME: Record<WeaponClass, number> = { pistol: 0.12, smg: 0.15, ar: 0.2, lmg: 0.32, dmr: 0.27, sniper: 0.38, shotgun: 0.18, launcher: 0.3 };
+export const adsTime = (def: Pick<WeaponDef, "class" | "ads">): number => def.ads ?? ADS_TIME[def.class];
+
+/** Đạn bay tối đa bao xa (m): quá tầm này không dò trúng (client và server cùng dùng). */
+export const maxRangeOf = (def: Pick<WeaponDef, "range">): number => Math.min(600, def.range * 3);
 
 /** Động cơ rocket: tốc độ tối đa (m/s) và gia tốc (m/s²) từ sơ tốc rời ống. */
 export interface Boost {
@@ -238,7 +247,7 @@ export function hitPart(claim: "head" | "body", py: number, targetY: number, cro
 
 // ---------------------------------------------------------------------------- ống ngắm
 
-export type SightId = "reddot" | "holo" | "x2" | "x4" | "x8";
+export type SightId = "reddot" | "holo" | "x2" | "x4" | "x8" | "x15" | "x20";
 export interface SightDef {
   id: SightId;
   name: string;
@@ -257,14 +266,17 @@ export const SIGHTS: Record<SightId, SightDef> = {
   x2: { id: "x2", name: "Ống 2x", zoom: 2, scope: true, price: 300, reticle: "chevron" },
   x4: { id: "x4", name: "Ống 4x", zoom: 4, scope: true, price: 700, reticle: "cross" },
   x8: { id: "x8", name: "Ống 8x", zoom: 8, scope: true, price: 0, reticle: "mil" },
+  // Ống tầm cực xa: DMR lắp tới 15x, súng bắn tỉa tới 20x (xem sightFits). Không rơi ở loot thường (BattleRoom, thùng thính).
+  x15: { id: "x15", name: "Ống 15x", zoom: 15, scope: true, price: 2500, reticle: "mil" },
+  x20: { id: "x20", name: "Ống 20x", zoom: 20, scope: true, price: 3500, reticle: "mil" },
 };
 export const SIGHT_IDS = Object.keys(SIGHTS) as SightId[];
 
-/** Ống ngắm nào lắp được lên súng nào (súng lục chỉ kính phản xạ, shotgun tới 2x, tiểu liên tới 4x). */
+/** Ống ngắm nào lắp được lên súng nào (súng lục chỉ kính phản xạ, shotgun tới 2x, tiểu liên tới 4x, súng trường/máy tới 8x, DMR 15x, bắn tỉa 20x). */
 export function sightFits(sight: string, def: WeaponDef): boolean {
   if (!(sight in SIGHTS)) return false;
   if (def.class === "launcher") return false;
-  const max = def.class === "pistol" ? 1.5 : def.class === "shotgun" ? 2 : def.class === "smg" ? 4 : 8;
+  const max = def.class === "pistol" ? 1.5 : def.class === "shotgun" ? 2 : def.class === "smg" ? 4 : def.class === "sniper" ? 20 : def.class === "dmr" ? 15 : 8;
   return SIGHTS[sight as SightId].zoom <= max;
 }
 

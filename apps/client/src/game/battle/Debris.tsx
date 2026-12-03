@@ -7,6 +7,7 @@ import type { World } from "@tentides/content";
 import { useQuality } from "../graphics.ts";
 import { windStrength } from "../nature.ts";
 import { ParticleRing, particleClock, puffs } from "./gpuParticles.ts";
+import { physicsProbe } from "./surface.ts";
 
 // Đất đá văng tung toé khi nổ (lựu đạn, mìn, RPG, đạn pháo): những cục đất sẫm màu bay vọt lên, xoay lộn, kéo theo
 // vệt bụi, rơi xuống đất nảy một cái rồi trượt dừng, lún dần vào đất. Tính trên GPU: lúc nổ CPU chỉ tính một lần chỗ
@@ -38,6 +39,18 @@ function chunkRing(): ParticleRing {
 let world: World | null = null;
 let quality: keyof typeof PER_BLAST = "medium";
 
+/**
+ * Mặt đỡ ở (x, z) ngay dưới độ cao `top`: sàn nhà, bậc thang, mặt cầu (dò tia vật lý) hay địa hình. Nổ trên sàn tầng trên
+ * mà chỉ tra địa hình thì đất đá rơi xuyên sàn.
+ */
+function floorAt(x: number, z: number, top: number): number {
+  const ground = world!.heightAt(x, z);
+  if (top <= ground + 0.3 || !physicsProbe.cast) return ground;
+  const hit = physicsProbe.cast(x, top, z, 0, -1, 0, top - ground + 0.3);
+  // t ≈ 0: gốc tia nằm trong khối đặc (chỗ rơi chui vào tường), không coi là sàn.
+  return hit && hit.t > 0.05 ? Math.max(ground, top - hit.t) : ground;
+}
+
 /** Vụ nổ ở (x, y, z): đất đá văng lên. Gọi từ chỗ nhận tin nổ. */
 export function spawnDebris(x: number, y: number, z: number, big: boolean) {
   if (!world) return;
@@ -61,8 +74,8 @@ export function spawnDebris(x: number, y: number, z: number, big: boolean) {
       const c = y0 - (ground + size * 0.5);
       return (vy + Math.sqrt(vy * vy + 2 * G * Math.max(0, c))) / G;
     };
-    let tHit = hit(world.heightAt(x0, z0));
-    const ground = world.heightAt(x0 + vx * tHit, z0 + vz * tHit);
+    let tHit = hit(floorAt(x0, z0, y0));
+    const ground = floorAt(x0 + vx * tHit, z0 + vz * tHit, y0 + 0.4);
     tHit = hit(ground);
     // Nảy một cái (rơi đủ nhanh thì nảy lên 28% tốc độ rơi), rồi trượt dừng.
     const vHit = G * tHit - vy;

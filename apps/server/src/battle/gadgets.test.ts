@@ -333,4 +333,32 @@ describe("Kỹ Thuật", () => {
     expect(fv.hp).toBeLessThanOrEqual(TANK.hp - AT_MINE.armor);
     room.onDispose();
   });
+
+  it("mìn cài khi đang nhảy/trượt trên không bị từ chối; cài sát đất thì đặt đúng mặt sàn", () => {
+    const { room } = makeWar();
+    const at = flatLine(room);
+    const mines = () => (room as unknown as { mines: { y: number }[] }).mines;
+    expect(room.plantMine("u1", at[0], at[1] + 3, at[2], true)).toBe(false);
+    expect(mines()).toHaveLength(0);
+    expect(room.plantMine("u1", at[0], at[1] + 0.2, at[2], true)).toBe(true);
+    expect(mines()[0]!.y).toBeCloseTo(at[1], 1);
+    room.onDispose();
+  });
+
+  it("đồ rơi quanh người đứng sát tường không kẹt trong khối", () => {
+    const { room } = makeWar();
+    const wall = room.map.boxes.find((b) => b.solid !== false && b.h > 2 && Math.min(b.w, b.d) < 0.6 && room.map.world.heightAt(b.x, b.z) > 1)!;
+    expect(wall).toBeDefined();
+    // Đứng sát mặt tường (phía +pháp tuyến thân mỏng).
+    const n: V3 = wall.w < wall.d ? [Math.cos(wall.rot), 0, -Math.sin(wall.rot)] : [Math.sin(wall.rot), 0, Math.cos(wall.rot)];
+    const half = Math.min(wall.w, wall.d) / 2;
+    const px = wall.x + n[0] * (half + 0.15);
+    const pz = wall.z + n[2] * (half + 0.15);
+    const py = room.map.world.heightAt(px, pz);
+    room.state.groundItems.clear();
+    (room as unknown as { dropAround: (items: string[], x: number, y: number, z: number) => void }).dropAround(Array.from({ length: 8 }, () => "bandage"), px, py, pz);
+    expect(room.state.groundItems.size).toBe(8);
+    for (const g of room.state.groundItems.values()) expect(insideBox(room.map.index, g.x, g.y + 0.3, g.z, 0)).toBe(false);
+    room.onDispose();
+  });
 });

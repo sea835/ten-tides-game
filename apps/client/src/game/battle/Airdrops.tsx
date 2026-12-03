@@ -3,6 +3,7 @@ import { Part } from "../gpu/parts.tsx";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Callbacks } from "@colyseus/sdk";
+import { useRapier } from "@react-three/rapier";
 import { BoxGeometry, CylinderGeometry, DoubleSide, MeshStandardMaterial, SphereGeometry, type Group } from "three";
 import { AIRDROP } from "@tentides/content";
 import type { AirdropState } from "@tentides/protocol";
@@ -51,6 +52,17 @@ function Crate({ room, id }: { room: IslandRoom; id: string }) {
   const wasLanded = useRef<boolean | null>(null);
   const [dist, setDist] = useState(0);
   const [landed, setLanded] = useState(false);
+  const { world: physics, rapier } = useRapier();
+  // Thùng nằm đất thì đặc: người đi bộ không xuyên qua (khối 1,2 × 1 × 1,2 khớp hình vẽ).
+  useEffect(() => {
+    const a = room.state.airdrops.get(id) as AirdropState | undefined;
+    if (!landed || !a) return;
+    const body = physics.createRigidBody(rapier.RigidBodyDesc.fixed());
+    physics.createCollider(rapier.ColliderDesc.cuboid(0.6, 0.5, 0.6).setTranslation(a.x, a.ground + 0.5, a.z), body);
+    return () => {
+      if (physics.getRigidBody(body.handle)) physics.removeRigidBody(body);
+    };
+  }, [landed, physics, rapier, room, id]);
   const lines = useMemo(
     () =>
       LINES.map(([x0, z0, x1, z1]) => {

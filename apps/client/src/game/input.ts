@@ -78,10 +78,11 @@ export function bindInput(canvas: HTMLElement): () => void {
   };
   const onMouseMove = (e: MouseEvent) => {
     if (!lockedIn(canvas)) return;
-    // Độ nhạy theo cài đặt; đang ngắm thì chậm lại theo mức phóng đại để nhắm xa không bị giật tay.
+    // Độ nhạy theo cài đặt; đang ngắm thì chia đúng mức phóng (zoom chia tan(fov/2)), tức cùng một cú rê chuột thì tâm
+    // đi cùng quãng trên màn hình ở mọi ống. Trước đây chia sqrt(zoom): 8x nhanh 2,8×, 20x nhanh 4,5× so với khi không ngắm.
     const set = getSettings();
     const zoomed = aimZoom.value > 1.01;
-    const k = MOUSE_SENSITIVITY * set.sensitivity * (zoomed ? (aimZoom.value >= 3 ? set.scopeSensitivity : set.adsSensitivity) / Math.sqrt(aimZoom.value) : 1);
+    const k = MOUSE_SENSITIVITY * set.sensitivity * (zoomed ? (aimZoom.value >= 3 ? set.scopeSensitivity : set.adsSensitivity) / aimZoom.value : 1);
     // Bỏ các cú nhảy chuột bất thường (trình duyệt đôi khi trả về một cú movementX khổng lồ khi khoá chuột).
     if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return;
     if (lookLock.active) {

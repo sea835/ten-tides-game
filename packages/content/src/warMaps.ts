@@ -6,6 +6,7 @@ import { NORMANDY } from "./warNormandy.ts";
 import { VERDUN } from "./warVerdun.ts";
 import { STALINGRAD } from "./warStalingrad.ts";
 import { ALAMEIN } from "./warAlamein.ts";
+import { PHADIN } from "./warPhaDin.ts";
 import { navalMap } from "./naval.ts";
 
 // Danh mục bản đồ chiến trường 50 vs 50: chủ phòng chọn ở sảnh (RoomSettingsState.warMap). Mỗi bản đồ dựng lại một
@@ -29,9 +30,10 @@ export const WAR_MAP_LIST: readonly WarMapInfo[] = [
   { id: "verdun", name: "Địa Ngục Verdun", place: "Verdun, Pháp · 1916", terrain: "Hố bom, chiến hào, pháo đài", brief: "Vùng đất không người chi chít hố đạn pháo giữa hai hệ thống chiến hào Thế chiến I (tiền tuyến, hào yểm trợ, hào giao thông, dây thép gai). Pháo đài Douaumont có hào sâu bao quanh, pháo đài Vaux, làng Fleury đổ nát." },
   { id: "stalingrad", name: "Thành Phố Stalingrad", place: "Stalingrad, Liên Xô · 1942", terrain: "Thành phố đổ nát, tuyết", brief: "Thành phố đổ nát phủ tuyết bên sông Volga: đồi Mamayev Kurgan, Nhà Pavlov, kho thóc khổng lồ, nhà máy Tháng Mười Đỏ, ga xe lửa trên đường sắt đắp cao, khe núi cắt ngang thành phố. Đánh nhau từng nhà, từng tầng." },
   { id: "alamein", name: "Sa Mạc El Alamein", place: "El Alamein, Ai Cập · 1942", terrain: "Sa mạc, đụn cát, bãi mìn", brief: "Biển cát gợn sóng ven Địa Trung Hải: sống núi đá Ruweisat, ốc đảo và pháo đài Bir Hakeim, pháo đài sa mạc bốn tháp, ga El Alamein, cảng Mersa. Hai dải bãi mìn \"Vườn Quỷ\" chỉ chừa vài lối mở cho xe tăng." },
+  { id: "phadin", name: "Sống Núi Pha Đin", place: "Đèo Pha Đin, Tây Bắc, Việt Nam · hư cấu 1954", terrain: "Sống núi đá vôi, thung lũng hẹp", brief: "Hai sống núi đá vôi cao ~24 m chạy dọc hai bên thung lũng, cắt ngang bởi đèo hẹp. Tháp gỗ và tổ đá cho xạ thủ bắn tỉa tầm 300–400 m; giữa thung lũng có nhà thờ tháp chuông, trạm phát sóng, bản nhà sàn bên suối, tường đá, khe cạn, hào chữ chi và cỏ cao để bộ binh luồn lách." },
 ];
 
-const DEFS: Record<string, WarMapDef> = { dienbien: DIENBIEN, normandy: NORMANDY, verdun: VERDUN, stalingrad: STALINGRAD, alamein: ALAMEIN };
+const DEFS: Record<string, WarMapDef> = { dienbien: DIENBIEN, normandy: NORMANDY, verdun: VERDUN, stalingrad: STALINGRAD, alamein: ALAMEIN, phadin: PHADIN };
 
 /** Mã bản đồ hợp lệ (không có thì về bản đồ gốc). */
 export function warMapId(id: string | undefined): string {

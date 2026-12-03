@@ -63,7 +63,8 @@ export function airdropSpot(map: BattleMap, zone: { x: number; z: number; r: num
 
 /** Súng chỉ nên có trong thùng thính: hàng hiếm (AWM, M249), kèm đạn, ống ngắm và phụ kiện hợp với súng. */
 const CRATE_GUNS: readonly { gun: string; sight: string; atts: readonly string[] }[] = [
-  { gun: "awm", sight: "x8", atts: ["suppressor", "cheekpad", "extquick"] },
+  // AWM trong thùng thính kèm ống 15x (hàng hiếm; ống 20x chỉ mua được ở cửa hàng).
+  { gun: "awm", sight: "x15", atts: ["suppressor", "cheekpad", "extquick"] },
   { gun: "m249", sight: "x4", atts: ["tacstock"] },
 ];
 

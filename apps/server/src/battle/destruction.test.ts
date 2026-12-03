@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { battleMap, boxDurability, bulletThrough, raycastBoxes, raycastTrunks, withDestruction } from "@tentides/content";
-import { IslandState, PlayerState } from "@tentides/protocol";
+import { GroundItemState, IslandState, PlayerState } from "@tentides/protocol";
 import { BROKEN, COLLAPSE_DAMAGE, Destruction } from "./destruction.ts";
 
 function setup() {
@@ -55,6 +55,23 @@ describe("phá huỷ công trình", () => {
     expect(sent.some((m) => m.type === "collapse")).toBe(true);
     for (const { b, i } of own) expect(map.index.dead![i]).toBe(b.part === "base" ? 0 : 1);
     expect(crushed).toEqual([{ id: "x", amount: COLLAPSE_DAMAGE }]);
+  });
+
+  it("nhà sập thì đồ nhặt nằm trên sàn tầng trên rơi xuống mặt còn lại, không lơ lửng", () => {
+    const { state, map, d } = setup();
+    // Toà nhà có sàn tầng trên (mặt sàn cao hơn móng ít nhất 2 m).
+    const slab = map.boxes.find((b) => b.part === "floor" && b.building !== undefined && b.y + b.h / 2 > map.world.heightAt(b.x, b.z) + 2)!;
+    expect(slab).toBeDefined();
+    const top = slab.y + slab.h / 2;
+    const item = new GroundItemState();
+    item.itemId = "bandage";
+    item.x = slab.x;
+    item.z = slab.z;
+    item.y = top;
+    state.groundItems.set("g1", item);
+    d.collapse(slab.building!);
+    expect(item.y).toBeLessThan(top - 1);
+    expect(item.y).toBeGreaterThanOrEqual(map.world.heightAt(slab.x, slab.z) - 0.01);
   });
 
   it("vách vữa mỏng cho đạn xuyên qua (yếu đi), tường gạch thì không", () => {

@@ -117,10 +117,11 @@ export const SEATS: Record<VehicleKind, { seats: readonly V3[]; names: readonly 
   tank: { seats: [[0, 1.6, 0]], names: ["Lái + pháo thủ"], gunner: -1, mount: [0, TANK.gunY, 0] },
   jeep: {
     seats: [
-      [0.45, 0.75, 0.25],
-      [-0.45, 0.75, 0.25],
-      [0, 1.15, -1.25],
-      [-0.5, 0.85, -1.95],
+      // Thân xe là khối đặc cao tới 1,05 m: ghế phải nằm trên mặt đó (người ngồi trên thành xe), không chìm trong thân.
+      [0.45, 1.3, 0.25],
+      [-0.45, 1.3, 0.25],
+      [0, 1.4, -1.25],
+      [-0.5, 1.4, -1.95],
     ],
     names: ["Tài xế", "Phụ lái", "Xạ thủ đại liên", "Ghế sau"],
     gunner: 2,

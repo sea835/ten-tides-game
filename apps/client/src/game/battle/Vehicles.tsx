@@ -97,7 +97,7 @@ function TankModel({ turret, gun, recoil, color, wreck }: { turret: React.RefObj
         </group>
       ))}
       <Part geometry={G.hull} material={body} position={[0, 1.1, -0.1]} castShadow receiveShadow />
-      <Part geometry={G.glacis} material={dark} position={[0, 1.0, 2.9]} rotation-x={-0.5} castShadow />
+      <Part geometry={G.glacis} material={dark} position={[0, 1.0, 2.9]} rotation-x={0.5} castShadow />
       <group ref={turret} position={[0, 1.55, -0.3]}>
         <Part geometry={G.turret} material={body} position={[0, 0.36, 0]} castShadow />
         <Part geometry={G.turretTop} material={dark} position={[0, 0.8, -0.15]} castShadow />
@@ -204,7 +204,8 @@ function Tank({ room, id, v }: { room: IslandRoom; id: string; v: VehicleState }
     const body = tankBodies.get(id);
     if (body) {
       body.setNextKinematicTranslation({ x: a.x, y: a.y, z: a.z });
-      _q.setFromEuler(_e.set(0, a.rotY, 0));
+      // Collider nghiêng theo dốc như thân xe vẽ (cùng thứ tự Euler YXZ), không thì người đứng trên xe lún/nổi.
+      _q.setFromEuler(_e.set(a.tiltX, a.rotY, a.tiltZ));
       body.setNextKinematicRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w });
     }
     // Tiếng máy: chỉ xe còn chạy, trong tầm nghe.

@@ -1354,6 +1354,8 @@ export const Messages = {
   squadBoard: "squadBoard",
   /** Đánh dấu chuột giữa, câu bộ đàm: gửi lên server, server chuyển cho đồng đội. */
   ping: "ping",
+  /** Đo trễ: server gửi {t} mỗi giây, client dội lại nguyên gói; server tính rtt để tua lại khi dò trúng. */
+  rtt: "rtt",
   radio: "radio",
   respawn: "respawn",
   pickSide: "pickSide",
@@ -1471,7 +1473,8 @@ export interface XpMessage {
 }
 
 /** Mã đóng kết nối khi bị chủ phòng mời ra. */
-export const KICKED_CLOSE_CODE = 4001;
+// 4001 trùng mã SERVER_SHUTDOWN của Colyseus (server tắt thì báo nhầm là bị mời ra).
+export const KICKED_CLOSE_CODE = 4021;
 /** Mã đóng kết nối cũ khi cùng người chơi vào lại bằng kết nối khác (4000–4010 là mã riêng của Colyseus). */
 export const REPLACED_CLOSE_CODE = 4020;
 

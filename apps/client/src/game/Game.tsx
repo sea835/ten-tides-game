@@ -259,7 +259,9 @@ function GameView({ room, onLeave }: { room: IslandRoom; onLeave: () => void }) 
   cameraMode.battle = battle;
   // Hải chiến 3 vs 3: hai chiến hạm, biển rộng, nhìn xa hơn nhiều (đánh nhau ở tầm gần một cây số).
   const naval = useRoomSnapshot(room, (s) => s.mode === "battle" && s.battleMode === "naval");
-  viewReach.scale = naval ? 5.5 : 1;
+  // Map bắn tỉa Pha Đin: đánh nhau tầm 300–400 m nên sương lùi xa; mức đồ hoạ Thấp kẹp 1,3 cho nhẹ.
+  const sniperMap = useRoomSnapshot(room, (s) => s.mode === "battle" && s.battleMode === "war" && s.settings.warMap === "phadin");
+  viewReach.scale = naval ? 5.5 : sniperMap ? (quality === "low" ? 1.3 : 1.6) : 1;
   renderHints.idle = useRoomSnapshot(room, (s) => s.paused);
   useEffect(() => () => void (renderHints.idle = false), []);
 

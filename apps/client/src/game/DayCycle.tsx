@@ -5,14 +5,16 @@ import { dayTime } from "@tentides/content";
 import type { IslandRoom } from "../net.ts";
 import { localEnv, localPosition, sky, weatherFx } from "./shared.ts";
 import { skyUniforms } from "./Sky.tsx";
+import { fogUniforms, gradeUniforms } from "./atmosphere.ts";
+import { aimZoom } from "./settings.ts";
 
 const PALETTE = {
   dayTop: new Color("#3d8fd1"),
   dayHorizon: new Color("#c4e4f3"),
   duskTop: new Color("#2c3c78"),
   duskHorizon: new Color("#f39a68"),
-  nightTop: new Color("#030814"),
-  nightHorizon: new Color("#0e1c33"),
+  nightTop: new Color("#050d1e"),
+  nightHorizon: new Color("#13253f"),
 };
 const SUN_WARM = new Color("#ffb070");
 const SUN_NOON = new Color("#fff4e0");
@@ -65,6 +67,15 @@ function aimLight(light: DirectionalLight, dir: Vector3) {
  */
 const FAR_MARGIN = 15;
 
+/**
+ * Nhìn qua ống phóng đại thì sương lùi xa theo mức phóng (sương tuyến tính 70→280 m phủ 62% ở 200 m, trong khi ống cho chỉnh
+ * nòng tới 600 m): nhân near/far với min(3, 1 + 0,25·(zoom−1)); camera.far đi theo (farForFog). Chỉ đổi giá trị uniform
+ * của sương (near, far), không đổi đồ thị shader nên không sinh bản shader mới.
+ */
+export function scopeFogReach(zoom: number): number {
+  return Math.min(3, 1 + 0.25 * (Math.max(1, zoom) - 1));
+}
+
 /** Hệ số tầm nhìn (sương mù, mặt phẳng xa): hải chiến đặt lớn hơn (biển trống, đánh nhau ở tầm xa). */
 export const viewReach = { scale: 1 };
 const FAR_MIN = 60;
@@ -101,8 +112,10 @@ export function DayCycle({
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const timer = useRef({ timeLeft: -1, at: 0 });
+  // Phơi sáng đang dùng (mắt thích nghi dần): sáng lên chậm, tối đi nhanh hơn.
+  const exposure = useRef(1);
 
-  useFrame(() => {
+  useFrame((_, dt) => {
     const state = room.state;
     // timeLeft chỉ cập nhật mỗi giây; nội suy giữa hai lần để mặt trời đi mượt.
     const now = performance.now();
@@ -137,6 +150,15 @@ export function DayCycle({
     }
     skyUniforms.uSunColor.value.copy(SUN_WARM).lerp(SUN_NOON, day);
     skyUniforms.uNight.value = night;
+    // Phơi sáng tự chỉnh (không đo ảnh, suy ra từ giờ, thời tiết, trong nhà): đêm nâng ~2 lần để thấy địa hình, người ở
+    // 30–50 m mà vẫn ra đêm (sắc xanh, tối ở xa); trời âm u hay vào trong nhà thì mắt thích nghi thêm một chút.
+    const nightLift = battle ? 1.1 : 0.75;
+    const target = (1 + nightLift * night) * (1 + 0.2 * overcast) * (1 + 0.5 * localEnv.indoor);
+    const rate = target > exposure.current ? 0.9 : 2.5;
+    exposure.current += (target - exposure.current) * (1 - Math.exp(-rate * Math.min(dt, 0.1)));
+    gradeUniforms.uExposure.value = exposure.current;
+    gradeUniforms.uNightGrade.value = night * (1 - 0.4 * overcast);
+    fogUniforms.uView.value = localEnv.underwater ? 0 : 1 - 0.6 * Math.max(w.fog, w.rain * 0.55);
     if (localEnv.underwater) {
       // Dưới nước: sương xanh đặc, nhìn không xa, sâu thì tối dần.
       underwaterFog.copy(UNDERWATER_NIGHT).lerp(UNDERWATER_DAY, 1 - night * 0.85);
@@ -151,8 +173,9 @@ export function DayCycle({
         scene.fog.color.copy(horizon);
         // Ban đêm sương mù dày hơn một chút cho thấy tối; trời sương, mưa thì nhìn không xa.
         const murk = Math.max(w.fog, w.rain * 0.55);
-        scene.fog.near = (70 - 62 * murk) * viewReach.scale;
-        scene.fog.far = (280 - 80 * night) * (1 - 0.76 * murk) * viewReach.scale;
+        const reach = viewReach.scale * scopeFogReach(aimZoom.value);
+        scene.fog.near = (70 - 62 * murk) * reach;
+        scene.fog.far = (280 - 80 * night) * (1 - 0.76 * murk) * reach;
       }
       if (scene.background instanceof Color) scene.background.copy(horizon);
     }
@@ -178,7 +201,7 @@ export function DayCycle({
         aimLight(light, sunDir);
       } else {
         // Đêm Battleground: trăng sáng hơn cho vẫn đánh nhau được (bóng người vẫn thấy, xa thì chìm vào tối).
-        light.intensity = (battle ? 0.8 : 0.45) * shade * (1 - 0.5 * overcast) + w.flash * 3;
+        light.intensity = (battle ? 1.05 : 0.6) * shade * (1 - 0.5 * overcast) + w.flash * 3;
         light.color.copy(MOON);
         aimLight(light, MOON_DIR);
       }
@@ -190,7 +213,7 @@ export function DayCycle({
       // Sáng sớm, chạng vạng và ban đêm vẫn phải đủ sáng để đi lại (đêm có ánh trăng xanh nhạt).
       // Có ánh trời môi trường thì ban ngày đèn bán cầu chỉ đỡ thêm; đêm trời tối đen nên vẫn cần đèn như cũ.
       const hemiScale = ibl ? 0.4 + 0.6 * night : 1;
-      h.intensity = (0.75 + 0.25 * dusk + 0.4 * day) * hemiScale * shade * (localEnv.underwater ? 0.7 : 1) * (1 - 0.15 * overcast) + w.flash * 1.5;
+      h.intensity = (0.75 + 0.25 * dusk + 0.4 * day) * (1 + 0.35 * night * (battle ? 1 : 0.5)) * hemiScale * shade * (localEnv.underwater ? 0.7 : 1) * (1 - 0.15 * overcast) + w.flash * 1.5;
       h.color.copy(horizon).lerp(MOON_SKY, night * 0.7).lerp(top, 0.25 * day);
       h.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, 0.3 + 0.7 * day);
       if (w.flash > 0) {

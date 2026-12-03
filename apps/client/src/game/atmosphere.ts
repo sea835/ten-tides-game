@@ -1,8 +1,9 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, ShaderChunk, UnsignedByteType, Vector2, type DirectionalLight, type Fog, type Scene } from "three";
 import type { Node } from "three/webgpu";
-import { Fn, cameraPosition, float, fog, mix, positionView, positionWorld, reference, select, smoothstep, texture, uniform, vec2 } from "three/tsl";
+import { Fn, cameraPosition, dot, float, fog, max, mix, positionView, positionWorld, reference, select, smoothstep, texture, uniform, vec2 } from "three/tsl";
 import { WATER_LEVEL } from "@tentides/content";
 import { fbm } from "./textures.ts";
+import { skyUniforms } from "./Sky.tsx";
 
 // Khí quyển dùng chung cho mọi vật liệu: sương mù bám theo độ cao (dày ở thung lũng, trên mặt biển, mỏng dần khi lên
 // cao) và bóng mây trôi trên mặt đất.
@@ -46,6 +47,34 @@ export function heightFogFactor(sceneFog: Fog): Node<"float"> {
 }
 
 /**
+ * Sương theo hướng nhìn: DayCycle ghi `uView` (1 là đủ, 0 là sương trơn một màu: dưới nước). Chỉ là uniform nên bật
+ * tắt theo cảnh không đổi đồ thị shader.
+ */
+export const fogUniforms = { uView: uniform(1) };
+
+/**
+ * Phơi sáng và sắc đêm của hậu kỳ (postFx.ts đọc, DayCycle ghi mỗi khung hình): `uExposure` nhân màu trước tone map (mắt
+ * thích nghi dần với tối), `uNightGrade` (0–1) ngả chỗ tối về xanh lạnh như mắt thấy trong đêm. Chỉ là uniform.
+ */
+export const gradeUniforms = { uExposure: uniform(1), uNightGrade: uniform(0) };
+
+/**
+ * Màu sương theo hướng nhìn, khớp với vòm trời (Sky.tsx) để vật ở xa chìm vào ĐÚNG màu trời sau lưng nó: nhìn lên cao
+ * thì ngả về màu đỉnh trời (cùng công thức dải màu), nhìn về phía mặt trời thì ánh nắng tán xạ ửng màu nắng (cùng
+ * các số hạng Mie `s^8`, `s^2` của bầu trời, bỏ đĩa mặt trời). `base` là màu chân trời của `scene.fog`.
+ */
+function fogColorNode(base: Node<"color">): Node<"vec3"> {
+  const { uTop, uSunDir, uSunColor, uNight, uCloud } = skyUniforms;
+  const d = positionWorld.sub(cameraPosition).normalize();
+  const h = d.y.clamp(0, 1);
+  const glowH = float(1).sub(h).pow(5);
+  const toward = max(dot(d, uSunDir), 0);
+  const scatter = toward.pow(8).mul(0.35).add(toward.pow(2).mul(0.08).mul(glowH)).mul(float(1).sub(uNight)).mul(float(1).sub(uCloud.mul(0.5)));
+  const sky = mix(uTop, base, glowH).add(uSunColor.mul(scatter));
+  return mix(base, sky, fogUniforms.uView) as Node<"vec3">;
+}
+
+/**
  * Cài khí quyển cho một cảnh: sương bám độ cao cho MỌI vật liệu (node sương của cảnh, đọc near/far/màu từ
  * `scene.fog`). Gọi một lần sau khi cảnh có `fog` (kiểu Fog tuyến tính).
  */
@@ -53,7 +82,7 @@ export function installAtmosphere(scene: Scene) {
   const sceneFog = scene.fog as Fog | null;
   if (!sceneFog || (scene as { fogNode?: Node }).fogNode) return;
   cloudTexture();
-  (scene as { fogNode?: Node }).fogNode = fog(reference("color", "color", sceneFog), heightFogFactor(sceneFog));
+  (scene as { fogNode?: Node }).fogNode = fog(fogColorNode(reference("color", "color", sceneFog)), heightFogFactor(sceneFog));
 }
 
 // ---------------------------------------------------------------------------- bóng mây

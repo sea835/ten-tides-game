@@ -213,9 +213,10 @@ function rayLeaning(o: V3, d: V3, b: BodyPose, headY: number): { t: number; part
 
 /**
  * Server kiểm tra lại một điểm trúng (điểm đạn ở khoảng cách người bắn báo): có nằm sát thân người này không (nới
- * rộng một chút cho độ trễ mạng), và có phải trúng đầu không. Trả null nếu điểm quá xa thân.
+ * rộng một chút cho độ trễ mạng), và có phải trúng đầu không. Trả null nếu điểm quá xa thân. `slack` là dung sai ngang (m):
+ * mặc định 1,6 khi chỉ biết chỗ đứng hiện tại; server đã tua `b` về đúng thời điểm client thấy thì truyền ~0,5.
  */
-export function checkBodyPoint(p: V3, b: BodyPose, claimedHead: boolean): { head: boolean } | null {
+export function checkBodyPoint(p: V3, b: BodyPose, claimedHead: boolean, slack = 1.6): { head: boolean } | null {
   if (b.prone) {
     const { head, a, c } = proneParts(b);
     const toHead = Math.hypot(p[0] - head[0], p[1] - head[1], p[2] - head[2]);
@@ -227,7 +228,7 @@ export function checkBodyPoint(p: V3, b: BodyPose, claimedHead: boolean): { head
   const height = b.crouch ? 1.25 : 1.8;
   // Đang nghiêng: thân trên, đầu lệch sang bên, nên đo khoảng cách ngang từ trục thân đã lệch ở đúng độ cao điểm trúng.
   const sh = leanShift(b.rotY, b.lean ?? 0, b.crouch, p[1] - b.y);
-  if (Math.hypot(p[0] - b.x - sh[0], p[2] - b.z - sh[2]) > 1.6 || p[1] < b.y - 0.5 || p[1] > b.y + height + 0.5) return null;
+  if (Math.hypot(p[0] - b.x - sh[0], p[2] - b.z - sh[2]) > slack || p[1] < b.y - 0.5 || p[1] > b.y + height + 0.5) return null;
   return { head: claimedHead && p[1] > b.y + height - 0.55 };
 }
 

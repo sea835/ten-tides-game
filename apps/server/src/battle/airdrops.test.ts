@@ -44,6 +44,11 @@ describe("thùng thính trong phòng", () => {
     expect(a.smoke).toBeGreaterThan(0);
     expect(put.some((p) => p.itemId === "armor:3")).toBe(true);
     for (const p of put) expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeLessThan(AIRDROP.ring + 1);
+    // Đồ không chồng lên nhau (hai vòng) và không đè lên thùng.
+    for (let i = 0; i < put.length; i++) {
+      expect(Math.hypot(put[i]!.x - a.x, put[i]!.z - a.z)).toBeGreaterThan(1.2);
+      for (let j = i + 1; j < put.length; j++) expect(Math.hypot(put[i]!.x - put[j]!.x, put[i]!.z - put[j]!.z)).toBeGreaterThan(0.6);
+    }
   });
 
   it("thả tối đa vài thùng mỗi trận, chiến trường và ngoài pha đánh nhau thì không thả", () => {

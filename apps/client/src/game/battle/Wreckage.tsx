@@ -117,6 +117,8 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
   const dustMesh = useRef<InstancedMesh>(null);
   const levels = useRef(new Uint8Array(map.boxes.length));
   const seen = useRef(new Uint8Array(map.boxes.length));
+  /** Khung hình đầu đã áp trạng thái sẵn có của phòng (người vào giữa trận): im lặng, không văng mảnh, không tiếng đổ. */
+  const primed = useRef(false);
   const chunks = useRef<Chunk[]>([]);
   const dust = useRef<Dust[]>([]);
   const chunkRing = useRef(0);
@@ -253,7 +255,7 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
         effects.clearIn.push(b);
         // Nhà sập (nhiều khối cùng lúc) thì mảnh rơi thẳng xuống; tường lẻ thì văng ra.
         const collapse = b.part === "floor" || b.part === "roof";
-        if (Math.hypot(b.x - camera.position.x, b.z - camera.position.z) < 150) {
+        if (primed.current && Math.hypot(b.x - camera.position.x, b.z - camera.position.z) < 150) {
           burst(b, collapse);
           if (!collapse && crumbles++ < 2) playCrumble({ x: b.x, y: b.y, z: b.z }, b.mat === "wood" ? "wood" : b.mat === "sandbag" ? "dirt" : "concrete", 0);
         }
@@ -283,6 +285,7 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
       apply(i, v);
     });
     for (let i = 0; i < lv.length; i++) if (lv[i] && !mark[i]) apply(i, 0);
+    primed.current = true;
 
     // --- mảnh vỡ
     const cm = chunkMesh.current;

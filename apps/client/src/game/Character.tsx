@@ -16,6 +16,7 @@ import { withRelief } from "./character/relief.ts";
 import { BeltDangles, GunSling, HeadRig, TorsoDangles } from "./character/accessories.tsx";
 import { ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg, type GroundProbe } from "./character/locomotion.ts";
 import { kickDust, scrapeSparks } from "./character/motionFx.ts";
+import { contactLen, duty, foldAngle, footPath, liftHeight, moveAngle, phaseRate, runBlend, springStep, turnState, updateTurn, type FootPath, type GaitMode } from "./character/gait.ts";
 
 export interface Motion {
   moving: boolean;
@@ -61,6 +62,8 @@ export interface Motion {
   jumps?: number;
   /** Đang lao người nằm sấp (dolphin dive): bay ra trước rồi trượt khuỷu tay trên đất. */
   diving?: boolean;
+  /** Máu hiện có: tụt xuống thì giật người một cái (trúng đạn). */
+  hp?: number;
 }
 
 /**
@@ -331,6 +334,15 @@ const _nC = new Vector3();
 const _nL = new Vector3();
 const _nR = new Vector3();
 const LEGS = [1, -1] as const;
+/** Cổ chân khi đứng thẳng (m trên mặt đất), dài cả chân. */
+const ANKLE_Y = HIP_Y - THIGH - SHIN;
+const LEG = THIGH + SHIN;
+/** Quỹ đạo bàn chân theo nhịp và đích cổ chân từng bên (khung hông): dùng lại, không cấp phát mỗi khung hình. */
+const _fp: FootPath = { z: 0, lift: 0, toe: 0, stance: false, k: 0 };
+const newFoot = () => ({ x: 0, z: 0, lift: 0, toe: 0, thigh: 0, knee: 0, foot: 0, splay: 0 });
+const _ftL = newFoot();
+const _ftR = newFoot();
+const _turn = { offset: 0, step: 0 };
 
 // ---------------------------------------------------------------------------- nhân vật
 
@@ -416,6 +428,8 @@ export function Character({
   const handR = useRef<Group>(null);
   const knifeR = useRef<Group>(null);
   const body = useRef<Group>(null);
+  /** Hông và hai chân: xoay theo hướng đi, theo hai bàn chân khi quay tại chỗ (thân trên vẫn nhìn về trước). */
+  const hips = useRef<Group>(null);
   const torso = useRef<Group>(null);
   const head = useRef<Group>(null);
   const gun = useRef<Group>(null);
@@ -430,6 +444,12 @@ export function Character({
     air: 0, wasAir: false, jumpN: -1, jumpT: 99, landT: 99, landAmt: 0, fallV: 0,
     // Quay người (rad/giây) để nghiêng vào cua; IK chân: độ cao đất dưới mỗi chân so với gốc, góc dốc dưới bàn chân.
     yaw: 0, yawRate: 0, bank: 0, ikW: 0, ikL: 0, ikR: 0, pitchL: 0, pitchR: 0, rollL: 0, rollR: 0, fxAt: 0,
+    // Vận tốc thật đo từ vị trí gốc (m/s, thế giới), hướng đi so với mặt, gia tốc (để ngả người khi tăng / giảm tốc).
+    px: 0, pz: 0, hasPos: false, vx: 0, vz: 0, mAng: 0, spdPrev: 0, acc: 0,
+    // Hông xoay theo hướng đi; hông hạ / nhún theo chân trụ; hai bàn chân khi quay tại chỗ.
+    hipYaw: 0, hipY: 0, turn: turnState(0),
+    // Giật người khi trúng đạn (lò xo ngả ra sau, lắc ngang), máu lần trước; nhịp thở lệch riêng từng người.
+    hit: { x: 0, v: 0 }, hitZ: { x: 0, v: 0 }, hp: -1, seed: Math.random() * 100,
   });
 
   const gunId = weapon || "";
@@ -445,6 +465,8 @@ export function Character({
     // Chặn dt như LocalPlayer: dt thô khiến `a.actT` nhảy quá thời lượng trong một bước,
     // nên hành động một lần (swing/chop/throw/shoot) bị bỏ qua hoàn toàn, không phát ra gì.
     let dt = Math.min(raw, 0.05);
+    // Thời gian thật từ lần tính trước (gồm các khung bỏ qua), để đo vận tốc từ vị trí.
+    let span = raw;
     const bm = body.current?.matrixWorld.elements;
     // Bình phương khoảng cách tới camera (chỉ đặt chân bám đất, tung bụi khi ở gần).
     let camD2 = Infinity;
@@ -463,6 +485,7 @@ export function Character({
         return;
       }
       dt += sk.acc;
+      span += sk.acc;
       sk.acc = 0;
     }
     // Nhân hitstop thêm: nhân vật đứng lại một nhịp ngắn khi trúng đạn.
@@ -484,6 +507,17 @@ export function Character({
       a.fireN = m.firing;
     }
     a.kick *= Math.exp(-dt * 16);
+    // Trúng đạn (máu tụt): thân giật ngả ra sau, lắc sang một bên, lò xo phai trong ~0,4 giây.
+    if (m.hp !== undefined) {
+      if (a.hp >= 0 && m.hp < a.hp && m.hp > 0) {
+        const k = 0.5 + Math.min(1, (a.hp - m.hp) / 40);
+        a.hit.v += 5 * k;
+        a.hitZ.v += (Math.random() < 0.5 ? -4 : 4) * k;
+      }
+      a.hp = m.hp;
+    }
+    springStep(a.hit, dt);
+    springStep(a.hitZ, dt);
     a.actT += dt;
     const ease = (k: number) => Math.min(1, dt * k);
     a.climb += ((m.climbing ? 1 : 0) - a.climb) * ease(8);
@@ -500,8 +534,7 @@ export function Character({
     // Giữa chừng nằm xuống / đứng dậy: khuỵu gối chống xuống rồi mới nằm hẳn (lao người thì bỏ qua, nằm thẳng luôn).
     a.dive += ((m.diving ? 1 : 0) - a.dive) * ease(m.diving ? 14 : 4);
     const mid = Math.sin(Math.PI * a.proneLin) * (1 - a.dive);
-    const target = m.moving ? (m.running && !crouching ? 1 : 0.6) : 0;
-    a.amount += (target - a.amount) * ease(10);
+    a.amount += ((m.moving ? 1 : 0) - a.amount) * ease(10);
     a.sit += ((m.sitting && !m.moving ? 1 : 0) - a.sit) * ease(8);
     a.slide += ((m.sliding ? 1 : 0) - a.slide) * ease(12);
     a.swim += ((m.swimming ? 1 : 0) - a.swim) * ease(5);
@@ -554,33 +587,123 @@ export function Character({
     const sprintK = a.run * clamp((m.speed ?? 8) / 6, 0, 1) * (1 - air);
     a.bank += (clamp(-a.yawRate * BANK_PER_TURN, -BANK_MAX, BANK_MAX) * sprintK - a.bank) * ease(6);
 
-    // Đi khom thì bước ngắn, chậm hơn.
-    // Nhịp bước: biết tốc độ thật thì mỗi bước đi đúng một sải (đi khom sải ngắn, chạy sải dài), chân không trượt trên đất.
-    const stride = proning ? 0.35 : crouching ? 0.42 : m.running ? 1.05 : 0.7;
-    const moving = a.amount > 0.05 || m.swimming;
-    // Trần cao hơn trước (24) để bước ở tốc độ chạy 16 m/s còn khớp sải chân, không còn trượt nhẹ.
-    const rate = m.swimming ? 7 : m.speed !== undefined ? Math.min(40, (Math.PI * m.speed) / stride) : m.running && !crouching ? 17 : 12.5 - 3 * crouch;
-    if (moving && !(m.diving && a.dive > 0.5)) {
-      a.phase += dt * rate;
-    } else {
-      // Dừng lại thì nội suy về bội số gần nhất của π cho bằng 0. Trước đây phase đứng yên giữa
-      // chừng nên chân dừng ở góc ngẫu nhiên, khác nhau mỗi lần chạy.
-      const near = Math.round(a.phase / Math.PI) * Math.PI;
-      a.phase += (near - a.phase) * Math.min(1, dt * 10);
+    // ------------------------------------------------ nhịp chân (character/gait.ts): nhịp, sải theo tốc độ thật
+    // Vận tốc thật đo từ vị trí gốc trên thế giới (ma trận khung trước): biết đi tới, đi ngang hay lùi so với hướng
+    // mặt, cho cả mình lẫn người khác mà không cần thêm trường mạng.
+    if (root) {
+      const rw = root.matrixWorld.elements;
+      if (a.hasPos && span > 0) {
+        let vx = (rw[12]! - a.px) / span;
+        let vz = (rw[14]! - a.pz) / span;
+        // Dịch chuyển tức thời (hồi sinh, lên xuống xe): bỏ qua.
+        if (vx * vx + vz * vz > 900) vx = vz = 0;
+        const k = Math.min(1, span * 10);
+        a.vx += (vx - a.vx) * k;
+        a.vz += (vz - a.vz) * k;
+      } else a.turn.feet = yaw;
+      a.px = rw[12]!;
+      a.pz = rw[14]!;
+      a.hasPos = true;
     }
+    const spd = m.swimming ? 0 : (m.speed ?? Math.hypot(a.vx, a.vz));
+    if (dt > 0) a.acc += (clamp((spd - a.spdPrev) / dt, -30, 30) - a.acc) * ease(6);
+    a.spdPrev = spd;
+    // Hướng đi trong khung nhân vật (+x là bên trái): đi chậm quá thì giữ hướng cũ.
+    const lx = a.vx * Math.cos(yaw) - a.vz * Math.sin(yaw);
+    const lz = a.vx * Math.sin(yaw) + a.vz * Math.cos(yaw);
+    if (lx * lx + lz * lz > 0.16) {
+      const want = moveAngle(lx, lz);
+      a.mAng += Math.atan2(Math.sin(want - a.mAng), Math.cos(want - a.mAng)) * ease(10);
+    } else a.mAng += Math.atan2(Math.sin(-a.mAng), Math.cos(-a.mAng)) * ease(2);
+    const gm: GaitMode = proning ? "prone" : crouching ? "crouch" : "stand";
+    const upright = !proning && !m.swimming && !m.climbing && !m.sitting && !m.sliding && !m.diving;
+    // Đi chéo, đi ngang: hông xoay một phần theo hướng đi (lùi chéo thì xoay ngược lại), thân trên vẫn nhìn về trước.
+    a.hipYaw += ((upright && a.amount > 0.1 ? clamp(foldAngle(a.mAng) * 0.55, -0.5, 0.5) : 0) - a.hipYaw) * ease(6);
+    const rel = a.mAng - a.hipYaw;
+    const cosR = Math.cos(rel);
+    const sinR = Math.sin(rel);
+    // Bước ngang thì sải ngắn lại, nhịp nhanh lên tương ứng (chân trụ vẫn ghim).
+    const strideK = upright ? 1 - 0.35 * Math.abs(sinR) : 1;
+    const moving = a.amount > 0.05 || m.swimming;
+    const rate = m.swimming ? 7 : phaseRate(spd, gm) / strideK;
+    // Dừng thì nhịp chậm dần theo tốc độ (chân thu về dưới hông vì sải co về 0), không quay ngược pha giật chân.
+    if (moving && !(m.diving && a.dive > 0.5)) a.phase += dt * rate;
+    // Quay tại chỗ: thân quay lệch quá vùng chết thì nhấc chân bước xoay theo.
+    updateTurn(a.turn, yaw, !(upright && !airNow && a.amount < 0.1), dt, _turn);
     const swim = a.swim;
     const climb = a.climb;
     const sit = a.sit * (1 - swim);
     const slide = a.slide * (1 - swim);
     const amount = a.amount * (1 - 0.45 * crouch);
-    const run = m.running ? 1 : 0;
+    const go = Math.min(1, a.amount);
+    // Đi (0) → chạy (1) theo tốc độ thật.
+    const runK = runBlend(spd) * go;
     // Đi khom (0–1): đã nhấc chân bước thật; bò (0–1) khi nằm.
     const walkC = Math.min(1, a.amount / 0.5);
     const crawl = Math.min(1, a.amount / 0.3) * (1 - a.dive);
     // Dáng đi đứng bình thường (lắc hông, vặn vai): tắt dần khi ngồi xổm, nằm, trượt, bơi, leo, ngồi, bay.
     const gaitW = amount * (1 - crouch) * (1 - prone) * (1 - slide) * (1 - swim) * (1 - climb) * (1 - sit) * (1 - air);
-    const sinP = Math.sin(a.phase);
-    const cosP = Math.cos(a.phase);
+    // Pha lệch cho sinP = 0 đúng lúc chân trái giữa pha chạm đất (dương: chân trái đang ở sau, tay trái vung trước).
+    const dK = duty(spd, gm);
+    const shiftP = upright ? Math.PI * dK : 0;
+    const sinP = Math.sin(a.phase - shiftP);
+    const cosP = Math.cos(a.phase - shiftP);
+    // Ngả người: chạy càng nhanh càng đổ tới, tăng tốc đổ thêm, phanh thì ngả lại; lùi thì hơi ngả sau. Đi khom thì cúi
+    // người; nhún lấy đà, đáp đất thì gập người tới.
+    const runLean = (0.04 + clamp(0.014 * spd, 0, 0.15) + clamp(a.acc * 0.012, -0.08, 0.1)) * go * Math.cos(a.mAng);
+    const pitchBody = runLean * (1 - crouch) * (1 - air) + 0.1 * crouch * walkC + 0.08 * air + 0.12 * landSq + 0.1 * wind;
+
+    // ------------------------------------------------ đích cổ chân theo nhịp: chân trụ ghim trên đất, chân vung nhấc lên
+    // Hông cao theo tầm với của chân trụ (đi: cao nhất giữa bước, thấp lúc hai chân cùng chạm), chạy thì nhún xuống giữa
+    // pha chạm đất (gối chùn đỡ người) và bổng lên lúc bay: ngược pha với đi.
+    const len = upright ? contactLen(spd, gm) * strideK * go : 0;
+    const lift = upright ? liftHeight(spd, gm) * go * Math.min(1, spd / 0.6) : 0;
+    let need = 0;
+    let comp = 0;
+    for (const side of LEGS) {
+      const ft = side === 1 ? _ftL : _ftR;
+      footPath(a.phase / (2 * Math.PI) + (side === 1 ? 0 : 0.5), len, dK, lift, runK, _fp);
+      ft.z = _fp.z * cosR;
+      // Bước ngang không bắt chéo chân qua phía bên kia.
+      const x = side * HIP_X + _fp.z * sinR;
+      ft.x = side === 1 ? Math.max(0.03, x) : Math.min(-0.03, x);
+      ft.lift = _fp.lift + (side === 1 ? Math.max(0, _turn.step) : Math.max(0, -_turn.step)) * 0.09;
+      ft.toe = _fp.toe;
+      if (_fp.stance && go > 0.01) {
+        if (_fp.k < 0.5) need = Math.min(need, Math.sqrt(Math.max(0, (LEG - 0.01) ** 2 - _fp.z * _fp.z)) - LEG);
+        comp = Math.max(comp, Math.sin(Math.PI * _fp.k) * 0.06 * runK);
+      }
+    }
+    a.hipY += ((Math.min(0, Math.max(-0.12, need) + CROUCH_DROP * crouch) - comp) * (upright ? 1 : 0) - a.hipY) * ease(18);
+    // Cao độ hông khi đi (so với đứng thẳng): đích cổ chân tính theo đúng chỗ hông sẽ đặt.
+    const hipH = HIP_Y + a.hipY - CROUCH_DROP * crouch;
+    const cpb = Math.cos(pitchBody);
+    const spb = Math.sin(pitchBody);
+    for (const side of LEGS) {
+      const ft = side === 1 ? _ftL : _ftR;
+      // Vectơ hông → cổ chân trên thế giới, đổi sang khung thân (đã ngả `pitchBody`).
+      const wy = ANKLE_Y + ft.lift - hipH;
+      const by = wy * cpb + ft.z * spb;
+      const bz = -wy * spb + ft.z * cpb;
+      const dx = ft.x - side * HIP_X;
+      ft.splay = Math.atan2(dx, -by);
+      let ys = -Math.hypot(dx, by);
+      // Xa quá tầm (cuối pha chạm đất): kiễng gót, mũi giày tì đất đẩy người đi.
+      const R = LEG - 0.002;
+      let toe = ft.toe;
+      if (bz * bz + ys * ys > R * R && Math.abs(bz) < R) {
+        const ny = -Math.sqrt(R * R - bz * bz);
+        toe = Math.max(toe, Math.asin(Math.min(0.9, (ny - ys) / 0.15)));
+        ys = ny;
+      }
+      solveLeg(bz, ys, _legIk);
+      ft.thigh = _legIk.thigh;
+      ft.knee = _legIk.knee;
+      // Bàn chân song song mặt đất (bù cả độ ngả người) rồi gập theo nhịp.
+      ft.foot = -(ft.thigh + ft.knee) - pitchBody + toe;
+    }
+    // Hông xoay (đi ngang, quay tại chỗ) để dò đất đúng chỗ sắp đặt chân.
+    const hipYawAll = a.hipYaw + _turn.offset;
 
     // ------------------------------------------------ đất dưới chân (IK): bàn chân đặt đúng mặt dốc, hông hạ theo chân thấp
     let ikTarget = 0;
@@ -590,10 +713,14 @@ export function Character({
       const hc = ground(rm[12]!, ry, rm[14]!, _nC);
       // Gốc cách mặt đất ngay dưới quá xa: đang đứng mép bậc, trên xe... thì thôi.
       if (Number.isFinite(hc) && Math.abs(hc - ry) < 0.3) {
-        const fl = footL.current.matrixWorld.elements;
-        const fr = footR.current.matrixWorld.elements;
-        const hl = ground(fl[12]!, ry, fl[14]!, _nL);
-        const hr = ground(fr[12]!, ry, fr[14]!, _nR);
+        // Dò đất ở chỗ bàn chân SẮP đặt (đích cổ chân khung này, xoay theo hông rồi theo gốc), không phải chỗ khung
+        // trước: chân trụ ghim đúng điểm, không trễ một khung.
+        const ch = Math.cos(hipYawAll);
+        const sh = Math.sin(hipYawAll);
+        const wx = (f: typeof _ftL) => rm[0]! * (f.x * ch + f.z * sh) + rm[8]! * (f.z * ch - f.x * sh) + rm[12]!;
+        const wz = (f: typeof _ftL) => rm[2]! * (f.x * ch + f.z * sh) + rm[10]! * (f.z * ch - f.x * sh) + rm[14]!;
+        const hl = ground(wx(_ftL), ry, wz(_ftL), _nL);
+        const hr = ground(wx(_ftR), ry, wz(_ftR), _nR);
         if (Number.isFinite(hl) && Number.isFinite(hr)) {
           ikTarget = 1;
           const k = ease(16);
@@ -621,22 +748,16 @@ export function Character({
     const drop = clamp(Math.min(0, a.ikL, a.ikR), -0.35, 0) * ikW;
 
     // ------------------------------------------------ chân: đùi, gối, cổ chân
-    // Đi: đùi vung trước sau; gối gập khi chân đang đưa ra trước (pha vung), duỗi thẳng lúc chạm đất.
+    // Đứng, đi, chạy, đi khom: đùi và gối giải ngược từ đích cổ chân theo nhịp (chân trụ ghim, chân vung nhấc lên).
     const legPose = (side: 1 | -1) => {
       const ph = a.phase + (side === 1 ? 0 : Math.PI);
-      const sw = Math.sin(ph) * 0.75 * amount;
-      let thigh = sw;
-      let knee = amount * (0.12 + (0.55 + 0.85 * run) * Math.max(0, -Math.cos(ph - 0.35)));
-      // Ngồi xổm: chân trái chống trước, gối phải quỳ gần chạm đất; đi khom thì hai chân gập đều.
+      const ft = side === 1 ? _ftL : _ftR;
+      let thigh = ft.thigh;
+      let knee = ft.knee;
+      // Ngồi xổm đứng yên: chân trái chống trước, gối phải quỳ gần chạm đất.
       const idleCrouch = 1 - Math.min(1, a.amount / 0.3);
-      const kneelT = side === 1 ? -1.3 : -0.4;
-      const kneelK = side === 1 ? 2.05 : 1.95;
-      // Đi khom: đùi vung rõ trước sau, gối gập thêm khi nhấc chân (pha vung), duỗi ra khi chân chống sau.
-      const walkK = walkC;
-      const cT = lerp(-1.08, kneelT, idleCrouch) + Math.sin(ph) * 0.5 * walkK;
-      const cK = lerp(2.16, kneelK, idleCrouch) + (0.55 * Math.max(0, -Math.cos(ph - 0.35)) - 0.3 * Math.max(0, Math.cos(ph))) * walkK;
-      thigh = lerp(thigh, cT, crouch);
-      knee = lerp(knee, cK, crouch);
+      thigh = lerp(thigh, side === 1 ? -1.3 : -0.4, crouch * idleCrouch);
+      knee = lerp(knee, side === 1 ? 2.05 : 1.95, crouch * idleCrouch);
       // Nhảy: nhún lấy đà (gập gối), bật duỗi thẳng; trên không co chân giữ thăng bằng (trái co nhiều, phải co ít),
       // sắp chạm đất thì duỗi ra đón; vừa đáp thì nhún gối theo độ mạnh cú rơi.
       const tuck = air * (1 - ext) * (1 - 0.55 * reachDown);
@@ -671,13 +792,15 @@ export function Character({
       // Cổ chân giữ bàn chân gần song song mặt đất (quỳ thì mũi giày chống xuống; bật nhảy thì mũi chân duỗi).
       const flat = -(thigh + knee);
       const kneelFoot = side === -1 ? (1.25 + flat) * crouch * idleCrouch : 0;
-      const foot = lerp(flat * (1 - swim * 0.6) * (1 - climb * 0.5) + kneelFoot + (1 - sit) * (1 - crouch) * amount * 0.25 * Math.sin(ph + 0.6) + 0.5 * ext, 1.1, prone);
+      // Đang đi: góc bàn chân theo quỹ đạo (gót chạm ngóc mũi, kiễng gót lúc đẩy), bù cả độ ngả người.
+      const stepFoot = upright ? (ft.foot - flat) * (1 - air) * (1 - crouch * idleCrouch) : 0;
+      const foot = lerp(flat * (1 - swim * 0.6) * (1 - climb * 0.5) + kneelFoot + stepFoot + 0.5 * ext, 1.1, prone);
       _pose.thigh = thigh;
       _pose.knee = knee;
       _pose.foot = foot;
       // Bò: đùi xoay quanh trục dọc thân cho gối chĩa ra ngoài; dạng chân ra khi co lên.
       _pose.twist = side * 1.4 * draw * prone;
-      _pose.splay = side * (0.04 + 0.1 * sit + 0.12 * crouch + 0.14 * prone + 0.55 * draw * prone + 0.18 * tuck) + (side === -1 ? -0.4 * slide : 0);
+      _pose.splay = side * (0.04 + 0.1 * sit + 0.12 * crouch + 0.14 * prone + 0.55 * draw * prone + 0.18 * tuck) + (side === -1 ? -0.4 * slide : 0) + (upright ? ft.splay * (1 - air) : 0);
       return _pose;
     };
     for (const side of LEGS) {
@@ -710,17 +833,21 @@ export function Character({
         foot.current.rotation.z = (side === 1 ? a.rollL : a.rollR) * ikW;
       }
     }
+    // Hông: theo hướng đi và hai bàn chân (quay tại chỗ); xoay theo chân bước (hông bên chân bước tới đưa ra trước).
+    if (hips.current) hips.current.rotation.y = hipYawAll + sinP * 0.08 * gaitW * Math.abs(cosR);
 
     // ------------------------------------------------ tay khi không cầm súng (và khi đang bơi, leo)
-    const swing = Math.sin(a.phase) * 0.75 * amount * (1 - swim) * (1 - air);
+    // Tay vung ngược chân cùng bên (chân trái ở sau thì tay trái vung trước: x âm là đưa ra trước); đi ngang vung ít.
+    const swing = sinP * (0.3 + 0.4 * runK) * go * (0.4 + 0.6 * Math.abs(cosR)) * (1 - swim) * (1 - air);
     const stroke = swim * (a.amount > 0.05 ? 1 : 0.35);
     const pull = Math.sin(a.climbPhase);
-    // Khuỷu: hơi co khi đi, co nhiều khi chạy.
-    const elbowWalk = (0.18 + amount * (0.35 + 0.95 * run)) * (1 - sit) * (1 - swim) + 0.45 * sit + 0.15 * swim;
-    let armLx = ((swing * 0.9 * (1 - sit) - 0.75 * sit) * (1 - swim) + (-Math.PI + Math.sin(a.phase) * 1.6) * stroke) * (1 - climb) + (-2.6 + pull * 0.45) * climb;
-    let armRx = ((-swing * 0.9 * (1 - sit) - 0.75 * sit) * (1 - swim) + (-Math.PI - Math.sin(a.phase) * 1.6) * stroke) * (1 - climb) + (-2.6 - pull * 0.45) * climb;
-    let elbowL = elbowWalk * (1 - climb) + 0.35 * climb;
-    let elbowR = elbowL;
+    // Khuỷu: hơi co khi đi, gập gần vuông khi chạy; co thêm khi tay vung ra trước.
+    const elbowWalk = (0.2 + go * (0.15 + 1.1 * runK)) * (1 - sit) * (1 - swim) + 0.45 * sit + 0.15 * swim;
+    const elbowSw = 0.3 * go * (0.5 + 0.5 * runK) * (1 - sit) * (1 - swim) * (1 - climb);
+    let armLx = ((-swing * (1 - sit) - 0.75 * sit) * (1 - swim) + (-Math.PI + Math.sin(a.phase) * 1.6) * stroke) * (1 - climb) + (-2.6 + pull * 0.45) * climb;
+    let armRx = ((swing * (1 - sit) - 0.75 * sit) * (1 - swim) + (-Math.PI - Math.sin(a.phase) * 1.6) * stroke) * (1 - climb) + (-2.6 - pull * 0.45) * climb;
+    let elbowL = elbowWalk * (1 - climb) + 0.35 * climb + elbowSw * Math.max(0, sinP);
+    let elbowR = elbowWalk * (1 - climb) + 0.35 * climb + elbowSw * Math.max(0, -sinP);
     // Dạng tay sang hai bên (giữ thăng bằng trên không, quệt đất khi trượt).
     let armLz = 0.1 * (1 - climb) + 0.35 * climb;
     let armRz = -0.1 * (1 - climb) - 0.35 * climb;
@@ -805,42 +932,48 @@ export function Character({
     if (knifeR.current) knifeR.current.visible = (knife || stabbing) && climb < 0.5 && swim < 0.5;
     // Nằm sấp: súng luôn tì vai; góc nòng tính trong khung thân (thân đã ngả gần nằm ngang) nên cộng bù góc ngả.
     const aimW = withGun ? Math.max(a.aim, prone, shoulder ? 1 : 0) : 0;
+    // Đứng yên: nhịp thở (~3,8 giây) và dồn trọng tâm chậm (~7,5 giây), lệch pha riêng từng người.
+    const tb = now / 1000 + a.seed;
+    const breath = Math.sin((tb * Math.PI * 2) / 3.8);
+    const shift = Math.sin((tb * Math.PI * 2) / 7.5);
+    const idle = (1 - go) * (1 - crouch) * (1 - prone) * (1 - sit) * (1 - swim) * (1 - climb) * (1 - air) * (1 - slide) * (1 - 0.6 * aimW);
     if (body.current) {
-      const bob = a.amount < 0.05 ? Math.sin(now / 700) * 0.008 : Math.abs(Math.cos(a.phase)) * 0.05 * amount * (1 - air);
+      // Hông lên xuống theo chân trụ (a.hipY, tính cùng đích cổ chân); đứng yên thì thở nhẹ; trúng đạn thì chùn gối.
+      const bob = a.hipY + breath * 0.004 - Math.abs(a.hit.x) * 0.05;
       // Hạ thấp: ngồi, ngồi xổm, trượt, nhún lấy đà, nhún khi đáp đất, khuỵu gối giữa chừng nằm xuống.
       const low = bob * (1 - sit) - SIT_DROP * sit - CROUCH_DROP * crouch - SLIDE_DROP * slide - 0.3 * landSq * (1 - crouch) - 0.13 * wind - 0.17 * mid;
       // Xoay quanh gót chân nên phải nhấc người lên theo góc nằm để đầu vẫn nhô khỏi mặt nước.
       body.current.position.y = low * (1 - swim) * (1 - prone) + 0.95 * Math.sin(a.lie) + Math.sin(a.phase * 0.5) * 0.04 * swim + PRONE_LIFT * prone + drop;
       // Chạy thì người đổ về trước; ngồi thì hơi ngả ra sau, trượt thì ngả hẳn ra sau; leo cây thì áp vào thân cây.
       // Đi khom thì cúi người về trước; nhún lấy đà, đáp đất thì gập người tới.
-      const pitchBody = 0.1 * a.amount * (m.running ? 1.5 : 1) * (1 - crouch) * (1 - air) + 0.1 * crouch * walkC + 0.08 * air + 0.12 * landSq + 0.1 * wind;
       body.current.rotation.x = (pitchBody * (1 - slide) - SLIDE_BACK * slide) * (1 - swim) * (1 - climb) * (1 - prone) + a.lie + 0.32 * climb + lunge * 0.4 + PRONE_TILT * prone;
       body.current.position.z = lunge * 0.5 - 0.2 * climb - PRONE_BACK * prone;
-      // Hông xoay theo chân bước (hông bên chân bước tới đưa ra trước).
-      body.current.rotation.y = twist + sinP * 0.08 * gaitW;
-      // Nghiêng người: hông dịch nhẹ sang bên (bên phải nhân vật là −x). Bước đi: hông dồn sang bên chân trụ.
-      body.current.position.x = -a.lean * LEAN_HIP + cosP * 0.022 * gaitW;
+      body.current.rotation.y = twist;
+      // Nghiêng người: hông dịch nhẹ sang bên (bên phải nhân vật là −x). Bước đi: hông dồn sang bên chân trụ; đứng
+      // yên lâu thì thỉnh thoảng dồn trọng tâm sang chân này rồi chân kia.
+      body.current.position.x = -a.lean * LEAN_HIP + cosP * 0.022 * gaitW + shift * 0.018 * idle;
       // Chân trụ bên nào thì hông bên kia trễ xuống 2–3°; chạy nước rút vào cua thì cả người nghiêng vào tâm cua;
       // bò kiểu rắn thì hông lắc ngược nhịp sống lưng. Chóng mặt thì loạng choạng.
-      body.current.rotation.z = cosP * 0.045 * gaitW + a.bank - sinP * 0.07 * crawl * prone * (1 - a.dive) + ((m.dizzy ?? 0) > 0 ? Math.sin(now / 260) * 0.12 : 0);
+      body.current.rotation.z = cosP * 0.045 * gaitW + shift * 0.02 * idle + a.bank - sinP * 0.07 * crawl * prone * (1 - a.dive) + ((m.dizzy ?? 0) > 0 ? Math.sin(now / 260) * 0.12 : 0);
     }
     const look = Math.max(-1.2, Math.min(1.2, a.pitch));
     const pitch = look + PRONE_TILT * prone;
     if (torso.current) {
       // Ngồi xổm thì lưng khom về trước (đứng yên thẳng lưng hơn cho vững tay ngắm, đi khom thì chúi người tới);
       // ngắm súng trường thì vai trái đưa lên trước; ngắm cao thấp thì lưng cong theo.
-      torso.current.rotation.x = crouch * (0.14 + 0.26 * walkC) * (1 - aimW * 0.5) - 0.12 * sit - look * 0.25 * aimW - 0.3 * prone + 0.25 * landSq + 0.15 * wind + 0.2 * slide;
-      // Vai vặn ngược chiều hông khi bước (giữ thăng bằng), bớt đi khi đang ngắm.
-      torso.current.rotation.y = (withGun && !pistol ? -0.22 * aimW - 0.1 * (1 - aimW) : 0) + twist * 0.3 - sinP * 0.18 * gaitW * (1 - 0.7 * aimW);
+      // Thở: ngực phồng (thân ngả nhẹ ra sau) theo nhịp thở; trúng đạn thì giật ngả ra sau.
+      torso.current.rotation.x = crouch * (0.14 + 0.26 * walkC) * (1 - aimW * 0.5) - 0.12 * sit - look * 0.25 * aimW - 0.3 * prone + 0.25 * landSq + 0.15 * wind + 0.2 * slide - breath * 0.012 * (1 - go) - a.hit.x * 0.4;
+      // Vai vặn ngược chiều hông khi bước (giữ thăng bằng), bớt đi khi đang ngắm. Hông (nhóm riêng) đã xoay +0,08.
+      torso.current.rotation.y = (withGun && !pistol ? -0.22 * aimW - 0.1 * (1 - aimW) : 0) + twist * 0.3 - sinP * 0.1 * gaitW * (1 - 0.7 * aimW);
       // Nghiêng người: thân trên ngả quanh eo sang bên (z dương là đỉnh ngả về −x, tức bên phải). Vai giữ ngang
       // (bù phần hông trễ); bò thì sống lưng uốn hình sin theo nhịp tay chân.
-      torso.current.rotation.z = Math.sin(a.phase) * 0.03 * amount + a.lean * LEAN_TORSO - cosP * 0.036 * gaitW + sinP * 0.16 * crawl * prone;
+      torso.current.rotation.z = sinP * 0.03 * gaitW + a.hitZ.x * 0.2 + a.lean * LEAN_TORSO - cosP * 0.036 * gaitW + sinP * 0.16 * crawl * prone;
       torso.current.position.set(0, WAIST_Y, 0);
     }
     if (head.current) {
       // Đầu ngẩng theo hướng nhìn, bù lại độ khom lưng; áp má vào báng khi ngắm súng trường.
       const lean = torso.current ? torso.current.rotation.x : 0;
-      head.current.rotation.x = -look * (0.55 + 0.25 * aimW) - lean * 0.85 + (pistol ? 0.02 : 0.3) * aimW - (PRONE_TILT - 0.4) * prone + 0.35 * slide;
+      head.current.rotation.x = -look * (0.55 + 0.25 * aimW) - lean * 0.85 + (pistol ? 0.02 : 0.3) * aimW - (PRONE_TILT - 0.4) * prone + 0.35 * slide - a.hit.x * 0.3;
       head.current.rotation.y = torso.current ? -torso.current.rotation.y * 0.8 : 0;
       head.current.rotation.z = (withGun && !pistol ? 0.14 * aimW : 0) - a.lean * LEAN_HEAD - a.bank * 0.5;
       head.current.position.z = 0.012 + (pistol ? 0.01 : 0.045) * aimW;
@@ -1108,16 +1241,19 @@ export function Character({
   return (
     <group ref={ref}>
       <group ref={body}>
-        {leg(1)}
-        {leg(-1)}
-        {/* Hông, mông (bình thường nằm trong quần, leo cây thì chổng ra), thắt lưng và túi đeo hông. */}
-        <P g={B.pelvis} m={pants} />
-        <group ref={butt} position={[0, 0.89, -0.03]}>
-          <P g={B.butt} m={pants} />
+        {/* Hông, mông (bình thường nằm trong quần, leo cây thì chổng ra), thắt lưng, túi đeo hông và hai chân: xoay riêng
+            theo hướng đi, hướng hai bàn chân. */}
+        <group ref={hips}>
+          {leg(1)}
+          {leg(-1)}
+          <P g={B.pelvis} m={pants} />
+          <group ref={butt} position={[0, 0.89, -0.03]}>
+            <P g={B.butt} m={pants} />
+          </group>
+          <P g={beltShape.gear} m={gear} />
+          <P g={beltShape.metal} m={metal} />
+          {soldier && <BeltDangles gear={gear} />}
         </group>
-        <P g={beltShape.gear} m={gear} />
-        <P g={beltShape.metal} m={metal} />
-        {soldier && <BeltDangles gear={gear} />}
         {/* Nửa thân trên: xoay quanh eo. */}
         <group ref={torso} position={[0, WAIST_Y, 0]}>
           <P g={shirtShape.cloth} m={shirt} />

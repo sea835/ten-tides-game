@@ -3,6 +3,7 @@ import { FlagState, Messages, WAR_TICKETS_DEFAULT, type CorrectMessage, type Pla
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, receive, resetKit, weaponIn } from "./kit.ts";
 import { awardXp } from "./xp.ts";
+import { pickRole, quotaRoles } from "./botTeam.ts";
 
 // Chiến trường 50 vs 50: phe Xanh (căn cứ phía tây) đấu phe Đỏ (phía đông). Mỗi phe có số vé quân; mỗi người gục
 // mất một vé; phe giữ quá 4/7 cứ điểm thì cứ 3 giây đối phương mất thêm một vé. Đứng trong vùng một cứ điểm mà không
@@ -31,8 +32,8 @@ const TANK_RESPAWN = 45;
 /** Màu băng tay mỗi phe. */
 export const SIDE_COLOR: Record<Side, string> = { blue: "#2f6bff", red: "#e0332b" };
 
-/** Lớp lính của máy: cứ 10 máy thì 5 súng trường, 1 bắn tỉa, 2 súng máy, 2 chống tăng (lái tăng tính riêng). */
-const BOT_ROLES: readonly SquadRole[] = ["rifle", "rifle", "antitank", "support", "rifle", "sniper", "rifle", "antitank", "support", "rifle"];
+/** Máy hồi sinh theo đợt: hết giờ chờ thì đợi tới đợt kế (mỗi chừng này giây) để cả nhóm ra cùng chỗ, đi cùng nhau. */
+const WAVE_EVERY = 4;
 
 /** Người đứng trong vùng cứ điểm (tính chiếm cứ điểm). */
 export function inFlag(f: FlagState, p: PlayerState): boolean {
@@ -55,6 +56,10 @@ export class War {
   private supplyAt = new Map<string, number>();
   private clock = 0;
   private supplyScan = 0;
+  /** Giờ chờ hồi sinh còn lại (giây, có phần lẻ); `p.respawn` chỉ ghi số giây làm tròn lên khi đổi (đỡ gửi mỗi nhịp). */
+  private left = new Map<string, number>();
+  /** Đồng hồ đợt hồi sinh máy của mỗi phe. */
+  private wave: Record<Side, number> = { blue: 0, red: 0 };
 
   constructor(private readonly room: BattleRoom) {}
 
@@ -89,7 +94,9 @@ export class War {
     const c = this.sideCounts();
     // Tắt xe cơ giới: không có máy lái tăng, không đặt xe.
     const tanks = s.settings.vehiclesEnabled ? TANKS_PER_SIDE : 0;
-    this.room.bots.buildWar(Math.max(0, perSide - c.blue), Math.max(0, perSide - c.red), BOT_ROLES, tanks);
+    // Vai trò theo hạn mức (botTeam.ts); `tanks` chỗ đầu là lái tăng nên chừa ra.
+    const roles = [...Array<SquadRole>(tanks).fill("rifle"), ...quotaRoles(Math.max(1, perSide - tanks), tanks)];
+    this.room.bots.buildWar(Math.max(0, perSide - c.blue), Math.max(0, perSide - c.red), roles, tanks);
     for (const p of s.players.values()) {
       if (p.team !== "blue" && p.team !== "red") continue;
       p.color = SIDE_COLOR[p.team];
@@ -109,6 +116,8 @@ export class War {
     this.bleed = 0;
     this.clock = 0;
     this.supplyAt.clear();
+    this.left.clear();
+    this.wave = { blue: 0, red: 0 };
     this.tankTimer = { blue: 0, red: 0 };
     // Vùng an toàn không dùng: phủ cả bản đồ.
     s.zone.x = s.zone.nx = 0;
@@ -226,6 +235,8 @@ export class War {
     for (const extra of launcherExtras(spec.extras, aa && classOfRole(role) === "engineer")) receive(p.kit, extra, []);
     // Máy (trừ bắn tỉa) mang thêm một quả lựu đạn để ném vào địch nấp sau tường, trong nhà.
     if (p.bot && role !== "sniper") receive(p.kit, "frag", []);
+    // Máy Đột Kích mang một quả khói: tổ trưởng ném che trước khi tổ băng qua bãi trống.
+    if (p.bot && role === "rifle") receive(p.kit, "smoke", []);
     p.kit.active = "primary1";
     p.role = role;
     this.room.gadgets.equip(p, classOfRole(role));
@@ -244,6 +255,7 @@ export class War {
     if (p.team === "blue") s.ticketsBlue = Math.max(0, s.ticketsBlue - 1);
     else if (p.team === "red") s.ticketsRed = Math.max(0, s.ticketsRed - 1);
     p.respawn = RESPAWN_SECONDS;
+    this.left.delete(id);
     this.room.bots.forget(id);
   }
 
@@ -279,6 +291,17 @@ export class War {
       }
     }
     return best;
+  }
+
+  /** Vai trò cho máy phe `side` sắp hồi sinh: theo hạn mức trên số đang sống (lái tăng giữ nguyên vai). */
+  private botRole(side: Side, cur: string): SquadRole {
+    if (cur === "tanker") return "tanker";
+    const s = this.room.state;
+    const count: Record<string, number> = {};
+    for (const q of s.players.values()) if (q.alive && q.team === side) count[q.role] = (count[q.role] ?? 0) + 1;
+    let enemyTanks = 0;
+    for (const v of s.vehicles.values()) if (v.kind === "tank" && v.hp > 0 && v.team && v.team !== side) enemyTanks++;
+    return pickRole(count, enemyTanks);
   }
 
   /** Đứng cạnh hòm đạn dã chiến: nạp lại đạn dự trữ cho súng chính (tối đa vài băng), mỗi người cách nhau ít giây. */
@@ -342,23 +365,40 @@ export class War {
   tick(dt: number) {
     const s = this.room.state;
     if (s.phase !== "battle" && s.phase !== "prep") return;
-    // Hồi sinh: máy tự hồi sinh ở tiền tuyến; người chơi chọn, chờ lâu quá thì tự về căn cứ.
+    // Hồi sinh: máy tự hồi sinh ở tiền tuyến theo đợt (cả đợt cùng một chỗ); người chơi chọn, chờ lâu quá thì tự về căn cứ.
+    const waveAt: Partial<Record<Side, string>> = {};
+    for (const side of SIDES) {
+      this.wave[side] -= dt;
+      if (this.wave[side] > 0) continue;
+      this.wave[side] += WAVE_EVERY;
+      waveAt[side] = this.frontSpawn(side);
+    }
     for (const [id, p] of s.players) {
       if (p.alive) continue;
       if (p.team !== "blue" && p.team !== "red") continue;
-      p.respawn -= dt;
-      if (p.respawn > 0) continue;
+      // Ai khác ghi `p.respawn` (thử nghiệm, đổi chế độ) thì lấy theo giá trị đó.
+      let left = this.left.get(id);
+      if (left === undefined || Math.ceil(left) !== p.respawn) left = p.respawn;
+      left -= dt;
+      if (!p.bot && left <= 0) left = Math.max(-AUTO_RESPAWN - 1, left);
+      this.left.set(id, left);
+      if (p.respawn !== Math.ceil(left)) p.respawn = Math.ceil(left);
+      if (left > 0) continue;
       if (p.bot) {
-        const role = (p.role as SquadRole) || "rifle";
+        const at = waveAt[p.team];
+        if (at === undefined) continue;
+        const role = this.botRole(p.team, p.role);
         this.equip(p, role);
-        this.place(id, p, role === "tanker" ? "hq" : this.frontSpawn(p.team as Side));
+        this.place(id, p, role === "tanker" ? "hq" : at);
         if (role === "tanker") this.seatIn(id, p);
         p.respawn = 0;
+        this.left.delete(id);
         this.room.updateAliveCount();
-      } else if (p.respawn < -AUTO_RESPAWN) {
+      } else if (left < -AUTO_RESPAWN) {
         p.respawn = 0;
+        this.left.delete(id);
         this.respawn(id, "hq", this.lastRole.get(id) ?? "rifle");
-      } else p.respawn = Math.max(-AUTO_RESPAWN - 1, p.respawn);
+      }
     }
     if (s.phase !== "battle") return;
     // Chiếm cứ điểm.

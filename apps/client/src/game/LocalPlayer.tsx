@@ -29,6 +29,7 @@ import { debugCam, knock, localAim, localEnv, localMotion, localPosition, shake 
 import { climbTop, climbTrees, trunkAt, type ClimbTree } from "./Trees.tsx";
 import { isBusy, useRoomSnapshot } from "./useRoomSnapshot.ts";
 import { ADRENALINE, DIVE, JUGGERNAUT, LEAN, PRONE_SPEED, PRONE_TIME, WEAPON, gadgetIn } from "@tentides/content";
+import { phaseRate } from "./character/gait.ts";
 import { groundProbe } from "./character/motionFx.ts";
 import { bodies, getBattleHud, localAvatar, localBody, recoil, seat, setBattleHud, stance } from "./battle/runtime.ts";
 import { muzzleOffset } from "./GunModel.tsx";
@@ -986,9 +987,7 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
     smoothView(dt, firstFrame);
     const feetY = next.y - FEET_OFFSET;
     // Battleground: ngắm qua ống (phóng đại từ 3 lần) thì nhìn bằng mắt; ngắm thường thì kéo camera sát vai.
-    const zoom = battle && stance.aiming ? stance.zoom : 1;
     const scoped = battle && stance.aiming && stance.scoped;
-    aimZoom.value = zoom;
     // Ngắm bằng ống ngắm (kể cả red dot, holo) thì luôn nhìn bằng mắt qua kính như súng thật.
     const firstPerson = getCameraView() === "first" || scoped || (battle && stance.aiming && !!stance.sight && !dead);
     stance.firstPerson = firstPerson && !dead;
@@ -1011,10 +1010,17 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
     // `running && moving` thay vì `stance.sprinting`: stance được gán ở cuối vòng lặp nên đọc ở
     // đây là giá trị khung trước, tức FOV kick trễ một khung hình.
     const sprinting = running && moving;
-    const mag = battle && stance.aiming ? (scoped ? zoom : Math.max(1.15, zoom)) : sprinting ? SPRINT_FOV : 1;
+    // Đưa súng lên ngắm dần theo thời gian ngắm của súng (stance.adsT): mức phóng đi từ 1 tới đích theo luỹ thừa (mượt
+    // theo cảm nhận), buông ngắm thì về dần; không còn nhảy tức thì tới 8x–20x.
+    const adsK = battle ? stance.adsT * stance.adsT * (3 - 2 * stance.adsT) : 0;
+    const adsFull = stance.scoped ? stance.zoom : Math.max(1.15, stance.zoom);
+    const mag = adsK > 0 ? Math.pow(adsFull, adsK) : sprinting ? SPRINT_FOV : 1;
+    // Độ nhạy chuột chia theo mức phóng đang dùng thật (input.ts), nên cùng một cú rê thì tâm đi cùng quãng trên màn hình.
+    aimZoom.value = adsK > 0 ? mag : 1;
     const baseFov = getSettings().fov;
     const wantFov = mag > 1 ? (2 * Math.atan(Math.tan((baseFov * Math.PI) / 360) / mag) * 180) / Math.PI : baseFov;
-    s.fov += (wantFov - s.fov) * Math.min(1, dt * (scoped ? 30 : 12));
+    s.fov += (wantFov - s.fov) * Math.min(1, dt * (adsK > 0 ? 40 : 12));
+    stance.fov = s.fov;
     const cam = state.camera as import("three").PerspectiveCamera;
     if (Math.abs(cam.fov - s.fov) > 0.01) {
       cam.fov = s.fov;
@@ -1031,7 +1037,8 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
     // Bộ đếm `steps` tăng mỗi lần phase cắt qua mốc π (mỗi chân chạm đất một lần).
     if (s.grounded && !s.swimming && hSpeed > 0.5) {
       const before = Math.floor(s.stepPhase / Math.PI);
-      s.stepPhase += dt * (5.2 + hSpeed * 0.9);
+      // Nhịp chung với thân nhân vật, lính xa, lắc súng (character/gait.ts): π mỗi bước, sải × nhịp = tốc độ.
+      s.stepPhase += dt * phaseRate(hSpeed, s.prone ? "prone" : s.crouching ? "crouch" : "stand");
       s.steps += Math.floor(s.stepPhase / Math.PI) - before;
     }
     const stepAmt = s.grounded && !s.swimming ? Math.min(1, hSpeed / 7) : 0;
@@ -1094,12 +1101,18 @@ export function LocalPlayer({ room, world }: { room: IslandRoom; world: World })
       state.camera.rotateX(recoil.punchPitch);
       state.camera.rotateY(recoil.punchYaw);
       state.camera.rotateZ(recoil.punchRoll);
+      // Rung tay khi nhìn qua ống ngắm (Shooter tính, Shift nín thở làm vững): xoay cả camera lẫn hướng đạn.
+      if (stance.swayYaw !== 0 || stance.swayPitch !== 0) {
+        state.camera.rotateY(stance.swayYaw);
+        state.camera.rotateX(stance.swayPitch);
+      }
     }
     // Rung màn hình (bị đánh, cây đổ sát bên) và nghiêng ngả khi chóng mặt.
     // Rung: lấy mẫu nhiễu theo THỜI GIAN chứ không theo khung hình. Math.random() mỗi khung cho
     // cùng một cường độ lại rung mịn ở 144Hz và rung đục ở 30Hz — tính chất của rung đổi theo FPS.
     if (shake.amount > 0.005) {
-      const a = shake.amount * 0.35;
+      // Qua ống 8x–20x cú rung cùng độ nghiêng thành hất mục tiêu ra khỏi khung (cả khung chỉ rộng vài độ): giảm theo mức phóng.
+      const a = shake.amount * 0.35 * (scoped ? Math.min(1, 3 / Math.max(1, stance.zoom)) : 1);
       const t = state.clock.elapsedTime;
       state.camera.position.x += valueNoise(t * 34, 1) * a;
       state.camera.position.y += valueNoise(t * 31, 2) * a;
