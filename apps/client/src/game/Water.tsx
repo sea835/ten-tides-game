@@ -6,7 +6,6 @@ import {
   BufferGeometry,
   Color,
   DataTexture,
-  DoubleSide,
   FrontSide,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -473,11 +472,10 @@ export function Water({ world, tidal = false }: { world: World; tidal?: boolean 
     // Lưới đi theo camera, bám theo bước 2 m để đỉnh không trượt qua lại khi đi.
     const sea = WATER_LEVEL + waterUniforms.uTide.value;
     if (mesh.current) mesh.current.position.set(Math.round(camera.position.x / 2) * 2, sea, Math.round(camera.position.z / 2) * 2);
-    // Chỉ vẽ mặt camera nhìn thấy (bỏ DoubleSide: đỡ nửa số điểm ảnh tô từ mặt sau sóng). Lặn thì nhìn mặt dưới
-    // (cửa sổ Snell trong shader); sát mặt nước sóng có thể cao hơn mắt nên vẽ cả hai mặt.
+    // Chỉ vẽ mặt camera nhìn thấy (đỡ điểm ảnh tô từ mặt sau sóng); lặn thì nhìn mặt dưới (cửa sổ Snell trong shader).
+    // Không dùng DoubleSide khi sát mặt nước: thêm một biến thể shader, lần đầu tới gần mặt nước khựng cả khung (đo: 313 ms).
     const above = camera.position.y - sea;
-    const amp = 1.2 * waterUniforms.uWaveScale.value;
-    material.side = above > amp ? FrontSide : above < -amp ? BackSide : DoubleSide;
+    material.side = above >= 0 ? FrontSide : BackSide;
     // Phản chiếu chỉ khi ở trên mặt nước, không quá cao (trên cao nhìn xuống gần như chỉ thấy màu nước), mặt nước hiện,
     // và phía trước có nước trong tầm phản chiếu: đo trên M5 Pro, lượt phản chiếu tốn 5–13 ms CPU mỗi lần vẽ kể cả khi
     // đứng giữa đất liền không thấy giọt nước nào. Dò lại 4 lần mỗi giây.

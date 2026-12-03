@@ -1,8 +1,6 @@
 import {
   Color,
   DataTexture,
-  DataUtils,
-  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
@@ -229,8 +227,8 @@ function upsample(src: Float32Array): Float32Array {
 
 function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
   const size = SIZE * UP;
-  // Nửa độ chính xác thay vì 8 bit: 256 mức thì độ dốc của bump nhảy bậc.
-  const data = new Uint16Array(size * size * 4);
+  // 8 bit: ảnh half-float tự sinh mipmap trên WebGPU ra rác (đất, cát ở xa trắng loang lổ).
+  const data = new Uint8Array(size * size * 4);
   // Kéo mỗi kênh về trung bình 0.5 để vân chỉ làm loang màu, không làm cả vật sáng hay tối đi.
   const raw = gens.map((g) => {
     const out = new Float32Array(SIZE * SIZE);
@@ -247,9 +245,9 @@ function makeTexture(gens: [Gen, Gen, Gen, Gen]): DataTexture {
     return upsample(out);
   });
   for (let i = 0; i < size * size; i++) {
-    for (let c = 0; c < 4; c++) data[i * 4 + c] = DataUtils.toHalfFloat(clamp01(raw[c]![i]!));
+    for (let c = 0; c < 4; c++) data[i * 4 + c] = Math.round(clamp01(raw[c]![i]!) * 255);
   }
-  const tex = new DataTexture(data, size, size, RGBAFormat, HalfFloatType);
+  const tex = new DataTexture(data, size, size, RGBAFormat);
   tex.wrapS = tex.wrapT = RepeatWrapping;
   tex.magFilter = LinearFilter;
   tex.minFilter = LinearMipmapLinearFilter;
