@@ -26,7 +26,8 @@ export interface ModelEntry {
 
 export interface AssetManifest {
   version: 1;
-  textures: Record<string, { tiers: Partial<Record<AssetTier, TexTier>> }>;
+  /** `meters`: bề rộng thật (mét) một lần lặp ảnh, theo số đo của nguồn; thiếu thì chỗ dùng tự chọn. */
+  textures: Record<string, { tiers: Partial<Record<AssetTier, TexTier>>; meters?: number }>;
   models: Record<string, ModelEntry>;
 }
 
@@ -46,7 +47,8 @@ export function parseManifest(raw: unknown): AssetManifest | null {
       const v = t.tiers[tier];
       if (isObj(v) && isStr(v.color) && isStr(v.normal) && isStr(v.orm) && isNum(v.bytes)) tiers[tier] = { color: v.color, normal: v.normal, orm: v.orm, bytes: v.bytes };
     }
-    if (Object.keys(tiers).length) out.textures[id] = { tiers };
+    if (!Object.keys(tiers).length) continue;
+    out.textures[id] = isNum(t.meters) && t.meters > 0.05 && t.meters < 100 ? { tiers, meters: t.meters } : { tiers };
   }
   for (const [id, m] of Object.entries(raw.models)) {
     if (!isObj(m) || !isStr(m.file) || !isNum(m.bytes) || !isNum(m.triangles) || !Array.isArray(m.bounds) || !isVec3(m.bounds[0]) || !isVec3(m.bounds[1])) continue;

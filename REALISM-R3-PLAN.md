@@ -14,6 +14,22 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
   - Mẫu thử: vân bê tông (1K 752 KB, 2K 2,9 MB) + thùng gỗ quân dụng (4.354 tam giác, 1,4 MB).
   - Đã kiểm trên Chrome headless (WebGPU và WebGL2): vân và mô hình hiện đúng; giả mạng chậm 1,2–2,5 s cho thấy **đổi ảnh không
     làm dịch lại shader** trên cả hai backend. Dev: `__tentides.assets.probe(scene, x, y, z)`, `__tentides.assets.stats()`.
+- **Bước 2 (R3.2, phần khối hộp) ĐÃ LÀM** (04/12/2026):
+  - 12 bộ vân Poly Haven CC0 cho concrete, plaster, brick, metal, container, wood, stone, sandbag, road, hull, rust, roof
+    (`assets/sources.json`). Tổng 1K ≈ 16 MB (mức Vừa), 2K ≈ 64 MB (mức Cao). sign và fence giữ như cũ.
+  - Manifest có thêm `meters` (cỡ thật của ảnh, lấy từ số đo Poly Haven): shader lặp ảnh đúng cỡ thật.
+  - `battle/Structures.tsx`, hàm `boxPbr`: lấy mẫu theo mặt khối trong hệ đã quay của khối (các khối cùng hướng nối liền ảnh).
+    - Màu: giữ màu chất liệu / màu riêng từng khối, ảnh góp chi tiết quanh màu trung bình (mip 1×1). Gạch dùng màu thật của ảnh;
+      đường nhân lên ảnh vạch sơn.
+    - Độ nhám tương đối, AO nhân vào màu, normal map ghép với vát cạnh giả.
+    - Mọi lớp trộn theo uniform `ready` (0 → 1 khi ảnh về): không dịch lại shader. Gạch/tôn thủ tục (màu + gân nổi) nhạt đi
+      khi có ảnh thật. Mức Thấp không đổi.
+  - Build: ảnh nguồn cạnh không phải lũy thừa 2 (rough_linen 1K là 1024×1026) được co về lũy thừa 2. Client bỏ ảnh có cạnh
+    không chia hết cho 4 (GPU từ chối cả lượt vẽ).
+  - Đo trên Chrome headless (Stalingrad, mức Vừa, tắt vsync): không dịch lại shader khi 12 bộ vân về.
+    - WebGPU: thời gian khung trung vị có vân / thủ tục = 8,0/8,1; 8,3/10,2; 9,8/11,7 ms.
+    - WebGL2 (sau lượt làm nóng): 10,2/10,2; 9,8/10,2; 12,4/11,7 ms.
+  - Chưa làm: địa hình (cỏ, đất, cát, tuyết, bùn, đá, sỏi, đất hào), chống lặp hai tầng / xoay ngẫu nhiên, texture array.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 

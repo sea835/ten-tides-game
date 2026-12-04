@@ -7,14 +7,16 @@ describe("manifest tài nguyên", () => {
   it("nhận manifest đúng, bỏ mục hỏng thay vì bỏ cả tệp", () => {
     const m = parseManifest({
       version: 1,
-      textures: { concrete: { tiers: { "1k": tier("a"), "2k": { color: "x" } } }, broken: { tiers: {} } },
+      textures: { concrete: { tiers: { "1k": tier("a"), "2k": { color: "x" } }, meters: 2.7 }, odd: { tiers: { "1k": tier("o") }, meters: -1 }, broken: { tiers: {} } },
       models: {
         crate: { file: "crate.glb", bytes: 5, triangles: 100, bounds: [[0, 0, 0], [1, 1, 1]], anchors: { top: [0, 1, 0], bad: [1] } },
         nobounds: { file: "x.glb", bytes: 1, triangles: 1 },
       },
     });
     expect(m).not.toBeNull();
-    expect(Object.keys(m!.textures)).toEqual(["concrete"]);
+    expect(Object.keys(m!.textures)).toEqual(["concrete", "odd"]);
+    expect(m!.textures.concrete!.meters).toBe(2.7);
+    expect(m!.textures.odd!.meters).toBeUndefined();
     expect(m!.textures.concrete!.tiers["2k"]).toBeUndefined();
     expect(Object.keys(m!.models)).toEqual(["crate"]);
     expect(m!.models.crate!.anchors).toEqual({ top: [0, 1, 0] });

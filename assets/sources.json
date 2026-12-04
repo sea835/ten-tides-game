@@ -1,7 +1,18 @@
 {
-  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md.",
+  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md. id vân khối hộp = tên chất liệu BoxMat (battle/Structures.tsx).",
   "textures": [
-    { "id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"] }
+    { "id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"] },
+    { "id": "plaster", "polyhaven": "painted_plaster_wall", "tiers": ["1k", "2k"] },
+    { "id": "brick", "polyhaven": "red_brick", "tiers": ["1k", "2k"] },
+    { "id": "metal", "polyhaven": "metal_plate_02", "tiers": ["1k", "2k"] },
+    { "id": "container", "polyhaven": "corrugated_iron_02", "tiers": ["1k", "2k"] },
+    { "id": "wood", "polyhaven": "weathered_planks", "tiers": ["1k", "2k"] },
+    { "id": "stone", "polyhaven": "stone_wall", "tiers": ["1k", "2k"] },
+    { "id": "sandbag", "polyhaven": "rough_linen", "tiers": ["1k", "2k"] },
+    { "id": "road", "polyhaven": "asphalt_02", "tiers": ["1k", "2k"] },
+    { "id": "hull", "polyhaven": "rusty_painted_metal", "tiers": ["1k", "2k"] },
+    { "id": "rust", "polyhaven": "rust_coarse_01", "tiers": ["1k", "2k"] },
+    { "id": "roof", "polyhaven": "clay_roof_tiles_02", "tiers": ["1k", "2k"] }
   ],
   "models": [
     { "id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 4000 }

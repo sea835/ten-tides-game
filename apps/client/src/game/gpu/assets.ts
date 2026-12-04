@@ -5,7 +5,7 @@
 // lại, không khựng; trận bắt đầu được ngay bằng hình thủ tục rồi tự nâng cấp khi tài nguyên về. Không có CDN
 // (VITE_ASSET_BASE trống ở bản build), mức đồ hoạ "off", hay tải lỗi: giữ ảnh giữ chỗ, các chỗ dùng tự về hình cũ.
 import { BoxGeometry, DataTexture, LinearMipmapLinearFilter, LinearFilter, Mesh, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Group, type Object3D, type Texture } from "three";
-import { normalMap, texture } from "three/tsl";
+import { normalMap, texture, uniform } from "three/tsl";
 import { MeshStandardNodeMaterial, type WebGPURenderer } from "three/webgpu";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -15,6 +15,9 @@ import type { V4 } from "./slots.ts";
 import { assetUrl, parseManifest, pickTier, type AssetLevel, type AssetManifest, type ModelEntry, type TexChannel } from "./assetManifest.ts";
 
 type TexNode = ReturnType<typeof texture>;
+type FloatUniform = ReturnType<typeof uniform<"float">>;
+/** Lặp ảnh mặc định (mét) khi manifest không ghi số đo. */
+const DEFAULT_METERS = 2;
 
 /** Gốc tài nguyên: biến VITE_ASSET_BASE (CDN), bản dev đọc assets/out qua Vite (vite.config.ts); bản build không đặt thì tắt. */
 export const ASSET_BASE: string | null = (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : null);
@@ -45,7 +48,17 @@ let ktx2: KTX2Loader | null = null;
 let gltf: GLTFLoader | null = null;
 let manifestP: Promise<AssetManifest | null> | null = null;
 /** Bộ vân theo id: nút TSL ổn định cho từng kênh + ảnh thật đã nạp. */
-const sets = new Map<string, { nodes: Record<TexChannel, TexNode>; loaded: Texture[]; state: "idle" | "loading" | "ready" | "failed"; bytes: number }>();
+type TexSet = {
+  nodes: Record<TexChannel, TexNode>;
+  /** 0 khi còn ảnh giữ chỗ, 1 khi có ảnh thật (uniform: đổi không dựng lại shader). */
+  ready: FloatUniform;
+  /** Số lần lặp ảnh trên một mét (1 / bề rộng thật). */
+  scale: FloatUniform;
+  loaded: Texture[];
+  state: "idle" | "loading" | "ready" | "failed";
+  bytes: number;
+};
+const sets = new Map<string, TexSet>();
 const models = new Map<string, Promise<{ scene: Group; entry: ModelEntry } | null>>();
 const waiting: (() => void)[] = [];
 
@@ -84,10 +97,16 @@ async function loadSet(id: string) {
   try {
     const level = assetLevel();
     const m = await assetManifest();
-    const tier = m?.textures[id] ? pickTier(level, m.textures[id]!.tiers) : null;
+    const entry = m?.textures[id];
+    const tier = entry ? pickTier(level, entry.tiers) : null;
     if (!tier || !ASSET_BASE) return void (s.state = "failed");
     await ready();
     const loaded = await Promise.all(CHANNELS.map((c) => ktx2!.loadAsync(assetUrl(ASSET_BASE!, tier[c]))));
+    // Ảnh nén khối 4×4: cạnh lẻ làm GPU từ chối cả lượt vẽ (tệp CDN hỏng / build cũ) — bỏ, giữ hình thủ tục.
+    if (loaded.some((t) => t.image.width % 4 || t.image.height % 4)) {
+      loaded.forEach((t) => t.dispose());
+      throw new Error("kích thước ảnh không chia hết cho 4");
+    }
     // Người dùng có thể đã rời trận (releaseAssets) trong lúc tải.
     if (sets.get(id) !== s) return loaded.forEach((t) => t.dispose());
     CHANNELS.forEach((c, k) => {
@@ -100,6 +119,8 @@ async function loadSet(id: string) {
     });
     s.loaded = loaded;
     s.bytes = tier.bytes;
+    s.scale.value = 1 / (entry!.meters ?? DEFAULT_METERS);
+    s.ready.value = 1;
     s.state = "ready";
   } catch (e) {
     console.warn(`[assets] vân ${id} lỗi, giữ hình thủ tục:`, e);
@@ -112,13 +133,22 @@ async function loadSet(id: string) {
  * đổi sang ảnh thật khi tải xong. Dùng `assetReady(id)` để biết có ảnh thật chưa (chỗ dùng có thể trộn với hình cũ).
  */
 export function assetTexture(id: string, channel: TexChannel): TexNode {
+  return setOf(id).nodes[channel];
+}
+
+/** Uniform đi kèm bộ vân `id`: `ready` (0 → 1 khi có ảnh thật) và `scale` (lần lặp / mét, theo số đo thật). */
+export function assetUniforms(id: string): { ready: FloatUniform; scale: FloatUniform } {
+  return setOf(id);
+}
+
+function setOf(id: string): TexSet {
   let s = sets.get(id);
   if (!s) {
-    s = { nodes: { color: texture(placeholder.color), normal: texture(placeholder.normal), orm: texture(placeholder.orm) }, loaded: [], state: "idle", bytes: 0 };
+    s = { nodes: { color: texture(placeholder.color), normal: texture(placeholder.normal), orm: texture(placeholder.orm) }, ready: uniform(0), scale: uniform(1 / DEFAULT_METERS), loaded: [], state: "idle", bytes: 0 };
     sets.set(id, s);
     if (assetLevel() !== "off") void loadSet(id);
   }
-  return s.nodes[channel];
+  return s;
 }
 
 export function assetReady(id: string): boolean {
@@ -155,6 +185,7 @@ export function preloadAssets(want: { textures?: string[]; models?: string[] }) 
 export function releaseAssets() {
   for (const s of sets.values()) {
     for (const c of CHANNELS) s.nodes[c].value = placeholder[c];
+    s.ready.value = 0;
     s.loaded.forEach((t) => t.dispose());
   }
   sets.clear();

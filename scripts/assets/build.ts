@@ -48,8 +48,14 @@ async function fetchCached(url: string, file: string): Promise<Uint8Array> {
   return b;
 }
 
+/** Lũy thừa 2 gần nhất: ảnh nén khối 4×4 (ETC/ASTC/BC) bắt buộc cạnh chia hết cho 4, mipmap đều đặn (nguồn có ảnh 1024×1026). */
+const pow2 = (n: number) => 2 ** Math.round(Math.log2(n));
+
 const decode = async (b: Uint8Array) => {
-  const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const img = sharp(b);
+  const { width = 0, height = 0 } = await img.metadata();
+  if (pow2(width) !== width || pow2(height) !== height) img.resize(pow2(width), pow2(height), { fit: "fill" });
+  const { data, info } = await img.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   return { data: new Uint8Array(data), width: info.width, height: info.height };
 };
 
@@ -70,13 +76,14 @@ async function writeOut(rel: string, data: Uint8Array): Promise<string> {
 }
 
 const credits: string[] = [];
-async function credit(ph: string, kind: string) {
+async function credit(ph: string, kind: string): Promise<{ dimensions?: number[] }> {
   const info = await getJson(`https://api.polyhaven.com/info/${ph}`);
   const authors = Object.keys(info.authors ?? {}).join(", ");
   credits.push(`| ${kind} | ${info.name ?? ph} | ${authors} | [Poly Haven](https://polyhaven.com/a/${ph}) | CC0 |`);
+  return info;
 }
 
-async function buildTexture(t: Sources["textures"][number]): Promise<{ tiers: Partial<Record<AssetTier, TexTier>> }> {
+async function buildTexture(t: Sources["textures"][number]): Promise<AssetManifest["textures"][string]> {
   const files = await getJson(`https://api.polyhaven.com/files/${t.polyhaven}`);
   const tiers: Partial<Record<AssetTier, TexTier>> = {};
   for (const tier of t.tiers) {
@@ -97,8 +104,9 @@ async function buildTexture(t: Sources["textures"][number]): Promise<{ tiers: Pa
     tiers[tier] = { ...out, bytes };
     console.log(`vân ${t.id} ${tier}: ${(bytes / 1024).toFixed(0)} KB`);
   }
-  await credit(t.polyhaven, "Vân");
-  return { tiers };
+  // Số đo thật của bộ vân (mm): shader lặp ảnh đúng cỡ, gạch ra gạch, ván ra ván.
+  const dim = (await credit(t.polyhaven, "Vân")).dimensions?.[0];
+  return dim ? { tiers, meters: Math.round(dim) / 1000 } : { tiers };
 }
 
 function countTriangles(doc: Document): number {

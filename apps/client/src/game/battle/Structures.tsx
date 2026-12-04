@@ -27,6 +27,7 @@ import { detailNoise, detailed, perturb, tintAfter, type DetailKind } from "../t
 import { slots, wrapSlot, type F, type V2, type V3, type V4 } from "../gpu/slots.ts";
 import { hash2 } from "./gpuParticles.ts";
 import { useProfile } from "../graphics.ts";
+import { assetTexture, assetUniforms } from "../gpu/assets.ts";
 
 // Công trình của bản đồ Battleground: hàng nghìn khối hộp gom theo chất liệu và theo ô đất TILE mét, mỗi nhóm một
 // InstancedMesh (vài chục lệnh vẽ cho cả thành phố), màu riêng từng khối. Chia ô để three.js bỏ qua được phần
@@ -201,7 +202,7 @@ interface BoxFx {
  * đang tô tới cạnh gần nhất của MẶT đó, và pháp tuyến đã vát về phía cạnh (hệ camera). Cần hai thuộc tính instance
  * `aBoxSize`, `aBoxQuat` (BoxGroup ghi).
  */
-function boxEdge(): { dist: F; view: V3 } {
+function boxEdge(pbr?: Pbr): { dist: F; view: V3 } {
   const p = positionGeometry;
   const n = normalGeometry.abs();
   const size = attribute(BOX_SIZE, "vec3");
@@ -215,15 +216,17 @@ function boxEdge(): { dist: F; view: V3 } {
   // Ở xa dải vát nhỏ hơn một điểm ảnh: tắt dần cho khỏi lấp lánh.
   const near = smoothstep(14, 48, positionView.length()).oneMinus();
   const band = (d: F) => float(1).sub(smoothstep(0, BEVEL, d)).mul(near);
-  const bent = normalGeometry.add(vec3(sign(p.x).mul(band(dx)), sign(p.y).mul(band(dy)), sign(p.z).mul(band(dz))).mul(1.1)).normalize();
+  let bent = normalGeometry.add(vec3(sign(p.x).mul(band(dx)), sign(p.y).mul(band(dy)), sign(p.z).mul(band(dz))).mul(1.1)).normalize() as V3;
+  // Vân PBR: nghiêng thêm theo normal map trong hệ của khối (trục ảnh = trục mặt, xem boxPbr).
+  if (pbr) bent = bent.add(pbr.tangent.mul(pbr.normal.x).add(pbr.bitangent.mul(pbr.normal.y)).mul(pbr.ready)).normalize() as V3;
   const world = qrot(q, bent);
   const view = cameraViewMatrix.mul(vec4(world, 0)).xyz.normalize() as V3;
   return { dist, view };
 }
 
 /** Gắn bề mặt mới (vát cạnh, tróc mép, độ kim loại, gân nổi) vào một vật liệu khối hộp. `relief`: độ cao (mét) cho gân nổi. */
-function boxFx(m: MeshStandardMaterial, fx: BoxFx, relief?: F) {
-  const { dist: dmin, view: nrm } = boxEdge();
+function boxFx(m: MeshStandardMaterial, fx: BoxFx, relief?: F, pbr?: Pbr) {
+  const { dist: dmin, view: nrm } = boxEdge(pbr);
   const s = slots(m);
   s.normalNode = relief ? perturb(nrm, vec2(relief.dFdx(), relief.dFdy())) : nrm;
   const w = fx.wear;
@@ -246,6 +249,79 @@ function boxFx(m: MeshStandardMaterial, fx: BoxFx, relief?: F) {
     const mottle = fx.metal.paint > 0.3 ? smoothstep(0.4, 0.65, coarse).mul(0.6) : float(0);
     s.metalnessNode = mix(float(fx.metal.paint), float(fx.metal.bare), wear.max(mottle));
   }
+}
+
+// ---------------------------------------------------------------------------- vân PBR thật (REALISM-R3-PLAN.md, R3.2)
+
+/**
+ * Chất liệu có bộ vân CC0 (id = tên chất liệu, assets/sources.json). Mặc định giữ màu chất liệu / màu riêng từng khối
+ * (bản đồ đọc màu để phân biệt nhà cửa), ảnh chỉ góp chi tiết sáng tối quanh màu trung bình của nó. `raw`: dùng màu
+ * thật của ảnh (gạch). `keep`: nhân lên màu đang có thay vì thay hẳn (đường: giữ vạch sơn).
+ */
+const PBR: Partial<Record<BoxMat, { raw?: boolean; keep?: boolean }>> = {
+  concrete: {},
+  plaster: {},
+  brick: { raw: true },
+  metal: {},
+  container: {},
+  wood: {},
+  stone: {},
+  sandbag: {},
+  road: { keep: true },
+  hull: {},
+  rust: {},
+  roof: {},
+};
+
+interface Pbr {
+  color: V3;
+  /** Độ nhám tương đối (1 = độ nhám chất liệu). */
+  rough: F;
+  ao: F;
+  /** Normal map (-1..1) theo trục ảnh, và hai trục ảnh trong hệ của khối. */
+  normal: V3;
+  tangent: V3;
+  bitangent: V3;
+  /** 0 khi còn ảnh giữ chỗ, 1 khi có ảnh thật: mọi lớp trộn theo nó, đồ thị shader không đổi khi ảnh về. */
+  ready: F;
+}
+
+/**
+ * Lấy mẫu bộ vân `id` trên mặt khối: toạ độ mét trong hệ đã quay của khối, nên các khối cùng hướng nối liền ảnh, khối
+ * xoay thì ảnh xoay theo, không kéo giãn. Ảnh KTX2 gốc ở góc trên (không lật được ảnh nén): trục v đảo dấu cho ảnh
+ * đứng thẳng. Màu trung bình lấy ở mip nhỏ nhất (1×1) của chính ảnh, ảnh giữ chỗ cho tỉ lệ 1 (không đổi gì).
+ */
+function boxPbr(id: string, raw: boolean): Pbr {
+  const q = attribute(BOX_QUAT, "vec4");
+  const lp = qrot(vec4(q.xyz.negate(), q.w), positionWorld);
+  const an = normalGeometry.abs();
+  const onX = an.x.greaterThan(0.5);
+  const onZ = an.z.greaterThan(0.5);
+  const X = vec3(1, 0, 0);
+  const Y = vec3(0, 1, 0);
+  const Z = vec3(0, 0, 1);
+  const tangent = select(onX, Z, X);
+  const bitangent = select(onX.or(onZ), Y, Z);
+  const { ready, scale } = assetUniforms(id);
+  const uvm = vec2(lp.dot(tangent), lp.dot(bitangent).negate()).mul(scale);
+  const at = (c: "color" | "normal" | "orm", lod?: number) => {
+    const t = assetTexture(id, c).sample(uvm);
+    return (lod === undefined ? t : t.level(float(lod))) as unknown as V4;
+  };
+  const col = at("color");
+  const orm = at("orm");
+  const avg = at("color", 16).rgb.max(0.02);
+  const avgRough = at("orm", 16).g.max(0.05);
+  const nrm = at("normal").rgb.mul(2).sub(1);
+  return {
+    color: (raw ? col.rgb : col.rgb.div(avg).min(3)) as V3,
+    rough: orm.g.div(avgRough),
+    ao: orm.r,
+    normal: nrm as V3,
+    tangent: tangent as V3,
+    bitangent: bitangent as V3,
+    ready: ready as unknown as F,
+  };
 }
 
 /** Gạch xếp so le dựng thẳng trong shader (toạ độ mét trên mặt khối: gạch bắt đầu từ góc, thẳng hàng theo tường dù khối xoay). */
@@ -283,6 +359,10 @@ const FX: Partial<Record<BoxMat, BoxFx>> = {
   wood: { wear: { color: [0.5, 0.36, 0.21], amount: 0.55 } },
   stone: {},
   roof: { wear: { color: [0.36, 0.3, 0.27], amount: 0.5 } },
+  // Chỉ để có cỡ / góc quay từng khối cho vân PBR (vát cạnh giả đi kèm).
+  sandbag: {},
+  rust: {},
+  road: {},
 };
 
 function makeMaterial(mat: BoxMat, surface: boolean): MeshStandardMaterial {
@@ -312,7 +392,18 @@ function makeMaterial(mat: BoxMat, surface: boolean): MeshStandardMaterial {
     // Tôn sóng nổi gân thật: ảnh gân sáng tối đọc làm độ cao (3 cm).
     if (fx && sample) relief = sample.r.mul(0.03) as unknown as F;
   }
-  if (fx) boxFx(m, fx, relief);
+  // Vân PBR thật (mức có tài nguyên): trộn theo `ready` lên màu / độ nhám / pháp tuyến đang có; hình thủ tục của
+  // gạch, tôn (màu và gân nổi) nhạt đi khi ảnh thật về.
+  const pc = fx ? PBR[mat] : undefined;
+  const pbr = pc ? boxPbr(mat, !!pc.raw) : undefined;
+  if (pbr) {
+    const base = vec4((slots(m).colorNode ?? materialColor) as V4).rgb;
+    const real = pc!.keep ? base.mul(pbr.color) : pbr.color;
+    m.colorNode = vec4(mix(base, real.mul(pbr.ao), pbr.ready), 1);
+    slots(m).roughnessNode = materialRoughness.mul(mix(float(1), pbr.rough, pbr.ready)).clamp(0.04, 1);
+    if (relief) relief = relief.mul(pbr.ready.oneMinus()) as F;
+  }
+  if (fx) boxFx(m, fx, relief, pbr);
   if (mat === "road") m.map = roadTexture();
   if (mat === "sign") m.map = signTexture();
   if (mat === "fence") {
