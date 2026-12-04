@@ -1,42 +1,37 @@
 {
-  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md. id vân khối hộp = tên chất liệu BoxMat (battle/Structures.tsx). Vân địa hình: terrain_* (Island.tsx, theo biome).",
   "textures": [
-    { "id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"] },
-    { "id": "plaster", "polyhaven": "painted_plaster_wall", "tiers": ["1k", "2k"] },
-    { "id": "brick", "polyhaven": "red_brick", "tiers": ["1k", "2k"] },
-    { "id": "metal", "polyhaven": "metal_plate_02", "tiers": ["1k", "2k"] },
-    { "id": "container", "polyhaven": "corrugated_iron_02", "tiers": ["1k", "2k"] },
-    { "id": "wood", "polyhaven": "weathered_planks", "tiers": ["1k", "2k"] },
-    { "id": "stone", "polyhaven": "stone_wall", "tiers": ["1k", "2k"] },
-    { "id": "sandbag", "polyhaven": "rough_linen", "tiers": ["1k", "2k"] },
-    { "id": "road", "polyhaven": "asphalt_02", "tiers": ["1k", "2k"] },
-    { "id": "hull", "polyhaven": "rusty_painted_metal", "tiers": ["1k", "2k"] },
-    { "id": "rust", "polyhaven": "rust_coarse_01", "tiers": ["1k", "2k"] },
-    { "id": "roof", "polyhaven": "clay_roof_tiles_02", "tiers": ["1k", "2k"] },
-    { "id": "terrain_sand", "polyhaven": "sand_03", "tiers": ["1k", "2k"] },
-    { "id": "terrain_grass", "polyhaven": "sparse_grass", "tiers": ["1k", "2k"] },
-    { "id": "terrain_rock", "polyhaven": "rock_face_03", "tiers": ["1k", "2k"] },
-    { "id": "terrain_dirt", "polyhaven": "dirt", "tiers": ["1k", "2k"] },
-    { "id": "terrain_sandstone", "polyhaven": "sandstone_cracks", "tiers": ["1k", "2k"] },
-    { "id": "terrain_snow", "polyhaven": "snow_02", "tiers": ["1k", "2k"] },
-    { "id": "terrain_mud", "polyhaven": "brown_mud_03", "tiers": ["1k", "2k"] },
-    { "id": "terrain_mud_leaves", "polyhaven": "brown_mud_leaves_01", "tiers": ["1k", "2k"] }
+    {"id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"]},
+    {"id": "plaster", "polyhaven": "painted_plaster_wall", "tiers": ["1k", "2k"]},
+    {"id": "brick", "polyhaven": "red_brick", "tiers": ["1k", "2k"]},
+    {"id": "metal", "polyhaven": "metal_plate_02", "tiers": ["1k", "2k"]},
+    {"id": "container", "polyhaven": "corrugated_iron_02", "tiers": ["1k", "2k"]},
+    {"id": "wood", "polyhaven": "weathered_planks", "tiers": ["1k", "2k"]},
+    {"id": "stone", "polyhaven": "stone_wall", "tiers": ["1k", "2k"]},
+    {"id": "sandbag", "polyhaven": "rough_linen", "tiers": ["1k", "2k"]},
+    {"id": "road", "polyhaven": "asphalt_02", "tiers": ["1k", "2k"]},
+    {"id": "hull", "polyhaven": "rusty_painted_metal", "tiers": ["1k", "2k"]},
+    {"id": "rust", "polyhaven": "rust_coarse_01", "tiers": ["1k", "2k"]},
+    {"id": "roof", "polyhaven": "clay_roof_tiles_02", "tiers": ["1k", "2k"]},
+    {"id": "terrain_sand", "polyhaven": "sand_03", "tiers": ["1k", "2k"]},
+    {"id": "terrain_grass", "polyhaven": "sparse_grass", "tiers": ["1k", "2k"]},
+    {"id": "terrain_rock", "polyhaven": "rock_face_03", "tiers": ["1k", "2k"]},
+    {"id": "terrain_dirt", "polyhaven": "dirt", "tiers": ["1k", "2k"]},
+    {"id": "terrain_sandstone", "polyhaven": "sandstone_cracks", "tiers": ["1k", "2k"]},
+    {"id": "terrain_snow", "polyhaven": "snow_02", "tiers": ["1k", "2k"]},
+    {"id": "terrain_mud", "polyhaven": "brown_mud_03", "tiers": ["1k", "2k"]},
+    {"id": "terrain_mud_leaves", "polyhaven": "brown_mud_leaves_01", "tiers": ["1k", "2k"]}
   ],
   "models": [
-    { "id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 2000, "maxError": 0.01 },
-    { "id": "crate", "polyhaven": "wooden_crate_02", "tier": "1k", "maxTriangles": 3000 },
-    { "id": "ammo_box", "polyhaven": "ammo_box", "tier": "1k", "maxTriangles": 3000 },
-    { "id": "barrel", "polyhaven": "barrel_03", "tier": "1k", "maxTriangles": 3000 },
-    { "id": "tire", "polyhaven": "old_tyre", "tier": "1k", "maxTriangles": 3000 },
-    { "id": "jerrycan", "polyhaven": "metal_jerrycan_green", "tier": "1k", "maxTriangles": 3000 },
-    { "id": "barrier", "polyhaven": "concrete_road_barrier_02", "tier": "1k", "maxTriangles": 6000 },
-    {
-      "id": "gun_akm", "blendswap": 31806, "blend": "Weathered AKM rifle.blend", "tier": "1k",
-      "gun": {
-        "origin": [0, -0.185, -0.094],
-        "parts": { "mag": [[-0.015, -0.071, -0.223], [0.015, 0.089, -0.022]], "action": [[-0.015, -0.06, 0.007], [0.036, 0.308, 0.038]] },
-        "anchors": { "muzzle": [0, 0.49, 0], "sight": [0, 0.433, 0.051] }
-      }
-    }
+    {"id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 2000, "maxError": 0.01},
+    {"id": "crate", "polyhaven": "wooden_crate_02", "tier": "1k", "maxTriangles": 3000},
+    {"id": "ammo_box", "polyhaven": "ammo_box", "tier": "1k", "maxTriangles": 3000},
+    {"id": "barrel", "polyhaven": "barrel_03", "tier": "1k", "maxTriangles": 3000},
+    {"id": "tire", "polyhaven": "old_tyre", "tier": "1k", "maxTriangles": 3000},
+    {"id": "jerrycan", "polyhaven": "metal_jerrycan_green", "tier": "1k", "maxTriangles": 3000},
+    {"id": "barrier", "polyhaven": "concrete_road_barrier_02", "tier": "1k", "maxTriangles": 6000},
+    {"id": "gun_akm", "blendswap": 31806, "blend": "Weathered AKM rifle.blend", "tier": "1k", "gun": {"origin": [0, -0.185, -0.094], "parts": {"mag": [[-0.015, -0.071, -0.223], [0.015, 0.089, -0.022]], "action": [[-0.015, -0.06, 0.007], [0.036, 0.308, 0.038]]}, "anchors": {"muzzle": [0, 0.49, 0], "sight": [0, 0.433, 0.051]}}},
+    {"id": "gun_m416", "blendswap": 5613, "blend": "src/hk416.blend", "tier": "1k", "gun": {"remove": ["5.56x45mm NATO bullet"], "origin": [0, -1.0355, -0.5197], "scale": 0.10135, "shift": [{"sel": [[[-0.106, 3.318, 0.998], [0.108, 3.642, 1.45]], [[-0.026, 3.504, 1.241], [0.026, 3.53, 1.34]], [[-0.156, -0.721, 0.991], [0.156, -0.278, 1.379]]], "by": [0, 0, -0.1628]}], "parts": {"mag": [[-0.144, 0.186, -1.742], [0.144, 1.185, 0.626]], "furniture": [[[-0.131, -1.547, -1.149], [0.131, -0.524, 0.015]], [[-0.155, -4.085, 0.153], [0.155, -2.238, 0.473]], [[-0.161, -4.367, -0.71], [0.161, -4.143, 0.77]], [[-0.106, -4.171, -0.65], [0.106, -2.286, 0.223]], [[-0.146, -4.21, 0.37], [0.146, -2.143, 0.79]]]}, "materials": {"body": "metal", "mag": "poly", "furniture": "poly"}, "anchors": {"muzzle": [0, 4.539, 0.6275], "sight": [0, 3.517, 1.1772], "rail": [0, 2.0, 1.059]}}},
+    {"id": "gun_p92", "blendswap": 2795, "blend": "src/ccddxxff_beretta92fs.blend", "tier": "1k", "gun": {"rotate": [0, 0, 180], "origin": [-0.304, -1.638, -0.228], "scale": 0.0374, "tol": 0.01, "parts": {"action": [[-0.607, -2.439, 1.21], [0.0, 2.584, 2.285]]}, "anchors": {"muzzle": [-0.304, 2.775, 1.962], "sight": [-0.304, 2.4, 2.285]}, "pbr": {"Beretta92fs_material": {"base": "beretta92fs_DIFFUSE.j", "normal": "beretta92fs_NORMAL.jp", "rough": 0.45, "metal": 0.6}}}},
+    {"id": "gun_awm", "blendswap": 8803, "blend": "src/Marui L96 AWS Sniper Rifle-2.blend", "tier": "1k", "gun": {"remove": ["Plane.000", "Plane.001", "Plane.002", "Plane.003", "NurbsPath", "NurbsPath.001", "Circle.025", "Circle.005", "Circle.006", "Circle.007", "Circle.008", "Circle.009", "Circle.010", "Circle.011", "Circle.012", "Circle.013", "Circle.014", "Circle.015", "Circle.016", "Circle.017", "Circle.018"], "subsurf": 1, "origin": [1.78, -2.2, -0.335], "scale": 0.115, "shift": [{"sel": {"object": "Circle.004"}, "by": [0, 0, 0.2435]}], "boxes": [{"lo": [1.736, -1.66, 0.66], "hi": [1.824, -0.065, 0.905], "like": "Circle.004"}], "parts": {"mag": {"object": "Cube.001"}, "action": [{"object": "Circle.002"}, {"object": "Circle.024"}, {"object": "Circle.023"}], "stock": [{"object": "Cube"}, {"object": "Cube.004"}], "pad": [{"object": "Circle.019"}, {"object": "Circle.020"}, {"object": "Circle.021"}, {"object": "Circle.022"}]}, "materials": {"body": "metal", "mag": "poly", "action": "metal", "stock": "olive", "pad": "poly"}, "anchors": {"muzzle": [1.78, 4.579, 0.5345], "rail": [1.78, -0.8, 0.9535], "sight": [1.78, -0.8, 1.0578]}}}
   ]
 }

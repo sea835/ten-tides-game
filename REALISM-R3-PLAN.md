@@ -71,7 +71,7 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
     - Thùng gỗ xếp 4 cái mỗi khối (~3k tam giác mỗi cái), chưa có LOD.
     - Shader bóng đổ của mô hình chưa được dịch trước.
     - Chưa kiểm mức Cao.
-- **Bước 5 (R3.3 súng) ĐANG LÀM** (04/12/2026), mới có AKM, chỉ ở góc thứ nhất:
+- **Bước 5 (R3.3 súng) ĐANG LÀM** (04/12/2026). Có AKM, M416, P92, AWM, chỉ ở góc thứ nhất:
   - Nguồn: BlendSwap 31806 "Weathered AKM rifle" (LonesomeDucky, người đăng khai CC0), vân PBR 4K. Danh sách ứng viên khác ở
     `assets/GUN-SOURCES.md`.
   - Build:
@@ -97,6 +97,27 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
     - Có skin thì vẫn vẽ thủ tục (chưa có kênh mặt nạ để phủ skin).
     - Tay vẫn là khối thủ tục.
     - Vân 1K; mức Cao chưa có bản 2K.
+  - Đợt 2 (cùng ngày): M416 ← HK416 (BlendSwap 5613), P92 ← Beretta 92FS (2795), AWM ← Marui L96 (8803). Đều CC0.
+    - `blend2glb.py` mở rộng:
+      - chọn mảnh theo tên vật thể; áp dụng modifier, giới hạn mức subsurf; co giãn đơn vị (`scale`);
+      - dời mảnh (`shift`), thêm khối (`boxes`), nối lại vân chưa gắn node (`pbr`);
+      - gán vật liệu thủ tục của game (`materials` → vật liệu `gear:<khoá>`).
+    - Khớp số đo, vẫn không đổi API:
+      - Mặt ray mô hình đặt đúng `railMount` để ống ngắm ngồi sát. Client kiểm thêm điểm gắn `rail` (≤ 3 mm).
+      - HK416: thước ngắm thật cao hơn ray 2,85 cm, số thủ tục chỉ 1,2 cm. Đã hạ thước trước / sau 1,65 cm cho khớp
+        đường ngắm. Đầu nòng lệch 1,1 cm.
+      - L96: ray thật chỉ cao hơn nòng 2 cm (thủ tục 4,8 cm). Đã nâng ray, chêm khối đế cao 2,8 cm; bỏ ống ngắm liền súng
+        và các tấm nền; subsurf 1 (20k tam giác).
+      - Beretta: vân diffuse / normal có trong tệp nhưng chưa nối; đã nối lại. Không có băng rời → client dùng băng thủ tục.
+    - HK416, L96 không có vân: dùng vật liệu thủ tục (kim loại, polymer, olive). Bỏ nén meshopt cho các tệp này, vì lượng
+      tử hoá vị trí làm sai thang mét của nhiễu mòn kim loại (thấy lốm đốm).
+    - Bản phát kèm game: `pnpm assets` tự chép các mô hình `gun_*` vào `apps/client/public/real` (khoảng 3,1 MB, tải theo khẩu).
+    - Kiểm bằng mắt (Chrome headless, WebGPU): cả ba hiện đúng, khi ngắm khớp đường ngắm, red dot / 8x ngồi đúng ray.
+      Chưa kiểm WebGL2 cho đợt này; chưa xem hoạt ảnh thay đạn.
+    - Không làm:
+      - M4 5331: giấy phép thật CC-BY.
+      - Remington 870 cho S1897: bản tay cầm súng lục, không báng, có tay cầm đứng, nên khác hẳn S1897.
+      - Firearms_kit: phụ kiện, cần nối vào hệ phụ kiện / ống ngắm riêng.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 

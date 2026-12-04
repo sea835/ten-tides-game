@@ -52,6 +52,7 @@ Tải từ BlendSwap cần tài khoản (miễn phí). Tệp là `.blend`; `pnpm
 **Đánh giá sau khi mở bằng Blender** (ảnh xem nhanh, 04/12/2026):
 - 31806 AKM: tốt nhất. Low-poly 5,3k tam giác, đúng kích thước thật, vân PBR 4K đóng gói. Băng đạn và bệ khoá nòng là mảnh rời.
   **Đã đưa vào game** (`gun_akm`).
+- 5613 HK416, 2795 Beretta, 8803 L96: **đã đưa vào game** (`gun_m416`, `gun_p92`, `gun_awm`), chi tiết trong REALISM-R3-PLAN.md.
 - 30712 Remington 870: vân PBR (ambientCG) đẹp, nhưng ~398k tam giác và đơn vị sai (180). Phải giảm lưới mạnh.
 - 5331 M4: hình tốt, ~98k tam giác, 46 mảnh, vật liệu thủ tục (không có vân). Giấy phép CC-BY.
 - 5613 HK416: hình được (7,6k tam giác), không có vật liệu. Phải làm vân.

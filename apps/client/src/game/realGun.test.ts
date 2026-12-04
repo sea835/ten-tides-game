@@ -2,24 +2,40 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { anchorsFit } from "./realGunFit.ts";
 
-// Số thủ tục của AKM (GunModel.tsx, GUNS.akm: muzzle, sight). GunModel kéo theo module chỉ chạy trong trình duyệt nên
-// không import được ở đây.
-const MUZZLE: [number, number, number] = [0, 0.09, 0.68];
-const SIGHT = 0.145;
+// Số thủ tục (GunModel.tsx, GUNS: muzzle, sight; mặt ray = sight - 0.012 như railMount). GunModel kéo theo module chỉ chạy
+// trong trình duyệt nên không import được ở đây.
+type V3 = [number, number, number];
+const GUNS: Record<string, { model: string; muzzle: V3; sight: number }> = {
+  akm: { model: "gun_akm", muzzle: [0, 0.09, 0.68], sight: 0.145 },
+  m416: { model: "gun_m416", muzzle: [0, 0.105, 0.565], sight: 0.172 },
+  p92: { model: "gun_p92", muzzle: [0, 0.075, 0.165], sight: 0.094 },
+  awm: { model: "gun_awm", muzzle: [0, 0.1, 0.78], sight: 0.16 },
+};
+const rail = (sight: number) => sight - 0.012;
 
 describe("mô hình súng thật khớp số đo thủ tục", () => {
+  const { muzzle: M, sight: S } = GUNS.akm!;
   it("nhận khi đầu nòng, đường ngắm trùng; từ chối khi lệch hoặc thiếu điểm gắn", () => {
-    const sight: [number, number, number] = [0, SIGHT, 0.6];
-    expect(anchorsFit({ muzzle: MUZZLE, sight }, MUZZLE, SIGHT)).toBe(true);
-    expect(anchorsFit({ muzzle: [0, 0.09, 0.7], sight }, MUZZLE, SIGHT)).toBe(false);
-    expect(anchorsFit({ muzzle: MUZZLE, sight: [0, SIGHT + 0.005, 0.6] }, MUZZLE, SIGHT)).toBe(false);
-    expect(anchorsFit({ muzzle: MUZZLE }, MUZZLE, SIGHT)).toBe(false);
+    const sight: V3 = [0, S, 0.6];
+    expect(anchorsFit({ muzzle: M, sight }, M, S, rail(S))).toBe(true);
+    expect(anchorsFit({ muzzle: [0, 0.09, 0.7], sight }, M, S, rail(S))).toBe(false);
+    expect(anchorsFit({ muzzle: M, sight: [0, S + 0.005, 0.6] }, M, S, rail(S))).toBe(false);
+    expect(anchorsFit({ muzzle: M }, M, S, rail(S))).toBe(false);
   });
 
-  // Manifest là sản phẩm của `pnpm assets` (không nằm trong git): có thì kiểm luôn số đo thật của mô hình đã dựng.
+  it("mặt ray (nếu có) phải đúng chỗ đặt ống ngắm", () => {
+    const sight: V3 = [0, S, 0.6];
+    expect(anchorsFit({ muzzle: M, sight, rail: [0, rail(S), 0.2] }, M, S, rail(S))).toBe(true);
+    expect(anchorsFit({ muzzle: M, sight, rail: [0, rail(S) - 0.01, 0.2] }, M, S, rail(S))).toBe(false);
+  });
+
+  // Manifest là sản phẩm của `pnpm assets` (không nằm trong git): có thì kiểm luôn số đo thật của các mô hình đã dựng.
   const manifest = new URL("../../../../assets/out/manifest.json", import.meta.url);
-  it.runIf(existsSync(manifest))("gun_akm trong manifest khớp akm", () => {
-    const m = JSON.parse(readFileSync(manifest, "utf8")).models.gun_akm;
-    expect(anchorsFit(m.anchors, MUZZLE, SIGHT)).toBe(true);
+  it.runIf(existsSync(manifest))("các mô hình súng trong manifest khớp số thủ tục", () => {
+    const models = JSON.parse(readFileSync(manifest, "utf8")).models;
+    for (const [id, g] of Object.entries(GUNS)) {
+      if (!models[g.model]) continue; // thiếu tệp .blend lúc dựng: build bỏ qua mô hình đó
+      expect(anchorsFit(models[g.model].anchors, g.muzzle, g.sight, rail(g.sight)), id).toBe(true);
+    }
   });
 });

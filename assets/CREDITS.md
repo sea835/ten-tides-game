@@ -32,3 +32,6 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Mô hình | Metal Jerrycan Green | Ulan Cabanilla | [Poly Haven](https://polyhaven.com/a/metal_jerrycan_green) | CC0 |
 | Mô hình | Concrete Road Barrier 02 | Amal Kumar | [Poly Haven](https://polyhaven.com/a/concrete_road_barrier_02) | CC0 |
 | Mô hình | Weathered AKM rifle | LonesomeDucky | [BlendSwap](https://blendswap.com/blend/31806) | CC0 (người đăng khai) |
+| Mô hình | Heckler &amp; Koch 416 Retextured | Knife | [BlendSwap](https://blendswap.com/blend/5613) | CC0 (người đăng khai) |
+| Mô hình | BERETTA 92 FS LowPoly | ccddxxff | [BlendSwap](https://blendswap.com/blend/2795) | CC0 (người đăng khai) |
+| Mô hình | Marui L96 AWS Sniper Rifle | nokkaew | [BlendSwap](https://blendswap.com/blend/8803) | CC0 (người đăng khai) |

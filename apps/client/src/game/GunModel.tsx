@@ -1168,7 +1168,7 @@ export function GunModel({ weaponId, sight = "", atts = "", skin = "", scale = 1
       {/* Băng đạn và phần lùi khi lên đạn tách riêng để hoạt ảnh thay đạn / bắn tìm theo tên mà dời hoặc ẩn. */}
       <group name="mag">
         <group scale={[1, ext ? 1.35 : 1, 1]}>
-          {real ? <primitive object={real.mag} /> : <Parts list={gunParts(weaponId, "mag")} opacity={opacity} view={view} skin={skin} />}
+          {real?.mag ? <primitive object={real.mag} /> : <Parts list={gunParts(weaponId, "mag")} opacity={opacity} view={view} skin={skin} />}
         </group>
       </group>
       {atts && <AttachmentParts weaponId={weaponId} atts={atts} opacity={opacity} view={view} />}
@@ -1187,21 +1187,26 @@ export function GunModel({ weaponId, sight = "", atts = "", skin = "", scale = 1
 // ---------------------------------------------------------------------------- mô hình thật (R3.3)
 
 /** Súng có mô hình GLB (manifest tài nguyên) cho góc thứ nhất: id súng → id mô hình. */
-const REAL_GUNS: Record<string, string> = { akm: "gun_akm" };
+const REAL_GUNS: Record<string, string> = { akm: "gun_akm", m416: "gun_m416", p92: "gun_p92", awm: "gun_awm" };
 
-const realGunFits = (weaponId: string, anchors: Record<string, V3>) => !!GUNS[weaponId] && anchorsFit(anchors, GUNS[weaponId].muzzle, GUNS[weaponId].sight);
+const realGunFits = (weaponId: string, anchors: Record<string, V3>) => {
+  const g = GUNS[weaponId];
+  return !!g && anchorsFit(anchors, g.muzzle, g.sight, railMount(weaponId)[1]);
+};
 
-type RealGun = Record<"body" | "mag" | "action", Object3D>;
+/** Các phần của mô hình thật; không có băng rời (súng lục liền báng) thì `mag` null và băng thủ tục được dùng. */
+type RealGun = { body: Object3D; mag: Object3D | null; action: Object3D };
 /** Vật liệu góc nhất (drawOnTop) theo vật liệu gốc của mô hình; theo scene nên trả tài nguyên (releaseAssets) là bỏ theo. */
 const realMats = new WeakMap<Object3D, Map<Material, Material>>();
 
-/** Bản sao các phần của mô hình (dùng chung hình, vật liệu góc nhất dùng chung). */
+/**
+ * Bản sao các phần của mô hình (dùng chung hình, vật liệu góc nhất dùng chung): lưới "mag", "action" riêng, mọi lưới khác
+ * gộp vào thân. Vật liệu tên "gear:<khoá>" (mô hình không có vân) dùng vật liệu thủ tục của súng (viewMaterial).
+ */
 function realParts(scene: Object3D): RealGun {
   let mats = realMats.get(scene);
   if (!mats) realMats.set(scene, (mats = new Map()));
-  const part = (name: string): Object3D => {
-    const src = scene.getObjectByName(name);
-    if (!src) return new Group();
+  const prep = (src: Object3D): Object3D => {
     const c = src.clone();
     c.name = "";
     c.traverse((o) => {
@@ -1210,10 +1215,14 @@ function realParts(scene: Object3D): RealGun {
       const from = mesh.material as Material;
       let m = mats.get(from);
       if (!m) {
-        const v = (from as MeshStandardMaterial).clone();
-        // Vân thật đã có: không phủ vân chi tiết, giữ pháp tuyến của mô hình.
-        v.userData.detail = "none";
-        mats.set(from, (m = drawOnTop(v)));
+        if (from.name.startsWith("gear:")) m = viewMaterial(from.name.slice(5));
+        else {
+          const v = (from as MeshStandardMaterial).clone();
+          // Vân thật đã có: không phủ vân chi tiết, giữ pháp tuyến của mô hình.
+          v.userData.detail = "none";
+          m = drawOnTop(v);
+        }
+        mats.set(from, m);
       }
       mesh.material = m;
       mesh.geometry.userData.smooth = true;
@@ -1221,7 +1230,11 @@ function realParts(scene: Object3D): RealGun {
     });
     return c;
   };
-  return { body: part("body"), mag: part("mag"), action: part("action") };
+  const body = new Group();
+  for (const o of scene.children) if (o.name !== "mag" && o.name !== "action" && !o.name.startsWith("anchor_")) body.add(prep(o));
+  const mag = scene.getObjectByName("mag");
+  const action = scene.getObjectByName("action");
+  return { body, mag: mag ? prep(mag) : null, action: action ? prep(action) : new Group() };
 }
 
 /** Mô hình thật của súng trước mặt khi đã tải, khớp số đo và dịch xong shader; chưa có thì null (vẽ thủ tục). */
@@ -1237,7 +1250,7 @@ function useRealGun(weaponId: string, on: boolean): RealGun | null {
       if (!realGunFits(weaponId, m.entry.anchors)) return console.warn(`[assets] ${modelId} lệch số đo ${weaponId}, giữ hình thủ tục`);
       const parts = realParts(m.scene);
       // Dịch shader khi còn chưa hiện (lớp súng trước mặt có camera riêng trong danh sách đích dịch sẵn).
-      const tmp = new Group().add(parts.body, parts.mag, parts.action);
+      const tmp = new Group().add(parts.body, parts.action, ...(parts.mag ? [parts.mag] : []));
       tmp.traverse((o) => o.layers.set(VIEW_LAYER));
       tmp.updateMatrixWorld(true);
       const { gl, camera, scene } = get();
@@ -1257,7 +1270,7 @@ export function MagModel({ weaponId, view = false, opacity = 1 }: { weaponId: st
   const c = magCenter(weaponId);
   return (
     <group position={[-c[0], -c[1], -c[2]]}>
-      {real ? <primitive object={real.mag} /> : <Parts list={list} opacity={opacity} view={view} />}
+      {real?.mag ? <primitive object={real.mag} /> : <Parts list={list} opacity={opacity} view={view} />}
     </group>
   );
 }

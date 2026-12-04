@@ -8,7 +8,7 @@
 // Chạy: pnpm assets            (đưa lên mạng: npx wrangler pages deploy assets/out --project-name <tên>)
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, access, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile, access, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -187,7 +187,10 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]!;
   const b = getBounds(scene);
   const triangles = countTriangles(doc);
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+  // Vật liệu "gear:*" (súng không vân) dùng vật liệu thủ tục của GunModel, tính nhiễu mòn theo toạ độ đỉnh tính bằng mét:
+  // meshopt lượng tử hoá vị trí (số nguyên + tỉ lệ ở node) làm sai thang đo, nên bỏ nén (các tệp này chỉ vài trăm KB).
+  const gear = doc.getRoot().listMaterials().some((mat) => mat.getName().startsWith("gear:"));
+  if (!gear) await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium" }));
   const glb = await io.writeBinary(doc);
   const file = await writeOut(`models/${m.id}.glb`, glb);
   console.log(`mô hình ${m.id}: ${before} → ${triangles} tam giác, ${(glb.byteLength / 1024).toFixed(0)} KB`);
@@ -216,6 +219,16 @@ async function main() {
     if (e) manifest.models[m.id] = e;
   }
   await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
+  // Bản phát kèm game (Vercel, /real/: apps/client/public/real, có trong git): chỉ các mô hình súng góc nhất, để bản build
+  // không đặt VITE_ASSET_BASE vẫn có súng thật mà không kéo cả kho vân (gpu/assets.ts).
+  const BUNDLE = join(ROOT, "apps/client/public/real");
+  await rm(BUNDLE, { recursive: true, force: true });
+  const guns = Object.fromEntries(Object.entries(manifest.models).filter(([id]) => id.startsWith("gun_")));
+  for (const e of Object.values(guns)) {
+    await mkdir(dirname(join(BUNDLE, e.file)), { recursive: true });
+    await copyFile(join(OUT, e.file), join(BUNDLE, e.file));
+  }
+  await writeFile(join(BUNDLE, "manifest.json"), JSON.stringify({ version: manifest.version, textures: {}, models: guns }, null, 1));
   // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash nên cache vĩnh viễn, trừ manifest
   // (`! Cache-Control` bỏ giá trị của luật /* trước, không thì Pages nối cả hai giá trị và manifest bị cache một năm).
   await writeFile(
