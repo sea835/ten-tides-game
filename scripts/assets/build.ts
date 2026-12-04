@@ -1,0 +1,177 @@
+// Đường ống tài nguyên đồ hoạ (REALISM-R3-PLAN.md, R3.0): đọc assets/sources.json, tải tài nguyên CC0 (Poly Haven) về
+// assets/cache, nén ra assets/out:
+//   - bộ vân PBR → 3 tệp KTX2 mỗi mức (màu: ETC1S sRGB; normal: UASTC + zstd; ORM: ETC1S tuyến tính), có mipmap;
+//   - mô hình glTF → GLB: dedup/weld/giản lược, vân KTX2, nén hình meshopt; ghi khung bao và điểm gắn (node tên `anchor_*`).
+// Kèm manifest.json (tên tệp có hash), _headers (CORS + cache) cho Cloudflare Pages,
+// và assets/CREDITS.md.
+// Chạy: pnpm assets            (đưa lên mạng: npx wrangler pages deploy assets/out --project-name <tên>)
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { encodeToKTX2 } from "ktx2-encoder";
+import { ktx2 } from "ktx2-encoder/gltf-transform";
+import { NodeIO, getBounds, type Document } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { dedup, meshopt, prune, simplify, weld } from "@gltf-transform/functions";
+import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+import type { AssetManifest, AssetTier, ModelEntry, TexTier } from "../../apps/client/src/game/gpu/assetManifest.ts";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const CACHE = join(ROOT, "assets/cache");
+const OUT = join(ROOT, "assets/out");
+const UA = { "User-Agent": "asset-build" };
+
+interface Sources {
+  textures: { id: string; polyhaven: string; tiers: AssetTier[] }[];
+  models: { id: string; polyhaven: string; tier: AssetTier; maxTriangles?: number }[];
+}
+
+const exists = (p: string) => access(p).then(() => true, () => false);
+const hash = (b: Uint8Array) => createHash("sha256").update(b).digest("hex").slice(0, 10);
+
+async function getJson(url: string): Promise<any> {
+  const r = await fetch(url, { headers: UA });
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.json();
+}
+
+/** Tải một lần vào cache (giữ nguyên tên), lần sau đọc từ đĩa. */
+async function fetchCached(url: string, file: string): Promise<Uint8Array> {
+  if (await exists(file)) return new Uint8Array(await readFile(file));
+  const r = await fetch(url, { headers: UA });
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const b = new Uint8Array(await r.arrayBuffer());
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, b);
+  return b;
+}
+
+const decode = async (b: Uint8Array) => {
+  const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data: new Uint8Array(data), width: info.width, height: info.height };
+};
+
+type Kind = "color" | "normal" | "orm";
+const KTX_OPTS: Record<Kind, Parameters<typeof encodeToKTX2>[1]> = {
+  color: { isUASTC: false, qualityLevel: 160, compressionLevel: 2, isSetKTX2SRGBTransferFunc: true, isPerceptual: true, generateMipmap: true, imageDecoder: decode },
+  // RDO giúp zstd nén tốt hơn: normal 2K 3 MB → ~1,8 MB ở mức 1 (vẫn giữ chất lượng UASTC).
+  normal: { isUASTC: true, uastcLDRQualityLevel: 2, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder: decode },
+  orm: { isUASTC: false, qualityLevel: 160, compressionLevel: 2, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder: decode },
+};
+
+async function writeOut(rel: string, data: Uint8Array): Promise<string> {
+  const dot = rel.lastIndexOf(".");
+  const name = `${rel.slice(0, dot)}.${hash(data)}${rel.slice(dot)}`;
+  await mkdir(dirname(join(OUT, name)), { recursive: true });
+  await writeFile(join(OUT, name), data);
+  return name;
+}
+
+const credits: string[] = [];
+async function credit(ph: string, kind: string) {
+  const info = await getJson(`https://api.polyhaven.com/info/${ph}`);
+  const authors = Object.keys(info.authors ?? {}).join(", ");
+  credits.push(`| ${kind} | ${info.name ?? ph} | ${authors} | [Poly Haven](https://polyhaven.com/a/${ph}) | CC0 |`);
+}
+
+async function buildTexture(t: Sources["textures"][number]): Promise<{ tiers: Partial<Record<AssetTier, TexTier>> }> {
+  const files = await getJson(`https://api.polyhaven.com/files/${t.polyhaven}`);
+  const tiers: Partial<Record<AssetTier, TexTier>> = {};
+  for (const tier of t.tiers) {
+    const src: Record<Kind, string> = {
+      color: files.Diffuse[tier].jpg.url,
+      // Normal kiểu OpenGL (+Y lên) như three; png để không có nhiễu nén jpg trên pháp tuyến.
+      normal: files.nor_gl[tier].png.url,
+      orm: files.arm[tier].jpg.url,
+    };
+    const out = {} as Record<Kind, string>;
+    let bytes = 0;
+    for (const kind of ["color", "normal", "orm"] as Kind[]) {
+      const raw = await fetchCached(src[kind], join(CACHE, t.polyhaven, tier, src[kind].split("/").pop()!));
+      const ktx = await encodeToKTX2(raw, KTX_OPTS[kind]);
+      out[kind] = await writeOut(`tex/${t.id}-${tier}-${kind}.ktx2`, ktx);
+      bytes += ktx.byteLength;
+    }
+    tiers[tier] = { ...out, bytes };
+    console.log(`vân ${t.id} ${tier}: ${(bytes / 1024).toFixed(0)} KB`);
+  }
+  await credit(t.polyhaven, "Vân");
+  return { tiers };
+}
+
+function countTriangles(doc: Document): number {
+  let n = 0;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) n += (p.getIndices()?.getCount() ?? p.getAttribute("POSITION")?.getCount() ?? 0) / 3;
+  return Math.round(n);
+}
+
+async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<ModelEntry> {
+  const files = await getJson(`https://api.polyhaven.com/files/${m.polyhaven}`);
+  const g = files.gltf[m.tier].gltf;
+  const dir = join(CACHE, m.polyhaven, m.tier);
+  const main = join(dir, g.url.split("/").pop());
+  await fetchCached(g.url, main);
+  for (const [rel, f] of Object.entries(g.include as Record<string, { url: string }>)) await fetchCached(f.url, join(dir, rel));
+  const doc = await io.read(main);
+  const before = countTriangles(doc);
+  await doc.transform(dedup(), prune(), weld());
+  if (m.maxTriangles && before > m.maxTriangles)
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: 0.002 }));
+  // Vân trong mô hình: normal UASTC, còn lại ETC1S (màu sRGB, ORM tuyến tính).
+  await doc.transform(
+    ktx2({ ...KTX_OPTS.normal, slots: /normalTexture/ }),
+    ktx2({ ...KTX_OPTS.color, slots: /baseColorTexture|emissiveTexture/ }),
+    ktx2({ ...KTX_OPTS.orm, slots: /metallicRoughnessTexture|occlusionTexture/ }),
+  );
+  // Điểm gắn: node tên anchor_<tên> (muzzle, rail…) — ghi toạ độ thế giới của mô hình rồi để nguyên trong GLB.
+  const anchors: Record<string, [number, number, number]> = {};
+  for (const n of doc.getRoot().listNodes()) {
+    const name = n.getName();
+    if (name.startsWith("anchor_")) anchors[name.slice(7)] = n.getWorldTranslation() as [number, number, number];
+  }
+  const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]!;
+  const b = getBounds(scene);
+  const triangles = countTriangles(doc);
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+  const glb = await io.writeBinary(doc);
+  const file = await writeOut(`models/${m.id}.glb`, glb);
+  console.log(`mô hình ${m.id}: ${before} → ${triangles} tam giác, ${(glb.byteLength / 1024).toFixed(0)} KB`);
+  await credit(m.polyhaven, "Mô hình");
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return { file, bytes: glb.byteLength, triangles, bounds: [b.min.map(r) as [number, number, number], b.max.map(r) as [number, number, number]], anchors };
+}
+
+// Bộ mã hoá basis in từng lát ảnh ra console.log: lọc bớt cho dễ đọc.
+const log = console.log;
+console.log = (...a: unknown[]) => {
+  if (typeof a[0] === "string" && /^(Slice|Encoding|Mode|basis_|Total|Source|Using|Processing|ETC1S|UASTC|  )/.test(a[0])) return;
+  log(...a);
+};
+
+async function main() {
+  const sources: Sources = JSON.parse(await readFile(join(ROOT, "assets/sources.json"), "utf8"));
+  await MeshoptEncoder.ready;
+  await MeshoptSimplifier.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+  // shortcut: nén lại toàn bộ mỗi lần chạy (chỉ tải về là có cache); khi kho lớn thì bỏ qua mục có hash nguồn không đổi.
+  const manifest: AssetManifest = { version: 1, textures: {}, models: {} };
+  for (const t of sources.textures) manifest.textures[t.id] = await buildTexture(t);
+  for (const m of sources.models) manifest.models[m.id] = await buildModel(m, io);
+  await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
+  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash nên cache vĩnh viễn, trừ manifest.
+  await writeFile(
+    join(OUT, "_headers"),
+    ["/*", "  Access-Control-Allow-Origin: *", "  Cache-Control: public, max-age=31536000, immutable", "/manifest.json", "  Cache-Control: public, max-age=60", ""].join("\n"),
+  );
+  await writeFile(
+    join(ROOT, "assets/CREDITS.md"),
+    ["# Nguồn tài nguyên đồ hoạ", "", "Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng tài nguyên CC0.", "", "| Loại | Tên | Tác giả | Nguồn | Giấy phép |", "|---|---|---|---|---|", ...credits, ""].join("\n"),
+  );
+  const total = [...Object.values(manifest.textures).flatMap((t) => Object.values(t.tiers).map((x) => x!.bytes)), ...Object.values(manifest.models).map((m) => m.bytes)].reduce((a, b) => a + b, 0);
+  console.log(`xong: ${(total / 1024 / 1024).toFixed(1)} MB → ${OUT}`);
+}
+
+await main();

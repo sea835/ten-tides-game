@@ -1,3 +1,4 @@
+import type { AssetLevel } from "./gpu/assetManifest.ts";
 import { useSyncExternalStore } from "react";
 import { platform } from "./platform.ts";
 
@@ -49,6 +50,11 @@ export interface Profile {
    * và độ kim loại thay đổi theo vết mòn. Đổi đồ thị shader của vật liệu khối hộp nên quyết lúc dựng (đổi mức thì dựng lại).
    */
   surface: boolean;
+  /**
+   * Tài nguyên đồ hoạ thật (vân PBR KTX2, mô hình GLB — REALISM-R3-PLAN.md): "off" giữ hình thủ tục, "1k"/"2k" là độ
+   * phân giải vân. Chỉ đổi ảnh gắn vào vật liệu (không đổi đồ thị shader), nên đổi mức không phải dịch lại shader.
+   */
+  assets: AssetLevel;
   /** Số ô lưới mỗi cạnh của mặt biển (đỉnh dồn về gần camera; 180 ô ≈ 65 nghìn tam giác, trước đây 300–360). */
   water: number;
   /**
@@ -61,9 +67,9 @@ export interface Profile {
 }
 
 export const PROFILES: Record<Quality, Profile> = {
-  high: { dpr: 2, shadowMap: 2048, shadowExtent: 55, shadowHz: 40, shadowRadius: 4, post: "full", grass: 100000, grassShadow: true, vegetation: 1, drawDistance: 1, ibl: true, detail: true, surface: true, water: 180, reflect: 0.5, rain: 1600, snow: 2400 },
-  medium: { dpr: 1.35, shadowMap: 2048, shadowExtent: 45, shadowHz: 30, shadowRadius: 3, post: "lite", grass: 50000, grassShadow: false, vegetation: 0.65, drawDistance: 0.8, ibl: true, detail: true, surface: true, water: 160, reflect: 0, rain: 1000, snow: 1500 },
-  low: { dpr: 0.85, shadowMap: 1024, shadowExtent: 35, shadowHz: 20, shadowRadius: 1, post: "none", grass: 0, grassShadow: false, vegetation: 0.35, drawDistance: 0.65, ibl: false, detail: false, surface: false, water: 120, reflect: 0, rain: 600, snow: 900 },
+  high: { dpr: 2, shadowMap: 2048, shadowExtent: 55, shadowHz: 40, shadowRadius: 4, post: "full", grass: 100000, grassShadow: true, vegetation: 1, drawDistance: 1, ibl: true, detail: true, surface: true, assets: "2k", water: 180, reflect: 0.5, rain: 1600, snow: 2400 },
+  medium: { dpr: 1.35, shadowMap: 2048, shadowExtent: 45, shadowHz: 30, shadowRadius: 3, post: "lite", grass: 50000, grassShadow: false, vegetation: 0.65, drawDistance: 0.8, ibl: true, detail: true, surface: true, assets: "1k", water: 160, reflect: 0, rain: 1000, snow: 1500 },
+  low: { dpr: 0.85, shadowMap: 1024, shadowExtent: 35, shadowHz: 20, shadowRadius: 1, post: "none", grass: 0, grassShadow: false, vegetation: 0.35, drawDistance: 0.65, ibl: false, detail: false, surface: false, assets: "off", water: 120, reflect: 0, rain: 600, snow: 900 },
 };
 
 export const QUALITY_LABEL: Record<Quality, string> = { high: "Cao", medium: "Trung bình", low: "Thấp" };

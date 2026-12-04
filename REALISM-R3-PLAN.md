@@ -1,0 +1,174 @@
+# Pha R3 · Vật liệu và mô hình thật — kế hoạch chi tiết
+
+Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài nguyên mới **chỉ là phần vẽ**; khối va chạm, hitbox, đường
+đạn, chỗ nấp, kích thước bản đồ không đổi. Số công là ước lượng từ đọc mã, chưa đo.
+
+## Trạng thái
+- **Bước 1 (R3.0 + R3.1) ĐÃ LÀM** (04/12/2026):
+  - `pnpm assets` → `scripts/assets/build.ts` đọc `assets/sources.json`, tải CC0 từ Poly Haven về `assets/cache/`, nén ra `assets/out/`
+    (KTX2: màu ETC1S sRGB, normal UASTC+RDO+zstd, ORM ETC1S; GLB: dedup/weld/giản lược + vân KTX2 + meshopt), sinh `manifest.json`
+    (tên tệp có hash), `_headers` (CORS + cache) và `assets/CREDITS.md`. `assets/cache`, `assets/out` không vào git.
+  - Client: `gpu/assetManifest.ts` (kiểu + kiểm hình dạng + chọn mức, có test), `gpu/assets.ts` (KTX2Loader + GLTFLoader + meshopt,
+    `assetTexture()` thay ảnh tại chỗ, `loadModel()`, `preloadAssets()`, `releaseAssets()`, `assetStats()`), `Profile.assets`
+    (Cao 2k, Vừa 1k, Thấp off), Vite dev phát `assets/out` ở `/assets/`.
+  - Mẫu thử: vân bê tông (1K 752 KB, 2K 2,9 MB) + thùng gỗ quân dụng (4.354 tam giác, 1,4 MB).
+  - Đã kiểm trên Chrome headless (WebGPU và WebGL2): vân và mô hình hiện đúng; giả mạng chậm 1,2–2,5 s cho thấy **đổi ảnh không
+    làm dịch lại shader** trên cả hai backend. Dev: `__tentides.assets.probe(scene, x, y, z)`, `__tentides.assets.stats()`.
+- Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
+  `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
+
+## Hiện trạng liên quan (đã đọc mã)
+- **0 tệp tài nguyên**: không có `.glb`/ảnh/âm thanh; client chưa dùng `GLTFLoader`/`KTX2Loader`/`TextureLoader`; chưa có `public/`.
+  Bản build hiện ~5,3 MB, chạy trên Vercel.
+- **Bản đồ = các khối `BattleBox`** (`packages/content/src/battle.ts`: tâm, w/h/d, rot, pitch, `mat` 14 loại: concrete, plaster,
+  brick, metal, container, wood, stone, sandbag, road, hull, rust, sign, fence, roof). Client tự sinh bản đồ từ seed (`mapOf`), nên
+  thêm trường chỉ-để-vẽ vào khối **không cần đổi protocol**.
+- `battle/Structures.tsx` gom khối theo chất liệu × ô 128 m thành InstancedMesh; vân bề mặt từ `textures.ts` (nhiễu canvas 256px,
+  triplanar theo toạ độ thế giới, cộng lớp shader mài mép/tróc sơn/gạch từ đợt trước, cờ `Profile.surface`).
+- Súng: `GunModel.tsx` (1.537 dòng, dựng bằng hình cơ bản, có API vị trí `muzzleOffset`, `railMount`, `opticHeight`, `ejectPort`,
+  `magCenter`, `supportOffset`, `aimLineHeight`); tay góc nhất trong `ViewModel.tsx`; skin súng qua `skinMaterials.ts`.
+- Lính: `Character.tsx` + `character/` (shapes loft, gait, IK, ragdoll verlet 13 điểm, accessories); lính xa `FarCrowd.tsx`; các
+  phần gom bằng `gpu/parts.tsx` (BatchedMesh).
+- Cây/cỏ: `Trees.tsx` (thân dừa cong khớp collider server `palmTopOffset`), `Grass.tsx`, `Vegetation.tsx`.
+- Dịch sẵn shader `shaderPrep.ts`/`ShaderWarmup.tsx` phải phủ mọi vật liệu mới, nếu không sẽ khựng khi vào trận.
+
+## Nguyên tắc kỹ thuật cho cả pha
+1. **Thay tại chỗ, không đổi đồ thị shader**: vật liệu mới gắn sẵn texture giữ chỗ (4×4) ngay từ đầu; khi tải xong chỉ thay ảnh
+   → không biên dịch lại shader, không khựng; trận bắt đầu được ngay bằng hình thủ tục rồi "nâng cấp" khi tài nguyên về.
+2. **Giữ số lệnh vẽ**: vân theo mảng texture (một vật liệu cho nhiều chất liệu), đạo cụ cùng loại vẽ instanced, mô hình tĩnh vào
+   BatchedMesh như hiện nay.
+3. **Dự phòng**: mọi chỗ vẫn giữ mô hình thủ tục hiện có làm bản dự phòng (tải lỗi, máy yếu, mức Thấp) và làm LOD xa.
+4. **Ba mức tài nguyên** theo `Profile`: Thấp = thủ tục như cũ; Vừa = vân 1K; Cao = vân 2K + mô hình chi tiết.
+5. **Kích thước khớp va chạm**: test tự động so khung bao mô hình với khối/hitbox tương ứng (lệch ≤ 2–3 cm).
+
+---
+
+## R3.0 · Chuẩn bị nguồn và đường ống (2–3 ngày + thời gian chốt nguồn)
+- **Thư mục**: `assets-src/` (tệp gốc: .blend, .fbx, ảnh 4K — **không đưa vào git**, dùng Git LFS hoặc ổ lưu riêng) →
+  công cụ xuất → `assets/` đã nén (gắn hash vào tên), kèm `manifest.json` (id, đường dẫn theo mức 1K/2K, kích thước, khung bao,
+  các điểm gắn).
+- **Công cụ** (devDependency, chạy bằng script `pnpm assets`): `@gltf-transform/cli` (dedup, weld, simplify, **meshopt**, resize) và
+  `toktx`/`basisu` để ra **KTX2** (ETC1S cho ảnh màu, UASTC + zstd cho normal/ORM). Gộp occlusion-roughness-metalness vào một ảnh (ORM).
+- **Lưu trữ**: tài nguyên vài chục–trăm MB không nên phát qua bản build Vercel; khuyên CDN riêng (vd. bucket + CDN, tên có hash,
+  cache vĩnh viễn), `manifest.json` chỉ tới phiên bản. Bản dev đọc từ thư mục cục bộ.
+- **Bản quyền**: `CREDITS.md` liệt kê nguồn từng tài nguyên + giấy phép. Ưu tiên CC0 (Poly Haven, ambientCG). Tài nguyên mua phải
+  cho phép dùng trong game **phát hành trên web** (người chơi tải được tệp về máy — nhiều giấy phép có điều khoản riêng). Không lấy
+  mô hình trích từ game khác.
+- **Ngân sách tải** (đề xuất, cần chốt): Vừa ≤ 40 MB, Cao ≤ 150 MB cho một trận; VRAM thêm ≤ 400 MB ở Cao.
+
+## R3.1 · Bộ nạp tài nguyên chạy trong game (3–4 ngày)
+- Tệp mới `apps/client/src/game/gpu/assets.ts`:
+  - `GLTFLoader` + `MeshoptDecoder` + `KTX2Loader` (chép bộ giải mã basis `.wasm` từ `three/examples/jsm/libs/basis` ra thư mục tĩnh;
+    `detectSupport(renderer)` cho cả WebGPU và WebGL2).
+  - Đọc `manifest.json`, chọn mức theo `Profile`, tải song song có giới hạn, **Cache API** của trình duyệt, báo tiến độ.
+  - API: `texSet(id)` (trả texture giữ chỗ ngay, thay ảnh khi xong), `model(id)` (Promise hình + điểm gắn), `release(map)` khi đổi trận.
+- Tải trước ở sảnh/Command Center theo map đã chọn; hiện tiến độ nhỏ trên lớp "đang dịch sẵn" (`WarmOverlay`).
+- Tích hợp dịch sẵn: biến thể vật liệu mới (texture array, skinned) phải có trong `prepareScene` — đã có cơ chế, chỉ thêm đối tượng mẫu.
+- Test: chọn mức theo profile, đọc manifest lỗi → dự phòng thủ tục, `release` giải phóng texture.
+
+## R3.2 · Vân PBR thật cho bản đồ (1–1,5 tuần) — **làm được ngay với nguồn CC0, lợi ích thấy rõ nhất**
+| Nhóm | Bộ vân (CC0) | Chỗ thay |
+|---|---|---|
+| 14 chất liệu khối | bê tông (2 biến thể), thạch cao/vữa, gạch, thép sơn, tôn container, gỗ ván, đá xây, vải bao cát, nhựa đường, thép thân tàu, thép rỉ, biển hiệu, lưới/hàng rào, ngói/tôn mái | `Structures.tsx` + `textures.ts` |
+| Mặt đất | cỏ, đất, cát, tuyết, bùn, đá núi, sỏi đường, đất hào | `Island.tsx`, `textures.ts` (đang trộn theo dốc/độ cao/biome) |
+| Phụ | vải bạt, gỗ mục, bê tông vỡ (mặt cắt khi nhà sập) | `Wreckage.tsx`, `Debris.tsx` |
+- Mỗi bộ: màu (sRGB) + normal + ORM; đóng thành **mảng texture** theo nhóm để một vật liệu phủ nhiều chất liệu (giữ số lệnh vẽ).
+- Lấy mẫu triplanar theo toạ độ thế giới như hiện tại (khối không có UV chuẩn); chống lặp vân bằng trộn hai tỉ lệ + xoay ngẫu nhiên
+  theo ô (stochastic) + nhiễu vĩ mô đã có.
+- Giữ các lớp đợt trước chồng lên: mài mép/vát cạnh giả, tróc sơn ở mép, vệt nước, cavity AO; **bỏ gạch dựng bằng shader** khi đã
+  có vân gạch thật (giữ cho mức Thấp).
+- Ước dung lượng: 2K ≈ 2–3 MB/bộ sau nén → ~25 bộ ≈ 60–75 MB (Cao); 1K ≈ 15–20 MB (Vừa). Đo thật sau khi xuất.
+- Tiêu chí: ảnh so sánh cố định (thành phố, chiến hào, làng, tuyết) trước/sau; fps không giảm quá 5% ở 2x; WebGL2 hiển thị đúng.
+
+## R3.3 · Súng và tay góc nhất (1,5–2 tuần, cần nguồn mô hình)
+- **Ưu tiên 6 khẩu** (thấy nhiều nhất): `m416`, `akm`, `ump45`, `p92`, `s1897`, `awm`. Các khẩu còn lại giữ thủ tục rồi thay dần.
+- **Yêu cầu mô hình**: đơn vị mét, gốc ở tay cầm, trục nòng +Z (hoặc quy ước của `GunModel`), ≤ 15–25k tam giác (góc nhất), băng đạn là
+  mảnh riêng, có các **điểm gắn đặt tên**: `muzzle`, `eject`, `rail`, `mag`, `grip`, `support`, `stock`, `sight_line`.
+- **Nối API**: `muzzleOffset`, `railMount`, `opticHeight`, `ejectPort`, `magCenter`, `supportOffset`, `aimLineHeight` đọc từ điểm gắn
+  của mô hình khi có, không thì dùng số thủ tục cũ → chớp lửa, vỏ đạn, ống ngắm, tay trái đúng chỗ.
+- **Phụ kiện và ống ngắm** (red dot, holo, 2x–20x, giảm thanh, tay cầm…): mô hình riêng gắn vào `rail`/`muzzle`; ống ngắm giữ hiển thị
+  ống kính hiện có (`ScopeView`).
+- **Skin súng** (`skinMaterials.ts`): mô hình có kênh mặt nạ (vùng thân/báng/ốp) để phủ màu/hoa văn skin lên vật liệu PBR.
+- **Tay**: một mô hình tay đeo găng có xương (cổ tay + ngón, 3–4 tư thế nắm), đặt theo vị trí IK hiện có của `ViewModel` (không đổi
+  chuyển động, chỉ thay hình). Ống tay áo theo màu đội.
+- **Góc ba/súng rơi**: dùng cùng mô hình bản giảm (LOD) hoặc giữ thủ tục ngoài ~30 m.
+- Test: khung bao + điểm gắn của từng khẩu nằm trong khoảng lệch cho phép so với số thủ tục (để đường nhắm/vạch bù đạn không lệch).
+
+## R3.4 · Đạo cụ (1 tuần, CC0 + mua lẻ)
+- Bao cát (đoạn ≤ 2 m, đã chia đoạn ở đợt trước), thùng gỗ, phuy, lốp, nhím thép, dây thép gai, cọc rào, ụ súng, xác xe.
+- **Gắn nhãn chỉ-để-vẽ**: thêm trường tuỳ chọn `prop?: PropId` vào `BattleBox`; các hàm dựng trong `warKit.ts`/`battle.ts`/map gắn nhãn
+  khi tạo khối (server bỏ qua, client chọn mô hình theo nhãn, co giãn theo w/h/d trong giới hạn cho phép, không thì vẫn vẽ khối).
+- Vẽ instanced theo loại; khi vỡ: ẩn mô hình, dùng mảnh vỡ thủ tục hiện có.
+- Test: mọi khối có `prop` đều có mô hình hoặc dự phòng; khung bao mô hình ⊂ khối ± 3 cm.
+
+## R3.5 · Chi tiết kiến trúc trên nền khối (1–1,5 tuần)
+- Không thay khối tường (giữ va chạm, phá huỷ); thêm **mảnh trang trí mô-đun** dựng theo nhãn: khung cửa sổ, bậu cửa, khung cửa ra
+  vào, gờ mái, máng xối, ống nước, điều hoà, dây điện, bậc thềm, lan can.
+- Nhãn `part?: "wall" | "window" | "door" | "floor" | "roof" | "stair" | "column"` do hàm dựng nhà gắn (biết chỗ chừa lỗ cửa).
+- Mái ngói/tôn: mô hình tấm lợp phủ lên khối `roof`.
+- Nhà sập: mảnh trang trí thuộc nhà đó ẩn theo (đã có `building` index trong `BattleBox`).
+
+## R3.6 · Cây, bụi, cỏ thật (1–1,5 tuần)
+- Cây quét ảnh/bán thực (thông, sồi, dừa, bụi) có 3 mức LOD + impostor ở xa; cỏ dùng thẻ lá có vân thật (alpha, translucency từ pha 2).
+- **Khớp collider**: vị trí, bán kính thân giữ như hiện tại; **dừa** phải khớp độ cong `palmTopOffset`/`PALM_SEGMENTS` (server dùng để
+  chặn đạn) — chọn/uốn mô hình theo cùng công thức, có test.
+- Giữ gió (lay theo shader hiện có), đổ cây (`Trees.tsx`), cắt cây theo ô và khoảng cách.
+
+## R3.7 · Lính (2–3 tuần, rủi ro cao nhất)
+- 2–4 mẫu lính có xương (mũ, giáp, túi đạn, ba lô), biến thể màu đội và skin; mặt/đầu theo hệ thống `head.ts`/`looks.ts`.
+- **Retarget**: hoạt hình hiện là góc khớp thủ tục (hông, thắt lưng, đùi, gối, cổ chân, vai, khuỷu, cổ tay, đầu) + IK + ragdoll →
+  dựng bộ xương có cùng điểm xoay, ghi góc vào xương thay cho nhóm Object3D. Giữ **nguyên chiều cao tư thế và nghiêng** (khớp hitbox
+  server `BodyPose`/`LEAN`/`PRONE`; test `shapes.test.ts`, `locomotion.test.ts`).
+- Hiệu năng: SkinnedMesh cho ~16–24 người gần nhất; xa hơn vẫn `FarCrowd` (instanced). Ragdoll 13 điểm ánh xạ sang xương.
+- Phụ kiện/skin hiện có (`accessories.tsx`, `skinMaterials.ts`) chuyển sang mảnh gắn vào xương hoặc biến thể vật liệu.
+- Test: chiều cao đầu/ngực theo từng tư thế lệch ≤ 2 cm so với hitbox; số lệnh vẽ trận 50v50 không tăng quá ~15%.
+
+## R3.8 · Xe (1–1,5 tuần)
+- Xe tăng, jeep, trực thăng, thuyền: mô hình có điểm xoay tên chuẩn (`turret`, `gun`, `rotor`, `wheel_*`, ghế), khớp collider/ghế
+  (`packages/content/src/vehicles.ts` `SEATS`); xích xe chạy bằng dịch UV; xác xe dùng biến thể cháy.
+
+---
+
+## Thứ tự đề xuất
+| Bước | Việc | Công (ước) | Chặn bởi |
+|---|---|---|---|
+| 1 | R3.0 đường ống + R3.1 bộ nạp | ~1 tuần | chốt nơi lưu trữ |
+| 2 | **R3.2 vân PBR CC0** | 1–1,5 tuần | không (CC0) |
+| 3 | R3.4 đạo cụ (CC0 trước) | ~1 tuần | — |
+| 4 | R3.3 súng + tay | 1,5–2 tuần | **nguồn mô hình súng** |
+| 5 | R3.5 chi tiết kiến trúc | 1–1,5 tuần | — |
+| 6 | R3.6 cây/cỏ | 1–1,5 tuần | nguồn cây |
+| 7 | R3.7 lính | 2–3 tuần | **nguồn mô hình lính** |
+| 8 | R3.8 xe | 1–1,5 tuần | nguồn xe |
+
+Mỗi bước: typecheck + test, ảnh so sánh cố định (WebGPU + WebGL2), đo fps và thời gian khựng vào trận trên Chrome thật, đo dung
+lượng tải và VRAM theo mức.
+
+## Rủi ro
+- **Dung lượng tải và thời gian vào trận**: giảm bằng tải lười theo map, nâng cấp tại chỗ (trận bắt đầu bằng hình thủ tục), Cache API.
+- **Khựng do biên dịch shader**: phải phủ trong dịch sẵn; dùng texture giữ chỗ để đồ thị shader không đổi khi tải xong.
+- **Phong cách lẫn lộn** khi một nửa là thủ tục, một nửa là mô hình thật: làm theo nhóm trọn vẹn (vd. cả bộ vân bản đồ cùng lúc).
+- **Retarget lính và khớp hitbox**: làm sau cùng, có test chiều cao tư thế.
+- **Bản quyền khi phát trên web**: kiểm giấy phép từng tài nguyên mua, ghi `CREDITS.md`.
+- WebGL2: KTX2 vẫn chạy (giải mã sang định dạng GPU hỗ trợ); kiểm hiển thị mỗi bước.
+
+## Đã chốt (04/12/2026)
+1. **Lưu trữ miễn phí: Cloudflare Pages** (một project riêng chỉ chứa tài nguyên, game vẫn ở Vercel).
+   - Lý do: tệp tối đa 25 MiB/tệp, 20.000 tệp/site ở gói Free, phần tĩnh không tính băng thông (theo nguồn thứ ba, cần kiểm lại trên
+     trang giá Cloudflare); không cần thẻ.
+   - Không dùng Vercel Hobby cho tài nguyên: 100 GB truyền tải/tháng (≈ 650 lượt tải lần đầu 150 MB), chỉ cho dùng phi thương mại,
+     vượt hạn mức thì tính năng bị khoá tới hết chu kỳ 30 ngày (game hỏng giữa tháng).
+   - Cloudflare R2 (10 GB, không phí egress) để dự phòng; vượt hạn mức sẽ tính tiền nên không chọn.
+   - Cách đẩy: `wrangler pages deploy assets/` từ máy (tải thẳng, không cần đưa tệp nén vào git). Tệp `assets/_headers`:
+     `Access-Control-Allow-Origin: *` (game khác origin) và `Cache-Control: public, max-age=31536000, immutable` (tên tệp có hash).
+   - Client đọc gốc tài nguyên từ biến `VITE_ASSET_BASE` (dev: thư mục cục bộ qua Vite).
+2. **Ngân sách tải**: Vừa ≤ 40 MB, Cao ≤ 150 MB mỗi trận (đồng ý).
+3. **Nguồn: chỉ CC0.** Hệ quả:
+   - Vân PBR, đạo cụ, cây/đá, một phần xe: có nguồn CC0 tốt (Poly Haven, ambientCG; mô hình CC0 khác phải kiểm từng tệp).
+   - Súng và lính siêu thực CC0 rất hiếm → phương án chính: **giữ hình thủ tục của súng/lính nhưng phủ vật liệu PBR thật** (thép,
+     polymer, gỗ, vải, da từ bộ vân CC0, cộng lớp mài mép/tróc sơn sẵn có) và tinh chỉnh hình; thay bằng mô hình CC0 nào đạt chất
+     lượng và đúng giấy phép khi tìm được. R3.3/R3.7 đổi trọng tâm tương ứng.
+   - Mọi tài nguyên ghi `CREDITS.md` (nguồn, tác giả, đường dẫn, CC0).
+4. **Có thêm trường chỉ-để-vẽ** `prop`/`part` vào `BattleBox` (server bỏ qua, không đổi protocol).
+
+Còn chờ: tạo tài khoản Cloudflare + project Pages (người dùng tự làm khi cần đưa lên mạng; làm cục bộ trước được).

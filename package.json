@@ -10,10 +10,18 @@
     "dev": "pnpm --parallel --filter @tentides/server --filter @tentides/client dev",
     "play": "pnpm --filter @tentides/client build && pnpm --parallel --filter @tentides/server --filter @tentides/client serve",
     "test": "vitest run",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "assets": "tsx scripts/assets/build.ts"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^24.19.0",
+    "ktx2-encoder": "^0.6.0",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.2"
   }

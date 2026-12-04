@@ -1,8 +1,34 @@
-import { defineConfig } from "vite";
+import { createReadStream, statSync } from "node:fs";
+import { join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type Plugin } from "vite";
+
+/** Bản dev: phát assets/out (do `pnpm assets` sinh) ở /assets/; bản build đọc từ CDN qua VITE_ASSET_BASE (REALISM-R3-PLAN.md). */
+const ASSET_DIR = fileURLToPath(new URL("../../assets/out", import.meta.url));
+const TYPES: Record<string, string> = { ".json": "application/json", ".js": "text/javascript", ".wasm": "application/wasm" };
+function devAssets(): Plugin {
+  return {
+    name: "dev-assets",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/assets", (req, res, next) => {
+        const file = join(ASSET_DIR, normalize(decodeURIComponent((req.url ?? "/").split("?")[0]!)));
+        if (!file.startsWith(ASSET_DIR)) return next();
+        try {
+          if (!statSync(file).isFile()) return next();
+        } catch {
+          return next();
+        }
+        res.setHeader("Content-Type", TYPES[file.slice(file.lastIndexOf("."))] ?? "application/octet-stream");
+        createReadStream(file).pipe(res);
+      });
+    },
+  };
+}
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devAssets()],
   // host: true để bạn bè cùng mạng LAN mở được bằng IP của máy.
   server: { host: true, port: 5180, strictPort: true },
   // Bản build (pnpm play) mở ở cùng địa chỉ với bản dev.

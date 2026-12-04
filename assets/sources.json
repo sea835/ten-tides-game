@@ -1,0 +1,9 @@
+{
+  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md.",
+  "textures": [
+    { "id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"] }
+  ],
+  "models": [
+    { "id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 4000 }
+  ]
+}

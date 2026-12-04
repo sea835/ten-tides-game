@@ -1,3 +1,4 @@
+import { attachAssetRenderer } from "./assets.ts";
 import { Mesh } from "three";
 import { WebGPURenderer } from "three/webgpu";
 
@@ -55,6 +56,7 @@ export function makeRenderer(options: RendererOptions = {}) {
     const renderer = new WebGPURenderer({ ...(props as object), ...options, forceWebGL: FORCE_WEBGL } as ConstructorParameters<typeof WebGPURenderer>[0]);
     await renderer.init();
     tuneBackend(renderer);
+    attachAssetRenderer(renderer);
     rendererInfo.backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? "webgpu" : "webgl2";
     // R3F khai báo kiểu theo WebGLRenderer; WebGPURenderer cùng giao diện ở những chỗ R3F dùng.
     return renderer as never;
