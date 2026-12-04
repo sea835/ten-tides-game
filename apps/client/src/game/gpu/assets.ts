@@ -19,8 +19,11 @@ type FloatUniform = ReturnType<typeof uniform<"float">>;
 /** Lặp ảnh mặc định (mét) khi manifest không ghi số đo. */
 const DEFAULT_METERS = 2;
 
-/** Gốc tài nguyên: biến VITE_ASSET_BASE (CDN), bản dev đọc assets/out qua Vite (vite.config.ts); bản build không đặt thì tắt. */
-export const ASSET_BASE: string | null = (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : null);
+/**
+ * Gốc tài nguyên: biến VITE_ASSET_BASE (CDN, bộ đầy đủ), bản dev đọc assets/out qua Vite (vite.config.ts). Bản build không
+ * đặt biến thì đọc /real/ phát kèm game (apps/client/public/real: hiện chỉ có mô hình AKM); thiếu manifest thì vẽ thủ tục.
+ */
+export const ASSET_BASE: string | null = (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : "/real/");
 
 const CHANNELS: TexChannel[] = ["color", "normal", "orm"];
 
