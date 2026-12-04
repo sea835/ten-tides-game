@@ -16,4 +16,19 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Vân | Rusty Painted Metal | Amal Kumar | [Poly Haven](https://polyhaven.com/a/rusty_painted_metal) | CC0 |
 | Vân | Rust Coarse 01 | Dimitrios Savva, Rico Cilliers | [Poly Haven](https://polyhaven.com/a/rust_coarse_01) | CC0 |
 | Vân | Clay Roof Tiles 02 | Amal Kumar | [Poly Haven](https://polyhaven.com/a/clay_roof_tiles_02) | CC0 |
+| Vân | Sand 03 | Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/sand_03) | CC0 |
+| Vân | Sparse Grass | Amal Kumar | [Poly Haven](https://polyhaven.com/a/sparse_grass) | CC0 |
+| Vân | Rock Face 03 | Dario Barresi, Rico Cilliers | [Poly Haven](https://polyhaven.com/a/rock_face_03) | CC0 |
+| Vân | Dirt | Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/dirt) | CC0 |
+| Vân | Sandstone Cracks | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/sandstone_cracks) | CC0 |
+| Vân | Snow 02 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/snow_02) | CC0 |
+| Vân | Brown Mud 03 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/brown_mud_03) | CC0 |
+| Vân | Brown Mud Leaves 01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/brown_mud_leaves_01) | CC0 |
 | Mô hình | Old Military Crate | Jack Mava | [Poly Haven](https://polyhaven.com/a/old_military_crate) | CC0 |
+| Mô hình | Wooden Crate 02 | James Ray Cock, Jurita Burger | [Poly Haven](https://polyhaven.com/a/wooden_crate_02) | CC0 |
+| Mô hình | Ammo Box | DanKit | [Poly Haven](https://polyhaven.com/a/ammo_box) | CC0 |
+| Mô hình | Barrel 03 | Serhii Khromov | [Poly Haven](https://polyhaven.com/a/barrel_03) | CC0 |
+| Mô hình | Old Tyre | MP | [Poly Haven](https://polyhaven.com/a/old_tyre) | CC0 |
+| Mô hình | Metal Jerrycan Green | Ulan Cabanilla | [Poly Haven](https://polyhaven.com/a/metal_jerrycan_green) | CC0 |
+| Mô hình | Concrete Road Barrier 02 | Amal Kumar | [Poly Haven](https://polyhaven.com/a/concrete_road_barrier_02) | CC0 |
+| Mô hình | Weathered AKM rifle | LonesomeDucky | [BlendSwap](https://blendswap.com/blend/31806) | CC0 (người đăng khai) |

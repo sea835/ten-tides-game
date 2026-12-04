@@ -110,7 +110,7 @@ export function setPrepTargets(gl: WebGPURenderer, targets: PrepTarget[]) {
 }
 
 /** Dịch `o` cho mọi đích vẽ. Trạng thái đích chỉ được đọc ở đoạn chạy đồng bộ đầu compileAsync nên đặt rồi trả lại ngay. */
-function compile(gl: WebGPURenderer, o: Object3D, camera: Camera, scene?: Scene, all = true): Promise<unknown> {
+export function compile(gl: WebGPURenderer, o: Object3D, camera: Camera, scene?: Scene, all = true): Promise<unknown> {
   const prev = gl.getRenderTarget();
   const jobs: Promise<unknown>[] = [];
   const restore = all ? reveal(o) : () => {};

@@ -19,6 +19,7 @@ import {
 import { bulletPasses, mapOf, type BattleBox, type BoxMat, type World } from "@tentides/content";
 import { FENCE_GROUPS } from "./surface.ts";
 import { Wreckage, wreck } from "./Wreckage.tsx";
+import { Props } from "./Props.tsx";
 import type { IslandRoom } from "../../net.ts";
 
 type Collider = ReturnType<ReturnType<typeof useRapier>["world"]["createCollider"]>;
@@ -304,14 +305,13 @@ function boxPbr(id: string, raw: boolean): Pbr {
   const bitangent = select(onX.or(onZ), Y, Z);
   const { ready, scale } = assetUniforms(id);
   const uvm = vec2(lp.dot(tangent), lp.dot(bitangent).negate()).mul(scale);
-  const at = (c: "color" | "normal" | "orm", lod?: number) => {
-    const t = assetTexture(id, c).sample(uvm);
-    return (lod === undefined ? t : t.level(float(lod))) as unknown as V4;
-  };
+  const at = (c: "color" | "normal" | "orm") => assetTexture(id, c).sample(uvm) as unknown as V4;
+  // Mip 1×1: cùng một điểm ảnh cho mọi điểm tô (toạ độ hằng), đọc gần như miễn phí.
+  const mean = (c: "color" | "orm") => assetTexture(id, c).sample(vec2(0.5)).level(float(16)) as unknown as V4;
   const col = at("color");
   const orm = at("orm");
-  const avg = at("color", 16).rgb.max(0.02);
-  const avgRough = at("orm", 16).g.max(0.05);
+  const avg = mean("color").rgb.max(0.02);
+  const avgRough = mean("orm").g.max(0.05);
   const nrm = at("normal").rgb.mul(2).sub(1);
   return {
     color: (raw ? col.rgb : col.rgb.div(avg).min(3)) as V3,
@@ -570,6 +570,7 @@ function StructuresInner({ room, world, surface }: { room: IslandRoom; world: Wo
       ))}
       <Colliders boxes={map.boxes} />
       <Wreckage room={room} world={world} />
+      <Props world={world} />
     </>
   );
 }

@@ -33,9 +33,11 @@ import { Landmarks } from "./Landmarks.tsx";
 import { SurvivalWorld } from "./SurvivalWorld.tsx";
 import { tide } from "./tide.ts";
 import { detailed } from "./textures.ts";
-import { Fn, cameraViewMatrix, color, cos, diffuseColor, float, length, materialColor, materialRoughness, mix, normalView, positionWorld, sin, smoothstep, step, transformDirection, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, attribute, cameraViewMatrix, color, cos, diffuseColor, float, length, materialColor, materialRoughness, mix, normalView, normalWorldGeometry, positionWorld, select, sin, smoothstep, step, transformDirection, vec2, vec3, vec4 } from "three/tsl";
+import { assetTexture, assetUniforms } from "./gpu/assets.ts";
+import type { AssetLevel } from "./gpu/assetManifest.ts";
 import { cloudShade } from "./atmosphere.ts";
-import { wrapSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
+import { slots, wrapSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { skyUniforms } from "./Sky.tsx";
 import { GrassField } from "./Grass.tsx";
 import { Flame } from "./Flame.tsx";
@@ -308,6 +310,65 @@ function seabedLight(m: MeshStandardMaterial) {
   wrapSlot(m, "emissiveNode", color(0, 0, 0), (cur) => (cur as V3).add(diffuseColor.rgb.mul(skyUniforms.uSunColor).mul(sunLit).mul(c).mul(2.2).mul(fade).mul(step(above, 0))));
 }
 
+/**
+ * Vân PBR thật cho địa hình (REALISM-R3-PLAN.md, R3.2): một bộ vân cho mỗi kênh splat [cát, cỏ, vách đá, đất], đổi theo
+ * biome (tuyết dùng kênh cát). null = kênh không xuất hiện ở biome đó (splatAt): không tải, không lấy mẫu.
+ */
+const TERRAIN_SETS: Record<string, [string, string | null, string, string]> = {
+  default: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_dirt"],
+  desert: ["terrain_sand", null, "terrain_sandstone", "terrain_dirt"],
+  snow: ["terrain_snow", null, "terrain_rock", "terrain_dirt"],
+  mud: ["terrain_sand", "terrain_mud_leaves", "terrain_rock", "terrain_mud"],
+};
+
+/**
+ * Gắn vân thật lên vật liệu địa hình. Màu đỉnh (faceColor) vẫn quyết định màu từng vùng; ảnh góp chi tiết sáng tối quanh
+ * màu trung bình của nó (mip 1×1) và normal map. Không dùng ảnh ORM: 4 lớp × 3 ảnh cộng các ảnh sẵn có (vân chi tiết,
+ * bóng đổ, môi trường) là 19 ảnh, quá giới hạn 16 ảnh mỗi shader (WebGPU mặc định, WebGL2 trên Mac). Chiếu theo trục trội của pháp tuyến (mặt đất: từ
+ * trên xuống; vách dựng: từ bên) nên vách đá không bị kéo giãn. Ảnh giữ chỗ cho tỉ lệ 1, normal tắt theo `ready`:
+ * đồ thị shader không đổi khi ảnh về.
+ */
+function terrainPbr(m: MeshStandardMaterial, ids: readonly (string | null)[]) {
+  const n = normalWorldGeometry.normalize();
+  const an = n.abs();
+  const onY = an.y.greaterThanEqual(an.x.max(an.z));
+  const onX = an.x.greaterThan(an.z);
+  const X = vec3(1, 0, 0);
+  const Y = vec3(0, 1, 0);
+  const Z = vec3(0, 0, 1);
+  const tangent = select(onY, X, select(onX, Z, X));
+  const bitangent = select(onY, Z, Y);
+  // Ảnh KTX2 gốc ở góc trên: trục v đảo dấu cho ảnh đứng thẳng trên vách.
+  const uvBase = vec2(positionWorld.dot(tangent), positionWorld.dot(bitangent).negate());
+  const w = attribute("splat", "vec4");
+  const weights = [w.x, w.y, w.z, w.w];
+  let detail: V3 = vec3(0);
+  let tilt: V2 = vec2(0);
+  ids.forEach((id, i) => {
+    const wi = weights[i]! as F;
+    if (!id) {
+      detail = detail.add(wi) as V3;
+      return;
+    }
+    const { ready, scale } = assetUniforms(id);
+    const uv = uvBase.mul(scale);
+    const col = assetTexture(id, "color").sample(uv) as unknown as V4;
+    const avg = assetTexture(id, "color").sample(vec2(0.5)).level(float(16)) as unknown as V4;
+    const nrm = assetTexture(id, "normal").sample(uv) as unknown as V4;
+    detail = detail.add(col.rgb.div(avg.rgb.max(0.02)).min(3).mul(wi)) as V3;
+    tilt = tilt.add(nrm.xy.mul(2).sub(1).mul(ready).mul(wi)) as V2;
+  });
+  const sum = w.dot(vec4(1)).max(1e-3);
+  const s = slots(m);
+  s.colorNode = vec4(detail.div(sum), 1);
+  // Hai trục ảnh chiếu xuống mặt phẳng tiếp tuyến của đỉnh (sườn dốc), rồi nghiêng pháp tuyến theo normal map.
+  const tp = tangent.sub(n.mul(n.dot(tangent))).normalize();
+  const bp = bitangent.sub(n.mul(n.dot(bitangent))).normalize();
+  const t = tilt.div(sum);
+  const world = n.add(tp.mul(t.x)).add(bp.mul(t.y)).normalize();
+  s.normalNode = cameraViewMatrix.mul(vec4(world, 0)).xyz.normalize();
+}
+
 /** Trại, điểm sự kiện, chỗ đào: không mọc cỏ dày (người qua lại giẫm hết). */
 function grassClearings(room: IslandRoom, world: World) {
   if (world.kind === "battle") return () => {};
@@ -324,6 +385,16 @@ function grassClearings(room: IslandRoom, world: World) {
 }
 
 const LANDMARK_ANCHORS = new Set(["shipwreck", "jungle_ruin", "cliff_nest", "hot_spring"]);
+
+function terrainMaterial(assets: AssetLevel, biome: string | undefined) {
+  const m = detailed(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), "grass");
+  if (assets !== "off") terrainPbr(m, TERRAIN_SETS[biome ?? ""] ?? TERRAIN_SETS.default!);
+  seabedLight(m);
+  m.userData.detailSplat = true;
+  m.userData.detailBump = 0.2;
+  m.userData.detailStrength = 0.24;
+  return m;
+}
 
 export function Terrain({ room, world }: { room: IslandRoom; world: World }) {
   const clearings = useMemo(() => grassClearings(room, world), [room, world]);
@@ -359,15 +430,9 @@ export function Terrain({ room, world }: { room: IslandRoom; world: World }) {
   const field = useMemo(() => terrainField(grids, world.half ?? MAP_HALF_SIZE), [grids, world]);
   // Số lá cỏ do mức chất lượng quyết định (0 ở "low"): mỗi bụi là một vòng lặp 32 phép tính trên
   // vertex, 100 000 bụi là khoảng 22 triệu phép tính mỗi khung hình.
-  const grass = useProfile().grass;
-  const material = useMemo(() => {
-    const m = detailed(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), "grass");
-    seabedLight(m);
-    m.userData.detailSplat = true;
-    m.userData.detailBump = 0.2;
-    m.userData.detailStrength = 0.24;
-    return m;
-  }, []);
+  const { grass, assets } = useProfile();
+  const material = useMemo(() => terrainMaterial(assets, world.biome), [assets, world.biome]);
+  useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => chunks.forEach((c) => c.geometry.dispose()), [chunks]);
   return (
     <RigidBody type="fixed" colliders={false}>

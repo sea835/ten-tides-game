@@ -1,5 +1,5 @@
 {
-  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md. id vân khối hộp = tên chất liệu BoxMat (battle/Structures.tsx).",
+  "$comment": "Nguồn tài nguyên đồ hoạ (chỉ CC0). Chạy `pnpm assets` để tải về assets/cache và nén ra assets/out (manifest.json, KTX2, GLB meshopt). Xem REALISM-R3-PLAN.md. id vân khối hộp = tên chất liệu BoxMat (battle/Structures.tsx). Vân địa hình: terrain_* (Island.tsx, theo biome).",
   "textures": [
     { "id": "concrete", "polyhaven": "concrete_wall_008", "tiers": ["1k", "2k"] },
     { "id": "plaster", "polyhaven": "painted_plaster_wall", "tiers": ["1k", "2k"] },
@@ -12,9 +12,31 @@
     { "id": "road", "polyhaven": "asphalt_02", "tiers": ["1k", "2k"] },
     { "id": "hull", "polyhaven": "rusty_painted_metal", "tiers": ["1k", "2k"] },
     { "id": "rust", "polyhaven": "rust_coarse_01", "tiers": ["1k", "2k"] },
-    { "id": "roof", "polyhaven": "clay_roof_tiles_02", "tiers": ["1k", "2k"] }
+    { "id": "roof", "polyhaven": "clay_roof_tiles_02", "tiers": ["1k", "2k"] },
+    { "id": "terrain_sand", "polyhaven": "sand_03", "tiers": ["1k", "2k"] },
+    { "id": "terrain_grass", "polyhaven": "sparse_grass", "tiers": ["1k", "2k"] },
+    { "id": "terrain_rock", "polyhaven": "rock_face_03", "tiers": ["1k", "2k"] },
+    { "id": "terrain_dirt", "polyhaven": "dirt", "tiers": ["1k", "2k"] },
+    { "id": "terrain_sandstone", "polyhaven": "sandstone_cracks", "tiers": ["1k", "2k"] },
+    { "id": "terrain_snow", "polyhaven": "snow_02", "tiers": ["1k", "2k"] },
+    { "id": "terrain_mud", "polyhaven": "brown_mud_03", "tiers": ["1k", "2k"] },
+    { "id": "terrain_mud_leaves", "polyhaven": "brown_mud_leaves_01", "tiers": ["1k", "2k"] }
   ],
   "models": [
-    { "id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 4000 }
+    { "id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 2000, "maxError": 0.01 },
+    { "id": "crate", "polyhaven": "wooden_crate_02", "tier": "1k", "maxTriangles": 3000 },
+    { "id": "ammo_box", "polyhaven": "ammo_box", "tier": "1k", "maxTriangles": 3000 },
+    { "id": "barrel", "polyhaven": "barrel_03", "tier": "1k", "maxTriangles": 3000 },
+    { "id": "tire", "polyhaven": "old_tyre", "tier": "1k", "maxTriangles": 3000 },
+    { "id": "jerrycan", "polyhaven": "metal_jerrycan_green", "tier": "1k", "maxTriangles": 3000 },
+    { "id": "barrier", "polyhaven": "concrete_road_barrier_02", "tier": "1k", "maxTriangles": 6000 },
+    {
+      "id": "gun_akm", "blendswap": 31806, "blend": "Weathered AKM rifle.blend", "tier": "1k",
+      "gun": {
+        "origin": [0, -0.185, -0.094],
+        "parts": { "mag": [[-0.015, -0.071, -0.223], [0.015, 0.089, -0.022]], "action": [[-0.015, -0.06, 0.007], [0.036, 0.308, 0.038]] },
+        "anchors": { "muzzle": [0, 0.49, 0], "sight": [0, 0.433, 0.051] }
+      }
+    }
   ]
 }

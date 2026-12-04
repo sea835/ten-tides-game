@@ -408,7 +408,7 @@ function buildTown(b: Builder) {
       const tint = ["#7a2c24", "#2d4a6b", "#d8d8d0", "#3a3a3a", "#6b6b2f"][Math.floor(b.rand() * 5)]!;
       car(0, 0.55, 0, 4.2, 0.9, 1.8, "metal", { tint });
       car(-0.2, 1.3, 0, 2.2, 0.7, 1.6, "metal", { tint });
-    } else b.add(u, 0.5, v, alongU ? 3 : 0.7, 1, alongU ? 0.7 : 3, "concrete", { tint: "#b8b4aa" });
+    } else b.add(u, 0.5, v, alongU ? 3 : 0.7, 1, alongU ? 0.7 : 3, "concrete", { tint: "#b8b4aa", prop: "barrier" });
   }
 }
 

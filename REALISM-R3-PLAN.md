@@ -29,7 +29,74 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
   - Đo trên Chrome headless (Stalingrad, mức Vừa, tắt vsync): không dịch lại shader khi 12 bộ vân về.
     - WebGPU: thời gian khung trung vị có vân / thủ tục = 8,0/8,1; 8,3/10,2; 9,8/11,7 ms.
     - WebGL2 (sau lượt làm nóng): 10,2/10,2; 9,8/10,2; 12,4/11,7 ms.
-  - Chưa làm: địa hình (cỏ, đất, cát, tuyết, bùn, đá, sỏi, đất hào), chống lặp hai tầng / xoay ngẫu nhiên, texture array.
+- **Bước 3 (R3.2, phần địa hình) ĐÃ LÀM** (04/12/2026):
+  - 8 bộ vân CC0: terrain_sand (sand_03), terrain_grass (sparse_grass), terrain_rock (rock_face_03), terrain_dirt (dirt),
+    terrain_sandstone (sandstone_cracks), terrain_snow (snow_02), terrain_mud (brown_mud_03),
+    terrain_mud_leaves (brown_mud_leaves_01).
+  - `Island.tsx`, hàm `terrainPbr`: mỗi kênh splat [cát, cỏ, vách đá, đất] một bộ vân, đổi theo biome (`TERRAIN_SETS`).
+    - Màu đỉnh vẫn quyết định màu vùng; ảnh góp chi tiết quanh màu trung bình và normal map.
+    - Chiếu theo trục trội của pháp tuyến: vách dựng không bị kéo giãn.
+  - **Không dùng ORM cho địa hình:** 4 lớp × 3 ảnh + ảnh sẵn có = 19 ảnh, quá giới hạn 16 ảnh/shader (WebGPU mặc định, WebGL2
+    trên Mac). Lỗi này đã gặp thật trên Chrome; bản hiện tại dùng 15 ảnh.
+  - Loader chỉ tải kênh có chỗ dùng (`wanted`): địa hình không tải ORM.
+  - Build lưu sẵn bản KTX2 đã nén trong `assets/cache` theo hash (nguồn + tuỳ chọn + `ENCODE_VERSION`): thêm bộ mới không phải
+    nén lại cả kho.
+  - Kho tổng (mọi bộ, cả hai mức) 144 MB. Mỗi trận chỉ tải chất liệu có trên bản đồ + 3–4 bộ địa hình: mức Vừa khoảng 20 MB, mức
+    Cao khoảng 80 MB.
+  - Đo trên Chrome headless (mức Vừa, tắt vsync), thời gian khung trung vị có vân / thủ tục:
+    - WebGPU: Omaha 10,1/11,0; Stalingrad 12,3/12,6; Alamein 9,4/9,7; Verdun 7,8/8,4 ms. Không thấy tốn thêm.
+    - WebGL2 Verdun, 3 lần chạy: +14%, +20%, −11%. Nhiễu lớn, chưa kết luận được; cần đo trên máy thật.
+    - Không dịch lại shader khi ảnh về, không lỗi console.
+  - Còn tồn:
+    - Nền căn cứ "concrete"/"stone" dùng kênh vách đá nên giờ trông như đá tảng.
+    - Nền 3D của sảnh chờ (biome mặc định) cũng tải 4 bộ địa hình.
+    - Chưa có chống lặp hai tầng / xoay ngẫu nhiên, chưa dùng texture array.
+    - Chưa đổi được mức vân 1K/2K giữa trận.
+- **Bước 4 (R3.4 đồ vật) ĐÃ LÀM** (04/12/2026, hai subagent song song):
+  - Content: `BattleBox.prop?: PropId` (`PROP_IDS`). Đã gắn `crate`, `crate_military`, `barrel`, `barrier` trên 8 map.
+    - Không đổi bản đồ: hash khối / loot / mìn trùng nhau trên 16 tổ hợp map × seed. Có test `props.test.ts`.
+  - Mô hình CC0 (Poly Haven): wooden_crate_02, old_military_crate, barrel_03, concrete_road_barrier_02, cùng ammo_box, old_tyre,
+    metal_jerrycan_green. Ba mô hình sau chưa dùng vì chưa có khối nào mang các nhãn đó.
+    - Build gộp mảnh cùng vật liệu (một lệnh vẽ mỗi loại × ô); có tuỳ chọn `maxError` khi giản lược.
+  - Client:
+    - `battle/propFit.ts` (có test): khớp mô hình vào khối, xếp lưới bản sao, giới hạn méo 1,25.
+    - `battle/Props.tsx`: InstancedMesh theo loại × ô 128 m. Dịch shader khi còn ẩn rồi mới hiện và ẩn khối.
+    - `wreck.prop`: khối vỡ thì ẩn mô hình, lành thì hiện lại.
+  - Đo (Chrome headless, mức Vừa):
+    - Program không tăng sau khi mô hình hiện.
+    - Thời gian khung khối → mô hình: WebGPU +0,2 đến +1,8 ms tuỳ góc, WebGL2 +0,1 đến +0,6 ms.
+    - Vài khung 25–35 ms trong lúc tải và phân tích GLB.
+  - Còn tồn:
+    - Mô hình bỏ qua màu riêng của khối (phuy Alamein ra xanh dương).
+    - Thùng gỗ xếp 4 cái mỗi khối (~3k tam giác mỗi cái), chưa có LOD.
+    - Shader bóng đổ của mô hình chưa được dịch trước.
+    - Chưa kiểm mức Cao.
+- **Bước 5 (R3.3 súng) ĐANG LÀM** (04/12/2026), mới có AKM, chỉ ở góc thứ nhất:
+  - Nguồn: BlendSwap 31806 "Weathered AKM rifle" (LonesomeDucky, người đăng khai CC0), vân PBR 4K. Danh sách ứng viên khác ở
+    `assets/GUN-SOURCES.md`.
+  - Build:
+    - `scripts/assets/blend2glb.py` (Blender 5.3, mở tệp với `--disable-autoexec`): tách mảnh rời theo khung bao thành các lưới
+      `body` / `mag` / `action`, dời gốc về tay cầm, xoay về nòng +Z, thu vân về 1K, thêm node `anchor_muzzle` / `anchor_sight`.
+    - `build.ts`: nhận nguồn `blendswap` trong `sources.json`, cache bản xuất theo hash; súng không gộp lưới. Thiếu tệp `.blend` thì
+      bỏ qua kèm cảnh báo, không làm hỏng build.
+    - Đã sửa: trước đây điểm gắn được đọc sau `prune`, mà `prune` xoá node rỗng nên điểm gắn bị mất.
+    - Kết quả: `gun_akm` 1,4 MB, 5.322 tam giác.
+  - Khớp số đo, không đổi API: đặt mô hình theo số thủ tục có sẵn.
+    - Đầu nòng: (0; 0,094; 0,675), số thủ tục (0; 0,09; 0,68).
+    - Đỉnh đầu ruồi: 0,145, đúng bằng `sight`.
+    - Client chỉ dùng mô hình khi lệch nằm trong ngưỡng (≤ 1,5 cm, ≤ 3 mm), có test `realGun.test.ts`.
+  - Client (`GunModel.tsx`):
+    - `view` và không có skin → dùng mô hình. Dịch shader trước khi hiện, rồi thay hình thủ tục.
+    - Băng rời trên tay khi thay đạn (`MagModel`) cũng dùng mô hình.
+  - Kiểm bằng mắt (Chrome headless, WebGPU + WebGL2): mô hình hiện, tay trái nằm đúng ốp lót tay. Khi ngắm, đầu ruồi gần tâm như
+    bản thủ tục; red dot gắn trên nắp hộp khoá nòng.
+  - Chưa kiểm / còn tồn:
+    - Hoạt ảnh thay đạn và lên đạn với mô hình chưa xem.
+    - Chưa đo thời gian khung.
+    - Báng mô hình ngắn hơn số thủ tục (0,30 m so với 0,41 m). Góc thứ ba vẫn vẽ thủ tục nên không ảnh hưởng.
+    - Có skin thì vẫn vẽ thủ tục (chưa có kênh mặt nạ để phủ skin).
+    - Tay vẫn là khối thủ tục.
+    - Vân 1K; mức Cao chưa có bản 2K.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 

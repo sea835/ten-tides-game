@@ -46,9 +46,18 @@ export interface BattleBox {
   part?: BoxPart;
   /** Mặt cầu, cầu tàu: xe tăng chạy trên mặt trên của khối này (như mặt đất), xem `deckTop`. */
   deck?: boolean;
+  /**
+   * Chỉ để vẽ (REALISM-R3-PLAN.md, R3.4): khối này là đồ vật gì, client thay khối bằng mô hình thật nếu có. Server và luật
+   * chơi bỏ qua trường này: va chạm, chặn đạn, phá huỷ vẫn theo khối.
+   */
+  prop?: PropId;
 }
 
 export type BoxPart = "base" | "wall" | "floor" | "roof" | "prop";
+
+/** Loại đồ vật có mô hình thật (id mô hình trong assets/sources.json do client ánh xạ). */
+export const PROP_IDS = ["crate", "crate_military", "ammo_box", "barrel", "tire", "jerrycan", "barrier"] as const;
+export type PropId = (typeof PROP_IDS)[number];
 
 export type SiteKind = "city" | "port" | "fortress" | "minefield" | "armory" | "village";
 
@@ -257,12 +266,13 @@ export class Builder {
   ) {}
 
   /** Thêm khối theo toạ độ riêng của khu (y tính từ mặt nền của khu). */
-  add(u: number, y: number, v: number, w: number, h: number, d: number, mat: BoxMat, opts: { rot?: number; pitch?: number; tint?: string; solid?: boolean; part?: BoxPart } = {}) {
+  add(u: number, y: number, v: number, w: number, h: number, d: number, mat: BoxMat, opts: { rot?: number; pitch?: number; tint?: string; solid?: boolean; part?: BoxPart; prop?: PropId } = {}) {
     if (w <= 0.01 || h <= 0.01 || d <= 0.01) return;
     const p = toWorld(this.site, u, v);
     const box: BattleBox = { x: p.x, y: this.site.h + y, z: p.z, w, h, d, rot: this.site.rot + (opts.rot ?? 0), pitch: opts.pitch ?? 0, mat, tint: opts.tint, solid: opts.solid ?? true };
     if (this.group >= 0) box.building = this.group;
     if (opts.part) box.part = opts.part;
+    if (opts.prop) box.prop = opts.prop;
     this.boxes.push(box);
   }
 
@@ -276,7 +286,7 @@ export class Builder {
   local(u0: number, v0: number, rot: number) {
     const c = Math.cos(rot);
     const s = Math.sin(rot);
-    return (u: number, y: number, v: number, w: number, h: number, d: number, mat: BoxMat, opts: { pitch?: number; tint?: string; solid?: boolean; part?: BoxPart } = {}) =>
+    return (u: number, y: number, v: number, w: number, h: number, d: number, mat: BoxMat, opts: { pitch?: number; tint?: string; solid?: boolean; part?: BoxPart; prop?: PropId } = {}) =>
       this.add(u0 + u * c + v * s, y, v0 - u * s + v * c, w, h, d, mat, { ...opts, rot });
   }
 
@@ -415,7 +425,7 @@ function towerBody(b: Builder, u0: number, v0: number, rot: number, o: TowerOpts
       const cu = stairEnd + 1 + b.rand() * (W / 2 - stairEnd - 2);
       const cv = -D / 2 + 1.2 + b.rand() * (D - 2.4);
       const s = 0.9 + b.rand() * 0.3;
-      add(cu, y + s / 2, cv, s, s, s, "wood", { part: "prop" });
+      add(cu, y + s / 2, cv, s, s, s, "wood", { part: "prop", prop: "crate" });
     }
     if (o.tier) {
       let lu = stairEnd + 1 + b.rand() * (W / 2 - stairEnd - 2);
@@ -466,7 +476,7 @@ export function buildCity(b: Builder) {
       const tint = ["#7a2c24", "#2d4a6b", "#d8d8d0", "#3a3a3a", "#6b6b2f"][Math.floor(b.rand() * 5)]!;
       car(0, 0.55, 0, 4.2, 0.9, 1.8, "metal", { tint });
       car(-0.2, 1.3, 0, 2.2, 0.7, 1.6, "metal", { tint });
-    } else b.add(u, 0.5, v, onU ? 3 : 0.7, 1, onU ? 0.7 : 3, "concrete", { tint: "#b8b4aa" });
+    } else b.add(u, 0.5, v, onU ? 3 : 0.7, 1, onU ? 0.7 : 3, "concrete", { tint: "#b8b4aa", prop: "barrier" });
     b.lootAt(u + 1.5, 0.05, v + 1.5, 1);
   }
 }

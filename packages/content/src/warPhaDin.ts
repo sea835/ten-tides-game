@@ -358,9 +358,9 @@ function extra(b: Builder) {
   // Hòm đạn dã chiến ở chân núi (hai bên đèo), dựng trên mặt đất.
   for (const [x, z] of [[-84, 22], [-84, -22], [84, 22], [84, -22], [-84, 96], [-84, -96], [84, 96], [84, -96]] as const) {
     const g = ground(x, z);
-    b.add(x - 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#4f5a32" });
-    b.add(x + 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#55603a" });
-    b.add(x, g + 1.2, z, 1.6, 0.8, 1.0, "wood", { tint: "#4a5530" });
+    b.add(x - 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#4f5a32", prop: "crate_military" });
+    b.add(x + 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#55603a", prop: "crate_military" });
+    b.add(x, g + 1.2, z, 1.6, 0.8, 1.0, "wood", { tint: "#4a5530", prop: "crate_military" });
   }
 }
 

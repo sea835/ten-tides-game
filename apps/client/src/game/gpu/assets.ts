@@ -54,6 +54,8 @@ type TexSet = {
   ready: FloatUniform;
   /** Số lần lặp ảnh trên một mét (1 / bề rộng thật). */
   scale: FloatUniform;
+  /** Kênh đã có chỗ dùng (`assetTexture`): chỉ tải các kênh này (địa hình không dùng ORM). */
+  wanted: Set<TexChannel>;
   loaded: Texture[];
   state: "idle" | "loading" | "ready" | "failed";
   bytes: number;
@@ -101,7 +103,8 @@ async function loadSet(id: string) {
     const tier = entry ? pickTier(level, entry.tiers) : null;
     if (!tier || !ASSET_BASE) return void (s.state = "failed");
     await ready();
-    const loaded = await Promise.all(CHANNELS.map((c) => ktx2!.loadAsync(assetUrl(ASSET_BASE!, tier[c]))));
+    const chans = CHANNELS.filter((c) => s.wanted.has(c));
+    const loaded = await Promise.all(chans.map((c) => ktx2!.loadAsync(assetUrl(ASSET_BASE!, tier[c]))));
     // Ảnh nén khối 4×4: cạnh lẻ làm GPU từ chối cả lượt vẽ (tệp CDN hỏng / build cũ) — bỏ, giữ hình thủ tục.
     if (loaded.some((t) => t.image.width % 4 || t.image.height % 4)) {
       loaded.forEach((t) => t.dispose());
@@ -109,7 +112,7 @@ async function loadSet(id: string) {
     }
     // Người dùng có thể đã rời trận (releaseAssets) trong lúc tải.
     if (sets.get(id) !== s) return loaded.forEach((t) => t.dispose());
-    CHANNELS.forEach((c, k) => {
+    chans.forEach((c, k) => {
       const t = loaded[k]!;
       t.wrapS = t.wrapT = RepeatWrapping;
       t.anisotropy = 8;
@@ -118,7 +121,7 @@ async function loadSet(id: string) {
       s.nodes[c].value = t;
     });
     s.loaded = loaded;
-    s.bytes = tier.bytes;
+    s.bytes = tier.bytes; // cả ba kênh (manifest không ghi riêng từng tệp)
     s.scale.value = 1 / (entry!.meters ?? DEFAULT_METERS);
     s.ready.value = 1;
     s.state = "ready";
@@ -133,7 +136,9 @@ async function loadSet(id: string) {
  * đổi sang ảnh thật khi tải xong. Dùng `assetReady(id)` để biết có ảnh thật chưa (chỗ dùng có thể trộn với hình cũ).
  */
 export function assetTexture(id: string, channel: TexChannel): TexNode {
-  return setOf(id).nodes[channel];
+  const s = setOf(id);
+  s.wanted.add(channel);
+  return s.nodes[channel];
 }
 
 /** Uniform đi kèm bộ vân `id`: `ready` (0 → 1 khi có ảnh thật) và `scale` (lần lặp / mét, theo số đo thật). */
@@ -144,9 +149,11 @@ export function assetUniforms(id: string): { ready: FloatUniform; scale: FloatUn
 function setOf(id: string): TexSet {
   let s = sets.get(id);
   if (!s) {
-    s = { nodes: { color: texture(placeholder.color), normal: texture(placeholder.normal), orm: texture(placeholder.orm) }, ready: uniform(0), scale: uniform(1 / DEFAULT_METERS), loaded: [], state: "idle", bytes: 0 };
+    s = { nodes: { color: texture(placeholder.color), normal: texture(placeholder.normal), orm: texture(placeholder.orm) }, ready: uniform(0), scale: uniform(1 / DEFAULT_METERS), wanted: new Set(), loaded: [], state: "idle", bytes: 0 };
     sets.set(id, s);
-    if (assetLevel() !== "off") void loadSet(id);
+    // Bắt đầu tải sau khi vật liệu đã gọi xong mọi kênh nó cần (cùng một lượt dựng).
+    // shortcut: kênh gọi lần đầu SAU khi đã bắt đầu tải thì giữ ảnh giữ chỗ; cần thì tải bổ sung theo kênh.
+    if (assetLevel() !== "off") queueMicrotask(() => void loadSet(id));
   }
   return s;
 }
@@ -177,7 +184,7 @@ export function loadModel(id: string): Promise<{ scene: Group; entry: ModelEntry
 
 /** Tải trước (sảnh chờ / Command Center) để vào trận là có sẵn. */
 export function preloadAssets(want: { textures?: string[]; models?: string[] }) {
-  for (const id of want.textures ?? []) assetTexture(id, "color");
+  for (const id of want.textures ?? []) for (const c of CHANNELS) assetTexture(id, c);
   for (const id of want.models ?? []) void loadModel(id);
 }
 

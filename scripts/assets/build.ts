@@ -1,12 +1,14 @@
 // Đường ống tài nguyên đồ hoạ (REALISM-R3-PLAN.md, R3.0): đọc assets/sources.json, tải tài nguyên CC0 (Poly Haven) về
 // assets/cache, nén ra assets/out:
 //   - bộ vân PBR → 3 tệp KTX2 mỗi mức (màu: ETC1S sRGB; normal: UASTC + zstd; ORM: ETC1S tuyến tính), có mipmap;
-//   - mô hình glTF → GLB: dedup/weld/giản lược, vân KTX2, nén hình meshopt; ghi khung bao và điểm gắn (node tên `anchor_*`).
+//   - mô hình glTF → GLB: dedup/weld/giản lược, vân KTX2, nén hình meshopt; ghi khung bao và điểm gắn (node tên `anchor_*`);
+//   - súng .blend (BlendSwap, đã tải tay vào assets/cache/blendswap/<id>/ vì cần tài khoản) → GLB qua Blender (blend2glb.py).
 // Kèm manifest.json (tên tệp có hash), _headers (CORS + cache) cho Cloudflare Pages,
 // và assets/CREDITS.md.
 // Chạy: pnpm assets            (đưa lên mạng: npx wrangler pages deploy assets/out --project-name <tên>)
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { mkdir, readFile, writeFile, access, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -14,7 +16,7 @@ import { encodeToKTX2 } from "ktx2-encoder";
 import { ktx2 } from "ktx2-encoder/gltf-transform";
 import { NodeIO, getBounds, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, simplify, weld } from "@gltf-transform/functions";
+import { dedup, flatten, join as joinMeshes, meshopt, prune, simplify, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import type { AssetManifest, AssetTier, ModelEntry, TexTier } from "../../apps/client/src/game/gpu/assetManifest.ts";
 
@@ -25,7 +27,7 @@ const UA = { "User-Agent": "asset-build" };
 
 interface Sources {
   textures: { id: string; polyhaven: string; tiers: AssetTier[] }[];
-  models: { id: string; polyhaven: string; tier: AssetTier; maxTriangles?: number }[];
+  models: ({ id: string; tier: AssetTier; maxTriangles?: number; maxError?: number } & ({ polyhaven: string } | { blendswap: number; blend: string; gun: Record<string, unknown> }))[];
 }
 
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -60,6 +62,8 @@ const decode = async (b: Uint8Array) => {
 };
 
 type Kind = "color" | "normal" | "orm";
+/** Tăng khi đổi cách xử lý ảnh trước khi nén (vd. co lũy thừa 2) để bỏ bản nén cũ trong cache. */
+const ENCODE_VERSION = 1;
 const KTX_OPTS: Record<Kind, Parameters<typeof encodeToKTX2>[1]> = {
   color: { isUASTC: false, qualityLevel: 160, compressionLevel: 2, isSetKTX2SRGBTransferFunc: true, isPerceptual: true, generateMipmap: true, imageDecoder: decode },
   // RDO giúp zstd nén tốt hơn: normal 2K 3 MB → ~1,8 MB ở mức 1 (vẫn giữ chất lượng UASTC).
@@ -83,6 +87,13 @@ async function credit(ph: string, kind: string): Promise<{ dimensions?: number[]
   return info;
 }
 
+/** Ghi công từ meta.json (API BlendSwap, lưu lúc tải); chỉ nhận CC0. */
+async function creditBlendswap(id: number) {
+  const a = JSON.parse(await readFile(join(CACHE, "blendswap", String(id), "meta.json"), "utf8")).asset;
+  if (a.license?.key !== "cc0") throw new Error(`BlendSwap ${id}: giấy phép ${a.license?.key}, chỉ nhận CC0`);
+  credits.push(`| Mô hình | ${a.title} | ${a.author.username} | [BlendSwap](${a.url}) | CC0 (người đăng khai) |`);
+}
+
 async function buildTexture(t: Sources["textures"][number]): Promise<AssetManifest["textures"][string]> {
   const files = await getJson(`https://api.polyhaven.com/files/${t.polyhaven}`);
   const tiers: Partial<Record<AssetTier, TexTier>> = {};
@@ -97,7 +108,11 @@ async function buildTexture(t: Sources["textures"][number]): Promise<AssetManife
     let bytes = 0;
     for (const kind of ["color", "normal", "orm"] as Kind[]) {
       const raw = await fetchCached(src[kind], join(CACHE, t.polyhaven, tier, src[kind].split("/").pop()!));
-      const ktx = await encodeToKTX2(raw, KTX_OPTS[kind]);
+      // Bản nén lưu theo hash (nguồn + tuỳ chọn + phiên bản cách nén): thêm bộ vân mới không phải nén lại cả kho.
+      const key = hash(new TextEncoder().encode(`${ENCODE_VERSION}|${src[kind]}|${JSON.stringify(KTX_OPTS[kind])}`));
+      const enc = join(CACHE, t.polyhaven, tier, `${kind}.${key}.ktx2`);
+      const ktx = (await exists(enc)) ? new Uint8Array(await readFile(enc)) : await encodeToKTX2(raw, KTX_OPTS[kind]);
+      if (!(await exists(enc))) await writeFile(enc, ktx);
       out[kind] = await writeOut(`tex/${t.id}-${tier}-${kind}.ktx2`, ktx);
       bytes += ktx.byteLength;
     }
@@ -116,30 +131,59 @@ function countTriangles(doc: Document): number {
   return Math.round(n);
 }
 
-async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<ModelEntry> {
-  const files = await getJson(`https://api.polyhaven.com/files/${m.polyhaven}`);
-  const g = files.gltf[m.tier].gltf;
-  const dir = join(CACHE, m.polyhaven, m.tier);
-  const main = join(dir, g.url.split("/").pop());
-  await fetchCached(g.url, main);
-  for (const [rel, f] of Object.entries(g.include as Record<string, { url: string }>)) await fetchCached(f.url, join(dir, rel));
+/** .blend → GLB qua Blender (cache theo hash script + cấu hình + tệp nguồn); null nếu chưa có tệp nguồn. */
+async function blendToGlb(m: { blendswap: number; blend: string; gun: Record<string, unknown>; tier: AssetTier }): Promise<string | null> {
+  const dir = join(CACHE, "blendswap", String(m.blendswap));
+  const src = join(dir, m.blend);
+  if (!(await exists(src))) return null;
+  const script = join(ROOT, "scripts/assets/blend2glb.py");
+  const cfg = JSON.stringify({ ...m.gun, tex: parseInt(m.tier) * 1024 });
+  const st = await stat(src);
+  const out = join(dir, `export.${hash(new TextEncoder().encode(`${await readFile(script, "utf8")}|${cfg}|${st.size}|${st.mtimeMs}`))}.glb`);
+  if (await exists(out)) return out;
+  // Tệp .blend tải từ mạng: tắt chạy script nhúng trong tệp.
+  const r = spawnSync(process.env.BLENDER ?? "blender", ["-b", "--disable-autoexec", "--factory-startup", src, "--python", script, "--", out, cfg], { encoding: "utf8" });
+  if (r.status !== 0 || !(await exists(out))) throw new Error(`blender ${m.blend}: ${r.error?.message ?? ""}\n${(r.stdout ?? "").slice(-2000)}\n${r.stderr ?? ""}`);
+  return out;
+}
+
+async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<ModelEntry | null> {
+  let main: string;
+  if ("blendswap" in m) {
+    const glb = await blendToGlb(m);
+    if (!glb) {
+      console.warn(`mô hình ${m.id}: thiếu assets/cache/blendswap/${m.blendswap}/${m.blend} (tải tay từ BlendSwap), bỏ qua`);
+      return null;
+    }
+    main = glb;
+  } else {
+    const files = await getJson(`https://api.polyhaven.com/files/${m.polyhaven}`);
+    const g = files.gltf[m.tier].gltf;
+    const dir = join(CACHE, m.polyhaven, m.tier);
+    main = join(dir, g.url.split("/").pop());
+    await fetchCached(g.url, main);
+    for (const [rel, f] of Object.entries(g.include as Record<string, { url: string }>)) await fetchCached(f.url, join(dir, rel));
+  }
   const doc = await io.read(main);
+  // Điểm gắn: node tên anchor_<tên> (muzzle, rail…) — đọc trước prune (node rỗng ở lá bị prune xoá).
+  const anchors: Record<string, [number, number, number]> = {};
+  for (const n of doc.getRoot().listNodes()) {
+    const name = n.getName();
+    if (name.startsWith("anchor_")) anchors[name.slice(7)] = n.getWorldTranslation() as [number, number, number];
+  }
   const before = countTriangles(doc);
   await doc.transform(dedup(), prune(), weld());
   if (m.maxTriangles && before > m.maxTriangles)
-    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: 0.002 }));
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: m.maxError ?? 0.002 }));
+  // Gộp các mảnh cùng vật liệu (sau giản lược: gộp trước thì giản lược kém hẳn): đồ vật vẽ instanced, mỗi mảnh một lệnh vẽ.
+  // Súng giữ các lưới tên riêng (body, mag, action) cho hoạt ảnh thay đạn / lên đạn.
+  await doc.transform(flatten(), ...("blendswap" in m ? [] : [joinMeshes()]));
   // Vân trong mô hình: normal UASTC, còn lại ETC1S (màu sRGB, ORM tuyến tính).
   await doc.transform(
     ktx2({ ...KTX_OPTS.normal, slots: /normalTexture/ }),
     ktx2({ ...KTX_OPTS.color, slots: /baseColorTexture|emissiveTexture/ }),
     ktx2({ ...KTX_OPTS.orm, slots: /metallicRoughnessTexture|occlusionTexture/ }),
   );
-  // Điểm gắn: node tên anchor_<tên> (muzzle, rail…) — ghi toạ độ thế giới của mô hình rồi để nguyên trong GLB.
-  const anchors: Record<string, [number, number, number]> = {};
-  for (const n of doc.getRoot().listNodes()) {
-    const name = n.getName();
-    if (name.startsWith("anchor_")) anchors[name.slice(7)] = n.getWorldTranslation() as [number, number, number];
-  }
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]!;
   const b = getBounds(scene);
   const triangles = countTriangles(doc);
@@ -147,7 +191,8 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
   const glb = await io.writeBinary(doc);
   const file = await writeOut(`models/${m.id}.glb`, glb);
   console.log(`mô hình ${m.id}: ${before} → ${triangles} tam giác, ${(glb.byteLength / 1024).toFixed(0)} KB`);
-  await credit(m.polyhaven, "Mô hình");
+  if ("blendswap" in m) await creditBlendswap(m.blendswap);
+  else await credit(m.polyhaven, "Mô hình");
   const r = (v: number) => Math.round(v * 1000) / 1000;
   return { file, bytes: glb.byteLength, triangles, bounds: [b.min.map(r) as [number, number, number], b.max.map(r) as [number, number, number]], anchors };
 }
@@ -164,15 +209,18 @@ async function main() {
   await MeshoptEncoder.ready;
   await MeshoptSimplifier.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
-  // shortcut: nén lại toàn bộ mỗi lần chạy (chỉ tải về là có cache); khi kho lớn thì bỏ qua mục có hash nguồn không đổi.
-  const manifest: AssetManifest = { version: 1, textures: {}, models: {} };
+    const manifest: AssetManifest = { version: 1, textures: {}, models: {} };
   for (const t of sources.textures) manifest.textures[t.id] = await buildTexture(t);
-  for (const m of sources.models) manifest.models[m.id] = await buildModel(m, io);
+  for (const m of sources.models) {
+    const e = await buildModel(m, io);
+    if (e) manifest.models[m.id] = e;
+  }
   await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
-  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash nên cache vĩnh viễn, trừ manifest.
+  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash nên cache vĩnh viễn, trừ manifest
+  // (`! Cache-Control` bỏ giá trị của luật /* trước, không thì Pages nối cả hai giá trị và manifest bị cache một năm).
   await writeFile(
     join(OUT, "_headers"),
-    ["/*", "  Access-Control-Allow-Origin: *", "  Cache-Control: public, max-age=31536000, immutable", "/manifest.json", "  Cache-Control: public, max-age=60", ""].join("\n"),
+    ["/*", "  Access-Control-Allow-Origin: *", "  Cache-Control: public, max-age=31536000, immutable", "/manifest.json", "  ! Cache-Control", "  Cache-Control: public, max-age=60", ""].join("\n"),
   );
   await writeFile(
     join(ROOT, "assets/CREDITS.md"),

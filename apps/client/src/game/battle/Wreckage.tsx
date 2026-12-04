@@ -38,6 +38,8 @@ export const wreck = {
   colliderBox: new Map<number, number>(),
   removeCollider: null as null | ((i: number) => void),
   restoreCollider: null as null | ((i: number) => void),
+  /** Đồ vật thật thay hình khối (Props.tsx): ẩn/hiện mô hình khi khối vỡ/lành; trả true thì khối giữ ẩn khi lành lại. */
+  prop: null as null | ((i: number, alive: boolean) => boolean),
 };
 
 const MAX_CHUNKS = 700;
@@ -250,6 +252,7 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
           // Khối sập: bóng tĩnh vẽ lại ngay (khỏi còn bóng của bức tường đã mất).
           refreshSoon();
         }
+        wreck.prop?.(i, false);
         wreck.removeCollider?.(i);
         if (dead) dead[i] = 1;
         effects.clearIn.push(b);
@@ -262,8 +265,9 @@ export function Wreckage({ room, world }: { room: IslandRoom; world: World }) {
         return;
       }
       if (prev === 255) {
-        // Khối lành lại (trận mới): dựng lại hình và va chạm.
-        if (inst) {
+        // Khối lành lại (trận mới): dựng lại hình và va chạm (khối đã thay bằng mô hình thì hiện mô hình, khối giữ ẩn).
+        const swapped = wreck.prop?.(i, true);
+        if (inst && !swapped) {
           inst.mesh.setMatrixAt(inst.local, boxMatrix(b, _m));
           inst.mesh.instanceMatrix.needsUpdate = true;
           refreshSoon();

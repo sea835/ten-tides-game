@@ -367,9 +367,9 @@ export function heavyLoot(b: Builder, u: number, y: number, v: number) {
 /** Chồng hòm đạn dã chiến (thùng gỗ sơn xanh quân đội). */
 export function ammoCrates(b: Builder, u: number, v: number, rot: number) {
   const add = b.local(u, v, rot);
-  add(-0.85, 0.4, 0, 1.6, 0.8, 1.0, "wood", { tint: "#4f5a32" });
-  add(0.85, 0.4, 0, 1.6, 0.8, 1.0, "wood", { tint: "#55603a" });
-  add(0, 1.2, 0, 1.6, 0.8, 1.0, "wood", { tint: "#4a5530" });
+  add(-0.85, 0.4, 0, 1.6, 0.8, 1.0, "wood", { tint: "#4f5a32", prop: "crate_military" });
+  add(0.85, 0.4, 0, 1.6, 0.8, 1.0, "wood", { tint: "#55603a", prop: "crate_military" });
+  add(0, 1.2, 0, 1.6, 0.8, 1.0, "wood", { tint: "#4a5530", prop: "crate_military" });
 }
 
 /** Công sự quanh cột cờ: vòng bao cát có lối vào, hai lô cốt bê tông có lỗ châu mai (tuỳ), tháp canh gỗ (tuỳ), cột cờ. */

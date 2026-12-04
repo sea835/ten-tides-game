@@ -185,7 +185,8 @@ function buildHarbour(b: Builder) {
   tower(b, 14, 8, Math.PI, { floors: 1, w: 12, d: 9, mat: "metal", tint: "#8a8b84", tier: 1 });
   b.add(10, -0.4, 34, 8, 0.8, 34, "concrete", { tint: "#a7a49a" });
   markDeck(b);
-  for (let k = 0; k < 6; k++) b.add(-20 + k * 2.4, 0.6, -10, 1.1, 1.2, 1.1, "metal", { tint: "#5d5446" });
+  // Thùng phuy dầu: khối to hơn phuy 200 L thật (giữ nguyên kích thước để không đổi bản đồ), client co giãn mô hình theo khối.
+  for (let k = 0; k < 6; k++) b.add(-20 + k * 2.4, 0.6, -10, 1.1, 1.2, 1.1, "metal", { tint: "#5d5446", prop: "barrel" });
   heavyLoot(b, 14, 0.05, 8);
 }
 
