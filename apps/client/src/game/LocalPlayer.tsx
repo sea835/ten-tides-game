@@ -1286,6 +1286,8 @@ function readLocalMotion(room: IslandRoom): Motion {
   merged.actN = sheet?.actN;
   merged.stun = sheet?.stun;
   merged.dizzy = sheet?.dizzy;
+  // Máu tụt thì nhân vật của mình (góc ba) cũng giật người như người khác.
+  merged.hp = sheet?.hp;
   if (room.state.mode === "battle") {
     const now = performance.now();
     const def = WEAPON.get(gun.weapon);

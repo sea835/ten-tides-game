@@ -49,11 +49,15 @@ describe("phối hợp cấp đội", () => {
 
   it("cờ vừa chiếm được giữ bằng vài máy súng máy / chống tăng", () => {
     const team = new BotTeam();
-    const units = Array.from({ length: 10 }, (_, k) => unit(k + 1, "blue", k % 3 === 2 ? "support" : "rifle", 0));
+    // 5 súng máy: tổ trưởng không ở lại giữ cờ, nên cần đủ súng máy không phải tổ trưởng cho trường hợp 3 người.
+    const units = Array.from({ length: 10 }, (_, k) => unit(k + 1, "blue", k % 2 === 1 ? "support" : "rifle", 0));
     team.tick(units, [["A", flag(0)], ["B", flag(150)]], ["blue"]);
     team.tick(units, [["A", flag(0, "blue")], ["B", flag(150)]], ["blue"]);
     const hold = [...team.orders.entries()].filter(([, o]) => o.task === "hold");
-    expect(hold.length).toBeGreaterThanOrEqual(2);
+    // Không có địch trong vòng cờ: chỉ một người ở lại, còn lại đi đánh tiếp.
+    expect(hold.length).toBe(1);
     expect(hold.every(([id, o]) => o.flag === "A" && units.find((u) => u.id === id)!.role === "support")).toBe(true);
+    team.tick(units, [["A", flag(0, "blue", 0, 2)], ["B", flag(150)]], ["blue"]);
+    expect([...team.orders.values()].filter((o) => o.task === "hold").length).toBe(3);
   });
 });

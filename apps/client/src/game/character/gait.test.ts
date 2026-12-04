@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TURN_DEADZONE, TURN_TIME, cadence, contactLen, duty, foldAngle, footPath, moveAngle, phaseRate, runBlend, springStep, strideLen, turnState, updateTurn, type FootPath } from "./gait.ts";
+import { FOOT_TOE, TURN_DEADZONE, TURN_TIME, cadence, contactLen, duty, foldAngle, footPath, moveAngle, phaseRate, runBlend, springStep, strideLen, turnState, updateTurn, type FootPath } from "./gait.ts";
 
 describe("nhịp và sải theo tốc độ", () => {
   it("khớp người thật ở các mốc đi, chạy, nước rút", () => {
@@ -58,7 +58,7 @@ describe("hướng đi so với hướng mặt", () => {
 });
 
 describe("bàn chân trụ ghim trên đất", () => {
-  it("chân trụ đứng yên (<5 cm/s) khi thân đi đều", () => {
+  it("điểm tì của chân trụ (gót, cả bàn, rồi mũi giày khi kiễng) đứng yên (<5 cm/s) khi thân đi đều", () => {
     const out: FootPath = { z: 0, lift: 0, toe: 0, stance: false, k: 0 };
     for (const v of [1.4, 3, 5.5, 8.6]) {
       const len = contactLen(v);
@@ -68,7 +68,8 @@ describe("bàn chân trụ ghim trên đất", () => {
       let prev: number | null = null;
       for (let t = 0; t < cyc; t += dt) {
         footPath(t / cyc, len, d, 0.1, runBlend(v), out);
-        const world = v * t + out.z;
+        // Điểm tì: khớp ngón (cổ chân + FOOT_TOE·cos góc kiễng); lúc gót chạm (mũi ngóc) coi như bàn phẳng.
+        const world = v * t + out.z + FOOT_TOE * Math.cos(Math.max(0, out.toe));
         if (out.stance && prev !== null) expect(Math.abs(world - prev) / dt).toBeLessThan(0.05);
         prev = out.stance ? world : null;
       }

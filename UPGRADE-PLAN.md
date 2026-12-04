@@ -8,6 +8,12 @@ bằng monkeypatch). Chạy: `cd apps/server && npx tsx ../../scripts/bot-harnes
 
 ---
 
+## Trạng thái (04/12/2026)
+- ĐÃ LÀM: mục 1, 2, 3, 4 (trừ chỉnh TTK), 5 (pha 1–6, 5.6 một phần), 6, 7 (trừ 7.16), 8 (trừ bỏ bản địa hình thừa), 9 pha 1, 10 bước 1–8.
+- CHƯA: 5.3 dọn nhà/cối/IGLA/yểm trợ, tổ trưởng gọi chi viện (chờ chốt luật), 5.6 mục 1,2,4,9,12–16,18,20,22; 9 pha 2–4; 10 bước 9–11 và tách ngực/cổ.
+- Harness bot (6 map × 3 seed × 180 s, code cuối): cờ chiếm 157, stuck 42 bot-s, CPU bots.tick 74,8 s; sống kỳ vọng chưa đạt ×1,4.
+- Chưa đo FPS / chưa xem bằng mắt trên Chrome thật sau đợt này.
+
 ## 0. Thứ tự làm đề xuất
 
 | Bước | Nội dung | Công | Rủi ro |

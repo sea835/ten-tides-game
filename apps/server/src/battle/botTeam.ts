@@ -84,8 +84,9 @@ export const SQUAD_SIZE = 5;
 /**
  * Phối hợp một phe (chạy 2–3 s một lần): chia máy bộ binh thành tổ 5 theo thứ tự id (tổ ổn định qua các lần hồi sinh),
  * mỗi tổ một tổ trưởng (máy còn sống đầu tiên không phải bắn tỉa). Giao việc theo cứ điểm: tổ giữ cờ đang bị đánh tỉ lệ
- * theo số địch trong cờ (tối đa ~25% số tổ), ~15% vu hồi qua một làn lệch 60 m, còn lại chia ra các cờ gần nhất. Cờ
- * phe vừa chiếm được giữ bằng 2–3 máy súng máy / chống tăng cho tới khi chiếm cờ kế (thay kiểu bỏ cờ ngẫu nhiên).
+ * theo số địch trong cờ (tối đa ~25% số tổ), một tổ vu hồi qua làn lệch 60 m (khi có ≥6 tổ), còn lại chia ra các cờ
+ * gần nhất (tổ giữ cờ đang đánh khi cờ đó còn trong nhóm gần nhất). Cờ phe vừa chiếm được giữ bằng 1 máy súng máy /
+ * chống tăng (3 khi địch đã vào vòng cờ) cho tới khi chiếm cờ kế (thay kiểu bỏ cờ ngẫu nhiên).
  */
 export class BotTeam {
   readonly orders = new Map<string, TeamOrder>();
@@ -94,8 +95,11 @@ export class BotTeam {
   private owners = new Map<string, string>();
   /** Cờ mỗi phe vừa chiếm (giữ tới khi chiếm cờ khác hay mất cờ này). */
   private fresh = new Map<string, string>();
+  /** Cờ mỗi tổ đang đánh: giữ khi cờ còn trong nhóm cờ gần nhất (khỏi đổi qua lại khi tâm đội xê dịch, máy tìm đường lại liên tục). */
+  private aim = new Map<string, string>();
 
   clear() {
+    this.aim.clear();
     this.orders.clear();
     this.members.clear();
     this.squadOf.clear();
@@ -129,7 +133,8 @@ export class BotTeam {
         const n = Math.floor(k / SQUAD_SIZE);
         (squads[n] ??= []).push(u);
       });
-      const live = squads.filter((q) => q && q.length);
+      // Mã tổ theo vị trí trong danh sách (không đổi khi cả tổ khác chết hết).
+      const live = squads.flatMap((q, n) => (q && q.length ? [Object.assign(q, { n })] : []));
       if (!live.length) continue;
       let cx = 0;
       let cz = 0;
@@ -147,9 +152,10 @@ export class BotTeam {
       const threatened = flagList.filter(([, f]) => f.owner === side && enemyIn(f) > 0);
       const want = threatened.reduce((s, [, f]) => s + Math.ceil(enemyIn(f) / SQUAD_SIZE), 0);
       const nDef = attack.length ? Math.min(want, Math.max(threatened.length ? 1 : 0, Math.round(live.length * 0.25))) : live.length;
-      const nFlank = live.length >= 4 && attack.length ? Math.round(live.length * 0.15) : 0;
+      // Vu hồi chỉ một tổ và chỉ khi đủ đông, để không kéo người khỏi mục tiêu chính.
+      const nFlank = live.length >= 6 && attack.length ? 1 : 0;
       live.forEach((q, i) => {
-        const sq = `${side}:${i}`;
+        const sq = `${side}:${q.n}`;
         let flag = "";
         let task: TeamOrder["task"] = "attack";
         let via: TeamOrder["via"] = null;
@@ -169,7 +175,9 @@ export class BotTeam {
         } else {
           // Chiếm cờ tối đa 4 người tính: chia các tổ đánh ra nhiều cờ gần nhất (~2 tổ một cờ) cho chiếm song song.
           const spread = Math.min(attack.length, Math.max(2, Math.ceil((live.length - nDef - nFlank) / 2)));
-          flag = attack[(i - nDef - nFlank) % Math.max(1, spread)]?.[0] ?? flagList[Math.floor(rand() * flagList.length)]?.[0] ?? "";
+          const keep = this.aim.get(sq);
+          flag = keep && attack.slice(0, spread).some(([fid]) => fid === keep) ? keep : (attack[(i - nDef - nFlank) % Math.max(1, spread)]?.[0] ?? flagList[Math.floor(rand() * flagList.length)]?.[0] ?? "");
+          this.aim.set(sq, flag);
         }
         if (!flag) return;
         const leader = q.find((u) => u.role !== "sniper")?.id ?? "";
@@ -182,7 +190,7 @@ export class BotTeam {
           this.orders.set(u.id, { flag, task, via, squad: sq, leader: u.id === leader });
         }
       });
-      // Giữ cờ vừa chiếm: 2–3 máy súng máy / chống tăng gần cờ nhất (không lấy tổ trưởng).
+      // Giữ cờ vừa chiếm: súng máy / chống tăng gần cờ nhất (không lấy tổ trưởng), 3 người khi địch đã vào vòng cờ, không thì 1.
       const hold = this.fresh.get(side);
       const hf = hold ? flagList.find(([fid]) => fid === hold)?.[1] : undefined;
       if (hold && hf && hf.owner === side) {
@@ -190,7 +198,7 @@ export class BotTeam {
           .flat()
           .filter((u) => (u.role === "support" || u.role === "antitank") && !this.orders.get(u.id)?.leader)
           .sort((a, b) => Math.hypot(a.x - hf.x, a.z - hf.z) - Math.hypot(b.x - hf.x, b.z - hf.z))
-          .slice(0, 3);
+          .slice(0, enemyIn(hf) > 0 ? 3 : 1);
         for (const u of cand) this.orders.set(u.id, { ...this.orders.get(u.id)!, flag: hold, task: "hold", via: null });
       }
     }

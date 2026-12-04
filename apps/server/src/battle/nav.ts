@@ -400,9 +400,20 @@ export class NavGrid {
       for (let k = 1; k < n; k++) if (extra(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n) > ref + 0.25) return true;
       return false;
     };
+    const ok = (j: number) => !costly(j) && this.clearLine(ax, az, pts[j]!.x, pts[j]!.z);
     while (i < pts.length) {
+      // Điểm xa nhất đi thẳng tới được: thử xa nhất trước, không được thì chia đôi (≈4 lần dò thay vì tối đa 10).
       let j = Math.min(pts.length - 1, i + 10);
-      while (j > i && (costly(j) || !this.clearLine(ax, az, pts[j]!.x, pts[j]!.z))) j--;
+      if (j > i && !ok(j)) {
+        let lo = i;
+        let hi = j;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (ok(mid)) lo = mid;
+          else hi = mid;
+        }
+        j = lo;
+      }
       out.push(pts[j]!);
       ax = pts[j]!.x;
       az = pts[j]!.z;

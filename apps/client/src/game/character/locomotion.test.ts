@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SHIN, THIGH, ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg } from "./locomotion.ts";
+import { LEAN, leanShift } from "@tentides/content";
+import { SHIN, THIGH, leanHead, ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg } from "./locomotion.ts";
 
 describe("IK chân hai khúc", () => {
   it("giải ngược đúng dáng ngồi xổm, dáng đi (gối gập ra sau)", () => {
@@ -61,5 +62,18 @@ describe("nhịp nhảy, đáp đất, đổi tư thế", () => {
     expect(smooth01(0)).toBe(0);
     expect(smooth01(0.5)).toBeCloseTo(0.5, 5);
     expect(smooth01(2)).toBe(1);
+  });
+});
+
+describe("nghiêng người khớp hộp trúng đạn server", () => {
+  it("tâm đầu lệch đúng LEAN.side (±2 cm), hạ thấp gần LEAN.drop (±2 cm)", () => {
+    for (const l of [1, -1, 0.5]) {
+      const h = leanHead(l);
+      const [sx, sy, sz] = leanShift(0, l, false, 1.62);
+      expect(Math.abs(h.side - Math.hypot(sx, sz) * Math.sign(l))).toBeLessThan(0.02);
+      expect(Math.abs(h.drop + sy)).toBeLessThan(0.02);
+    }
+    // Gốc ngả ở eo, sát độ cao hông của hộp trúng đạn.
+    expect(Math.abs(leanHead(1).pivot - LEAN.hipY.stand)).toBeLessThan(0.06);
   });
 });

@@ -103,11 +103,13 @@ export interface FootPath {
   k: number;
 }
 
-/** Gót kiễng cao nhất lúc mũi chân sắp rời đất (m), theo quãng chạm đất. */
-const heelUp = (len: number) => Math.min(0.09, 0.12 * len);
+/** Cổ chân tới khớp ngón (m): kiễng gót thì bàn chân xoay quanh điểm này, mũi giày ghim trên đất. */
+export const FOOT_TOE = 0.15;
+/** Góc kiễng gót lớn nhất lúc mũi chân rời đất (rad), theo quãng chạm đất. */
+const heelUp = (len: number) => Math.min(0.9, len);
 
 /** Phần trước hông của quãng chạm đất: gót chạm gần hông hơn chỗ mũi rời đất (phần sau do kiễng gót bù). */
-const FRONT = 0.42;
+const FRONT = 0.36;
 
 /**
  * Quỹ đạo cổ chân trong chu kỳ một chân `u` (0–1, 0 là gót chạm đất): chạm đất thì lùi đều đúng quãng `len` (trụ
@@ -117,25 +119,27 @@ export function footPath(u: number, len: number, dutyK: number, lift: number, ru
   const f = u - Math.floor(u);
   if (f < dutyK) {
     const s = f / dutyK;
-    out.z = len * (FRONT - s);
+    // Cuối pha chạm đất thì kiễng gót: bàn chân xoay quanh khớp ngón (mũi giày ghim đất), cổ chân nhấc lên và nhích
+    // về phía mũi. Đầu pha thì gót chạm, mũi ngóc lên.
+    const ang = (s > 0.55 ? ((s - 0.55) / 0.45) ** 2 : 0) * heelUp(len);
+    out.z = len * (FRONT - s) + FOOT_TOE * (1 - Math.cos(ang));
     out.stance = true;
     out.k = s;
-    // Cuối pha chạm đất thì kiễng gót (cổ chân nhấc lên, mũi giày vẫn tì đất); đầu pha thì gót chạm, mũi ngóc lên.
-    const heel = s > 0.6 ? ((s - 0.6) / 0.4) ** 2 : 0;
-    out.lift = heel * heelUp(len);
-    out.toe = Math.asin(Math.min(1, out.lift / 0.15)) - (s < 0.15 ? (1 - s / 0.15) * 0.25 * (1 - run) : 0);
+    out.lift = FOOT_TOE * Math.sin(ang);
+    out.toe = ang - (s < 0.15 ? (1 - s / 0.15) * 0.25 * (1 - run) : 0);
     return out;
   }
   const s = (f - dutyK) / (1 - dutyK);
-  // Vung: êm hai đầu; chạy thì vung ra trước muộn hơn (gót đá lên sau trước).
+  // Vung: từ chỗ mũi chân rời đất về chỗ gót chạm tới, êm hai đầu; chạy thì vung ra trước muộn hơn (gót đá lên trước).
+  const a0 = heelUp(len);
+  const z0 = len * (FRONT - 1) + FOOT_TOE * (1 - Math.cos(a0));
   const sz = s ** (1 + 0.6 * run);
-  out.z = len * (FRONT - 1 + sz * sz * (3 - 2 * sz));
+  out.z = z0 + (len * FRONT - z0) * sz * sz * (3 - 2 * sz);
   out.stance = false;
   out.k = s;
   const top = Math.sin(Math.PI * s ** (1 - 0.35 * run));
-  const h0 = heelUp(len);
-  out.lift = h0 * (1 - s) ** 2 + lift * top;
-  out.toe = Math.asin(Math.min(1, h0 / 0.15)) * (1 - s) ** 2 - 0.25 * s * s * (1 - run);
+  out.lift = FOOT_TOE * Math.sin(a0) * (1 - s) ** 2 + lift * top;
+  out.toe = a0 * (1 - s) ** 2 - 0.25 * s * s * (1 - run);
   return out;
 }
 

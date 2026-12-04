@@ -10,6 +10,7 @@ import { Vehicles } from "../../apps/server/src/battle/vehicles.ts";
 import { War } from "../../apps/server/src/battle/war.ts";
 import { applyPatches } from "./patches.ts";
 import { Openness } from "../../apps/server/src/battle/danger.ts";
+import { NavGrid } from "../../apps/server/src/battle/nav.ts";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -76,8 +77,10 @@ interface Combat {
   roleSamples: Record<string, number>;
   samples: number;
   botMs: number;
+  /** Số ô A* đã duyệt (nghìn): đo khối lượng việc tìm đường, không nhiễu theo tải máy như botMs. */
+  navK: number;
 }
-const freshCombat = (): Combat => ({ kills: {}, deaths: {}, lifeSum: 0, lifeN: 0, openRunDeaths: 0, captures: 0, roleSamples: {}, samples: 0, botMs: 0 });
+const freshCombat = (): Combat => ({ kills: {}, deaths: {}, lifeSum: 0, lifeN: 0, openRunDeaths: 0, captures: 0, roleSamples: {}, samples: 0, botMs: 0, navK: 0 });
 let combat = freshCombat();
 let simTime = 0;
 let openness: Openness | null = null;
@@ -109,6 +112,14 @@ P.tick = function (dt: number) {
   const t = performance.now();
   const r = origBotTick.call(this, dt);
   combat.botMs += performance.now() - t;
+  return r;
+};
+
+const origFind = NavGrid.prototype.findPath;
+NavGrid.prototype.findPath = function (this: NavGrid, ...a: Parameters<NavGrid["findPath"]>) {
+  const before = this.expanded;
+  const r = origFind.apply(this, a);
+  combat.navK += (this.expanded - before) / 1000;
   return r;
 };
 
@@ -295,7 +306,7 @@ for (const mapId of maps) {
     const hot = [...cl.values()].sort((a, b) => b.length - a.length);
     const c = r.combat;
     const deaths = Object.values(c.deaths).reduce((n, v) => n + v, 0);
-    summary.push({ map: mapId, seed, incidents: r.incidents.length, stuckBotSec: r.stuckBotSec, movingBotSec: Math.round(r.movingBotSec), hot2plus: hot.filter((h) => h.length >= 2).reduce((n, h) => n + h.length, 0), ms: Math.round(r.ms), botMs: Math.round(c.botMs), deaths, life: +(c.lifeSum / Math.max(1, c.lifeN)).toFixed(1), openRun: c.openRunDeaths, caps: c.captures, wx: `${r.room.state.weather}@${r.room.state.clock.toFixed(2)}` });
+    summary.push({ map: mapId, seed, incidents: r.incidents.length, stuckBotSec: r.stuckBotSec, movingBotSec: Math.round(r.movingBotSec), hot2plus: hot.filter((h) => h.length >= 2).reduce((n, h) => n + h.length, 0), ms: Math.round(r.ms), botMs: Math.round(c.botMs), navK: Math.round(c.navK), deaths, life: +(c.lifeSum / Math.max(1, c.lifeN)).toFixed(1), openRun: c.openRunDeaths, caps: c.captures, wx: `${r.room.state.weather}@${r.room.state.clock.toFixed(2)}` });
     combats.push(c);
     if (!values.quiet) {
       console.log(`\n=== ${mapId} seed ${seed}: ${r.incidents.length} incidents, ${r.stuckBotSec}s stuck-bot-time / ${Math.round(r.movingBotSec)}s moving, ${Math.round(r.ms)}ms`);
@@ -319,7 +330,7 @@ console.log("TOTAL incidents", summary.reduce((n, s) => n + s.incidents, 0), "st
   const sum = (f: (c: Combat) => number) => combats.reduce((n, c) => n + f(c), 0);
   const roles = [...new Set(combats.flatMap((c) => [...Object.keys(c.deaths), ...Object.keys(c.roleSamples)]))].sort();
   const deaths = sum((c) => Object.values(c.deaths).reduce((n, v) => n + v, 0));
-  console.log("COMBAT life(avg s)", (sum((c) => c.lifeSum) / Math.max(1, sum((c) => c.lifeN))).toFixed(1), "deaths", deaths, "openRunDeaths", sum((c) => c.openRunDeaths), `(${((100 * sum((c) => c.openRunDeaths)) / Math.max(1, deaths)).toFixed(1)}%)`, "captures", sum((c) => c.captures), "botMs", Math.round(sum((c) => c.botMs)));
+  console.log("COMBAT life(avg s)", (sum((c) => c.lifeSum) / Math.max(1, sum((c) => c.lifeN))).toFixed(1), "deaths", deaths, "openRunDeaths", sum((c) => c.openRunDeaths), `(${((100 * sum((c) => c.openRunDeaths)) / Math.max(1, deaths)).toFixed(1)}%)`, "captures", sum((c) => c.captures), "botMs", Math.round(sum((c) => c.botMs)), "navK", Math.round(sum((c) => c.navK)));
   console.table(Object.fromEntries(roles.map((r) => [r, { kills: sum((c) => c.kills[r] ?? 0), deaths: sum((c) => c.deaths[r] ?? 0), kd: +(sum((c) => c.kills[r] ?? 0) / Math.max(1, sum((c) => c.deaths[r] ?? 0))).toFixed(2), onField: +(sum((c) => c.roleSamples[r] ?? 0) / Math.max(1, sum((c) => c.samples))).toFixed(1) }])));
 }
 if (values.json) (await import("node:fs")).writeFileSync(values.json, JSON.stringify({ summary, all }, null, 1));

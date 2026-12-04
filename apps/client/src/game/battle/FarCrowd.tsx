@@ -12,7 +12,8 @@ import { getGraphics } from "../graphics.ts";
 // instanced: mỗi khung chỉ ghép ma trận từng người (vị trí, hướng, tư thế, nhịp bước chân), GPU vẽ cả đám đông bằng
 // 9 lệnh vẽ (đổ bóng cũng 9 lệnh). Dấu đồng đội trên đầu (hình thoi xanh) cũng vẽ chung một lệnh.
 
-export type CrowdPose = "stand" | "crouch" | "prone";
+/** "dead": xác nằm ngửa trên đất (vài giây sau khi gục). */
+export type CrowdPose = "stand" | "crouch" | "prone" | "dead";
 
 /** Một người vẽ trong đám đông: nhóm gốc (vị trí, ẩn hiện), nhóm quay theo hướng nhìn, tư thế, màu áo, băng tay, súng. */
 export interface CrowdEntry {
@@ -207,7 +208,7 @@ export function FarCrowd() {
       g.z = p.z;
       // Tốc độ làm mượt: vị trí nội suy rung nhẹ giữa các gói, đo thẳng thì nhịp chân giật.
       g.speed += (Math.min(15, speed) - g.speed) * Math.min(1, dt * 8);
-      g.amount += ((g.speed > 0.6 && e.pose !== "prone" ? 1 : 0) - g.amount) * Math.min(1, dt * 8);
+      g.amount += ((g.speed > 0.6 && e.pose !== "prone" && e.pose !== "dead" ? 1 : 0) - g.amount) * Math.min(1, dt * 8);
       // Nhịp chung với nhân vật đầy đủ (character/gait.ts): đổi gần ↔ xa không đổi nhịp chân.
       g.phase += dt * phaseRate(g.speed, e.pose === "crouch" ? "crouch" : "stand");
       const swing = Math.sin(g.phase) * swingAmp(g.speed) * g.amount;
@@ -220,29 +221,31 @@ export function FarCrowd() {
       _root.compose(p, _q, _one);
       const prone = e.pose === "prone";
       const crouch = e.pose === "crouch";
-      _inner.compose(_v.set(0, prone ? 0.15 : crouch ? -0.38 : 0, prone ? -0.9 : 0), _q.setFromEuler(_e.set(prone ? 1.45 : 0, 0, 0)), _one);
+      const dead = e.pose === "dead";
+      _inner.compose(_v.set(0, prone ? 0.15 : crouch ? -0.38 : dead ? 0.14 : 0, prone ? -0.9 : 0), _q.setFromEuler(_e.set(prone ? 1.45 : dead ? -1.5 : 0, 0, 0)), _one);
       _root.multiply(_inner);
       const hip = crouch ? 0.72 : 0.9;
       for (let k = 0; k < PARTS.length; k++) {
         const part = PARTS[k]!;
         if (part.tint === "band" && !e.band) continue;
-        if (k === 8 && !e.gun) continue;
+        // Xác: súng đã rơi khỏi tay.
+        if (k === 8 && (!e.gun || dead)) continue;
         switch (k) {
           case 0:
-            joint(_part, 0.1, hip, crouch ? 0.15 : 0, crouch ? -0.9 : swing);
+            joint(_part, 0.1, hip, crouch ? 0.15 : 0, crouch ? -0.9 : swing, dead ? 0.12 : 0);
             break;
           case 1:
-            joint(_part, -0.1, hip, 0, crouch ? 0.1 : -swing);
+            joint(_part, -0.1, hip, 0, crouch ? 0.1 : -swing, dead ? -0.12 : 0);
             break;
           case 2:
             joint(_part, 0, 1.3, 0);
             break;
           case 3:
             // Tay phải: cầm súng thì giơ ra trước, không thì đánh ngược nhịp chân. Nằm: hai tay duỗi về phía đầu.
-            joint(_part, 0.27, 1.56, 0, prone ? -2.75 : e.gun ? -1.25 : -swing * 0.8, 0.08);
+            joint(_part, 0.27, 1.56, 0, prone ? -2.75 : dead ? 0 : e.gun ? -1.25 : -swing * 0.8, dead ? 0.45 : 0.08);
             break;
           case 4:
-            joint(_part, -0.27, 1.56, e.gun ? 0.02 : 0, prone ? -2.6 : e.gun ? -1.45 : swing * 0.8, prone ? 0.25 : e.gun ? 0.45 : -0.08);
+            joint(_part, -0.27, 1.56, e.gun && !dead ? 0.02 : 0, prone ? -2.6 : dead ? 0 : e.gun ? -1.45 : swing * 0.8, prone ? 0.25 : dead ? -0.45 : e.gun ? 0.45 : -0.08);
             break;
           case 5:
             joint(_part, 0, 1.79, 0.02);

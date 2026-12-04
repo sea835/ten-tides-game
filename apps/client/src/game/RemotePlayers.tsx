@@ -20,7 +20,7 @@ import { getSettings } from "./settings.ts";
 import { playFootstep, playLand } from "./sound/guns.ts";
 import { groundProbe } from "./character/motionFx.ts";
 import { cadence } from "./character/gait.ts";
-import { FarCrowd, OUTFIT_COLOR, SHADOW_BUDGET, crowdRank, fullBudget, setCrowd, setMateMark, setRemoteRoot } from "./battle/FarCrowd.tsx";
+import { FarCrowd, OUTFIT_COLOR, type CrowdPose, SHADOW_BUDGET, crowdRank, fullBudget, setCrowd, setMateMark, setRemoteRoot } from "./battle/FarCrowd.tsx";
 import { playerTracks, sampleTrack, trackRoom } from "./netInterp.ts";
 import { shipPose } from "./naval/navalRuntime.ts";
 
@@ -175,6 +175,8 @@ function RemotePlayer({ room, id, player, carrying, war, myTeam }: { room: Islan
  * Ngoài khoảng cách còn giới hạn số người vẽ đầy đủ (fullBudget, hạng gần camera).
  */
 const LOD_FAR = 55;
+/** Xác nằm lại bao lâu (ms) rồi mới biến mất. */
+const CORPSE_MS = 6500;
 const LOD_NEAR = 47;
 /** Xa hơn chừng này thì thôi đổ bóng (bóng người ở xa gần như không thấy mà tốn gấp đôi lệnh vẽ). */
 const SHADOW_FAR = 32;
@@ -209,7 +211,21 @@ function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { 
   // gần camera mới dựng nhân vật đầy đủ (khỏi dựng cả trăm nhân vật cùng lúc khi vào trận).
   const [far, setFar] = useState(true);
   const [inTank, setInTank] = useState(hiddenInVehicle(room, player));
-  const [pose, setPose] = useState<"stand" | "crouch" | "prone">("stand");
+  const [pose, setPose] = useState<CrowdPose>("stand");
+  // Xác nằm lại trên đất chừng CORPSE_MS sau khi gục (chỉ khi thấy người này gục, không phải vào trận đã gục sẵn).
+  const [corpse, setCorpse] = useState(false);
+  const wasAlive = useRef(alive);
+  useEffect(() => {
+    const died = wasAlive.current && !alive;
+    wasAlive.current = alive;
+    if (!died) {
+      if (alive) setCorpse(false);
+      return;
+    }
+    setCorpse(true);
+    const t = setTimeout(() => setCorpse(false), CORPSE_MS);
+    return () => clearTimeout(t);
+  }, [alive]);
   const shadow = useRef({ on: true, detail: true, at: 0 });
   // Nhân vật đầy đủ dựng mới thì mọi khối mặc định đổ bóng, hiện chi tiết: tính lại từ đầu.
   useEffect(() => {
@@ -285,6 +301,7 @@ function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { 
       m.lean = src.lean;
       m.firing = src.shots;
       m.hp = player.hp;
+      m.dead = !src.alive;
       m.act = player.act;
       m.actN = player.actN;
       return m;
@@ -338,7 +355,7 @@ function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { 
     }
     const hidden = hiddenInVehicle(room, player);
     if (hidden !== inTank) setInTank(hidden);
-    const nextPose = player.prone ? "prone" : player.crouching ? "crouch" : "stand";
+    const nextPose = !player.alive ? "dead" : player.prone ? "prone" : player.crouching ? "crouch" : "stand";
     if (nextPose !== pose) setPose(nextPose);
     if (r && dt > 0) {
       const lp = lastPos.current;
@@ -405,7 +422,7 @@ function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { 
     return () => setMateMark(id, null);
   }, [markMate, markY, id, root]);
   return (
-    <group ref={root} position={[player.x, player.y, player.z]} visible={alive && !inTank}>
+    <group ref={root} position={[player.x, player.y, player.z]} visible={(alive || corpse) && !inTank}>
       {far ? (
         <group ref={avatar} />
       ) : (

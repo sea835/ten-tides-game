@@ -1,6 +1,6 @@
-import { useMemo, useRef, type Ref } from "react";
+import { useEffect, useMemo, useRef, type Ref } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type Group } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type Group, type Object3D } from "three";
 import { hitStopScale } from "./battle/runtime.ts";
 import { ItemModel, LONG_ITEMS } from "./ItemModel.tsx";
 import { Part } from "./gpu/parts.tsx";
@@ -14,8 +14,9 @@ import { looks } from "./character/looks.ts";
 import { withRim } from "./character/rim.ts";
 import { withRelief } from "./character/relief.ts";
 import { BeltDangles, GunSling, HeadRig, TorsoDangles } from "./character/accessories.tsx";
-import { ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg, type GroundProbe } from "./character/locomotion.ts";
+import { LEAN_HEAD, LEAN_HIP, LEAN_TORSO, ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg, type GroundProbe } from "./character/locomotion.ts";
 import { kickDust, scrapeSparks } from "./character/motionFx.ts";
+import * as RAG from "./character/ragdoll.ts";
 import { contactLen, duty, foldAngle, footPath, liftHeight, moveAngle, phaseRate, runBlend, springStep, turnState, updateTurn, type FootPath, type GaitMode } from "./character/gait.ts";
 
 export interface Motion {
@@ -64,15 +65,11 @@ export interface Motion {
   diving?: boolean;
   /** Máu hiện có: tụt xuống thì giật người một cái (trúng đạn). */
   hp?: number;
+  /** Đã chết: ngã xuống theo hình nộm verlet (character/ragdoll.ts), nằm lại trên đất. */
+  dead?: boolean;
 }
 
-/**
- * Nghiêng người: hông dịch ngang chừng này (m), thân trên ngả quanh eo chừng này (radian), đầu nghiêng ngược lại một
- * phần cho mắt đỡ lệch. Cộng lại đầu lệch ≈ LEAN.side (0,4 m) như hộp trúng đạn chung với server.
- */
-const LEAN_HIP = 0.08;
-const LEAN_TORSO = 0.5;
-const LEAN_HEAD = 0.25;
+// Nghiêng người (LEAN_HIP, LEAN_TORSO, LEAN_HEAD): xem character/locomotion.ts, có kiểm thử khớp hộp trúng đạn server.
 
 /** Mỗi động tác kéo dài bao lâu (giây). */
 const ACT_SECONDS: Record<string, number> = { swing: 0.32, chop: 0.42, throw: 0.4, shoot: 0.35, stab: 0.3, eat: 0.9 };
@@ -344,6 +341,125 @@ const _ftL = newFoot();
 const _ftR = newFoot();
 const _turn = { offset: 0, step: 0 };
 
+// ---------------------------------------------------------------------------- ngã khi chết: dựng dáng từ hình nộm
+
+/** Các nhóm khớp của một nhân vật (để đọc điểm lúc chết và dựng dáng nằm từ hình nộm). */
+interface Rig {
+  body: Group;
+  hips: Group;
+  torso: Group;
+  head: Group;
+  legs: [Group, Group, Group][];
+  arms: [Group, Group, Group][];
+}
+
+const _pts = new Float64Array(RAG.POINTS * 3);
+const _rp = new Vector3();
+const _ra = new Vector3();
+const _rb = new Vector3();
+const _rc = new Vector3();
+const _rW = new Matrix4();
+const _rWi = new Matrix4();
+const _rL = new Matrix4();
+const _rS = new Vector3();
+const _gn = new Vector3();
+
+function readPoint(o: Group, x: number, y: number, z: number, i: number) {
+  o.localToWorld(_rp.set(x, y, z));
+  _pts[i * 3] = _rp.x;
+  _pts[i * 3 + 1] = _rp.y;
+  _pts[i * 3 + 2] = _rp.z;
+}
+
+/** Mặt đất dưới (x, z): dò được thì theo dốc, không thì mặt phẳng ngang ở độ cao `y`. */
+function groundAt(ground: GroundProbe | undefined, x: number, y: number, z: number, out: RAG.Ragdoll["ground"]) {
+  const h = ground ? ground(x, y + 0.5, z, _gn) : NaN;
+  if (Number.isFinite(h) && Math.abs(h - y) < 2.5) Object.assign(out, { x, y: h, z, nx: _gn.x, ny: _gn.y, nz: _gn.z });
+  else Object.assign(out, { x, y, z, nx: 0, ny: 1, nz: 0 });
+}
+
+/** Dựng hình nộm từ dáng đang có (điểm thế giới lúc chết), đẩy ngã: gối khuỵu tới, thân đổ ra sau lệch sang bên. */
+function startRagdoll(rig: Rig, root: Object3D, vx: number, vz: number, ground: GroundProbe | undefined, instant: boolean): RAG.Ragdoll {
+  // Nhân vật vừa dựng chưa vẽ lần nào thì ma trận thế giới còn trống: tính lại trước khi đọc điểm.
+  root.updateWorldMatrix(true, true);
+  readPoint(rig.head, 0, 0.1, 0, RAG.HEAD);
+  readPoint(rig.head, 0, 0, 0, RAG.NECK);
+  readPoint(rig.hips, 0, HIP_Y, 0, RAG.PELVIS);
+  rig.legs.forEach(([leg, shin, foot], k) => {
+    readPoint(leg, 0, 0, 0, k === 0 ? RAG.HIP_L : RAG.HIP_R);
+    readPoint(shin, 0, 0, 0, k === 0 ? RAG.KNEE_L : RAG.KNEE_R);
+    readPoint(foot, 0, 0, 0, k === 0 ? RAG.FOOT_L : RAG.FOOT_R);
+  });
+  rig.arms.forEach(([arm, , hand], k) => {
+    readPoint(arm, 0, 0, 0, k === 0 ? RAG.SH_L : RAG.SH_R);
+    readPoint(hand, 0, 0, 0, k === 0 ? RAG.HAND_L : RAG.HAND_R);
+  });
+  const rm = root.matrixWorld.elements;
+  const g = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0 };
+  groundAt(ground, _pts[RAG.PELVIS * 3]!, rm[13]!, _pts[RAG.PELVIS * 3 + 2]!, g);
+  const r = RAG.makeRagdoll(_pts, vx, 0, vz, { thigh: THIGH, shin: SHIN, arm: UPPER + FORE }, g);
+  // Hướng mặt, bên trái của gốc trên thế giới.
+  const fx = rm[8]!;
+  const fz = rm[10]!;
+  const back = 0.8 + Math.random() * 1.2;
+  const side = (Math.random() - 0.5) * 1.6;
+  const dt = 1 / 60;
+  const push = (i: number, k: number) => {
+    r.q[i * 3] = r.q[i * 3]! - (-fx * back + fz * side) * k * dt;
+    r.q[i * 3 + 2] = r.q[i * 3 + 2]! - (-fz * back - fx * side) * k * dt;
+  };
+  for (const i of [RAG.HEAD, RAG.NECK, RAG.SH_L, RAG.SH_R]) push(i, 1);
+  for (const i of [RAG.KNEE_L, RAG.KNEE_R]) push(i, -0.7);
+  if (instant || !RAG.acquireSim(r)) RAG.settleRagdoll(r);
+  return r;
+}
+
+/** Dựng dáng nhân vật từ hình nộm: thân theo khung hông–cổ, chân giải theo gối, tay theo bàn tay. */
+function poseRagdoll(r: RAG.Ragdoll, rig: Rig, root: Object3D) {
+  const p = r.p;
+  const at = (v: Vector3, i: number) => v.set(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!);
+  // Khung thân: trục lên từ hông tới cổ, trục trái từ khớp hông phải sang trái, trục trước = trái × lên.
+  const up = at(_ra, RAG.NECK).sub(at(_rp, RAG.PELVIS)).normalize();
+  const left = at(_rb, RAG.HIP_L).sub(at(_rc, RAG.HIP_R));
+  left.addScaledVector(up, -left.dot(up)).normalize();
+  const fwd = _rc.crossVectors(left, up);
+  _rW.makeBasis(left, up, fwd);
+  at(_rp, RAG.PELVIS).addScaledVector(up, -HIP_Y);
+  _rW.setPosition(_rp);
+  _rL.copy(root.matrixWorld).invert().multiply(_rW);
+  _rL.decompose(rig.body.position, rig.body.quaternion, _rS);
+  _rWi.copy(_rW).invert();
+  const local = (v: Vector3, i: number) => at(v, i).applyMatrix4(_rWi);
+  rig.hips.rotation.set(0, 0, 0);
+  rig.torso.rotation.set(0, 0, 0);
+  rig.torso.position.set(0, WAIST_Y, 0);
+  // Đầu ngả theo điểm đầu so với cổ.
+  local(_ra, RAG.HEAD).sub(local(_rb, RAG.NECK));
+  rig.head.rotation.set(Math.atan2(_ra.z, _ra.y), 0, Math.atan2(-_ra.x, _ra.y));
+  rig.legs.forEach(([leg, shin, foot], k) => {
+    const side = k === 0 ? 1 : -1;
+    const knee = local(_ra, k === 0 ? RAG.KNEE_L : RAG.KNEE_R);
+    const ankle = local(_rb, k === 0 ? RAG.FOOT_L : RAG.FOOT_R).sub(knee);
+    const d1 = knee.sub(_rp.set(side * HIP_X, HIP_Y, 0)).normalize();
+    ankle.normalize();
+    // Gối gập ra sau: trục −z của đùi chĩa về phía cẳng chân lệch khỏi đường đùi.
+    _z.copy(ankle).addScaledVector(d1, -ankle.dot(d1));
+    if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1).addScaledVector(d1, -d1.z);
+    _z.normalize().negate();
+    _y.copy(d1).negate();
+    _x.crossVectors(_y, _z);
+    leg.quaternion.setFromRotationMatrix(_basis.makeBasis(_x, _y, _z));
+    shin.rotation.set(Math.acos(clamp(d1.dot(ankle), -1, 1)), 0, 0);
+    foot.rotation.set(0.35, 0, 0);
+  });
+  rig.arms.forEach(([arm, fore, hand], k) => {
+    const hip = local(_ra, k === 0 ? RAG.HAND_L : RAG.HAND_R);
+    hip.y -= WAIST_Y;
+    solveArm(arm, fore, k === 0 ? _shL : _shR, hip, _poleL.set(k === 0 ? 0.3 : -0.3, -0.4, -1));
+    hand.rotation.set(0, 0, 0);
+  });
+}
+
 // ---------------------------------------------------------------------------- nhân vật
 
 type V3 = [number, number, number];
@@ -450,7 +566,22 @@ export function Character({
     hipYaw: 0, hipY: 0, turn: turnState(0),
     // Giật người khi trúng đạn (lò xo ngả ra sau, lắc ngang), máu lần trước; nhịp thở lệch riêng từng người.
     hit: { x: 0, v: 0 }, hitZ: { x: 0, v: 0 }, hp: -1, seed: Math.random() * 100,
+    // Số khung đã tính; hình nộm khi chết và lần dò đất gần nhất.
+    frames: 0, rag: null as RAG.Ragdoll | null, ragAt: 0,
   });
+  // Trả chỗ mô phỏng xác khi nhân vật bị bỏ (đổi mức chi tiết, rời trận).
+  useEffect(() => () => {
+    const r = anim.current.rag;
+    if (r) RAG.releaseSim(r);
+  }, []);
+  const rigRef = useRef<Rig | null>(null);
+  const rigOf = (): Rig | null => {
+    if (rigRef.current) return rigRef.current;
+    const g = [body, hips, torso, head, legL, shinL, footL, legR, shinR, footR, armL, foreL, handL, armR, foreR, handR].map((r) => r.current);
+    if (g.some((o) => !o)) return null;
+    const [b, h, t, hd, l1, s1, f1, l2, s2, f2, a1, o1, h1, a2, o2, h2] = g as Group[];
+    return (rigRef.current = { body: b!, hips: h!, torso: t!, head: hd!, legs: [[l1!, s1!, f1!], [l2!, s2!, f2!]], arms: [[a1!, o1!, h1!], [a2!, o2!, h2!]] });
+  };
 
   const gunId = weapon || "";
   const pistol = gunId === "p92" || gunId === "deagle";
@@ -492,6 +623,36 @@ export function Character({
     dt *= hitStopScale();
     const m = motion?.() ?? { moving: false };
     const a = anim.current;
+    a.frames++;
+    // Chết: ngã theo hình nộm verlet rồi nằm lại (súng rơi khỏi tay); hồi sinh thì bỏ hình nộm, dáng thường dựng lại.
+    const rootG = body.current?.parent;
+    if (m.dead && rootG) {
+      const rig = rigOf();
+      if (rig) {
+        if (!a.rag) {
+          // Vừa dựng nhân vật mà đã chết từ trước (vào gần, đổi mức chi tiết): nằm yên luôn, không diễn ngã lại.
+          a.rag = startRagdoll(rig, rootG, a.vx, a.vz, ground, a.frames < 3);
+          a.ragAt = performance.now();
+        }
+        if (!a.rag.sleeping) {
+          if (performance.now() - a.ragAt > 250) {
+            a.ragAt = performance.now();
+            groundAt(ground, a.rag.p[RAG.PELVIS * 3]!, a.rag.ground.y, a.rag.p[RAG.PELVIS * 3 + 2]!, a.rag.ground);
+          }
+          RAG.stepRagdoll(a.rag, Math.min(span, 1 / 20));
+        }
+        poseRagdoll(a.rag, rig, rootG);
+        if (gun.current) gun.current.visible = false;
+        if (knifeR.current) knifeR.current.visible = false;
+        if (stars.current) stars.current.visible = false;
+        if (swirl.current) swirl.current.visible = false;
+        return;
+      }
+    } else if (a.rag) {
+      RAG.releaseSim(a.rag);
+      a.rag = null;
+      a.hasPos = false;
+    }
     const now = performance.now();
     // Động tác mới (máy khác thấy qua bộ đếm): bắt đầu diễn từ đầu. Lần đầu thấy thì bỏ qua.
     if (m.actN !== undefined && m.actN !== a.actN) {
@@ -670,7 +831,8 @@ export function Character({
       ft.lift = _fp.lift + (side === 1 ? Math.max(0, _turn.step) : Math.max(0, -_turn.step)) * 0.09;
       ft.toe = _fp.toe;
       if (_fp.stance && go > 0.01) {
-        if (_fp.k < 0.5) need = Math.min(need, Math.sqrt(Math.max(0, (LEG - 0.01) ** 2 - _fp.z * _fp.z)) - LEG);
+        // Ngay lúc gót chạm thì gót ở dưới, cổ chân còn cao: chưa tính, khỏi hạ hông sâu quá (nhún đi bộ ~5 cm).
+        if (_fp.k > 0.1 && _fp.k < 0.5) need = Math.min(need, Math.sqrt(Math.max(0, (LEG - 0.01) ** 2 - _fp.z * _fp.z)) - LEG);
         comp = Math.max(comp, Math.sin(Math.PI * _fp.k) * 0.06 * runK);
       }
     }
@@ -693,7 +855,7 @@ export function Character({
       let toe = ft.toe;
       if (bz * bz + ys * ys > R * R && Math.abs(bz) < R) {
         const ny = -Math.sqrt(R * R - bz * bz);
-        toe = Math.max(toe, Math.asin(Math.min(0.9, (ny - ys) / 0.15)));
+        if (bz < 0) toe = Math.max(toe, Math.asin(Math.min(0.9, (ny - ys) / 0.15)));
         ys = ny;
       }
       solveLeg(bz, ys, _legIk);
@@ -819,6 +981,9 @@ export function Character({
         p.knee = _legIk.knee;
         p.foot += before - (p.thigh + p.knee) + (side === 1 ? a.pitchL : a.pitchR) * ikW;
       }
+      // Giới hạn khớp: đùi gập trước tới ~115°, duỗi sau ~57°; gối không gập ngược, không gập quá ~150° (xuyên đùi).
+      p.thigh = clamp(p.thigh, -2, 1);
+      p.knee = clamp(p.knee, 0, 2.6);
       if (leg.current) {
         // Dạng chân (z) ngoài cùng, xoay dọc đùi (y) ở giữa: khi bò, gối gập ngang mặt đất chứ không chổng lên trời.
         leg.current.rotation.order = "ZYX";

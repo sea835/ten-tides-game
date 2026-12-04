@@ -6,6 +6,30 @@
 export const THIGH = 0.43;
 export const SHIN = 0.41;
 
+/** Eo (gốc ngả thân trên, m trên mặt đất), cổ tính từ eo, tâm đầu tính từ cổ (khớp với Character.tsx). */
+const WAIST = 1.0;
+const NECK = 0.55;
+const HEAD_C = 0.1;
+
+/**
+ * Nghiêng người: hông dịch ngang chừng này (m), thân trên ngả quanh eo chừng này (radian), đầu nghiêng ngược lại một
+ * phần cho mắt đỡ lệch. Cộng lại tâm đầu lệch ≈ LEAN.side (0,4 m) như hộp trúng đạn chung với server (`leanHead`).
+ */
+export const LEAN_HIP = 0.1;
+export const LEAN_TORSO = 0.52;
+export const LEAN_HEAD = 0.25;
+
+/** Tâm đầu lệch ngang, hạ thấp bao nhiêu (m) khi nghiêng `lean` (−1…1) như Character dựng, và độ cao gốc ngả. */
+export function leanHead(lean: number): { side: number; drop: number; pivot: number } {
+  const t = LEAN_TORSO * lean;
+  const h = t - LEAN_HEAD * lean;
+  return {
+    side: LEAN_HIP * lean + NECK * Math.sin(t) + HEAD_C * Math.sin(h),
+    drop: NECK * (1 - Math.cos(t)) + HEAD_C * (1 - Math.cos(h)),
+    pivot: WAIST,
+  };
+}
+
 /**
  * Cổ chân ở đâu (mặt phẳng dọc của chân, gốc ở khớp hông, z ra trước, y lên trên) khi đùi xoay `thigh`, gối gập
  * `knee` quanh trục x như Character (đùi âm là đưa chân ra trước, gối dương là cẳng chân gập ra sau).
