@@ -316,9 +316,14 @@ function seabedLight(m: MeshStandardMaterial) {
  */
 const TERRAIN_SETS: Record<string, [string, string | null, string, string]> = {
   default: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_dirt"],
-  desert: ["terrain_sand", null, "terrain_sandstone", "terrain_dirt"],
+  // Đồng quê, núi rừng ôn đới: đất nện lẫn sỏi quanh công trình, đường đi.
+  temperate: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_forest_ground"],
+  // Rừng nhiệt đới: thảm lá mục, rêu thay cỏ; đất bùn lẫn đá.
+  jungle: ["terrain_sand", "terrain_forest_leaves", "terrain_rock", "terrain_mud_rocks"],
+  desert: ["terrain_sand", null, "terrain_sandstone", "terrain_dry_rocks"],
   snow: ["terrain_snow", null, "terrain_rock", "terrain_dirt"],
-  mud: ["terrain_sand", "terrain_mud_leaves", "terrain_rock", "terrain_mud"],
+  // Chiến hào: mảng đất cháy sém vì pháo xen bùn.
+  mud: ["terrain_sand", "terrain_burned", "terrain_rock", "terrain_mud"],
 };
 
 /**

@@ -16,7 +16,7 @@ import { ANCHORS, CAMP, CAVE, LAKE, TREASURE_SITES, type GrassPatch, type World 
 import { useProfile } from "./graphics.ts";
 import { scopeFogReach } from "./DayCycle.tsx";
 import { aimZoom } from "./settings.ts";
-import { grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
+import { barkPbr, grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
 import { broadLeafTexture, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
 
@@ -473,7 +473,7 @@ export function Vegetation({ world }: { world: World }) {
       bushCore: detailed(swayMaterial({ roughness: 1 }, 0.025), "leaf"),
       flower: detailed(new MeshStandardMaterial({ flatShading: true, roughness: 0.6 }), "leaf", 0.15),
       stone: detailed(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), "rock"),
-      trunk: detailed(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), "bark"),
+      trunk: detailed(barkPbr(new MeshStandardMaterial({ flatShading: true, roughness: 1 })), "bark"),
       banana: leafMaterial(broadLeafTexture(), 0.06, -1, 0.75),
       creeper: detailed(new MeshStandardMaterial({ flatShading: true, roughness: 0.9 }), "leaf"),
     }),

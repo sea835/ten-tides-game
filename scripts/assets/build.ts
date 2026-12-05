@@ -172,7 +172,8 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
     if (name.startsWith("anchor_")) anchors[name.slice(7)] = n.getWorldTranslation() as [number, number, number];
   }
   const before = countTriangles(doc);
-  await doc.transform(dedup(), prune(), weld());
+  // Súng: vật liệu "gear:<khoá>" chỉ khác nhau ở tên (thuộc tính mặc định giống hệt), dedup thường gộp hết về một khoá.
+  await doc.transform(dedup({ keepUniqueNames: "blendswap" in m }), prune(), weld());
   if (m.maxTriangles && before > m.maxTriangles)
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: m.maxError ?? 0.002 }));
   // Gộp các mảnh cùng vật liệu (sau giản lược: gộp trước thì giản lược kém hẳn): đồ vật vẽ instanced, mỗi mảnh một lệnh vẽ.

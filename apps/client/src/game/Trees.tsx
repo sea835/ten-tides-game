@@ -19,7 +19,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { CLIMBABLE_GROWTH, PALM_BEND, PALM_SEGMENTS, palmTopOffset, palmYaw, type Tree, type World } from "@tentides/content";
 import type { IslandRoom } from "../net.ts";
 import { useFx } from "./fxStore.ts";
-import { grain, mulberry32, swayMaterial } from "./nature.ts";
+import { barkPbr, grain, mulberry32, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
 import { frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
 import { useRoomSnapshot } from "./useRoomSnapshot.ts";
@@ -222,7 +222,7 @@ const mats = {
   palmTrunk: detailed(swayMaterial({ color: "#8b6b43", flatShading: true, roughness: 1 }, 0.004), "bark"),
   palmLeaves: leafMaterial(frondTexture(), 0.035, -2, 0.7),
   nuts: detailed(new MeshStandardMaterial({ color: "#5a4020", flatShading: true }), "fur"),
-  trunk: detailed(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), "bark"),
+  trunk: detailed(barkPbr(new MeshStandardMaterial({ flatShading: true, roughness: 1 })), "bark"),
   canopy: leafMaterial(leafClusterTexture(), 0.004, 1),
   core: detailed(swayMaterial({ roughness: 1 }, 0.004, 1), "leaf"),
   stump: detailed(new MeshStandardMaterial({ color: "#7a5a38", flatShading: true, roughness: 1 }), "wood"),
@@ -232,7 +232,7 @@ const mats = {
     return m;
   })(),
   leafCore: detailed(new MeshStandardMaterial({ color: "#2f5a26", roughness: 1 }), "leaf"),
-  bark: detailed(new MeshStandardMaterial({ color: "#5a4028", flatShading: true, roughness: 1 }), "bark"),
+  bark: detailed(barkPbr(new MeshStandardMaterial({ color: "#5a4028", flatShading: true, roughness: 1 })), "bark"),
 };
 
 interface TreeLike {

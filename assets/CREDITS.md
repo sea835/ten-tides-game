@@ -24,6 +24,12 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Vân | Snow 02 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/snow_02) | CC0 |
 | Vân | Brown Mud 03 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/brown_mud_03) | CC0 |
 | Vân | Brown Mud Leaves 01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/brown_mud_leaves_01) | CC0 |
+| Vân | Forest Ground 04 | Rob Tuytel, Rico Cilliers | [Poly Haven](https://polyhaven.com/a/forest_ground_04) | CC0 |
+| Vân | Forest Leaves 02 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/forest_leaves_02) | CC0 |
+| Vân | Brown Mud Rocks 01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/brown_mud_rocks_01) | CC0 |
+| Vân | Burned Ground 01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/burned_ground_01) | CC0 |
+| Vân | Dry Ground Rocks | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/dry_ground_rocks) | CC0 |
+| Vân | Bark Brown 02 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/bark_brown_02) | CC0 |
 | Mô hình | Old Military Crate | Jack Mava | [Poly Haven](https://polyhaven.com/a/old_military_crate) | CC0 |
 | Mô hình | Wooden Crate 02 | James Ray Cock, Jurita Burger | [Poly Haven](https://polyhaven.com/a/wooden_crate_02) | CC0 |
 | Mô hình | Ammo Box | DanKit | [Poly Haven](https://polyhaven.com/a/ammo_box) | CC0 |
@@ -35,3 +41,6 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Mô hình | Heckler &amp; Koch 416 Retextured | Knife | [BlendSwap](https://blendswap.com/blend/5613) | CC0 (người đăng khai) |
 | Mô hình | BERETTA 92 FS LowPoly | ccddxxff | [BlendSwap](https://blendswap.com/blend/2795) | CC0 (người đăng khai) |
 | Mô hình | Marui L96 AWS Sniper Rifle | nokkaew | [BlendSwap](https://blendswap.com/blend/8803) | CC0 (người đăng khai) |
+| Mô hình | ump-45 | sababugs112 | [BlendSwap](https://blendswap.com/blend/20795) | CC0 (người đăng khai) |
+| Mô hình | SCAR-L | Furnari | [BlendSwap](https://blendswap.com/blend/9342) | CC0 (người đăng khai) |
+| Mô hình | Desert Eagle Pistol - Silver | Ronikos | [BlendSwap](https://blendswap.com/blend/14495) | CC0 (người đăng khai) |

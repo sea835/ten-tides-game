@@ -1,9 +1,10 @@
-import { Fn, cos, float, instancedBufferAttribute, mat4, max, min, modelWorldMatrix, normalViewGeometry, positionGeometry, positionLocal, sin, uniform, vec3, vec4 } from "three/tsl";
+import { Fn, abs, cos, float, instancedBufferAttribute, mat4, materialColor, max, min, mix, modelWorldMatrix, normalViewGeometry, normalWorld, positionGeometry, positionLocal, positionWorld, select, sin, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { useFrame } from "@react-three/fiber";
 import { IcosahedronGeometry, InstancedInterleavedBuffer, MeshStandardMaterial, type BufferGeometry, type InstancedMesh } from "three";
 import type { NodeBuilder } from "three/webgpu";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { setSlot, slots, type F, type V3, type V4 } from "./gpu/slots.ts";
+import { setSlot, slots, wrapSlot, type F, type V3, type V4 } from "./gpu/slots.ts";
+import { assetLevel, assetTexture, assetUniforms } from "./gpu/assets.ts";
 import { tenTrample } from "./trample.ts";
 
 // Tiện ích chung cho cảnh vật: số ngẫu nhiên cố định theo seed (cây cỏ đặt giống nhau trên mọi máy),
@@ -182,4 +183,24 @@ export function rockGeometry(radius = 1, variant = 0, detail = 3): BufferGeometr
   g.userData.smooth = true;
   rockCache.set(key, g);
   return g;
+}
+
+/**
+ * Vỏ cây thật (vân PBR "bark", REALISM-R3-PLAN.md R3.2) cho thân cây thủ tục: nhân chi tiết sáng tối của ảnh (so với màu
+ * trung bình của chính nó) lên màu đang có, nên màu thân / màu từng cây vẫn giữ. Chiếu ảnh lên mặt đứng theo trục ngang
+ * trội của pháp tuyến (thân không cần UV, ảnh không giãn theo chiều cao cây). Ảnh giữ chỗ: `ready` = 0, không đổi gì.
+ */
+export function barkPbr<M extends MeshStandardMaterial>(m: M): M {
+  if (assetLevel() === "off") return m;
+  const { ready, scale } = assetUniforms("bark");
+  const n = normalWorld;
+  const u = select(abs(n.x).greaterThan(abs(n.z)), positionWorld.z, positionWorld.x);
+  const uv = vec2(u, positionWorld.y.negate()).mul(scale);
+  const col = (assetTexture("bark", "color").sample(uv) as unknown as V4).rgb;
+  const avg = (assetTexture("bark", "color").sample(vec2(0.5)).level(float(16)) as unknown as V4).rgb.max(0.02);
+  wrapSlot(m, "colorNode", materialColor, (cur) => {
+    const c = vec4(cur as V4);
+    return vec4(c.rgb.mul(mix(vec3(1), col.div(avg).min(3), ready)), c.a);
+  });
+  return m;
 }

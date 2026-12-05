@@ -21,7 +21,7 @@ const DEFAULT_METERS = 2;
 
 /**
  * Gốc tài nguyên: biến VITE_ASSET_BASE (CDN, bộ đầy đủ), bản dev đọc assets/out qua Vite (vite.config.ts). Bản build không
- * đặt biến thì đọc /real/ phát kèm game (apps/client/public/real: hiện chỉ có mô hình AKM); thiếu manifest thì vẽ thủ tục.
+ * đặt biến thì đọc /real/ phát kèm game (apps/client/public/real: chỉ có mô hình súng); thiếu manifest thì vẽ thủ tục.
  */
 export const ASSET_BASE: string | null = (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : "/real/");
 

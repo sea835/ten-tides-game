@@ -8,7 +8,8 @@
 #   origin   [x, y, z] điểm thành gốc súng (giữa tay cầm);  scale: hệ số ra mét (mặc định 1).
 #   parts    { "mag": sel | [sel...], ... } tách thành lưới riêng tên đó; còn lại là lưới "body".
 #            sel: [[lo], [hi]] hay {"box": [[lo], [hi]]} (mảnh rời có khung bao khớp ±tol), {"object": "tên"}.
-#   shift    [{ "sel": sel, "by": [x, y, z] }] dời mảnh (vd. hạ thước ngắm cho khớp đường ngắm thủ tục).
+#   shift    [{ "sel": sel | {"verts": [[lo], [hi]]}, "by": [x, y, z] }] dời mảnh / các đỉnh trong hộp (vd. hạ thước ngắm cho
+#            khớp đường ngắm thủ tục).
 #   materials { "body" | tên part: khoá vật liệu súng của game ("metal", "poly", "wood"...) } → vật liệu "gear:<khoá>"
 #            (mô hình không có vân: client dùng vật liệu thủ tục của GunModel).
 #   pbr      { tên vật liệu: { "base": ảnh, "normal": ảnh, "rough": số, "metal": số } } dựng lại Principled BSDF (tệp cũ có ảnh
@@ -24,6 +25,7 @@ out, cfg = argv[0], json.loads(argv[1])
 tol = cfg.get("tol", 0.003)
 
 scene = bpy.context.scene
+ROT = mathutils.Euler([math.radians(a) for a in cfg.get("rotate", [0, 0, 0])]).to_matrix().to_4x4()
 remove = set(cfg.get("remove", []))
 for o in list(scene.objects):
     if o.type != "MESH" or not o.visible_get() or o.hide_render or o.name in remove:
@@ -37,6 +39,7 @@ for k, b in enumerate(cfg.get("boxes", [])):
     bmesh.ops.translate(bmb, vec=(lo + hi) / 2, verts=bmb.verts)
     bmb.to_mesh(me)
     bmb.free()
+    me.transform(ROT.inverted())  # hộp cho theo toạ độ nguồn (sau `rotate`), cả lưới được xoay sau khi gộp
     like = scene.objects[b["like"]]
     if like.data.materials:
         me.materials.append(like.data.materials[0])
@@ -69,7 +72,7 @@ if len(objs) > 1:
     with bpy.context.temp_override(active_object=body, selected_editable_objects=objs):
         bpy.ops.object.join()
 body.name = body.data.name = "body"
-body.data.transform(mathutils.Euler([math.radians(a) for a in cfg.get("rotate", [0, 0, 0])]).to_matrix().to_4x4())
+body.data.transform(ROT)
 
 for mname, d in cfg.get("pbr", {}).items():
     m = bpy.data.materials[mname]
@@ -138,9 +141,16 @@ def faces_of(sel):
     return {i for i, k in enumerate(face_island) if k in ks}
 
 
-# Dời mảnh (theo khung bao trước khi dời).
+# Dời mảnh (theo khung bao trước khi dời). {"verts": [[lo], [hi]]}: chỉ các đỉnh trong hộp (kéo cao một khối liền thân,
+# vd. thước ngắm sau đúc liền hộp khoá nòng).
 for s in cfg.get("shift", []):
-    vs = {v for i in faces_of(s["sel"]) for v in bm.faces[i].verts}
+    sel = s["sel"]
+    if isinstance(sel, dict) and "verts" in sel:
+        lo, hi = sel["verts"]
+        vs = [v for v in bm.verts if all(lo[i] <= v.co[i] <= hi[i] for i in range(3))]
+        assert vs, f"không có đỉnh trong {lo}..{hi}"
+    else:
+        vs = {v for i in faces_of(sel) for v in bm.faces[i].verts}
     bmesh.ops.translate(bm, vec=mathutils.Vector(s["by"]), verts=list(vs))
 bm.to_mesh(body.data)
 bm.free()

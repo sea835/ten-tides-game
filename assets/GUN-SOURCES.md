@@ -46,8 +46,25 @@ Tải từ BlendSwap cần tài khoản (miễn phí). Tệp là `.blend`; `pnpm
   2795 Beretta (5,4 MB), 8803 L96 (0,6 MB), 30712 Remington 870 (69 MB).
 - **5331 M4 Cycles-Ready:** trang BlendSwap ghi CC0 nhưng tệp `BLENDSWAP_LICENSE.txt` trong gói ghi **CC-BY 3.0**. Coi là CC-BY
   (phải ghi công) cho tới khi xác minh được. 5613, 2795, 8803 ghi CC0 trong tệp kèm.
-- Còn lại cho lượt sau (7 lượt/ngày): 8086 Kriss, 7252 Mauser, 17942 RPG-7, 31807 Weathered Scope.
 - Script tải: key đặt ở biến môi trường `BLENDSWAP_KEY`, không ghi vào repo.
+
+**Đợt 2** (05/12/2026, 7 lượt miễn phí, không tốn credit). Cả 7 đều CC0: kiểm trong tệp giấy phép kèm gói hoặc trong `meta.json`.
+
+| id | Tên, tác giả | Blender | Tệp chính | Ghi chú |
+|---|---|---|---|---|
+| 8086 | Kriss V Super, cikolas | 2.6x | `src/kriss vblend.blend` | cho Vector |
+| 7252 | Swedish Mauser Carl Gustaf -49, izuzf | 2.6x | `src/CarlGustaf.blend` | cho Kar98k (họ Mauser) |
+| 17942 | RPG-7 Launcher and Grenade, sonerdenizd | 2.7x | `src/rpgWithGrenadesOn.blend` | |
+| 9342 | SCAR-L, Furnari | 2.6x | `src/SCAR.blend` | |
+| 14495 | Desert Eagle Pistol - Silver, Ronikos | 2.7x | `src/Silver Desert Eagle.blend` | |
+| 20795 | ump-45, sababugs112 | 2.7x | `src/rej.blend` | **trang giấy phép trong gói ghi "mp5"**: mở bằng Blender xem có đúng UMP không |
+| 31807 | Weathered Rifle Scope, LonesomeDucky | 3.0x | `Weathered Rifle Scope.blend` | ống ngắm PBR; không có tệp giấy phép, `meta.json` ghi CC0 |
+
+Đã gắn vào game (05/12/2026): 20795 → `gun_ump45` (đúng là UMP, chữ "mp5" chỉ là ghi nhầm trong trang giấy phép),
+9342 → `gun_scar`, 14495 → `gun_deagle`. Chưa gắn được 8086, 7252, 17942 (lệch tư thế cầm so với số thủ tục, xem
+REALISM-R3-PLAN.md); 31807 là phụ kiện.
+
+Còn lại cho lượt sau: 16951 M1903, 18451 M9 Beretta, 15177 / 25753 Minigun, 19462 2x Scope, 10077 SCAR-H, 2691 UMP45.
 
 **Đánh giá sau khi mở bằng Blender** (ảnh xem nhanh, 04/12/2026):
 - 31806 AKM: tốt nhất. Low-poly 5,3k tam giác, đúng kích thước thật, vân PBR 4K đóng gói. Băng đạn và bệ khoá nòng là mảnh rời.

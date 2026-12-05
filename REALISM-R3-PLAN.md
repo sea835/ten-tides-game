@@ -52,6 +52,17 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
     - Nền 3D của sảnh chờ (biome mặc định) cũng tải 4 bộ địa hình.
     - Chưa có chống lặp hai tầng / xoay ngẫu nhiên, chưa dùng texture array.
     - Chưa đổi được mức vân 1K/2K giữa trận.
+  - Thêm (05/12/2026), vân Poly Haven CC0:
+    - Địa hình theo biome (`TERRAIN_SETS`, Island.tsx). temperate: đất → `forest_ground_04`. jungle: cỏ → `forest_leaves_02`,
+      đất → `brown_mud_rocks_01`. mud: mảng cỏ → `burned_ground_01` (đất cháy). desert: đất → `dry_ground_rocks`.
+      `terrain_mud_leaves` không còn biome nào dùng (vẫn build).
+    - Vỏ cây `bark` (`bark_brown_02`): `barkPbr` (nature.ts) nhân chi tiết ảnh lên màu thân cây rừng (Trees, Vegetation; dừa giữ
+      thủ tục), chiếu theo trục ngang trội của pháp tuyến, không cần UV.
+    - Kiểm (Chrome headless, WebGPU, 4 map): vân nạp đủ, không lỗi console. Thảm lá ở Điện Biên chỉ thấy nhẹ vì màu đỉnh xanh
+      quyết định màu vùng. Chưa kiểm WebGL2, chưa đo thời gian khung riêng.
+    - Lỗi "Buffer used in submit while destroyed" khi gọi `assets.release()` giữa trận: có cả trước thay đổi này.
+    - Đã tải nhưng chưa dùng: forest_floor, dry_decay_leaves, grass_path_2, aerial_grass_rock, gravel, cracked_concrete,
+      cobblestone_floor_08, bark_willow (chất liệu khối dùng chung mọi map, chưa có cách đổi theo map).
 - **Bước 4 (R3.4 đồ vật) ĐÃ LÀM** (04/12/2026, hai subagent song song):
   - Content: `BattleBox.prop?: PropId` (`PROP_IDS`). Đã gắn `crate`, `crate_military`, `barrel`, `barrier` trên 8 map.
     - Không đổi bản đồ: hash khối / loot / mìn trùng nhau trên 16 tổ hợp map × seed. Có test `props.test.ts`.
@@ -118,6 +129,24 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
       - M4 5331: giấy phép thật CC-BY.
       - Remington 870 cho S1897: bản tay cầm súng lục, không báng, có tay cầm đứng, nên khác hẳn S1897.
       - Firearms_kit: phụ kiện, cần nối vào hệ phụ kiện / ống ngắm riêng.
+  - Đợt 3 (05/12/2026): UMP45 ← BlendSwap 20795, SCAR-L ← 9342, Deagle ← 14495. Đều CC0, không có vân (vật liệu thủ tục).
+    - `blend2glb.py`: `shift` nhận `{"verts": hộp}` (kéo cao một khối đúc liền thân); `boxes` giờ tính theo toạ độ sau `rotate`.
+    - **Sửa lỗi build:** `dedup` gộp các vật liệu `gear:*` (chỉ khác tên) về một. Hệ quả: M416, AWM đợt 2 ra toàn kim loại, ốp
+      nhựa / báng olive bị mất. Giờ súng dùng `dedup({ keepUniqueNames })`; đồ vật Poly Haven giữ như cũ.
+    - UMP45: đầu ruồi thật chỉ cao hơn nòng 5 cm (thủ tục 7 cm). Đã nâng cụm đầu ruồi 2,8 cm (chêm khối dưới), kéo cao thước
+      sau, thêm đế ray trên nóc. Gốc đặt cao hơn trục nòng thật cho tay nắm giữa tay cầm: đầu nòng lệch 0,8 cm. 15k tam giác
+      (đã giản lược từ 51k).
+    - SCAR-L: thước ngắm gập. Đã nâng đầu ruồi, thêm đế ray cho ống ngắm; bỏ 20 con ốc (26k tam giác), còn 5,7k.
+    - Deagle: subsurf 1, giản lược còn 15k. Khối trượt + thước sau là `action`. Không có băng rời, mà tay cầm thật ngắn hơn
+      thủ tục 2 cm nên băng thủ tục sẽ lòi đáy: thêm tấm đế băng mỏng làm `mag`.
+    - Kiểm bằng mắt (Chrome headless, WebGPU): cả ba hiện, ngắm khớp đầu ruồi, red dot / 4x ngồi đúng đế ray. Chưa kiểm WebGL2,
+      chưa xem hoạt ảnh thay đạn.
+    - **Chưa gắn được** (số thủ tục đặt trục nòng cao hơn tay cầm ~9,5 cm; súng thật thấp hơn nhiều):
+      - Vector (8086): trục nòng thật gần ngang tay cầm, lệch ~5 cm.
+      - Kar98k ← Mauser m/96 (7252): cổ báng chỉ thấp hơn nòng ~4 cm; súng dài hơn, phải thu 24%. Vân chưa nối (đường dẫn hỏng).
+      - RPG-7 (17942): tay cầm thật ở phần ba trước ống, thủ tục ở giữa ống.
+      - Muốn gắn phải đổi số thủ tục (`muzzle`, `sight`, `support`) của từng khẩu cho giống súng thật (đổi cả hình thủ tục và đường
+        ngắm, chỉ phía client), hoặc sửa mô hình.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 
