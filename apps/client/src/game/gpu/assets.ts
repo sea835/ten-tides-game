@@ -20,10 +20,12 @@ type FloatUniform = ReturnType<typeof uniform<"float">>;
 const DEFAULT_METERS = 2;
 
 /**
- * Gốc tài nguyên: biến VITE_ASSET_BASE (CDN, bộ đầy đủ), bản dev đọc assets/out qua Vite (vite.config.ts). Bản build không
- * đặt biến thì đọc /real/ phát kèm game (apps/client/public/real: chỉ có mô hình súng); thiếu manifest thì vẽ thủ tục.
+ * Gốc tài nguyên: biến VITE_ASSET_BASE nếu có; bản dev đọc assets/out qua Vite (vite.config.ts); bản build đọc bộ đầy đủ
+ * trên Cloudflare Pages (`pnpm assets` rồi `wrangler pages deploy assets/out --project-name tentides-assets`).
+ * VITE_ASSET_BASE=/real/ dùng bộ chỉ có súng phát kèm game (apps/client/public/real). Thiếu manifest thì vẽ thủ tục.
  */
-export const ASSET_BASE: string | null = (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : "/real/");
+export const ASSET_BASE: string | null =
+  (import.meta.env.VITE_ASSET_BASE as string | undefined) || (import.meta.env.DEV ? "/assets/" : "https://tentides-assets.pages.dev/");
 
 const CHANNELS: TexChannel[] = ["color", "normal", "orm"];
 

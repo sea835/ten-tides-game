@@ -315,13 +315,15 @@ function seabedLight(m: MeshStandardMaterial) {
  * biome (tuyết dùng kênh cát). null = kênh không xuất hiện ở biome đó (splatAt): không tải, không lấy mẫu.
  */
 const TERRAIN_SETS: Record<string, [string, string | null, string, string]> = {
-  default: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_dirt"],
-  // Đồng quê, núi rừng ôn đới: đất nện lẫn sỏi quanh công trình, đường đi.
-  temperate: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_forest_ground"],
-  // Rừng nhiệt đới: thảm lá mục, rêu thay cỏ; đất bùn lẫn đá.
-  jungle: ["terrain_sand", "terrain_forest_leaves", "terrain_rock", "terrain_mud_rocks"],
+  // Đảo sinh tồn, Battleground: đất trống là lối mòn lún phún cỏ.
+  default: ["terrain_sand", "terrain_grass", "terrain_rock", "terrain_path"],
+  // Đồng quê, núi rừng ôn đới: đồng cỏ lẫn đá; đất nện lẫn sỏi, lá rụng quanh công trình, đường đi.
+  temperate: ["terrain_sand", "terrain_meadow", "terrain_rock", "terrain_forest_floor"],
+  // Rừng nhiệt đới: thảm lá mục thay cỏ; đất bùn lẫn đá.
+  jungle: ["terrain_sand", "terrain_leaf_litter", "terrain_rock", "terrain_mud_rocks"],
   desert: ["terrain_sand", null, "terrain_sandstone", "terrain_dry_rocks"],
-  snow: ["terrain_snow", null, "terrain_rock", "terrain_dirt"],
+  // Đất trống dưới tuyết: sỏi, gạch vụn.
+  snow: ["terrain_snow", null, "terrain_rock", "terrain_gravel"],
   // Chiến hào: mảng đất cháy sém vì pháo xen bùn.
   mud: ["terrain_sand", "terrain_burned", "terrain_rock", "terrain_mud"],
 };

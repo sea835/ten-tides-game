@@ -30,6 +30,14 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Vân | Burned Ground 01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/burned_ground_01) | CC0 |
 | Vân | Dry Ground Rocks | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/dry_ground_rocks) | CC0 |
 | Vân | Bark Brown 02 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/bark_brown_02) | CC0 |
+| Vân | Forest Floor | eye-candy.xyz | [Poly Haven](https://polyhaven.com/a/forest_floor) | CC0 |
+| Vân | Dry Decay Leaves | Amal Kumar | [Poly Haven](https://polyhaven.com/a/dry_decay_leaves) | CC0 |
+| Vân | Grass Path 2 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/grass_path_2) | CC0 |
+| Vân | Aerial Grass Rock | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/aerial_grass_rock) | CC0 |
+| Vân | Gravel | Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/gravel) | CC0 |
+| Vân | Cracked Concrete | Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/cracked_concrete) | CC0 |
+| Vân | Cobblestone Floor 08 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/cobblestone_floor_08) | CC0 |
+| Vân | Bark Willow | Dario Barresi, Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/bark_willow) | CC0 |
 | Mô hình | Old Military Crate | Jack Mava | [Poly Haven](https://polyhaven.com/a/old_military_crate) | CC0 |
 | Mô hình | Wooden Crate 02 | James Ray Cock, Jurita Burger | [Poly Haven](https://polyhaven.com/a/wooden_crate_02) | CC0 |
 | Mô hình | Ammo Box | DanKit | [Poly Haven](https://polyhaven.com/a/ammo_box) | CC0 |

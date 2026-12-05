@@ -221,7 +221,7 @@ async function main() {
   }
   await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
   // Bản phát kèm game (Vercel, /real/: apps/client/public/real, có trong git): chỉ các mô hình súng góc nhất, để bản build
-  // không đặt VITE_ASSET_BASE vẫn có súng thật mà không kéo cả kho vân (gpu/assets.ts).
+  // đặt VITE_ASSET_BASE=/real/ (không có CDN) vẫn có súng thật mà không kéo cả kho vân (gpu/assets.ts).
   const BUNDLE = join(ROOT, "apps/client/public/real");
   await rm(BUNDLE, { recursive: true, force: true });
   const guns = Object.fromEntries(Object.entries(manifest.models).filter(([id]) => id.startsWith("gun_")));
@@ -230,11 +230,22 @@ async function main() {
     await copyFile(join(OUT, e.file), join(BUNDLE, e.file));
   }
   await writeFile(join(BUNDLE, "manifest.json"), JSON.stringify({ version: manifest.version, textures: {}, models: guns }, null, 1));
-  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash nên cache vĩnh viễn, trừ manifest
-  // (`! Cache-Control` bỏ giá trị của luật /* trước, không thì Pages nối cả hai giá trị và manifest bị cache một năm).
+  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash (tex/, models/) nên cache vĩnh viễn, manifest thì
+  // không. Không đặt Cache-Control ở /*: Pages nối giá trị của mọi luật khớp (`! Cache-Control` không gỡ được), manifest
+  // từng ra "immutable, max-age=31536000, max-age=60".
   await writeFile(
     join(OUT, "_headers"),
-    ["/*", "  Access-Control-Allow-Origin: *", "  Cache-Control: public, max-age=31536000, immutable", "/manifest.json", "  ! Cache-Control", "  Cache-Control: public, max-age=60", ""].join("\n"),
+    [
+      "/*",
+      "  Access-Control-Allow-Origin: *",
+      "/tex/*",
+      "  Cache-Control: public, max-age=31536000, immutable",
+      "/models/*",
+      "  Cache-Control: public, max-age=31536000, immutable",
+      "/manifest.json",
+      "  Cache-Control: public, max-age=60",
+      "",
+    ].join("\n"),
   );
   await writeFile(
     join(ROOT, "assets/CREDITS.md"),

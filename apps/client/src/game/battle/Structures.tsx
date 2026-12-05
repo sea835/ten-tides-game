@@ -257,16 +257,17 @@ function boxFx(m: MeshStandardMaterial, fx: BoxFx, relief?: F, pbr?: Pbr) {
 /**
  * Chất liệu có bộ vân CC0 (id = tên chất liệu, assets/sources.json). Mặc định giữ màu chất liệu / màu riêng từng khối
  * (bản đồ đọc màu để phân biệt nhà cửa), ảnh chỉ góp chi tiết sáng tối quanh màu trung bình của nó. `raw`: dùng màu
- * thật của ảnh (gạch). `keep`: nhân lên màu đang có thay vì thay hẳn (đường: giữ vạch sơn).
+ * thật của ảnh (gạch). `keep`: nhân lên màu đang có thay vì thay hẳn (đường: giữ vạch sơn). `top`: bộ vân riêng cho mặt
+ * ngửa lên (sàn, mái bằng, mặt tường thành).
  */
-const PBR: Partial<Record<BoxMat, { raw?: boolean; keep?: boolean }>> = {
-  concrete: {},
+const PBR: Partial<Record<BoxMat, { raw?: boolean; keep?: boolean; top?: string }>> = {
+  concrete: { top: "concrete_floor" },
   plaster: {},
   brick: { raw: true },
   metal: {},
   container: {},
   wood: {},
-  stone: {},
+  stone: { top: "cobblestone" },
   sandbag: {},
   road: { keep: true },
   hull: {},
@@ -292,7 +293,7 @@ interface Pbr {
  * xoay thì ảnh xoay theo, không kéo giãn. Ảnh KTX2 gốc ở góc trên (không lật được ảnh nén): trục v đảo dấu cho ảnh
  * đứng thẳng. Màu trung bình lấy ở mip nhỏ nhất (1×1) của chính ảnh, ảnh giữ chỗ cho tỉ lệ 1 (không đổi gì).
  */
-function boxPbr(id: string, raw: boolean): Pbr {
+function boxPbr(id: string, raw: boolean, top?: string): Pbr {
   const q = attribute(BOX_QUAT, "vec4");
   const lp = qrot(vec4(q.xyz.negate(), q.w), positionWorld);
   const an = normalGeometry.abs();
@@ -303,24 +304,34 @@ function boxPbr(id: string, raw: boolean): Pbr {
   const Z = vec3(0, 0, 1);
   const tangent = select(onX, Z, X);
   const bitangent = select(onX.or(onZ), Y, Z);
-  const { ready, scale } = assetUniforms(id);
-  const uvm = vec2(lp.dot(tangent), lp.dot(bitangent).negate()).mul(scale);
-  const at = (c: "color" | "normal" | "orm") => assetTexture(id, c).sample(uvm) as unknown as V4;
-  // Mip 1×1: cùng một điểm ảnh cho mọi điểm tô (toạ độ hằng), đọc gần như miễn phí.
-  const mean = (c: "color" | "orm") => assetTexture(id, c).sample(vec2(0.5)).level(float(16)) as unknown as V4;
-  const col = at("color");
-  const orm = at("orm");
-  const avg = mean("color").rgb.max(0.02);
-  const avgRough = mean("orm").g.max(0.05);
-  const nrm = at("normal").rgb.mul(2).sub(1);
+  const uv = vec2(lp.dot(tangent), lp.dot(bitangent).negate());
+  const layer = (id: string) => {
+    const { ready, scale } = assetUniforms(id);
+    const uvm = uv.mul(scale);
+    const at = (c: "color" | "normal" | "orm") => assetTexture(id, c).sample(uvm) as unknown as V4;
+    // Mip 1×1: cùng một điểm ảnh cho mọi điểm tô (toạ độ hằng), đọc gần như miễn phí.
+    const mean = (c: "color" | "orm") => assetTexture(id, c).sample(vec2(0.5)).level(float(16)) as unknown as V4;
+    const col = at("color");
+    const orm = at("orm");
+    return {
+      color: (raw ? col.rgb : col.rgb.div(mean("color").rgb.max(0.02)).min(3)) as V3,
+      rough: orm.g.div(mean("orm").g.max(0.05)) as F,
+      ao: orm.r as F,
+      normal: at("normal").rgb.mul(2).sub(1) as V3,
+      ready: ready as unknown as F,
+    };
+  };
+  const side = layer(id);
+  const up = top ? layer(top) : side;
+  const isTop = normalGeometry.y.greaterThan(0.5);
   return {
-    color: (raw ? col.rgb : col.rgb.div(avg).min(3)) as V3,
-    rough: orm.g.div(avgRough),
-    ao: orm.r,
-    normal: nrm as V3,
+    color: select(isTop, up.color, side.color) as V3,
+    rough: select(isTop, up.rough, side.rough) as F,
+    ao: select(isTop, up.ao, side.ao) as F,
+    normal: select(isTop, up.normal, side.normal) as V3,
     tangent: tangent as V3,
     bitangent: bitangent as V3,
-    ready: ready as unknown as F,
+    ready: select(isTop, up.ready, side.ready) as F,
   };
 }
 
@@ -395,7 +406,7 @@ function makeMaterial(mat: BoxMat, surface: boolean): MeshStandardMaterial {
   // Vân PBR thật (mức có tài nguyên): trộn theo `ready` lên màu / độ nhám / pháp tuyến đang có; hình thủ tục của
   // gạch, tôn (màu và gân nổi) nhạt đi khi ảnh thật về.
   const pc = fx ? PBR[mat] : undefined;
-  const pbr = pc ? boxPbr(mat, !!pc.raw) : undefined;
+  const pbr = pc ? boxPbr(mat, !!pc.raw, pc.top) : undefined;
   if (pbr) {
     const base = vec4((slots(m).colorNode ?? materialColor) as V4).rgb;
     const real = pc!.keep ? base.mul(pbr.color) : pbr.color;

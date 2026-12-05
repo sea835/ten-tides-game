@@ -61,8 +61,18 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
     - Kiểm (Chrome headless, WebGPU, 4 map): vân nạp đủ, không lỗi console. Thảm lá ở Điện Biên chỉ thấy nhẹ vì màu đỉnh xanh
       quyết định màu vùng. Chưa kiểm WebGL2, chưa đo thời gian khung riêng.
     - Lỗi "Buffer used in submit while destroyed" khi gọi `assets.release()` giữa trận: có cả trước thay đổi này.
-    - Đã tải nhưng chưa dùng: forest_floor, dry_decay_leaves, grass_path_2, aerial_grass_rock, gravel, cracked_concrete,
-      cobblestone_floor_08, bark_willow (chất liệu khối dùng chung mọi map, chưa có cách đổi theo map).
+    - Đợt sau (05/12/2026), dùng nốt 8 bộ đã tải:
+      - Địa hình. default: đất → `grass_path_2` (lối mòn). temperate: cỏ → `aerial_grass_rock`, đất → `forest_floor`.
+        jungle: cỏ → `dry_decay_leaves`. snow: đất → `gravel`.
+      - Khối: mặt ngửa lên của bê tông → `cracked_concrete`, của đá → `cobblestone_floor_08` (`PBR.top`, Structures.tsx).
+      - Thân dừa, thân chuối: `bark_willow` (`barkPbr(m, id)`).
+      - Không thêm được bộ thứ 5 cho địa hình: 4 bộ × 2 ảnh + 7 ảnh sẵn có = 15/16 ảnh mỗi shader.
+      - Giờ không biome nào dùng: terrain_dirt, terrain_forest_ground, terrain_forest_leaves, terrain_mud_leaves (vẫn build).
+      - Kiểm (Chrome headless, WebGPU, Stalingrad, Pha Đin, Điện Biên): vân nạp đủ, không lỗi console. Đồng cỏ và thảm lá
+        bị cỏ 3D che gần hết.
+    - Bản build mặc định đọc CDN `https://tentides-assets.pages.dev/` (bộ đầy đủ); `VITE_ASSET_BASE=/real/` về bộ chỉ có súng.
+    - `_headers` của CDN: cache vĩnh viễn chỉ cho `tex/`, `models/`. Bản cũ đặt ở `/*`, Pages nối thêm vào luật của manifest
+      (`! Cache-Control` không gỡ được), manifest bị cache một năm.
 - **Bước 4 (R3.4 đồ vật) ĐÃ LÀM** (04/12/2026, hai subagent song song):
   - Content: `BattleBox.prop?: PropId` (`PROP_IDS`). Đã gắn `crate`, `crate_military`, `barrel`, `barrier` trên 8 map.
     - Không đổi bản đồ: hash khối / loot / mìn trùng nhau trên 16 tổ hợp map × seed. Có test `props.test.ts`.

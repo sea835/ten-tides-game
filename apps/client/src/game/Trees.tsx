@@ -219,7 +219,7 @@ const shared = {
   stump: new CylinderGeometry(0.28, 0.36, 0.45, 12).translate(0, 0.2, 0),
 };
 const mats = {
-  palmTrunk: detailed(swayMaterial({ color: "#8b6b43", flatShading: true, roughness: 1 }, 0.004), "bark"),
+  palmTrunk: detailed(barkPbr(swayMaterial({ color: "#8b6b43", flatShading: true, roughness: 1 }, 0.004), "bark_willow"), "bark"),
   palmLeaves: leafMaterial(frondTexture(), 0.035, -2, 0.7),
   nuts: detailed(new MeshStandardMaterial({ color: "#5a4020", flatShading: true }), "fur"),
   trunk: detailed(barkPbr(new MeshStandardMaterial({ flatShading: true, roughness: 1 })), "bark"),

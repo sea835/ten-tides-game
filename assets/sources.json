@@ -25,7 +25,15 @@
     {"id": "terrain_mud_rocks", "polyhaven": "brown_mud_rocks_01", "tiers": ["1k", "2k"]},
     {"id": "terrain_burned", "polyhaven": "burned_ground_01", "tiers": ["1k", "2k"]},
     {"id": "terrain_dry_rocks", "polyhaven": "dry_ground_rocks", "tiers": ["1k", "2k"]},
-    {"id": "bark", "polyhaven": "bark_brown_02", "tiers": ["1k", "2k"]}
+    {"id": "bark", "polyhaven": "bark_brown_02", "tiers": ["1k", "2k"]},
+    {"id": "terrain_forest_floor", "polyhaven": "forest_floor", "tiers": ["1k", "2k"]},
+    {"id": "terrain_leaf_litter", "polyhaven": "dry_decay_leaves", "tiers": ["1k", "2k"]},
+    {"id": "terrain_path", "polyhaven": "grass_path_2", "tiers": ["1k", "2k"]},
+    {"id": "terrain_meadow", "polyhaven": "aerial_grass_rock", "tiers": ["1k", "2k"]},
+    {"id": "terrain_gravel", "polyhaven": "gravel", "tiers": ["1k", "2k"]},
+    {"id": "concrete_floor", "polyhaven": "cracked_concrete", "tiers": ["1k", "2k"]},
+    {"id": "cobblestone", "polyhaven": "cobblestone_floor_08", "tiers": ["1k", "2k"]},
+    {"id": "bark_willow", "polyhaven": "bark_willow", "tiers": ["1k", "2k"]}
   ],
   "models": [
     {"id": "crate_military", "polyhaven": "old_military_crate", "tier": "1k", "maxTriangles": 2000, "maxError": 0.01},

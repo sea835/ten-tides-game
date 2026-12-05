@@ -186,18 +186,18 @@ export function rockGeometry(radius = 1, variant = 0, detail = 3): BufferGeometr
 }
 
 /**
- * Vỏ cây thật (vân PBR "bark", REALISM-R3-PLAN.md R3.2) cho thân cây thủ tục: nhân chi tiết sáng tối của ảnh (so với màu
- * trung bình của chính nó) lên màu đang có, nên màu thân / màu từng cây vẫn giữ. Chiếu ảnh lên mặt đứng theo trục ngang
+ * Vỏ cây thật (vân PBR `id`: "bark" cây rừng, "bark_willow" thân xơ dừa / chuối; REALISM-R3-PLAN.md R3.2) cho thân cây
+ * thủ tục: nhân chi tiết sáng tối của ảnh (so với màu trung bình của chính nó) lên màu đang có, nên màu thân / màu từng cây vẫn giữ. Chiếu ảnh lên mặt đứng theo trục ngang
  * trội của pháp tuyến (thân không cần UV, ảnh không giãn theo chiều cao cây). Ảnh giữ chỗ: `ready` = 0, không đổi gì.
  */
-export function barkPbr<M extends MeshStandardMaterial>(m: M): M {
+export function barkPbr<M extends MeshStandardMaterial>(m: M, id = "bark"): M {
   if (assetLevel() === "off") return m;
-  const { ready, scale } = assetUniforms("bark");
+  const { ready, scale } = assetUniforms(id);
   const n = normalWorld;
   const u = select(abs(n.x).greaterThan(abs(n.z)), positionWorld.z, positionWorld.x);
   const uv = vec2(u, positionWorld.y.negate()).mul(scale);
-  const col = (assetTexture("bark", "color").sample(uv) as unknown as V4).rgb;
-  const avg = (assetTexture("bark", "color").sample(vec2(0.5)).level(float(16)) as unknown as V4).rgb.max(0.02);
+  const col = (assetTexture(id, "color").sample(uv) as unknown as V4).rgb;
+  const avg = (assetTexture(id, "color").sample(vec2(0.5)).level(float(16)) as unknown as V4).rgb.max(0.02);
   wrapSlot(m, "colorNode", materialColor, (cur) => {
     const c = vec4(cur as V4);
     return vec4(c.rgb.mul(mix(vec3(1), col.div(avg).min(3), ready)), c.a);
