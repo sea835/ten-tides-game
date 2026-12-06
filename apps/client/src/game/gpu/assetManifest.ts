@@ -24,11 +24,20 @@ export interface ModelEntry {
   anchors: Record<string, [number, number, number]>;
 }
 
+/** Tấm ảnh ghép (WebP, có alpha) các mảnh cắt từ ảnh nguồn, vd. từng chiếc lá: `rects` [x, y, rộng, cao] (điểm ảnh),
+ * mỗi mảnh nằm ngang, gốc (cuống) bên trái, ngọn bên phải. */
+export interface SpriteEntry {
+  file: string;
+  bytes: number;
+  rects: [number, number, number, number][];
+}
+
 export interface AssetManifest {
   version: 1;
   /** `meters`: bề rộng thật (mét) một lần lặp ảnh, theo số đo của nguồn; thiếu thì chỗ dùng tự chọn. */
   textures: Record<string, { tiers: Partial<Record<AssetTier, TexTier>>; meters?: number }>;
   models: Record<string, ModelEntry>;
+  sprites: Record<string, SpriteEntry>;
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -39,7 +48,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 /** Kiểm tra hình dạng manifest; sai thì null (game dùng hình thủ tục). Bỏ qua mục hỏng thay vì bỏ cả tệp. */
 export function parseManifest(raw: unknown): AssetManifest | null {
   if (!isObj(raw) || raw.version !== 1 || !isObj(raw.textures) || !isObj(raw.models)) return null;
-  const out: AssetManifest = { version: 1, textures: {}, models: {} };
+  const out: AssetManifest = { version: 1, textures: {}, models: {}, sprites: {} };
   for (const [id, t] of Object.entries(raw.textures)) {
     if (!isObj(t) || !isObj(t.tiers)) continue;
     const tiers: Partial<Record<AssetTier, TexTier>> = {};
@@ -55,6 +64,12 @@ export function parseManifest(raw: unknown): AssetManifest | null {
     const anchors: Record<string, [number, number, number]> = {};
     if (isObj(m.anchors)) for (const [k, v] of Object.entries(m.anchors)) if (isVec3(v)) anchors[k] = v;
     out.models[id] = { file: m.file, bytes: m.bytes, triangles: m.triangles, bounds: [m.bounds[0], m.bounds[1]], anchors };
+  }
+  // Manifest cũ không có sprites.
+  for (const [id, s] of Object.entries(isObj(raw.sprites) ? raw.sprites : {})) {
+    if (!isObj(s) || !isStr(s.file) || !isNum(s.bytes) || !Array.isArray(s.rects)) continue;
+    const rects = s.rects.filter((r): r is [number, number, number, number] => Array.isArray(r) && r.length === 4 && r.every(isNum) && r[2]! > 0 && r[3]! > 0);
+    if (rects.length) out.sprites[id] = { file: s.file, bytes: s.bytes, rects };
   }
   return out;
 }

@@ -157,6 +157,20 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
       - RPG-7 (17942): tay cầm thật ở phần ba trước ống, thủ tục ở giữa ống.
       - Muốn gắn phải đổi số thủ tục (`muzzle`, `sight`, `support`) của từng khẩu cho giống súng thật (đổi cả hình thủ tục và đường
         ngắm, chỉ phía client), hoặc sửa mô hình.
+- **Bước 6 (R3.6 cây cỏ) đợt 1 ĐÃ LÀM** (05/12/2026): lá thật trên hình dạng cũ, không đổi vị trí / collider / gió.
+  - Nguồn: lá rời trong ảnh màu + ảnh alpha 2K của mô hình Poly Haven shrub_04 (6 lá bầu dục), shrub_03 (4 lá tim),
+    grass_medium_02 (3 lá cỏ). Ảnh JPG tải trước đó không có alpha nên tải thêm ảnh Alpha.
+  - `pnpm assets` (mục `sprites` trong sources.json): cắt, giữ vùng alpha liền lớn nhất, chuẩn hoá màu (sáng trung bình 0,8,
+    bớt nửa độ đậm: game nhân màu từng cây lên), xoay cuống trái ngọn phải, ghép tấm WebP (`sprites/leaves`, `sprites/blades`,
+    tổng ~140 KB), ghi vào manifest (`sprites`).
+  - foliage.ts: ảnh canvas giữ nguyên bố cục, khi tấm về thì vẽ lại bằng lá thật (cùng Texture, không dịch lại shader).
+    Chùm lá (tán cây, bụi) dùng lá bầu dục + lá tim, ảnh 512 (trước 256). Tàu lá (dừa, dương xỉ): lá chét là lá cỏ thật.
+  - Lá cỏ: thảm cỏ (Grass.tsx) và cỏ bụi / cỏ cao / dứa dại (`grassClump`, thêm UV) nhân vân dọc của lá cỏ thật
+    (`bladeShade`, nới tương phản 2,5 lần vì lá thật gần như một màu). Chỉ lấy mẫu thêm khi mức đồ hoạ có tài nguyên.
+  - Lá chuối giữ hình vẽ (chưa có nguồn).
+  - Kiểm (Chrome headless, WebGPU, Điện Biên, so với bản chặn tải `sprites/`): tán cây, bụi, tàu dừa ra lá thật; cỏ cao có
+    sọc dọc mờ; không lỗi console. Chưa đo thời gian khung, chưa kiểm WebGL2.
+  - Đợt 2 (chưa làm): bụi mô hình thật (shrub, fern) có LOD; cây to chờ nguồn.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 

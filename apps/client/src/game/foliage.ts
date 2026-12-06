@@ -5,20 +5,23 @@ import {
   DoubleSide,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
+  NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
   Vector3,
   type Texture,
 } from "three";
-import { cameraViewMatrix, color, diffuseColor, normalView, positionViewDirection, transformDirection } from "three/tsl";
-import { wrapSlot, type V3 } from "./gpu/slots.ts";
+import { cameraViewMatrix, color, diffuseColor, materialColor, normalView, positionViewDirection, texture, transformDirection, uv, vec4 } from "three/tsl";
+import { wrapSlot, type V2, type V3, type V4 } from "./gpu/slots.ts";
+import { assetLevel, loadSprite } from "./gpu/assets.ts";
 import { mulberry32, swayMaterial } from "./nature.ts";
 import { skyUniforms } from "./Sky.tsx";
 
 // Lá cây thật: thay khối tròn đặc bằng hàng trăm tấm lá nhỏ (ảnh lá vẽ sẵn có nền trong suốt) xếp thành chùm.
 // Pháp tuyến mỗi tấm hướng từ tâm chùm ra ngoài nên cả chùm sáng tối mềm như một khối lá dày, còn mép chùm lởm chởm
 // thấy được từng lá. Lá mỏng nên nắng chiếu sau lưng thì lá sáng xanh trong (ánh sáng xuyên lá).
-// Ảnh lá vẽ bằng canvas lúc chạy, không tải file nào.
+// Ảnh lá vẽ bằng canvas lúc chạy. Mức đồ hoạ có tài nguyên thật: khi tấm lá chụp thật về (assets/sources.json "sprites",
+// REALISM-R3-PLAN.md R3.6 đợt 1) thì vẽ lại cùng bố cục bằng lá thật, giữ nguyên Texture (needsUpdate): không dịch lại shader.
 
 function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -66,10 +69,61 @@ function drawLeaf(g: CanvasRenderingContext2D, x: number, y: number, len: number
 
 let cache: Record<string, Texture> = {};
 
+type Sprites = { image: ImageBitmap; dark: HTMLCanvasElement; rects: [number, number, number, number][] };
+const spriteSheets = new Map<string, Promise<Sprites | null>>();
+/** Tấm lá thật kèm bản tối (cùng alpha) để phủ lên lá phía sau; null khi tắt / không có / lỗi. */
+function sprites(id: string): Promise<Sprites | null> {
+  let p = spriteSheets.get(id);
+  if (!p) {
+    p = loadSprite(id).then((s) => {
+      if (!s) return null;
+      const { c, g } = canvas(s.image.width, s.image.height);
+      g.drawImage(s.image, 0, 0);
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = "rgb(20, 30, 10)";
+      g.fillRect(0, 0, c.width, c.height);
+      return { ...s, dark: c };
+    });
+    spriteSheets.set(id, p);
+  }
+  return p;
+}
+
+/** Vẽ lại `tex` bằng lá thật khi tấm `id` về (giữ bản canvas nếu tắt / lỗi). */
+function upgrade(tex: Texture, id: string, paint: (g: CanvasRenderingContext2D, s: Sprites) => void) {
+  if (assetLevel() === "off") return;
+  void sprites(id).then((s) => {
+    if (!s) return;
+    const c = tex.image as HTMLCanvasElement;
+    const g = c.getContext("2d")!;
+    g.clearRect(0, 0, c.width, c.height);
+    paint(g, s);
+    tex.needsUpdate = true;
+  });
+}
+
+/**
+ * Một mảnh lá thật `k`: cuống ở (x, y), dài `len` theo góc `angle`, bề ngang theo tỉ lệ ảnh × `widen`. `shade` 0..1: phủ
+ * bản tối (lá khuất).
+ */
+function drawSprite(g: CanvasRenderingContext2D, s: Sprites, k: number, x: number, y: number, len: number, angle: number, shade: number, widen = 1) {
+  const [sx, sy, sw, sh] = s.rects[k % s.rects.length]!;
+  const h = ((len * sh) / sw) * widen;
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.drawImage(s.image, sx, sy, sw, sh, 0, -h / 2, len, h);
+  if (shade > 0) {
+    g.globalAlpha = shade;
+    g.drawImage(s.dark, sx, sy, sw, sh, 0, -h / 2, len, h);
+  }
+  g.restore();
+}
+
 /** Chùm lá cây rừng: vài chục lá bầu dục chồng lên nhau, toả ra từ các cuống. */
 export function leafClusterTexture(): Texture {
   if (cache.cluster) return cache.cluster;
-  const S = 256;
+  const S = 512;
   const { c, g } = canvas(S, S);
   const rand = mulberry32(5);
   // Lá phía sau tối hơn, lá phía trước sáng hơn.
@@ -81,8 +135,20 @@ export function leafClusterTexture(): Texture {
     const len = S * (0.16 + rand() * 0.1);
     drawLeaf(g, x, y, len, len * (0.28 + rand() * 0.12), a + (rand() - 0.5) * 1.2, leafColor(rand, i / 70));
   }
-  cache.cluster = finish(c);
-  return cache.cluster;
+  const tex = (cache.cluster = finish(c));
+  upgrade(tex, "leaves", (g, s) => {
+    const rand = mulberry32(5);
+    for (let i = 0; i < 64; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * S * 0.3;
+      const k = Math.floor(rand() * s.rects.length);
+      // Lá tim (ảnh gần vuông) ngắn hơn lá bầu dục cho cùng diện tích.
+      const [, , sw, sh] = s.rects[k]!;
+      const len = S * (0.17 + rand() * 0.1) * (sh / sw > 0.6 ? 0.75 : 1);
+      drawSprite(g, s, k, S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r, len, a + (rand() - 0.5) * 1.2, (1 - i / 64) * 0.45);
+    }
+  });
+  return tex;
 }
 
 /**
@@ -113,17 +179,35 @@ export function frondTexture(): Texture {
     }
   }
   // Sống lá.
-  g.strokeStyle = "hsl(60, 30%, 62%)";
-  g.lineCap = "round";
-  for (let x = 0; x < W; x += 16) {
-    g.lineWidth = 5 * (1 - x / W) + 1.5;
-    g.beginPath();
-    g.moveTo(x, H / 2);
-    g.lineTo(x + 17, H / 2);
-    g.stroke();
-  }
-  cache.frond = finish(c);
-  return cache.frond;
+  const spine = (g: CanvasRenderingContext2D) => {
+    g.strokeStyle = "hsl(60, 30%, 62%)";
+    g.lineCap = "round";
+    for (let x = 0; x < W; x += 16) {
+      g.lineWidth = 5 * (1 - x / W) + 1.5;
+      g.beginPath();
+      g.moveTo(x, H / 2);
+      g.lineTo(x + 17, H / 2);
+      g.stroke();
+    }
+  };
+  spine(g);
+  const tex = (cache.frond = finish(c));
+  // Lá chét thật: lá cỏ dài (bề ngang nới gấp đôi cho tàu lá không thưa khi ở xa), cùng đường bao như bản vẽ.
+  upgrade(tex, "blades", (g, s) => {
+    const rand = mulberry32(9);
+    for (let x = 12; x < W - 6; x += 5) {
+      const env = Math.sin(Math.PI * Math.min(1, (x / W) * 1.05)) * (0.85 + rand() * 0.25);
+      for (const side of [-1, 1]) {
+        if (rand() < 0.06) continue;
+        const len = H * 0.5 * env;
+        const dx = len * (0.45 + rand() * 0.2);
+        const dy = side * len * 0.95;
+        drawSprite(g, s, Math.floor(rand() * 3), x - 2, H / 2, Math.hypot(dx, dy), Math.atan2(dy, dx), rand() * 0.35, 2.2);
+      }
+    }
+    spine(g);
+  });
+  return tex;
 }
 
 /** Lá chuối: phiến lá rộng, gân song song xiên, mép rách từng đường. u dọc lá, v ngang lá. */
@@ -185,6 +269,50 @@ export function broadLeafTexture(): Texture {
   g.stroke();
   cache.broad = finish(c);
   return cache.broad;
+}
+
+/**
+ * Vân dọc lá cỏ (Grass.tsx, cỏ bụi Vegetation): u ngang lá, v dọc lá. Giá trị thô (không đổi hệ màu), trung bình 0,8:
+ * chỗ dùng lấy `bladeShade` (1 = không đổi). Trước khi lá thật về (hay khi tắt) là màu phẳng 0,8.
+ */
+export function grassBladeTexture(): Texture {
+  if (cache.blade) return cache.blade;
+  const { c, g } = canvas(32, 256);
+  const flat = (g: CanvasRenderingContext2D) => {
+    g.fillStyle = "rgb(204, 204, 204)";
+    g.fillRect(0, 0, 32, 256);
+  };
+  flat(g);
+  const tex = (cache.blade = finish(c));
+  tex.colorSpace = NoColorSpace;
+  upgrade(tex, "blades", (g, s) => {
+    // Dải giữa lá (bỏ mép), gần hết chiều dài, dựng đứng, gốc ở dưới; nền phẳng lót chỗ lá thon (không ra vệt đen).
+    flat(g);
+    const [sx, sy, sw, sh] = s.rects[0]!;
+    g.save();
+    g.translate(0, 256);
+    g.rotate(-Math.PI / 2);
+    g.drawImage(s.image, sx + sw * 0.02, sy + sh * 0.3, sw * 0.9, sh * 0.4, 0, 0, 256, 32);
+    g.restore();
+  });
+  return tex;
+}
+
+/** Hệ số nhân màu từ vân lá cỏ tại `at` (UV lá): lá thật gần như một màu, sọc dọc mờ, nên nới tương phản 2,5 lần. */
+export function bladeShade(at: V2): V3 {
+  const t = (texture(grassBladeTexture(), at) as unknown as V4).rgb;
+  return t.mul(1 / 0.8).sub(1).mul(2.5).add(1).max(0.3) as V3;
+}
+
+/** Nhân vân lá cỏ thật lên màu lá cỏ có UV (u ngang, v dọc lá); mức không có tài nguyên thì để nguyên. */
+export function bladeDetail<M extends MeshStandardMaterial>(m: M): M {
+  if (assetLevel() === "off") return m;
+  const shade = bladeShade(uv() as unknown as V2);
+  wrapSlot(m, "colorNode", materialColor, (cur) => {
+    const c = vec4(cur as V4);
+    return vec4(c.rgb.mul(shade), c.a);
+  });
+  return m;
 }
 
 // ---------------------------------------------------------------------------- vật liệu

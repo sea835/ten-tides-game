@@ -12,7 +12,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { getGraphics, profileOf } from "../graphics.ts";
 import type { V4 } from "./slots.ts";
-import { assetUrl, parseManifest, pickTier, type AssetLevel, type AssetManifest, type ModelEntry, type TexChannel } from "./assetManifest.ts";
+import { assetUrl, parseManifest, pickTier, type AssetLevel, type AssetManifest, type ModelEntry, type SpriteEntry, type TexChannel } from "./assetManifest.ts";
 
 type TexNode = ReturnType<typeof texture>;
 type FloatUniform = ReturnType<typeof uniform<"float">>;
@@ -183,6 +183,30 @@ export function loadModel(id: string): Promise<{ scene: Group; entry: ModelEntry
       return null;
     });
     models.set(id, p);
+  }
+  return p;
+}
+
+const sprites = new Map<string, Promise<{ image: ImageBitmap; rects: SpriteEntry["rects"] } | null>>();
+/**
+ * Tấm ảnh ghép (lá cây…) đã giải mã, để vẽ lên canvas (foliage.ts); null nếu tắt hoặc lỗi. Giữ suốt phiên (vài trăm KB,
+ * ảnh canvas vẽ từ nó dùng chung mọi trận), không trả về ở releaseAssets.
+ */
+export function loadSprite(id: string): Promise<{ image: ImageBitmap; rects: SpriteEntry["rects"] } | null> {
+  let p = sprites.get(id);
+  if (!p) {
+    p = (async () => {
+      if (assetLevel() === "off" || !ASSET_BASE) return null;
+      const entry = (await assetManifest())?.sprites[id];
+      if (!entry) return null;
+      const r = await fetch(assetUrl(ASSET_BASE, entry.file), { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return { image: await createImageBitmap(await r.blob()), rects: entry.rects };
+    })().catch((e: unknown) => {
+      console.warn(`[assets] tấm ảnh ${id} lỗi, giữ hình thủ tục:`, e);
+      return null;
+    });
+    sprites.set(id, p);
   }
   return p;
 }

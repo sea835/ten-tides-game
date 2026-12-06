@@ -18,7 +18,7 @@ import { scopeFogReach } from "./DayCycle.tsx";
 import { aimZoom } from "./settings.ts";
 import { barkPbr, grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
-import { broadLeafTexture, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
+import { bladeDetail, broadLeafTexture, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
 
 // Cây cỏ của đảo hoang: cỏ thấp phủ khắp, cỏ vừa, đám cỏ tranh cao (ngồi vào là nấp được),
 // lau sậy quanh hồ, dương xỉ dưới tán dừa, bụi rậm có hoa, chuối rừng lá to, dứa dại gai góc ven rừng,
@@ -39,6 +39,7 @@ function grassClump(blades: number, seed: number, spread: number, width: number)
   const rand = mulberry32(seed);
   const pos: number[] = [];
   const col: number[] = [];
+  const uv: number[] = [];
   for (let b = 0; b < blades; b++) {
     const angle = rand() * Math.PI * 2;
     const r = rand() * spread;
@@ -57,23 +58,20 @@ function grassClump(blades: number, seed: number, spread: number, width: number)
       const taper = 1 - t;
       return [ox + dx * bendOut + wx * side * taper, h * t, oz + dz * bendOut + wz * side * taper];
     };
-    const b0l = at(0, -0.5);
-    const b0r = at(0, 0.5);
-    const m1l = at(0.45, -0.5);
-    const m1r = at(0.45, 0.5);
-    const m2l = at(0.75, -0.5);
-    const m2r = at(0.75, 0.5);
-    const tip = at(1, 0);
-    const tris = [b0l, b0r, m1r, b0l, m1r, m1l, m1l, m1r, m2r, m1l, m2r, m2l, m2l, m2r, tip];
-    for (const v of tris) {
+    // [t dọc lá, side ngang lá] của 3 đoạn thon dần tới ngọn; UV: u ngang (0..1), v dọc (vân lá cỏ, foliage.ts).
+    const tris = [[0, -0.5], [0, 0.5], [0.45, 0.5], [0, -0.5], [0.45, 0.5], [0.45, -0.5], [0.45, -0.5], [0.45, 0.5], [0.75, 0.5], [0.45, -0.5], [0.75, 0.5], [0.75, -0.5], [0.75, -0.5], [0.75, 0.5], [1, 0]] as const;
+    for (const [tt, side] of tris) {
+      const v = at(tt, side);
       pos.push(...v);
       const shade = 0.72 + 0.28 * (v[1]! / h);
       col.push(shade, shade, shade);
+      uv.push(side + 0.5, tt);
     }
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
   const normals = new Float32Array(pos.length);
   for (let i = 0; i < normals.length; i += 3) normals.set(UP, i);
   g.setAttribute("normal", new BufferAttribute(normals, 3));
@@ -466,8 +464,8 @@ export function Vegetation({ world }: { world: World }) {
   );
   const mats = useMemo(
     () => ({
-      grass: detailed(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.22, 0, true, true), "leaf"),
-      tall: detailed(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.1, 0, true, true), "leaf"),
+      grass: detailed(bladeDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.22, 0, true, true)), "leaf"),
+      tall: detailed(bladeDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.1, 0, true, true)), "leaf"),
       fern: leafMaterial(frondTexture(), 0.05, 0, 0.6),
       bush: leafMaterial(leafClusterTexture(), 0.025),
       bushCore: detailed(swayMaterial({ roughness: 1 }, 0.025), "leaf"),

@@ -39,6 +39,18 @@ describe("manifest tài nguyên", () => {
     expect(pickTier("1k", {})).toBeNull();
   });
 
+  it("sprites: tuỳ chọn, bỏ ô hỏng, bỏ tấm không còn ô nào", () => {
+    expect(parseManifest({ version: 1, textures: {}, models: {} })!.sprites).toEqual({});
+    const m = parseManifest({
+      version: 1,
+      textures: {},
+      models: {},
+      sprites: { leaves: { file: "sprites/leaves.webp", bytes: 9, rects: [[0, 0, 256, 100], [1, 2], [0, 0, 0, 5]] }, empty: { file: "e.webp", bytes: 1, rects: [[1]] }, up: { file: "../x.webp", bytes: 1, rects: [[0, 0, 1, 1]] } },
+    });
+    expect(Object.keys(m!.sprites)).toEqual(["leaves"]);
+    expect(m!.sprites.leaves!.rects).toEqual([[0, 0, 256, 100]]);
+  });
+
   it("ghép đường dẫn", () => {
     expect(assetUrl("/assets/", "tex/a.ktx2")).toBe("/assets/tex/a.ktx2");
     expect(assetUrl("https://cdn.example/x", "a.glb")).toBe("https://cdn.example/x/a.glb");

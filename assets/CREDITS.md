@@ -38,6 +38,9 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Vân | Cracked Concrete | Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/cracked_concrete) | CC0 |
 | Vân | Cobblestone Floor 08 | Rob Tuytel | [Poly Haven](https://polyhaven.com/a/cobblestone_floor_08) | CC0 |
 | Vân | Bark Willow | Dario Barresi, Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/bark_willow) | CC0 |
+| Lá | Shrub 04 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/shrub_04) | CC0 |
+| Lá | Shrub 03 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/shrub_03) | CC0 |
+| Lá | Grass Medium 02 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/grass_medium_02) | CC0 |
 | Mô hình | Old Military Crate | Jack Mava | [Poly Haven](https://polyhaven.com/a/old_military_crate) | CC0 |
 | Mô hình | Wooden Crate 02 | James Ray Cock, Jurita Burger | [Poly Haven](https://polyhaven.com/a/wooden_crate_02) | CC0 |
 | Mô hình | Ammo Box | DanKit | [Poly Haven](https://polyhaven.com/a/ammo_box) | CC0 |

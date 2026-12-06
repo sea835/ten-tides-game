@@ -18,7 +18,7 @@ import { NodeIO, getBounds, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, flatten, join as joinMeshes, meshopt, prune, simplify, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
-import type { AssetManifest, AssetTier, ModelEntry, TexTier } from "../../apps/client/src/game/gpu/assetManifest.ts";
+import type { AssetManifest, AssetTier, ModelEntry, SpriteEntry, TexTier } from "../../apps/client/src/game/gpu/assetManifest.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = join(ROOT, "assets/cache");
@@ -28,6 +28,9 @@ const UA = { "User-Agent": "asset-build" };
 interface Sources {
   textures: { id: string; polyhaven: string; tiers: AssetTier[] }[];
   models: ({ id: string; tier: AssetTier; maxTriangles?: number; maxError?: number } & ({ polyhaven: string } | { blendswap: number; blend: string; gun: Record<string, unknown> }))[];
+  /** Tấm ảnh ghép từng chiếc lá: `crop` [x, y, rộng, cao] trên ảnh 2K của mô hình Poly Haven, `rotate` độ (theo chiều kim
+   * đồng hồ) cho cuống sang trái, ngọn sang phải; `size` cạnh dài mỗi mảnh trên tấm (điểm ảnh). */
+  sprites?: { id: string; size: number; items: { polyhaven: string; crop: [number, number, number, number]; rotate: number }[] }[];
 }
 
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -124,6 +127,101 @@ async function buildTexture(t: Sources["textures"][number]): Promise<AssetManife
   return dim ? { tiers, meters: Math.round(dim) / 1000 } : { tiers };
 }
 
+/** Chỉ giữ vùng alpha liền lớn nhất (khung cắt hay dính mép lá bên cạnh, cuống lạ): xoá alpha phần còn lại. */
+function keepLargest(a: Uint8Array, w: number, h: number, on = 32): void {
+  const label = new Int32Array(w * h).fill(-1);
+  let best = -1;
+  let bestSize = 0;
+  const stack: number[] = [];
+  for (let s = 0; s < w * h; s++) {
+    if (label[s] !== -1 || a[s]! < on) continue;
+    let size = 0;
+    label[s] = s;
+    stack.push(s);
+    while (stack.length) {
+      const i = stack.pop()!;
+      size++;
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+        if (j >= 0 && j < w * h && label[j] === -1 && a[j]! >= on) {
+          label[j] = s;
+          stack.push(j);
+        }
+    }
+    if (size > bestSize) [best, bestSize] = [s, size];
+  }
+  for (let i = 0; i < w * h; i++) if (label[i] !== best) a[i] = 0;
+}
+{
+  // Tự kiểm: hai vùng (3 điểm và 1 điểm, nối chéo không tính là liền) → chỉ còn vùng 3 điểm.
+  const a = new Uint8Array([255, 255, 0, 255, 0, 0, 0, 0, 255]);
+  keepLargest(a, 3, 3);
+  if (a.join() !== "255,255,0,255,0,0,0,0,0") throw new Error(`keepLargest sai: ${a.join()}`);
+}
+
+/**
+ * Tấm lá (foliage.ts vẽ lại ảnh lá canvas bằng các mảnh này): cắt ảnh màu + ảnh alpha, chuẩn hoá màu (độ sáng trung bình
+ * 0,8, bớt nửa độ đậm: game nhân màu từng cây lên, như lá vẽ canvas), xoay, cắt sát theo alpha, xếp hàng trên tấm rộng 1024.
+ */
+async function buildSprite(s: NonNullable<Sources["sprites"]>[number]): Promise<SpriteEntry> {
+  const W = 1024;
+  const pieces: { data: Buffer; w: number; h: number }[] = [];
+  const sources = new Set<string>();
+  for (const it of s.items) {
+    const files = await getJson(`https://api.polyhaven.com/files/${it.polyhaven}`);
+    const dir = join(CACHE, it.polyhaven, "2k");
+    const get = (url: string) => fetchCached(url, join(dir, url.split("/").pop()!));
+    const [left, top, width, height] = it.crop;
+    const box = { left, top, width, height };
+    const rgb = await sharp(await get(files.Diffuse["2k"].jpg.url)).extract(box).removeAlpha().raw().toBuffer();
+    const a = await sharp(await get(files.Alpha["2k"].jpg.url)).extract(box).toColourspace("b-w").extractChannel(0).raw().toBuffer();
+    keepLargest(a, width, height);
+    const px = Buffer.alloc(width * height * 4);
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < width * height; i++) {
+      if (a[i]! < 128) continue;
+      sum += 0.2126 * rgb[i * 3]! + 0.7152 * rgb[i * 3 + 1]! + 0.0722 * rgb[i * 3 + 2]!;
+      n++;
+    }
+    if (!n) throw new Error(`sprite ${s.id}: mảnh ${it.polyhaven} ${it.crop} không có điểm ảnh đặc`);
+    const k = (0.8 * 255) / (sum / n);
+    for (let i = 0; i < width * height; i++) {
+      const l = (0.2126 * rgb[i * 3]! + 0.7152 * rgb[i * 3 + 1]! + 0.0722 * rgb[i * 3 + 2]!) * k;
+      for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.min(255, Math.round(l + (rgb[i * 3 + c]! * k - l) * 0.5));
+      px[i * 4 + 3] = a[i]!;
+    }
+    // Xoay (nền trong suốt), rồi cắt sát vùng có alpha.
+    const r = await sharp(px, { raw: { width, height, channels: 4 } }).rotate(it.rotate, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).raw().toBuffer({ resolveWithObject: true });
+    const { width: rw, height: rh } = r.info;
+    let [x0, y0, x1, y1] = [rw, rh, -1, -1];
+    for (let y = 0; y < rh; y++)
+      for (let x = 0; x < rw; x++)
+        if (r.data[(y * rw + x) * 4 + 3]! > 8) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    const cut = sharp(r.data, { raw: { width: rw, height: rh, channels: 4 } }).extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 });
+    const fit = await sharp(await cut.png().toBuffer()).resize(s.size, s.size, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+    pieces.push({ data: fit.data, w: fit.info.width, h: fit.info.height });
+    sources.add(it.polyhaven);
+  }
+  // Xếp kệ: từng hàng trái sang phải, cách nhau 2 điểm ảnh (mipmap không lem sang mảnh bên).
+  const rects: SpriteEntry["rects"] = [];
+  let [x, y, row] = [0, 0, 0];
+  for (const p of pieces) {
+    if (x + p.w > W) [x, y, row] = [0, y + row + 2, 0];
+    rects.push([x, y, p.w, p.h]);
+    x += p.w + 2;
+    row = Math.max(row, p.h);
+  }
+  const H = Math.ceil((y + row) / 4) * 4;
+  const sheet = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(pieces.map((p, i) => ({ input: p.data, raw: { width: p.w, height: p.h, channels: 4 as const }, left: rects[i]![0], top: rects[i]![1] })))
+    .webp({ quality: 90, alphaQuality: 100 })
+    .toBuffer();
+  for (const ph of sources) await credit(ph, "Lá");
+  console.log(`tấm lá ${s.id}: ${pieces.length} mảnh, ${W}×${H}, ${(sheet.byteLength / 1024).toFixed(0)} KB`);
+  return { file: await writeOut(`sprites/${s.id}.webp`, new Uint8Array(sheet)), bytes: sheet.byteLength, rects };
+}
+
 function countTriangles(doc: Document): number {
   let n = 0;
   for (const mesh of doc.getRoot().listMeshes())
@@ -213,8 +311,9 @@ async function main() {
   await MeshoptEncoder.ready;
   await MeshoptSimplifier.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
-    const manifest: AssetManifest = { version: 1, textures: {}, models: {} };
+  const manifest: AssetManifest = { version: 1, textures: {}, models: {}, sprites: {} };
   for (const t of sources.textures) manifest.textures[t.id] = await buildTexture(t);
+  for (const s of sources.sprites ?? []) manifest.sprites[s.id] = await buildSprite(s);
   for (const m of sources.models) {
     const e = await buildModel(m, io);
     if (e) manifest.models[m.id] = e;
@@ -229,8 +328,8 @@ async function main() {
     await mkdir(dirname(join(BUNDLE, e.file)), { recursive: true });
     await copyFile(join(OUT, e.file), join(BUNDLE, e.file));
   }
-  await writeFile(join(BUNDLE, "manifest.json"), JSON.stringify({ version: manifest.version, textures: {}, models: guns }, null, 1));
-  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash (tex/, models/) nên cache vĩnh viễn, manifest thì
+  await writeFile(join(BUNDLE, "manifest.json"), JSON.stringify({ version: manifest.version, textures: {}, models: guns, sprites: {} }, null, 1));
+  // Cloudflare Pages: game ở domain khác nên cần CORS; tên tệp có hash (tex/, models/, sprites/) nên cache vĩnh viễn, manifest thì
   // không. Không đặt Cache-Control ở /*: Pages nối giá trị của mọi luật khớp (`! Cache-Control` không gỡ được), manifest
   // từng ra "immutable, max-age=31536000, max-age=60".
   await writeFile(
@@ -241,6 +340,8 @@ async function main() {
       "/tex/*",
       "  Cache-Control: public, max-age=31536000, immutable",
       "/models/*",
+      "  Cache-Control: public, max-age=31536000, immutable",
+      "/sprites/*",
       "  Cache-Control: public, max-age=31536000, immutable",
       "/manifest.json",
       "  Cache-Control: public, max-age=60",
