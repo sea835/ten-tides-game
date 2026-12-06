@@ -183,6 +183,16 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
   - Đo (Chrome headless WebGPU, Điện Biên, cùng trận bật/tắt vật liệu dương xỉ thật, 3 lần xen kẽ): ~220 cây gần, +70–90k tam
     giác, CPU +0,1–0,3 ms, thời gian vẽ +0,1–0,2 ms, khung hình trong nhiễu. Chưa kiểm WebGL2.
   - Cây to chờ nguồn.
+- **Cỏ khóm thật** (07/12/2026, sau đợt 2): cỏ trông "nhựa" vì là dải tam giác to bản, và thảm cỏ lật pháp tuyến theo mặt
+  sau (`faceDirection`) nên nửa số lá chiếu như quay xuống đất, thành gai xanh đen.
+  - foliage.ts `grassTuftTexture`: 4 khóm × 34 lá mảnh trên ảnh 1024 × 512 (lá khuất tối, ~1/7 lá úa); canvas vẽ sẵn, tấm
+    `blades` về thì vẽ lại bằng lá cỏ thật (không cần build lại tài nguyên). `tuftSample` nới alpha theo mức mip (lá mảnh
+    không biến mất ở xa khi cắt alpha).
+  - Cỏ thấp / vừa / cao / cỏ biển (Vegetation `grassTuft`): 3–6 tấm cắt alpha thay 5–9 dải lá. Dứa dại giữ dải lá to.
+    Vị trí, số khóm, chiều cao giữ nguyên; cỏ cao 6 tấm dày nên vẫn che như cũ.
+  - Thảm cỏ (Grass.tsx): mỗi instance một tấm khóm thay một lá; thấp hơn (0,25–0,7 m), màu sáng hơn, hai mặt cùng pháp tuyến.
+  - Đo (WebGPU, Điện Biên, cùng chỗ, 4 hướng, mỗi bản 2 trận): khung 18,3 → 17,2 ms, CPU 7,9 → 7,4 ms, tam giác 2,85 → 2,4 triệu.
+    Đã xem WebGL2 (`?webgl`) và mức thấp (không tài nguyên, không thảm cỏ): đúng hình.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 

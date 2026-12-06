@@ -20,7 +20,7 @@ import { scopeFogReach } from "./DayCycle.tsx";
 import { aimZoom } from "./settings.ts";
 import { barkPbr, grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
-import { bladeDetail, broadLeafTexture, foliageVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, type FoliageVariant } from "./foliage.ts";
+import { bladeDetail, broadLeafTexture, foliageVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, TUFTS, tuftDetail, type FoliageVariant } from "./foliage.ts";
 import { assetLevel, loadModel } from "./gpu/assets.ts";
 import { compile } from "./shaderPrep.ts";
 
@@ -79,6 +79,51 @@ function grassClump(blades: number, seed: number, spread: number, width: number)
   const normals = new Float32Array(pos.length);
   for (let i = 0; i < normals.length; i += 3) normals.set(UP, i);
   g.setAttribute("normal", new BufferAttribute(normals, 3));
+  return g;
+}
+
+/**
+ * Khóm cỏ: `cards` tấm đứng xoay quanh gốc, mỗi tấm một khóm lá mảnh trên ảnh (`grassTuftTexture`, cắt alpha), cao 1 đơn vị,
+ * rộng `width`, ngọn ngả nhẹ. Pháp tuyến hướng lên như mặt đất; gốc tối hơn ngọn.
+ */
+function grassTuft(cards: number, seed: number, spread: number, width: number): BufferGeometry {
+  const rand = mulberry32(seed);
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let k = 0; k < cards; k++) {
+    const a = (k / cards) * Math.PI + rand() * 0.6;
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    const b = rand() * Math.PI * 2;
+    const r = rand() * spread;
+    const h = 0.8 + rand() * 0.2;
+    const lean = (rand() - 0.5) * 0.35;
+    const tuft = Math.floor(rand() * TUFTS);
+    const first = pos.length / 3;
+    for (const t of [0, 0.5, 1]) {
+      for (const side of [-0.5, 0.5]) {
+        const bend = lean * t * t;
+        pos.push(Math.cos(b) * r + dx * side * width - dz * bend, h * t, Math.sin(b) * r + dz * side * width + dx * bend);
+        const shade = 0.7 + 0.3 * t;
+        col.push(shade, shade, shade);
+        uv.push((tuft + side + 0.5) / TUFTS, t);
+      }
+    }
+    for (const row of [0, 2]) {
+      const i = first + row;
+      index.push(i, i + 1, i + 3, i, i + 3, i + 2);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  const normals = new Float32Array(pos.length);
+  for (let i = 0; i < normals.length; i += 3) normals.set(UP, i);
+  g.setAttribute("normal", new BufferAttribute(normals, 3));
+  g.setIndex(index);
   return g;
 }
 
@@ -541,9 +586,9 @@ export function Vegetation({ world }: { world: World }) {
 
   const geo = useMemo(
     () => ({
-      short: grassClump(5, 1, 0.28, 0.08),
-      medium: grassClump(9, 2, 0.3, 0.09),
-      tall: grassClump(8, 3, 0.42, 0.15),
+      short: grassTuft(3, 1, 0.16, 0.6),
+      medium: grassTuft(4, 2, 0.22, 0.65),
+      tall: grassTuft(6, 3, 0.32, 0.7),
       fern: fern(),
       bush: bush(),
       flower: new IcosahedronGeometry(0.1, 0),
@@ -553,15 +598,17 @@ export function Vegetation({ world }: { world: World }) {
       bananaStem: new CylinderGeometry(0.1, 0.16, 1.45, 10).translate(0, 0.72, 0),
       bananaLeaves: bananaLeaves(),
       pandan: grassClump(14, 4, 0.18, 0.14),
-      beachGrass: grassClump(7, 5, 0.2, 0.05),
+      beachGrass: grassTuft(3, 5, 0.12, 0.5),
       creeper: creeper(),
     }),
     [],
   );
   const mats = useMemo(
     () => ({
-      grass: detailed(bladeDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.22, 0, true, true)), "leaf"),
-      tall: detailed(bladeDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.1, 0, true, true)), "leaf"),
+      grass: detailed(tuftDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1, alphaTest: 0.4 }, 0.22, 0, true, true)), "leaf"),
+      tall: detailed(tuftDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1, alphaTest: 0.4 }, 0.1, 0, true, true)), "leaf"),
+      // Dứa dại: lá to bản, giữ dải tam giác.
+      ribbon: detailed(bladeDetail(swayMaterial({ vertexColors: true, side: DoubleSide, roughness: 1 }, 0.1, 0, true, true)), "leaf"),
       fern: leafMaterial(frondTexture(), 0.05, 0, 0.6),
       bush: leafMaterial(leafClusterTexture(), 0.025),
       bushCore: detailed(swayMaterial({ roughness: 1 }, 0.025), "leaf"),
@@ -643,7 +690,7 @@ export function Vegetation({ world }: { world: World }) {
       <Instances spots={spots.driftwood} geometry={geo.driftwood} material={mats.stone} tint={tints.driftwood} cast farthest={far(170)} />
       <Instances spots={spots.bananas} geometry={geo.bananaStem} material={mats.trunk} tint={tints.bananaStem} farthest={far(230)} />
       <Instances spots={spots.bananas} geometry={geo.bananaLeaves} material={mats.banana} tint={tints.banana} cast farthest={far(230)} />
-      <Instances spots={spots.pandans} geometry={geo.pandan} material={mats.tall} tint={tints.pandan} farthest={far(210)} />
+      <Instances spots={spots.pandans} geometry={geo.pandan} material={mats.ribbon} tint={tints.pandan} farthest={far(210)} />
       <Instances spots={spots.beachGrass} geometry={geo.beachGrass} material={mats.grass} tint={tints.beachGrass} heightScale farthest={far(90)} />
       <Instances spots={spots.creepers} geometry={geo.creeper} material={mats.creeper} tint={tints.creeper} farthest={far(90)} />
     </>

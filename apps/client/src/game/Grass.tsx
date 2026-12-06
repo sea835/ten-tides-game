@@ -20,7 +20,6 @@ import { NodeMaterial, RenderTarget, type Texture, type WebGPURenderer } from "t
 import {
   attribute,
   cos,
-  faceDirection,
   float,
   fract,
   length,
@@ -45,8 +44,7 @@ import { setSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { mulberry32, wind, windStrength } from "./nature.ts";
 import { reflectionHidden } from "./reflection.ts";
 import { tenTrample } from "./trample.ts";
-import { assetLevel } from "./gpu/assets.ts";
-import { bladeShade } from "./foliage.ts";
+import { TUFTS, tuftSample } from "./foliage.ts";
 
 // Thảm cỏ dày quanh camera: hàng trăm nghìn lá cỏ vẽ bằng một lệnh (instancing). Mỗi lá cố định một chỗ trên
 // thế giới trong một ô vuông lặp lại theo camera: đi tới thì lá phía sau vòng lên phía trước, nên cỏ luôn phủ quanh
@@ -143,11 +141,11 @@ const CHUNKS = 8;
  * khoảng trên thế giới và có thể bỏ qua cả ô khi không nhìn thấy.
  */
 function bladeGeometries(count: number, seed: number): InstancedBufferGeometry[] {
-  // Một lá cỏ: dải 3 đoạn thon dần tới ngọn (x −0.5..0.5 ngang lá, y 0..1 dọc lá).
-  const pos = [-0.5, 0, 0, 0.5, 0, 0, -0.5, 0.35, 0, 0.5, 0.35, 0, -0.5, 0.7, 0, 0.5, 0.7, 0, 0, 1, 0];
+  // Một khóm cỏ: tấm 2 đoạn (x −0.5..0.5 ngang, y 0..1 dọc), cắt alpha theo ảnh khóm (foliage.ts grassTuftTexture).
+  const pos = [-0.5, 0, 0, 0.5, 0, 0, -0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 1, 0, 0.5, 1, 0];
   const position = new BufferAttribute(new Float32Array(pos), 3);
   const normal = new BufferAttribute(new Float32Array(pos.length).fill(0), 3);
-  const index = new BufferAttribute(new Uint16Array([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 6]), 1);
+  const index = new BufferAttribute(new Uint16Array([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]), 1);
   const rand = mulberry32(seed);
   const per = Math.max(1, Math.floor(count / (CHUNKS * CHUNKS)));
   const out: InstancedBufferGeometry[] = [];
@@ -188,7 +186,7 @@ const RADIUS = 34;
  * Toàn bộ chỗ đứng, hình dáng, gió, giẫm rạp và màu của từng lá cỏ, tính trên đỉnh (vẽ instance, mỗi instance một lá
  * với số ngẫu nhiên `aSeed`). Trả node cho ô vị trí, màu và pháp tuyến.
  */
-function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[] }, groundColor: Texture, groundHeight: Texture, half: number, blade = false) {
+function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[] }, groundColor: Texture, groundHeight: Texture, half: number) {
   const seed = attribute("aSeed", "vec4") as V4;
   const cam = uniforms.uCam as unknown as V3;
   const clear = uniformArray(uniforms.uClear, "vec3");
@@ -209,12 +207,13 @@ function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[]
     const near = smoothstep(c.z.mul(0.6), c.z, length(xz.sub(c.xy)).add(seed.z.sub(0.5).mul(0.8)));
     keep = keep.mul(select(c.z.greaterThan(0), near, float(1)));
   }
-  const height: F = seed.w.mul(seed.w).mul(0.6).add(0.32).mul(fade).mul(keep).mul(ground.a.mul(0.4).add(0.6));
+  const height: F = seed.w.mul(seed.w).mul(0.45).add(0.25).mul(fade).mul(keep).mul(ground.a.mul(0.4).add(0.6));
   const angle = fract(seed.z.mul(7.13).add(seed.w.mul(3.7))).mul(6.28318);
   const dir = vec2(cos(angle), sin(angle));
   const perp = vec2(dir.y.negate(), dir.x);
   const t: F = positionGeometry.y;
-  const width = positionGeometry.x.mul(seed.w.mul(0.03).add(0.05)).mul(t.mul(0.8).oneMinus());
+  // Tấm rộng hơn nửa chiều cao một chút (ô khóm trên ảnh 1 : 2): khóm xoè, không bó thành bó.
+  const width = positionGeometry.x.mul(height).mul(0.6);
   const lean = fract(seed.w.mul(13.1)).mul(0.4).add(0.12).mul(t).mul(t).mul(height);
   // Gió: từng đợt gió lướt qua bãi cỏ thành sóng.
   const gust = sin(wind.mul(2.2).add(xz.x.mul(0.28)).add(xz.y.mul(0.17))).mul(0.6).add(sin(wind.mul(3.7).add(xz.x.mul(0.9)).sub(xz.y.mul(0.6))).mul(0.25));
@@ -229,15 +228,17 @@ function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[]
   );
   // Mỗi lá một sắc: lá non xanh tươi, lá già ngả vàng, lá khuất sẫm hơn.
   const hue = fract(seed.w.mul(71.3).add(seed.z.mul(13.7)));
-  const tint = mix(vec3(0.85, 1.12, 0.62), vec3(1.25, 1.1, 0.55), smoothstep(0.7, 1, hue));
-  const base = (ground.rgb.mul(tint).toVarying("tenGrassColor") as V3).mul(seed.x.mul(91.7).add(seed.y.mul(37.1)).fract().mul(0.6).add(0.7).toVarying("tenGrassShade") as F);
+  const tint = mix(vec3(1.08, 1.2, 0.66), vec3(1.4, 1.25, 0.6), smoothstep(0.7, 1, hue));
+  const base = (ground.rgb.mul(tint).toVarying("tenGrassColor") as V3).mul(seed.x.mul(91.7).add(seed.y.mul(37.1)).fract().mul(0.35).add(0.85).toVarying("tenGrassShade") as F);
   const tip = t.toVarying("tenGrassTip");
   // Gốc lá tối (bóng của chính bãi cỏ), ngọn sáng và ngả vàng nhạt; nền màu đất nơi lá mọc.
-  let rgb: V3 = mix(base.mul(0.3), base.mul(1.45).add(vec3(0.015, 0.02, 0)), tip.pow(0.8));
-  // Vân lá cỏ thật (sọc dọc, đốm), foliage.ts.
-  if (blade) rgb = rgb.mul(bladeShade(vec2(positionGeometry.x.add(0.5), t).toVarying("tenGrassUv") as unknown as V2)) as V3;
-  const color = vec4(rgb, 1);
-  const normal = transformNormalToView(vec3(dir.x.mul(0.35), 1, dir.y.mul(0.35)).normalize()).mul(faceDirection);
+  const rgb: V3 = mix(base.mul(0.6), base.mul(1.3).add(vec3(0.015, 0.02, 0)), tip.pow(0.8));
+  // Khóm lá trên ảnh: mỗi tấm chọn một khóm theo số ngẫu nhiên riêng.
+  const tuft = fract(seed.z.mul(31.7)).mul(TUFTS).floor();
+  const s = tuftSample(vec2(tuft.add(positionGeometry.x).add(0.5).div(TUFTS), t).toVarying("tenGrassUv") as unknown as V2);
+  const color = vec4(rgb.mul(s.rgb), s.a);
+  // Hai mặt tấm cùng một pháp tuyến (lật theo mặt sau thì nửa số khóm quay pháp tuyến xuống đất, tối sẫm).
+  const normal = transformNormalToView(vec3(dir.x.mul(0.35), 1, dir.y.mul(0.35)).normalize());
   return { colors: { position, color, normal } };
 }
 
@@ -276,11 +277,11 @@ export function GrassField({ geometries, count, clearings, heightAt, half = MAP_
 
   const material = useMemo(() => {
     if (!baked) return null;
-    const m = new MeshStandardMaterial({ roughness: 0.8, side: DoubleSide });
+    const m = new MeshStandardMaterial({ roughness: 1, side: DoubleSide, alphaTest: 0.4 });
     m.userData.detail = "none";
     cloudTexture();
     // Bóng mây tự đến qua đèn mặt trời (shadeLightWithClouds): vật liệu có ánh sáng nên khỏi vá riêng.
-    const { colors } = placeGrass(uniforms, baked.color.texture, baked.height.texture, half, assetLevel() !== "off");
+    const { colors } = placeGrass(uniforms, baked.color.texture, baked.height.texture, half);
     setSlot(m, "positionNode", colors.position);
     setSlot(m, "colorNode", colors.color);
     // Pháp tuyến ngả lên trời: cả bãi cỏ sáng tối theo nắng như mặt đất, không lốm đốm từng lá.

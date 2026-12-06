@@ -14,8 +14,8 @@ import {
   type Object3D,
   type Texture,
 } from "three";
-import { cameraViewMatrix, color, diffuseColor, materialColor, normalView, positionViewDirection, texture, transformDirection, uv, vec4 } from "three/tsl";
-import { wrapSlot, type V2, type V3, type V4 } from "./gpu/slots.ts";
+import { cameraViewMatrix, color, diffuseColor, float, fwidth, log2, materialColor, max, normalView, positionViewDirection, texture, transformDirection, uv, vec4 } from "three/tsl";
+import { wrapSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { assetLevel, loadSprite } from "./gpu/assets.ts";
 import { mulberry32, swayMaterial } from "./nature.ts";
 import { skyUniforms } from "./Sky.tsx";
@@ -72,7 +72,7 @@ function drawLeaf(g: CanvasRenderingContext2D, x: number, y: number, len: number
 
 let cache: Record<string, Texture> = {};
 
-type Sprites = { image: ImageBitmap; dark: HTMLCanvasElement; rects: [number, number, number, number][] };
+type Sprites = { image: ImageBitmap | HTMLCanvasElement; dark: HTMLCanvasElement; rects: [number, number, number, number][] };
 const spriteSheets = new Map<string, Promise<Sprites | null>>();
 /** Tấm lá thật kèm bản tối (cùng alpha) để phủ lên lá phía sau; null khi tắt / không có / lỗi. */
 function sprites(id: string): Promise<Sprites | null> {
@@ -305,6 +305,88 @@ export function grassBladeTexture(): Texture {
 export function bladeShade(at: V2): V3 {
   const t = (texture(grassBladeTexture(), at) as unknown as V4).rgb;
   return t.mul(1 / 0.8).sub(1).mul(2.5).add(1).max(0.3) as V3;
+}
+
+/** Số khóm vẽ cạnh nhau trên ảnh khóm cỏ (`grassTuftTexture`): u của mỗi tấm chọn một khóm. */
+export const TUFTS = 4;
+const TUFT_W = 256;
+const TUFT_H = 512;
+
+/**
+ * Khóm cỏ: vài chục lá cỏ mọc từ đáy giữa toả lên, `TUFTS` khóm cạnh nhau (mỗi khóm 256 × 512, u trái → phải, v gốc → ngọn).
+ * Cỏ bụi (Vegetation) và thảm cỏ (Grass.tsx) vẽ tấm cắt alpha theo ảnh này: một tấm ra cả chục lá mảnh, thay dải tam giác
+ * to bản trông như nhựa. Màu nhạt (nhân màu từng khóm), lá khuất tối hơn, ~1/7 số lá úa vàng. Lá thật (tấm `blades`) về thì
+ * vẽ lại cùng bố cục.
+ */
+export function grassTuftTexture(): Texture {
+  if (cache.tuft) return cache.tuft;
+  const { c, g } = canvas(TUFT_W * TUFTS, TUFT_H);
+  const rand = mulberry32(31);
+  // [x gốc, góc so với phương đứng (dương: ngả phải), dài, độ tối, úa]; lá khuất (tối) vẽ trước.
+  const blades: [number, number, number, number, boolean][] = [];
+  for (let k = 0; k < TUFTS; k++) {
+    const mid = k * TUFT_W + TUFT_W / 2;
+    const n = 34;
+    for (let i = 0; i < n; i++) {
+      const off = rand() * 2 - 1;
+      const x = mid + off * TUFT_W * 0.28;
+      const len = TUFT_H * (0.38 + 0.6 * rand() ** 0.7);
+      // Ngọn trong ô (không lấn sang khóm bên cạnh), lá ngoài ngả ra ngoài nhiều hơn.
+      const tip = mid + Math.max(-1, Math.min(1, off * 0.7 + (rand() - 0.5) * 0.9)) * TUFT_W * 0.44;
+      blades.push([x, Math.atan2(tip - x, len), len, i < n * 0.4 ? 0.15 + rand() * 0.3 : rand() * 0.12, rand() < 0.14]);
+    }
+  }
+  for (const [x, a, len, shade, dry] of blades) {
+    const w = 4 + (len / TUFT_H) * 6;
+    const bend = Math.sign(a) * len * 0.05;
+    g.save();
+    g.translate(x, TUFT_H);
+    g.rotate(a);
+    g.beginPath();
+    g.moveTo(-w / 2, 0);
+    g.quadraticCurveTo(-w * 0.45, -len * 0.6, bend, -len);
+    g.quadraticCurveTo(w * 0.45, -len * 0.6, w / 2, 0);
+    g.closePath();
+    const l = 74 - shade * 45 + rand() * 8;
+    g.fillStyle = dry ? `hsl(48, 40%, ${l + 6}%)` : `hsl(${78 + rand() * 20}, 28%, ${l}%)`;
+    g.fill();
+    g.restore();
+  }
+  const tex = (cache.tuft = finish(c));
+  upgrade(tex, "blades", (g, s) => {
+    // Bản úa: phủ màu rơm (cùng alpha) lên tấm lá.
+    const { c: dc, g: dg } = canvas(s.image.width, s.image.height);
+    dg.drawImage(s.image, 0, 0);
+    dg.globalCompositeOperation = "source-atop";
+    dg.globalAlpha = 0.6;
+    dg.fillStyle = "rgb(222, 196, 120)";
+    dg.fillRect(0, 0, dc.width, dc.height);
+    const dryS = { ...s, image: dc };
+    const r = mulberry32(37);
+    for (const [x, a, len, shade, dry] of blades) drawSprite(g, dry ? dryS : s, Math.floor(r() * 3), x, TUFT_H, len, a - Math.PI / 2, shade, 0.32);
+  });
+  return tex;
+}
+
+/**
+ * Màu + alpha khóm cỏ tại `at` (0..1 trên cả ảnh), màu chia 0,8 (1 = giữ màu cây). Alpha nới theo mức mip: lá mảnh lọc nhỏ
+ * dần trong suốt, không nới thì cỏ ở xa biến mất khi cắt alpha.
+ */
+export function tuftSample(at: V2): V4 {
+  const t = texture(grassTuftTexture(), at) as unknown as V4;
+  const px = max(fwidth(at.x).mul(TUFT_W * TUFTS), fwidth(at.y).mul(TUFT_H));
+  const level: F = log2(max(px, float(1)));
+  return vec4(t.rgb.mul(1 / 0.8), t.a.mul(level.mul(0.45).add(1)));
+}
+
+/** Tô khóm cỏ (`tuftSample` theo UV) lên vật liệu cỏ: nhân màu, lấy alpha để cắt (alphaTest của vật liệu). */
+export function tuftDetail<M extends MeshStandardMaterial>(m: M): M {
+  const s = tuftSample(uv() as unknown as V2);
+  wrapSlot(m, "colorNode", materialColor, (cur) => {
+    const c = vec4(cur as V4);
+    return vec4(c.rgb.mul(s.rgb), c.a.mul(s.a));
+  });
+  return m;
 }
 
 /** Nhân vân lá cỏ thật lên màu lá cỏ có UV (u ngang, v dọc lá); mức không có tài nguyên thì để nguyên. */
