@@ -1,4 +1,5 @@
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -9,6 +10,8 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   Vector3,
+  type Mesh,
+  type Object3D,
   type Texture,
 } from "three";
 import { cameraViewMatrix, color, diffuseColor, materialColor, normalView, positionViewDirection, texture, transformDirection, uv, vec4 } from "three/tsl";
@@ -334,6 +337,55 @@ export function leafMaterial(map: Texture, sway: number, from = 0, translucency 
   // Không phủ vân chi tiết lên lá đã có ảnh.
   m.userData.detail = "none";
   return m;
+}
+
+// ---------------------------------------------------------------------------- mô hình thật (R3.6 đợt 2)
+
+export interface FoliageVariant {
+  geometry: BufferGeometry;
+  material: MeshStandardMaterial;
+}
+
+/**
+ * Các cây trong một mô hình GLB cây cỏ (gói Poly Haven: mỗi lưới một cây): lưới chuyển về Float32 theo mét (áp ma trận
+ * node: meshopt lượng tử hoá vị trí; gió tính theo độ cao hình học nên phải đúng mét), gốc ở giữa đáy, co ngang `wide`
+ * và co đứng cho cây cao nhất gói bằng `height` mét.
+ * Một vật liệu lá của game cho cả gói (gió, xuyên sáng, cắt theo alpha) dùng ảnh của mô hình.
+ */
+export function foliageVariants(scene: Object3D, wide: number, height: number, sway: number, translucency: number): FoliageVariant[] {
+  scene.updateMatrixWorld(true);
+  const meshes: Mesh[] = [];
+  scene.traverse((o) => void ((o as Mesh).isMesh && meshes.push(o as Mesh)));
+  const src = meshes[0]?.material as MeshStandardMaterial | undefined;
+  if (!src?.map) return [];
+  const material = leafMaterial(src.map, sway, 0, translucency);
+  if (src.normalMap) material.normalMap = src.normalMap;
+  const box = new Box3();
+  const c = new Vector3();
+  const geos = meshes.map((mesh) => {
+    const g = new BufferGeometry();
+    for (const name of ["position", "normal", "uv"]) {
+      const a = mesh.geometry.getAttribute(name);
+      if (!a) continue;
+      const arr = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) arr[i * a.itemSize + k] = a.getComponent(i, k);
+      g.setAttribute(name, new BufferAttribute(arr, a.itemSize));
+    }
+    if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
+    g.applyMatrix4(mesh.matrixWorld);
+    box.setFromBufferAttribute(g.getAttribute("position") as BufferAttribute).getCenter(c);
+    g.translate(-c.x, -box.min.y, -c.z);
+    return { g, h: box.max.y - box.min.y };
+  });
+  const k = height / Math.max(...geos.map((x) => x.h), 1e-3);
+  return geos.map(({ g }) => {
+    g.scale(wide, k, wide);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    // Giữ pháp tuyến vừa tính (bộ làm mịn của textures.ts bỏ qua).
+    g.userData.smooth = true;
+    return { geometry: g, material };
+  });
 }
 
 // ---------------------------------------------------------------------------- hình khối

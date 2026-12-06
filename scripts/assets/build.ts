@@ -27,7 +27,8 @@ const UA = { "User-Agent": "asset-build" };
 
 interface Sources {
   textures: { id: string; polyhaven: string; tiers: AssetTier[] }[];
-  models: ({ id: string; tier: AssetTier; maxTriangles?: number; maxError?: number } & ({ polyhaven: string } | { blendswap: number; blend: string; gun: Record<string, unknown> }))[];
+  /** `alpha`: cây cỏ — ghép ảnh Alpha của Poly Haven vào ảnh màu (glTF của họ trỏ ảnh màu JPG, không có kênh alpha). */
+  models: ({ id: string; tier: AssetTier; maxTriangles?: number; maxError?: number } & ({ polyhaven: string; alpha?: boolean } | { blendswap: number; blend: string; gun: Record<string, unknown> }))[];
   /** Tấm ảnh ghép từng chiếc lá: `crop` [x, y, rộng, cao] trên ảnh 2K của mô hình Poly Haven, `rotate` độ (theo chiều kim
    * đồng hồ) cho cuống sang trái, ngọn sang phải; `size` cạnh dài mỗi mảnh trên tấm (điểm ảnh). */
   sprites?: { id: string; size: number; items: { polyhaven: string; crop: [number, number, number, number]; rotate: number }[] }[];
@@ -263,6 +264,20 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
     for (const [rel, f] of Object.entries(g.include as Record<string, { url: string }>)) await fetchCached(f.url, join(dir, rel));
   }
   const doc = await io.read(main);
+  if ("polyhaven" in m && m.alpha) {
+    const files = await getJson(`https://api.polyhaven.com/files/${m.polyhaven}`);
+    const url: string = files.Alpha[m.tier].jpg.url;
+    const mask = await fetchCached(url, join(CACHE, m.polyhaven, m.tier, url.split("/").pop()!));
+    for (const mat of doc.getRoot().listMaterials()) {
+      const tex = mat.getBaseColorTexture();
+      const img = tex?.getImage();
+      if (!tex || !img) continue;
+      const { width = 0, height = 0 } = await sharp(img).metadata();
+      const a = await sharp(mask).resize(width, height).toColourspace("b-w").extractChannel(0).raw().toBuffer();
+      tex.setImage(new Uint8Array(await sharp(img).removeAlpha().joinChannel(a, { raw: { width, height, channels: 1 } }).png().toBuffer())).setMimeType("image/png");
+      mat.setAlphaMode("MASK").setAlphaCutoff(0.5);
+    }
+  }
   // Điểm gắn: node tên anchor_<tên> (muzzle, rail…) — đọc trước prune (node rỗng ở lá bị prune xoá).
   const anchors: Record<string, [number, number, number]> = {};
   for (const n of doc.getRoot().listNodes()) {
@@ -273,10 +288,13 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
   // Súng: vật liệu "gear:<khoá>" chỉ khác nhau ở tên (thuộc tính mặc định giống hệt), dedup thường gộp hết về một khoá.
   await doc.transform(dedup({ keepUniqueNames: "blendswap" in m }), prune(), weld());
   if (m.maxTriangles && before > m.maxTriangles)
-    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: m.maxError ?? 0.002 }));
+    // Cây cỏ: lá là mảnh rời nhỏ, giản lược thường xoá lá trước (còn trơ cành): khoá viền để giữ nguyên từng lá.
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.maxTriangles / before, error: m.maxError ?? 0.002, lockBorder: "polyhaven" in m && !!m.alpha }));
   // Gộp các mảnh cùng vật liệu (sau giản lược: gộp trước thì giản lược kém hẳn): đồ vật vẽ instanced, mỗi mảnh một lệnh vẽ.
-  // Súng giữ các lưới tên riêng (body, mag, action) cho hoạt ảnh thay đạn / lên đạn.
-  await doc.transform(flatten(), ...("blendswap" in m ? [] : [joinMeshes()]));
+  // Súng giữ các lưới tên riêng (body, mag, action) cho hoạt ảnh thay đạn / lên đạn; cây cỏ (`alpha`) giữ từng biến thể
+  // (gói Poly Haven xếp vài cây cạnh nhau, mỗi cây một node).
+  const keepMeshes = "blendswap" in m || m.alpha;
+  await doc.transform(flatten(), ...(keepMeshes ? [] : [joinMeshes()]));
   // Vân trong mô hình: normal UASTC, còn lại ETC1S (màu sRGB, ORM tuyến tính).
   await doc.transform(
     ktx2({ ...KTX_OPTS.normal, slots: /normalTexture/ }),

@@ -1,16 +1,18 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
   CylinderGeometry,
   DoubleSide,
+  Group,
   IcosahedronGeometry,
+  InstancedMesh,
   MeshStandardMaterial,
   Object3D,
-  type InstancedMesh,
 } from "three";
+import type { WebGPURenderer } from "three/webgpu";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ANCHORS, CAMP, CAVE, LAKE, TREASURE_SITES, type GrassPatch, type World } from "@tentides/content";
 import { useProfile } from "./graphics.ts";
@@ -18,7 +20,9 @@ import { scopeFogReach } from "./DayCycle.tsx";
 import { aimZoom } from "./settings.ts";
 import { barkPbr, grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
-import { bladeDetail, broadLeafTexture, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
+import { bladeDetail, broadLeafTexture, foliageVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, type FoliageVariant } from "./foliage.ts";
+import { assetLevel, loadModel } from "./gpu/assets.ts";
+import { compile } from "./shaderPrep.ts";
 
 // Cây cỏ của đảo hoang: cỏ thấp phủ khắp, cỏ vừa, đám cỏ tranh cao (ngồi vào là nấp được),
 // lau sậy quanh hồ, dương xỉ dưới tán dừa, bụi rậm có hoa, chuối rừng lá to, dứa dại gai góc ven rừng,
@@ -236,6 +240,8 @@ type Tint = (i: number, c: Color, spot: Spot) => void;
 
 /** Cây cỏ chia theo ô vuông cạnh chừng này mét: ô nào ngoài khung hình thì card đồ hoạ bỏ qua cả ô. */
 const CELL = 108;
+/** Ô có tâm gần hơn chừng này (m) vẽ mô hình cây cỏ thật (ô chứa camera luôn tính; ô bên cạnh khi camera sát mép). */
+const NEAR_LOD = 95;
 
 interface Chunk {
   key: string;
@@ -260,13 +266,15 @@ function chunked(spots: Spot[]): Chunk[] {
   return [...map.values()];
 }
 
-function ChunkMesh({ chunk, geometry, material, tint, heightScale, cast, meshRef }: {
+function ChunkMesh({ chunk, geometry, material, tint, heightScale, cast, hidden = false, meshRef }: {
   chunk: Chunk;
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
   tint: Tint;
   heightScale: boolean;
   cast: boolean;
+  /** Bắt đầu ẩn (mức gần: Instances bật khi camera tới). */
+  hidden?: boolean;
   meshRef: (m: InstancedMesh | null) => void;
 }) {
   const mesh = useRef<InstancedMesh>(null);
@@ -294,6 +302,8 @@ function ChunkMesh({ chunk, geometry, material, tint, heightScale, cast, meshRef
   return (
     <instancedMesh
       ref={(m) => {
+        // Ẩn một lần lúc tạo (không dùng prop visible: render lại sẽ đè giá trị Instances vừa bật).
+        if (m && hidden && mesh.current !== m) m.visible = false;
         mesh.current = m;
         meshRef(m);
       }}
@@ -309,7 +319,17 @@ function ChunkMesh({ chunk, geometry, material, tint, heightScale, cast, meshRef
  * Một loại cây cỏ, chia thành từng ô (mỗi ô một InstancedMesh). `farthest`: ô có tâm xa camera hơn chừng này
  * mét thì ẩn hẳn (cỏ nhỏ ở xa chỉ còn là vài điểm ảnh, vẽ ra tốn công vô ích).
  */
-function Instances({ spots, geometry, material, tint, heightScale = false, cast = false, farthest }: {
+/**
+ * Mức gần (LOD): ô có tâm cách camera dưới `within` mét vẽ bằng mô hình thật thay hình thủ tục, chia đều các biến thể
+ * theo chỉ số (ổn định khi chia ô). `variants` rỗng: chỉ ẩn hình thủ tục ở gần (lõi bụi).
+ */
+interface Near {
+  variants: FoliageVariant[];
+  within: number;
+  tint: Tint;
+}
+
+function Instances({ spots, geometry, material, tint, heightScale = false, cast = false, farthest, near }: {
   spots: Spot[];
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
@@ -318,27 +338,43 @@ function Instances({ spots, geometry, material, tint, heightScale = false, cast 
   heightScale?: boolean;
   cast?: boolean;
   farthest?: number;
+  near?: Near;
 }) {
   const chunks = useMemo(() => chunked(spots), [spots]);
   const meshes = useRef(new Map<string, InstancedMesh>());
+  const nearMeshes = useRef(new Map<string, InstancedMesh>());
+  const nearChunks = useMemo(() => {
+    const n = near?.variants.length ?? 0;
+    return chunks.flatMap((c) =>
+      Array.from({ length: n }, (_, k) => ({ ...c, key: `${c.key}#${k}`, variant: k, parent: c.key, spots: c.spots.filter((s) => s.index % n === k) })).filter((s) => s.spots.length),
+    );
+  }, [chunks, near]);
   // Chỗ camera lần xét gần nhất: đi chưa quá 2 m thì giữ nguyên (khỏi duyệt lại hàng trăm ô mỗi khung hình),
   // nhưng cứ 30 khung hình vẫn xét lại một lần (ô vừa dựng lại, tầm nhìn đổi theo mức đồ họa).
-  const seen = useRef({ x: Infinity, z: Infinity, frames: 0, reach: 1 });
+  const seen = useRef({ x: Infinity, z: Infinity, frames: 0, reach: 1, near: undefined as Near | undefined });
   useFrame(({ camera }) => {
     if (!farthest) return;
     const last = seen.current;
     const { x, z } = camera.position;
     // Qua ống phóng đại sương lùi xa (scopeFogReach) nên tầm vẽ cũng nới theo: không thì cỏ trụi ở 80–200 m trông lạ.
     const reach = scopeFogReach(aimZoom.value);
-    if (++last.frames < 30 && Math.abs(x - last.x) < 2 && Math.abs(z - last.z) < 2 && Math.abs(reach - last.reach) < 0.08) return;
+    if (++last.frames < 30 && last.near === near && Math.abs(x - last.x) < 2 && Math.abs(z - last.z) < 2 && Math.abs(reach - last.reach) < 0.08) return;
     last.x = x;
     last.z = z;
     last.reach = reach;
     last.frames = 0;
+    last.near = near;
     const limit = (farthest + CELL * 0.71) * reach;
+    const close = new Set<string>();
     for (const c of chunks) {
+      const d = Math.hypot(c.cx - camera.position.x, c.cz - camera.position.z);
+      if (near && d < near.within) close.add(c.key);
       const m = meshes.current.get(c.key);
-      if (m) m.visible = Math.hypot(c.cx - camera.position.x, c.cz - camera.position.z) < limit;
+      if (m) m.visible = d < limit && !close.has(c.key);
+    }
+    for (const c of nearChunks) {
+      const m = nearMeshes.current.get(c.key);
+      if (m) m.visible = close.has(c.parent);
     }
   });
   return (
@@ -358,8 +394,68 @@ function Instances({ spots, geometry, material, tint, heightScale = false, cast 
           }}
         />
       ))}
+      {near &&
+        nearChunks.map((c) => (
+          <ChunkMesh
+            key={`${c.key}:${c.spots.length}`}
+            chunk={c}
+            geometry={near.variants[c.variant]!.geometry}
+            material={near.variants[c.variant]!.material}
+            tint={near.tint}
+            heightScale={false}
+            cast={cast}
+            hidden
+            meshRef={(m) => {
+              if (m) nearMeshes.current.set(c.key, m);
+              else nearMeshes.current.delete(c.key);
+            }}
+          />
+        ))}
     </>
   );
+}
+
+/**
+ * Mô hình cây cỏ thật (R3.6 đợt 2: dương xỉ fern_02, gói 4 cây) cho mức gần; rỗng khi tắt / lỗi / chưa về. Dịch sẵn shader
+ * (bản instanced, có bóng) lúc còn ẩn rồi mới trả về, để bật giữa trận không khựng.
+ * Bụi rậm chưa có: bụi CC0 dày lá (Poly Haven didelta, searsia, othonna) 0,65–1,4 triệu tam giác, giản lược tới mức vẽ
+ * được hàng trăm bụi thì mất hết lá; shrub_02 nhẹ nhưng chỉ là cành thưa (đổi cả chỗ nấp). Cần thẻ lá / impostor riêng.
+ */
+function useRealFoliage(): { fern?: FoliageVariant[] } {
+  const level = useProfile().assets;
+  const get = useThree((s) => s.get);
+  const [real, setReal] = useState<{ fern?: FoliageVariant[] }>({});
+  useEffect(() => {
+    setReal({});
+    if (assetLevel() === "off") return;
+    let alive = true;
+    const made: FoliageVariant[] = [];
+    void loadModel("fern").then(async (f) => {
+      if (!alive) return;
+      // Dương xỉ thật rộng ≤1 m: nới ngang 1,6 cho gần cỡ dương xỉ thủ tục; cao bằng bản thủ tục (~0,3 m) để mức đồ hoạ có
+      // mô hình không che người nằm nhiều hơn mức không có (như cỏ cao: dày như nhau ở mọi mức).
+      const fern = f ? foliageVariants(f.scene, 1.6, 0.32, 0.05, 0.6) : [];
+      made.push(...fern);
+      if (!made.length) return;
+      const { gl, camera, scene } = get();
+      const warm = new Group();
+      for (const v of made) {
+        const m = new InstancedMesh(v.geometry, v.material, 1);
+        m.castShadow = m.receiveShadow = true;
+        warm.add(m);
+      }
+      scene.add(warm);
+      await compile(gl as unknown as WebGPURenderer, warm, camera, scene).finally(() => scene.remove(warm));
+      if (alive) setReal({ fern });
+    });
+    return () => {
+      alive = false;
+      // Hình là của riêng ta; ảnh vân thuộc mô hình dùng chung (releaseAssets trả).
+      for (const v of made) v.geometry.dispose();
+      new Set(made.map((v) => v.material)).forEach((m) => m.dispose());
+    };
+  }, [level, get]);
+  return real;
 }
 
 /**
@@ -483,7 +579,7 @@ export function Vegetation({ world }: { world: World }) {
     // Cảnh quan: pha màu lá cỏ về phía màu khô / úa (trừ hoa, đá, vỏ sò, gỗ trôi).
     const target = new Color(bio.tint);
     const out = { ...raw } as typeof raw;
-    for (const key of ["short", "medium", "tall", "fern", "bush", "bushCore", "pandan", "beachGrass", "creeper", "banana"] as const) {
+    for (const key of ["short", "medium", "tall", "fern", "bush", "bushCore", "pandan", "beachGrass", "creeper", "banana", "fernReal"] as const) {
       const base = raw[key];
       out[key] = ((i, c, p) => {
         base(i, c, p);
@@ -492,6 +588,14 @@ export function Vegetation({ world }: { world: World }) {
     }
     return out;
   }, [bio]);
+
+  const real = useRealFoliage();
+  const near = useMemo(
+    () => ({
+      fern: real.fern && { variants: real.fern, within: NEAR_LOD, tint: tints.fernReal },
+    }),
+    [real, tints],
+  );
 
   function makeTints() {
     const FLOWERS = ["#e63946", "#ffd166", "#ffffff", "#ff8fab", "#ff7b00"];
@@ -509,6 +613,8 @@ export function Vegetation({ world }: { world: World }) {
       fern: ((i, c) => c.setHSL(0.27 + grain(i, 8) * 0.05, 0.48, 0.34 + grain(i, 9) * 0.08)) as Tint,
       bush: ((i, c) => c.setHSL(0.23 + grain(i, 10) * 0.08, 0.4, 0.3 + grain(i, 11) * 0.1)) as Tint,
       bushCore: ((i, c) => c.setHSL(0.25 + grain(i, 10) * 0.06, 0.4, 0.13)) as Tint,
+      // Mô hình thật đã có màu lá trong ảnh: chỉ pha nhẹ từng cây (biome vẫn pha thêm như các loại khác).
+      fernReal: ((i, c) => c.setHSL(0.26 + grain(i, 8) * 0.05, 0.25, 0.8 + grain(i, 9) * 0.15)) as Tint,
       flower: ((i, c) => c.set(FLOWERS[Math.floor(i / 4) % FLOWERS.length]!)) as Tint,
       rock: ((i, c) => c.setHSL(0.08, 0.06, 0.36 + grain(i, 12) * 0.16)) as Tint,
       shell: ((i, c) => c.setHSL(0.05 + grain(i, 13) * 0.08, 0.5, 0.82)) as Tint,
@@ -528,7 +634,7 @@ export function Vegetation({ world }: { world: World }) {
       <Instances spots={spots.short} geometry={geo.short} material={mats.grass} tint={tints.short} heightScale farthest={far(80)} />
       <Instances spots={spots.medium} geometry={geo.medium} material={mats.grass} tint={tints.medium} heightScale farthest={far(110)} />
       <Instances spots={spots.tall} geometry={geo.tall} material={mats.tall} tint={tints.tall} heightScale farthest={far(220)} />
-      <Instances spots={spots.ferns} geometry={geo.fern} material={mats.fern} tint={tints.fern} farthest={far(140)} />
+      <Instances spots={spots.ferns} geometry={geo.fern} material={mats.fern} tint={tints.fern} farthest={far(140)} near={near.fern} />
       <Instances spots={spots.bushes} geometry={geo.bush.leaves} material={mats.bush} tint={tints.bush} cast farthest={far(240)} />
       <Instances spots={spots.bushes} geometry={geo.bush.core} material={mats.bushCore} tint={tints.bushCore} farthest={far(240)} />
       <Instances spots={spots.flowers} geometry={geo.flower} material={mats.flower} tint={tints.flower} farthest={far(90)} />

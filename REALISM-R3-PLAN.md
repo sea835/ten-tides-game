@@ -170,7 +170,19 @@ Thuộc [REALISM-PLAN.md](REALISM-PLAN.md). Gameplay giữ nguyên: mọi tài n
   - Lá chuối giữ hình vẽ (chưa có nguồn).
   - Kiểm (Chrome headless, WebGPU, Điện Biên, so với bản chặn tải `sprites/`): tán cây, bụi, tàu dừa ra lá thật; cỏ cao có
     sọc dọc mờ; không lỗi console. Chưa đo thời gian khung, chưa kiểm WebGL2.
-  - Đợt 2 (chưa làm): bụi mô hình thật (shrub, fern) có LOD; cây to chờ nguồn.
+- **Bước 6 đợt 2 ĐÃ LÀM một phần** (07/12/2026): dương xỉ mô hình thật ở mức gần; bụi rậm giữ thủ tục.
+  - Nguồn: Poly Haven fern_02 (gói 4 cây, CC0). `pnpm assets` với mô hình `alpha`: ghép ảnh Alpha vào ảnh màu (PNG RGBA,
+    alphaMode MASK), không gộp mesh (mỗi cây một biến thể), giữ viền khi giản lược.
+  - Vegetation.tsx: `Instances` nhận `near`: khúc 108 m có tâm trong 95 m (`NEAR_LOD`) vẽ mô hình thật (chia điểm theo
+    `index % số biến thể`) và ẩn bản thủ tục; xa hơn giữ thủ tục. Vị trí, số lượng, collider không đổi.
+  - foliage.ts `foliageVariants`: đổi vị trí sang Float32 mét (meshopt lượng tử hoá, gió tính theo độ cao), gốc giữa đáy,
+    nới ngang 1,6, co cao còn 0,32 m bằng dương xỉ thủ tục (mức đồ hoạ có mô hình không che người nằm nhiều hơn).
+    Shader dịch sẵn (instanced, có bóng) trước khi bật.
+  - Bụi rậm: shrub_02 nhẹ nhưng chỉ là cành thưa (đổi cả chỗ nấp), bụi dày lá CC0 khác (didelta, othonna, searsia)
+    0,65–1,4 triệu tam giác, giản lược đủ nhẹ thì mất lá. Cần thẻ lá / impostor riêng: chưa làm.
+  - Đo (Chrome headless WebGPU, Điện Biên, cùng trận bật/tắt vật liệu dương xỉ thật, 3 lần xen kẽ): ~220 cây gần, +70–90k tam
+    giác, CPU +0,1–0,3 ms, thời gian vẽ +0,1–0,2 ms, khung hình trong nhiễu. Chưa kiểm WebGL2.
+  - Cây to chờ nguồn.
 - Cách đưa lên mạng (khi có tài khoản Cloudflare): `npx wrangler pages deploy assets/out --project-name <tên>`, rồi đặt biến
   `VITE_ASSET_BASE=https://<tên>.pages.dev/` cho bản build trên Vercel. Không đặt biến → bản build giữ hình thủ tục như cũ.
 
