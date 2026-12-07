@@ -4,6 +4,8 @@ import {
   BufferGeometry,
   CanvasTexture,
   DoubleSide,
+  Group,
+  InstancedMesh,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
   NoColorSpace,
@@ -15,10 +17,13 @@ import {
   type Texture,
 } from "three";
 import { cameraViewMatrix, color, diffuseColor, float, fwidth, log2, materialColor, max, normalView, positionViewDirection, texture, transformDirection, uv, vec4 } from "three/tsl";
+import type { RootState } from "@react-three/fiber";
+import type { WebGPURenderer } from "three/webgpu";
 import { wrapSlot, type F, type V2, type V3, type V4 } from "./gpu/slots.ts";
 import { assetLevel, loadSprite } from "./gpu/assets.ts";
 import { mulberry32, swayMaterial } from "./nature.ts";
 import { skyUniforms } from "./Sky.tsx";
+import { compile } from "./shaderPrep.ts";
 
 // Lá cây thật: thay khối tròn đặc bằng hàng trăm tấm lá nhỏ (ảnh lá vẽ sẵn có nền trong suốt) xếp thành chùm.
 // Pháp tuyến mỗi tấm hướng từ tâm chùm ra ngoài nên cả chùm sáng tối mềm như một khối lá dày, còn mép chùm lởm chởm
@@ -419,6 +424,97 @@ export function leafMaterial(map: Texture, sway: number, from = 0, translucency 
   // Không phủ vân chi tiết lên lá đã có ảnh.
   m.userData.detail = "none";
   return m;
+}
+
+// ---------------------------------------------------------------------------- thẻ cây cỏ thật (R3.6 đợt 3)
+
+/** Một thẻ trên tấm: `uv` [u0, v0, u1, v1] (v0 là đáy thẻ), `aspect` = cao / rộng. Gốc cây ở đáy giữa thẻ. */
+export interface Card {
+  uv: [number, number, number, number];
+  aspect: number;
+}
+
+/**
+ * Tấm thẻ cây cỏ thật `id` (assets/sources.json "cards": ảnh cây cắt alpha lấy từ gói BlendSwap CC0) thành Texture để vẽ
+ * tấm cắt alpha; null khi tắt / lỗi / chưa có tấm (chỗ dùng giữ hình thủ tục). Texture là của người gọi (dispose khi bỏ).
+ */
+export async function cardSheet(id: string): Promise<{ texture: Texture; cards: Card[] } | null> {
+  const s = await loadSprite(id);
+  if (!s) return null;
+  const { width: W, height: H } = s.image;
+  const { c, g } = canvas(W, H);
+  g.drawImage(s.image, 0, 0);
+  // Canvas lật dọc khi nạp (flipY): v = 0 ở đáy ảnh.
+  const texture = finish(c);
+  texture.name = id;
+  return { texture, cards: s.rects.map(([x, y, w, h]) => ({ uv: [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H], aspect: h / w })) };
+}
+
+/**
+ * Cây thẻ: `n` tấm đứng cắt chéo nhau quanh trục đứng, gốc ở y = 0 (chìm 3 cm), rộng ≤ `width`, cao ≤ `height` theo tỉ lệ
+ * ảnh. Pháp tuyến hướng lên như cỏ: thẻ vẽ hai mặt, mặt nào cũng sáng đều, màu đã có sẵn bóng đổ trong ảnh.
+ */
+export function cardCross(card: Card, width: number, height: number, n: number): BufferGeometry {
+  const w = Math.min(width, height / card.aspect);
+  const h = w * card.aspect;
+  const [u0, v0, u1, v1] = card.uv;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI + 0.3;
+    const dx = (Math.cos(a) * w) / 2;
+    const dz = (Math.sin(a) * w) / 2;
+    const first = pos.length / 3;
+    pos.push(-dx, -0.03, -dz, dx, -0.03, dz, dx, h, dz, -dx, h, -dz);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  const normals = new Float32Array(pos.length);
+  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+  g.setAttribute("normal", new BufferAttribute(normals, 3));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  g.userData.smooth = true;
+  return g;
+}
+
+/** Dịch sẵn shader của các biến thể (bản instanced, có bóng, lúc còn ẩn) để bật giữa trận không khựng. */
+export async function warmVariants(get: () => RootState, variants: FoliageVariant[]): Promise<void> {
+  const { gl, camera, scene } = get();
+  const warm = new Group();
+  for (const v of variants) {
+    const m = new InstancedMesh(v.geometry, v.material, 1);
+    m.castShadow = m.receiveShadow = true;
+    warm.add(m);
+  }
+  scene.add(warm);
+  // Lượt dịch bị huỷ (đổi bản đồ / pha trận) thì thôi: shader dịch ở lần vẽ đầu, chỉ khựng một nhịp.
+  await compile(gl as unknown as WebGPURenderer, warm, camera, scene)
+    .catch(() => undefined)
+    .finally(() => scene.remove(warm));
+}
+
+/**
+ * Các biến thể thẻ của tấm `id` (mỗi thẻ một hình do `shape` dựng, chung một vật liệu lá của tấm), đã dịch sẵn shader.
+ * `texture` của người gọi (dispose khi bỏ). null khi tắt / lỗi.
+ */
+export async function cardVariants(
+  get: () => RootState,
+  id: string,
+  sway: number,
+  translucency: number,
+  shape: (c: Card) => BufferGeometry,
+): Promise<{ variants: FoliageVariant[]; texture: Texture } | null> {
+  const sheet = await cardSheet(id);
+  if (!sheet) return null;
+  const material = leafMaterial(sheet.texture, sway, 0, translucency);
+  const variants = sheet.cards.map((c) => ({ geometry: shape(c), material }));
+  await warmVariants(get, variants);
+  return { variants, texture: sheet.texture };
 }
 
 // ---------------------------------------------------------------------------- mô hình thật (R3.6 đợt 2)
