@@ -6,13 +6,12 @@ import {
   Color,
   CylinderGeometry,
   DoubleSide,
-  Group,
   IcosahedronGeometry,
   InstancedMesh,
   MeshStandardMaterial,
   Object3D,
+  type Texture,
 } from "three";
-import type { WebGPURenderer } from "three/webgpu";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ANCHORS, CAMP, CAVE, LAKE, TREASURE_SITES, type GrassPatch, type World } from "@tentides/content";
 import { useProfile } from "./graphics.ts";
@@ -20,9 +19,8 @@ import { scopeFogReach } from "./DayCycle.tsx";
 import { aimZoom } from "./settings.ts";
 import { barkPbr, grain, mulberry32, patch, rockGeometry, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
-import { bladeDetail, broadLeafTexture, foliageVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, TUFTS, tuftDetail, type FoliageVariant } from "./foliage.ts";
+import { bladeDetail, broadLeafTexture, cardCross, cardVariants, foliageVariants, warmVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, TUFTS, tuftDetail, type Card, type FoliageVariant } from "./foliage.ts";
 import { assetLevel, loadModel } from "./gpu/assets.ts";
-import { compile } from "./shaderPrep.ts";
 
 // Cây cỏ của đảo hoang: cỏ thấp phủ khắp, cỏ vừa, đám cỏ tranh cao (ngồi vào là nấp được),
 // lau sậy quanh hồ, dương xỉ dưới tán dừa, bụi rậm có hoa, chuối rừng lá to, dứa dại gai góc ven rừng,
@@ -154,6 +152,22 @@ function bush(): { leaves: BufferGeometry; core: BufferGeometry } {
   const core = mergeGeometries(BUSH_BLOBS.map(([x, y, z, r]) => new IcosahedronGeometry(r * 0.7, 1).translate(x, y, z)))!;
   core.computeVertexNormals();
   return { leaves, core };
+}
+
+/**
+ * Bụi thẻ (đệm quanh gốc bụi thủ tục): vài cặp thẻ chéo nhau ở rìa các khối lá thấp của `BUSH_BLOBS`, chìa ra ngay trong khung bụi
+ * (rộng 1,9, cao 1,2): phá đường viền tròn của chùm lá bằng tàu lá thật. Chùm lá thủ tục vẫn nguyên nên chỗ nấp không đổi.
+ */
+function cardBush(card: Card): BufferGeometry {
+  const parts = BUSH_BLOBS.slice(0, 4).map(([x, y, z, r], k) => {
+    const w = r * 2.2;
+    const g = cardCross(card, w, w * 0.8, 2).rotateY(k * 1.3);
+    return g.translate(x * 1.35, Math.max(0, y - r * 0.9), z * 1.35);
+  });
+  const g = mergeGeometries(parts)!;
+  g.computeBoundingSphere();
+  g.userData.smooth = true;
+  return g;
 }
 
 /** Lá chuối: mỗi tàu lá là phiến rộng vươn lên rồi rủ xuống, mọc quanh ngọn một thân giả ngắn. */
@@ -461,43 +475,51 @@ function Instances({ spots, geometry, material, tint, heightScale = false, cast 
 }
 
 /**
- * Mô hình cây cỏ thật (R3.6 đợt 2: dương xỉ fern_02, gói 4 cây) cho mức gần; rỗng khi tắt / lỗi / chưa về. Dịch sẵn shader
- * (bản instanced, có bóng) lúc còn ẩn rồi mới trả về, để bật giữa trận không khựng.
- * Bụi rậm chưa có: bụi CC0 dày lá (Poly Haven didelta, searsia, othonna) 0,65–1,4 triệu tam giác, giản lược tới mức vẽ
- * được hàng trăm bụi thì mất hết lá; shrub_02 nhẹ nhưng chỉ là cành thưa (đổi cả chỗ nấp). Cần thẻ lá / impostor riêng.
+ * Cây cỏ thật cho mức gần / thay hình thủ tục; rỗng khi tắt / lỗi / chưa về. Dịch sẵn shader (bản instanced, có bóng) lúc còn ẩn
+ * rồi mới trả về, để bật giữa trận không khựng.
+ *  - fern: mô hình dương xỉ fern_02 (Poly Haven, gói 4 cây) cho mức gần.
+ *  - bush: thẻ bụi rậm (BlendSwap 30075 "2D Trees and bushes", 2 loại) thay chùm lá thủ tục ở mọi khoảng cách: bụi CC0 3D dày lá
+ *    (Poly Haven didelta, searsia, othonna) 0,65–1,4 triệu tam giác, giản lược tới mức vẽ được hàng trăm bụi thì mất hết lá,
+ *    còn shrub_02 chỉ là cành thưa (đổi cả chỗ nấp); thẻ chéo 6 tam giác, dày như bụi thủ tục (lõi sẫm vẫn vẽ).
+ *  - plants: dương xỉ thẻ (4 loại) rải thêm làm cảnh dưới tán, thấp (≤ 0,4 m): không che tầm nhìn.
  */
-function useRealFoliage(): { fern?: FoliageVariant[] } {
+type Real = { fern?: FoliageVariant[]; bush?: FoliageVariant[]; plants?: FoliageVariant[] };
+
+function useRealFoliage(): Real {
   const level = useProfile().assets;
   const get = useThree((s) => s.get);
-  const [real, setReal] = useState<{ fern?: FoliageVariant[] }>({});
+  const [real, setReal] = useState<Real>({});
   useEffect(() => {
     setReal({});
     if (assetLevel() === "off") return;
     let alive = true;
     const made: FoliageVariant[] = [];
-    void loadModel("fern").then(async (f) => {
-      if (!alive) return;
+    const sheets: Texture[] = [];
+    const ready = async (key: keyof Real, variants: FoliageVariant[]) => {
+      made.push(...variants);
+      await warmVariants(get, variants);
+      if (alive) setReal((r) => ({ ...r, [key]: variants }));
+    };
+    const cards = async (id: string, sway: number, translucency: number, shape: (c: Card) => BufferGeometry, key: keyof Real) => {
+      const r = await cardVariants(get, id, sway, translucency, shape);
+      if (!r) return;
+      made.push(...r.variants);
+      sheets.push(r.texture);
+      if (alive) setReal((x) => ({ ...x, [key]: r.variants }));
+    };
+    void loadModel("fern").then((f) => {
       // Dương xỉ thật rộng ≤1 m: nới ngang 1,6 cho gần cỡ dương xỉ thủ tục; cao bằng bản thủ tục (~0,3 m) để mức đồ hoạ có
       // mô hình không che người nằm nhiều hơn mức không có (như cỏ cao: dày như nhau ở mọi mức).
-      const fern = f ? foliageVariants(f.scene, 1.6, 0.32, 0.05, 0.6) : [];
-      made.push(...fern);
-      if (!made.length) return;
-      const { gl, camera, scene } = get();
-      const warm = new Group();
-      for (const v of made) {
-        const m = new InstancedMesh(v.geometry, v.material, 1);
-        m.castShadow = m.receiveShadow = true;
-        warm.add(m);
-      }
-      scene.add(warm);
-      await compile(gl as unknown as WebGPURenderer, warm, camera, scene).finally(() => scene.remove(warm));
-      if (alive) setReal({ fern });
+      if (f && alive) void ready("fern", foliageVariants(f.scene, 1.6, 0.32, 0.05, 0.6));
     });
+    void cards("card_bush", 0.025, 0.55, cardBush, "bush");
+    void cards("card_plant", 0.05, 0.6, (c) => cardCross(c, 0.9, 0.4, 3), "plants");
     return () => {
       alive = false;
       // Hình là của riêng ta; ảnh vân thuộc mô hình dùng chung (releaseAssets trả).
       for (const v of made) v.geometry.dispose();
       new Set(made.map((v) => v.material)).forEach((m) => m.dispose());
+      sheets.forEach((t) => t.dispose());
     };
   }, [level, get]);
   return real;
@@ -552,6 +574,8 @@ export function Vegetation({ world }: { world: World }) {
       })),
       // Cỏ cao dùng để nấp nên dày như nhau ở mọi mức đồ hoạ (máy yếu không được lợi thế nhìn xuyên cỏ).
       tall: fillPatches(world.tallGrass, 3.4, 16),
+      // Dương xỉ thẻ (chỉ vẽ khi có tài nguyên thật; thấp, thêm làm cảnh): thêm sau cùng, hạt giống riêng, không đụng vị trí cũ.
+      cardPlants: scatter(d(520, bio.fern), 41, (x, z, h, rand) => grassy(x, z, h) && !nearCamp(x, z, 8) && clearOfPoints(x, z, 2) && (underPalm(x, z) || nearTree(x, z, 6) || inland(x, z) > 38 || rand() < 0.15), [0.7, 1.3]),
       ferns: scatter(d(850, bio.fern), 17, (x, z, h, rand) => grassy(x, z, h) && !nearCamp(x, z, 8) && clearOfPoints(x, z, 2.5) && (underPalm(x, z) || nearTree(x, z, 6) || inland(x, z) > 38 || rand() < 0.15), [0.6, 1.3]),
       // Chuối rừng mọc thành cụm ở chỗ ẩm trong rừng, dưới tán cây lớn.
       bananas: scatter(d(170, bio.tropical), 19, (x, z, h, rand) => grassy(x, z, h) && inland(x, z) > 26 && !nearCamp(x, z, 12) && clearOfPoints(x, z, 3.5) && !nearTree(x, z, 1.8) && (nearTree(x, z, 9) || rand() < 0.25), [0.8, 1.35]),
@@ -626,7 +650,7 @@ export function Vegetation({ world }: { world: World }) {
     // Cảnh quan: pha màu lá cỏ về phía màu khô / úa (trừ hoa, đá, vỏ sò, gỗ trôi).
     const target = new Color(bio.tint);
     const out = { ...raw } as typeof raw;
-    for (const key of ["short", "medium", "tall", "fern", "bush", "bushCore", "pandan", "beachGrass", "creeper", "banana", "fernReal"] as const) {
+    for (const key of ["short", "medium", "tall", "fern", "bush", "bushCore", "pandan", "beachGrass", "creeper", "banana", "fernReal", "bushReal", "plantReal"] as const) {
       const base = raw[key];
       out[key] = ((i, c, p) => {
         base(i, c, p);
@@ -643,6 +667,10 @@ export function Vegetation({ world }: { world: World }) {
     }),
     [real, tints],
   );
+  // Cây thẻ (bụi, dương xỉ): mỗi loại thẻ một Instances, chia đều theo chỉ số.
+  const split = (v: FoliageVariant[] | undefined, list: Spot[]) => (v ?? []).map((_, k) => list.filter((_, i) => i % v!.length === k));
+  const bushSpots = useMemo(() => split(real.bush, spots.bushes), [real.bush, spots.bushes]);
+  const plantSpots = useMemo(() => split(real.plants, spots.cardPlants), [real.plants, spots.cardPlants]);
 
   function makeTints() {
     const FLOWERS = ["#e63946", "#ffd166", "#ffffff", "#ff8fab", "#ff7b00"];
@@ -662,6 +690,8 @@ export function Vegetation({ world }: { world: World }) {
       bushCore: ((i, c) => c.setHSL(0.25 + grain(i, 10) * 0.06, 0.4, 0.13)) as Tint,
       // Mô hình thật đã có màu lá trong ảnh: chỉ pha nhẹ từng cây (biome vẫn pha thêm như các loại khác).
       fernReal: ((i, c) => c.setHSL(0.26 + grain(i, 8) * 0.05, 0.25, 0.8 + grain(i, 9) * 0.15)) as Tint,
+      bushReal: ((i, c) => c.setHSL(0.24 + grain(i, 10) * 0.08, 0.3, 0.6 + grain(i, 11) * 0.14)) as Tint,
+      plantReal: ((i, c) => c.setHSL(0.26 + grain(i, 8) * 0.05, 0.3, 0.55 + grain(i, 9) * 0.15)) as Tint,
       flower: ((i, c) => c.set(FLOWERS[Math.floor(i / 4) % FLOWERS.length]!)) as Tint,
       rock: ((i, c) => c.setHSL(0.08, 0.06, 0.36 + grain(i, 12) * 0.16)) as Tint,
       shell: ((i, c) => c.setHSL(0.05 + grain(i, 13) * 0.08, 0.5, 0.82)) as Tint,
@@ -692,6 +722,12 @@ export function Vegetation({ world }: { world: World }) {
       <Instances spots={spots.bananas} geometry={geo.bananaLeaves} material={mats.banana} tint={tints.banana} cast farthest={far(230)} />
       <Instances spots={spots.pandans} geometry={geo.pandan} material={mats.ribbon} tint={tints.pandan} farthest={far(210)} />
       <Instances spots={spots.beachGrass} geometry={geo.beachGrass} material={mats.grass} tint={tints.beachGrass} heightScale farthest={far(90)} />
+      {real.bush?.map((v, k) => (
+        <Instances key={k} spots={bushSpots[k] ?? []} geometry={v.geometry} material={v.material} tint={tints.bushReal} farthest={far(90)} />
+      ))}
+      {real.plants?.map((v, k) => (
+        <Instances key={k} spots={plantSpots[k] ?? []} geometry={v.geometry} material={v.material} tint={tints.plantReal} farthest={far(70)} />
+      ))}
       <Instances spots={spots.creepers} geometry={geo.creeper} material={mats.creeper} tint={tints.creeper} farthest={far(90)} />
     </>
   );

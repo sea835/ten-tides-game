@@ -317,6 +317,8 @@ export interface TowerOpts {
   tier?: 1 | 2 | 3;
   /** Có mái dốc (nhà làng) thay cho sân thượng có lan can. */
   pitched?: boolean;
+  /** Nâng cả toà lên so với mặt nền khu (đài chỉ huy trên boong tàu). */
+  y0?: number;
 }
 
 /**
@@ -344,18 +346,27 @@ function towerBody(b: Builder, u0: number, v0: number, rot: number, o: TowerOpts
   const sA = -W / 2 + WALL_T + 0.75;
   const sB = sA + 1.5;
   const z0 = -D / 2 + WALL_T + 1.3;
-  const z1 = z0 + RUN;
+  // Vế phải nằm gọn trong toà: chừa chiếu nghỉ 1,3 m phía cửa, ≥ 1,1 m phía sau (nhà nông thì vế ngắn lại, dốc hơn).
+  const run = Math.min(RUN, D - 2 * WALL_T - 1.3 - 1.1);
+  const z1 = z0 + run;
   const stairEnd = sB + 0.75;
-  const slope = Math.atan2(FLOOR_H, RUN);
-  const rampLen = Math.hypot(FLOOR_H, RUN);
+  const slope = Math.atan2(FLOOR_H, run);
+  const rampLen = Math.hypot(FLOOR_H, run);
+  // Dốc quá 50° (nhân vật leo tối đa 55°, trượt từ 50°) thì làm bậc thang thật: mỗi bậc cao 0,4 m, dưới ngưỡng bước 0,5 m.
+  const stepped = slope > (50 * Math.PI) / 180;
+  const y0 = o.y0 ?? 0;
+  // Lối vào chính: nửa bề rộng ô cửa (cùng cách chia ô với tường trước bên dưới).
+  const doorHalf = W / (Math.max(3, Math.round(W / 2.4)) | 1) / 2;
 
   // Móng: khối bê tông chìm xuống đất cho khỏi hở chân trên nền dốc.
-  add(0, -0.7, 0, W + 0.4, 1.5, D + 0.4, "concrete", { part: "base" });
+  add(0, y0 - 0.7, 0, W + 0.4, 1.5, D + 0.4, "concrete", { part: "base" });
 
   for (let f = 0; f <= floors; f++) {
-    const y = f * FLOOR_H + 0.05;
+    const y = y0 + f * FLOOR_H + 0.05;
     const first = b.boxes.length;
-    if (f > 0) {
+    // Mái dốc đóng kín tầng áp mái bằng một tấm sàn đặc: không chừa lỗ cầu thang, không dựng vế dẫn lên đó.
+    const atticLid = !!o.pitched && f === floors;
+    if (f > 0 && !atticLid) {
       // Sàn tầng f, chừa lỗ cầu thang cho vế đi lên tới tầng này.
       const holeU = (f - 1) % 2 === 0 ? sA : sB;
       const hu0 = holeU - 0.75;
@@ -413,18 +424,31 @@ function towerBody(b: Builder, u0: number, v0: number, rot: number, o: TowerOpts
     }
     // Vế cầu thang từ tầng f lên f + 1 (vế chẵn đi về phía sau, vế lẻ quay lại).
     const upBack = f % 2 === 0;
-    add(upBack ? sA : sB, y + FLOOR_H / 2 - 0.12, (z0 + z1) / 2, 1.45, 0.2, rampLen, "concrete", { pitch: upBack ? -slope : slope, part: "floor" });
+    // Vế lên tầng áp mái (mái dốc) bị tấm sàn kín chặn đầu: không dựng.
+    const toAttic = !!o.pitched && f === floors - 1;
+    if (stepped && !toAttic) {
+      const n = 8;
+      const rise = FLOOR_H / n;
+      const tread = run / n;
+      for (let i = 0; i < n; i++) add(upBack ? sA : sB, y + (i + 0.5) * rise, upBack ? z0 + (i + 0.5) * tread : z1 - (i + 0.5) * tread, 1.45, rise, tread + 0.02, "concrete", { part: "floor" });
+    } else if (!toAttic) add(upBack ? sA : sB, y + FLOOR_H / 2 - 0.12, (z0 + z1) / 2, 1.45, 0.2, rampLen, "concrete", { pitch: upBack ? -slope : slope, part: "floor" });
     // Vách ngăn có cửa, thùng gỗ làm chỗ nấp, chỗ rơi đồ.
+    let px: number | null = null;
     if (W >= 11) {
-      const px = stairEnd + (W / 2 - stairEnd) * (0.35 + b.rand() * 0.3);
+      px = stairEnd + (W / 2 - stairEnd) * (0.35 + b.rand() * 0.3);
+      // Vách tầng trệt không chắn lối cửa chính (chừa 0,8 m bên ngoài ô cửa).
+      if (f === 0 && Math.abs(px) < doorHalf + 0.8) px = doorHalf + 0.8;
       add(px, wallY, -D / 4 - 0.8, 0.15, hw, D / 2 - 1.8, "plaster", { tint: "#e6e1d6", part: "wall" });
       add(px, wallY, D / 4 + 0.8, 0.15, hw, D / 2 - 1.8, "plaster", { tint: "#e6e1d6", part: "wall" });
     }
     const crates = 1 + Math.floor(b.rand() * 2);
     for (let k = 0; k < crates; k++) {
-      const cu = stairEnd + 1 + b.rand() * (W / 2 - stairEnd - 2);
-      const cv = -D / 2 + 1.2 + b.rand() * (D - 2.4);
+      let cu = stairEnd + 1 + b.rand() * (W / 2 - stairEnd - 2);
+      let cv = -D / 2 + 1.2 + b.rand() * (D - 2.4);
       const s = 0.9 + b.rand() * 0.3;
+      // Thùng không nằm trên vách ngăn (chắn luôn ô thông giữa hai buồng) và không chắn lối vào từ cửa chính.
+      if (px !== null && Math.abs(cu - px) < s / 2 + 0.6) cu = Math.min(px + s / 2 + 0.6, W / 2 - WALL_T - s / 2);
+      if (f === 0 && Math.abs(cu) < doorHalf + 0.7 && cv - s / 2 < -D / 2 + WALL_T + 2.4) cv = -D / 2 + WALL_T + 2.4 + s / 2;
       add(cu, y + s / 2, cv, s, s, s, "wood", { part: "prop", prop: "crate" });
     }
     if (o.tier) {
@@ -481,7 +505,7 @@ export function buildCity(b: Builder) {
   }
 }
 
-export function container(add: ReturnType<Builder["local"]>, u: number, y: number, v: number, rand: Rand) {
+export function container(add: ReturnType<Builder["local"]>, u: number, y: number, v: number, rand: () => number) {
   const tints = ["#b5372c", "#2f5f8f", "#d98e1e", "#3f7a3a", "#7b7b7b", "#8a3f7a", "#1f6f6f"];
   add(u, y + 1.3, v, 6.1, 2.6, 2.44, "container", { tint: tints[Math.floor(rand() * tints.length)] });
 }
@@ -505,15 +529,23 @@ function buildPort(b: Builder) {
   const ship = b.local(shipU, shipV, Math.PI / 2);
   ship(0, -3.5, 0, 54, 11, 15, "hull", { tint: "#6e1f1a" });
   ship(0, 2.1, 0, 52, 0.3, 14, "metal", { tint: "#6b6f72" });
-  for (const side of [-7.1, 7.1]) ship(0, 2.8, side, 52, 1.1, 0.2, "metal", { tint: "#8a8f92" });
+  // Lan can mạn bờ kè chừa lối rộng 2,4 m ngay chỗ cầu lên tàu (gang ở u = -10 theo khung tàu).
+  ship(0, 2.8, 7.1, 52, 1.1, 0.2, "metal", { tint: "#8a8f92" });
+  ship(-18.6, 2.8, -7.1, 14.8, 1.1, 0.2, "metal", { tint: "#8a8f92" });
+  ship(8.6, 2.8, -7.1, 34.8, 1.1, 0.2, "metal", { tint: "#8a8f92" });
   for (const end of [-26.1, 26.1]) ship(end, 2.8, 0, 0.2, 1.1, 14, "metal", { tint: "#8a8f92" });
   for (let k = 0; k < 5; k++) {
     const cu = -18 + k * 6.6;
     const stack = 1 + Math.floor(b.rand() * 3);
-    for (let lv = 0; lv < stack; lv++) for (const cv of [-3, 0, 3]) if (b.rand() < 0.75) container(ship, cu, 2.25 + lv * 2.6, cv, b.rand);
+    // Cùng số lần bốc ngẫu nhiên như cũ, nhưng mỗi cột chỉ dựng liền từ boong lên tới tầng đầu tiên bị bỏ trống (không có container lơ lửng).
+    const tint: number[][] = [];
+    for (let lv = 0; lv < stack; lv++) tint.push([-3, 0, 3].map(() => (b.rand() < 0.75 ? b.rand() : -1)));
+    [-3, 0, 3].forEach((cv, ci) => {
+      for (let lv = 0; lv < stack && tint[lv]![ci]! >= 0; lv++) container(ship, cu, 2.25 + lv * 2.6, cv, () => tint[lv]![ci]!);
+    });
   }
   b.lootLocal(shipU, shipV, Math.PI / 2, 16, 2.25, 4, 2);
-  tower(b, shipU, shipV - 20, Math.PI / 2, { floors: 3, w: 10, d: 11, mat: "metal", tint: "#e8e6e0", tier: 2 });
+  tower(b, shipU, shipV - 20, Math.PI / 2, { floors: 3, w: 10, d: 11, mat: "metal", tint: "#e8e6e0", tier: 2, y0: 2.25 });
   // Cầu lên tàu: dốc từ bờ kè lên boong.
   const gang = b.local(quayU - 0.6, shipV + 10, Math.PI / 2);
   gang(0, 1.05, 0, 1.6, 0.2, Math.hypot(5, 2.25), "metal", { tint: "#555a5e", pitch: -Math.atan2(2.25, 5) });
@@ -557,7 +589,7 @@ function buildPort(b: Builder) {
     for (const lu of [-4, 4]) for (const lv of [-5, 5]) add(lu, 13, lv, 1, 26, 1, "metal", { tint: "#e0b21a" });
     add(0, 26.5, 0, 9, 1.4, 11, "metal", { tint: "#e0b21a" });
     add(12, 27.6, 0, 40, 1.2, 1.6, "metal", { tint: "#e0b21a" });
-    add(-2, 24, 0, 3, 3, 3, "metal", { tint: "#d8d4c8" });
+    add(-2, 24.4, 0, 3, 3, 3, "metal", { tint: "#d8d4c8" });
   }
   // Văn phòng cảng.
   tower(b, 10, 5, 0, { floors: 3, w: 12, d: 10, tier: 1 });
@@ -706,7 +738,8 @@ export function buildArmory(b: Builder, fence = true) {
   // Dốc lên tháp theo trục u (khung quay 90° để chiều dài dốc nằm dọc trục u).
   const slope = Math.atan2(6.1, 9);
   const ramp = b.local(-18 - 2.2 - 4.5, -12, Math.PI / 2);
-  ramp(0, 3.05, 0, 1.2, 0.2, Math.hypot(6.1, 9), "wood", { tint: "#7a6040", pitch: slope });
+  // Khung quay 90° nên đầu +v là đầu +x (phía tháp): phải nghiêng âm để đầu +v ngóc lên (nghiêng dương hạ đầu +v xuống).
+  ramp(0, 3.05, 0, 1.2, 0.2, Math.hypot(6.1, 9), "wood", { tint: "#7a6040", pitch: -slope });
   b.lootAt(-18, 6.25, -12, 3);
   // Bao cát, thùng đạn ngoài sân.
   for (let k = 0; k < 8; k++) b.add(-20 + k * 5.5, 0.45, -6 + (k % 3) * 3, 2.6, 0.9, 0.8, "sandbag");
@@ -1379,6 +1412,7 @@ export function battleMap(seed: number): BattleMap {
     loot.push(...b.loot);
   }
 
+  const boxIndex = buildIndex(boxes);
   const inSite = (x: number, z: number, grow: number) => BATTLE_SITES.find((s) => outside(s, x, z, grow) === 0) ?? null;
   const surface = (x: number, z: number): Surface => {
     const inland = shoreR(x, z) - Math.hypot(x, z);
@@ -1417,7 +1451,14 @@ export function battleMap(seed: number): BattleMap {
     isClear: (x, z, margin) => !inSite(x, z, margin) && !(x > PORT_QUAY_X - margin && Math.abs(z + 20) < 64 + margin),
   };
   const rand = makeRand(subSeed(seed, "battle"));
-  world.trees = battleTrees(rand, world);
+  // Bỏ cây mọc trong khối đã dựng, dưới nước/sát mép nước, hay dưới đáy hố: cùng phép lọc `rooted` của chiến trường (warKit.ts).
+  world.trees = battleTrees(rand, world).filter((t) => {
+    const h = world.heightAt(t.x, t.z);
+    if (h < 0.8) return false;
+    const rim = (world.heightAt(t.x + 3, t.z) + world.heightAt(t.x - 3, t.z) + world.heightAt(t.x, t.z + 3) + world.heightAt(t.x, t.z - 3)) / 4;
+    if (rim - h > 0.6) return false;
+    return ![0.4, 1.2, 2.5].some((dy) => insideBox(boxIndex, t.x, h + dy, t.z, trunkRadius(t) + 0.2));
+  });
   world.palms = world.trees.filter((t) => t.kind === "palm").map((t) => ({ x: t.x, z: t.z, height: t.height, lean: t.lean }));
   world.tallGrass = battleGrass(rand, world);
 
@@ -1434,7 +1475,7 @@ export function battleMap(seed: number): BattleMap {
     mines.push(p);
   }
 
-  const map: BattleMap = { layout: "island", half: 240, flags: [], world, sites: BATTLE_SITES, boxes, loot, mines, index: buildIndex(boxes) };
+  const map: BattleMap = { layout: "island", half: 240, flags: [], world, sites: BATTLE_SITES, boxes, loot, mines, index: boxIndex };
   cache.set(seed, map);
   registerMap(map);
   return map;

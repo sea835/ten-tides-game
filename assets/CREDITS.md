@@ -41,6 +41,7 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Lá | Shrub 04 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/shrub_04) | CC0 |
 | Lá | Shrub 03 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/shrub_03) | CC0 |
 | Lá | Grass Medium 02 | Rico Cilliers | [Poly Haven](https://polyhaven.com/a/grass_medium_02) | CC0 |
+| Thẻ cây cỏ | 2D Trees and bushes | mark06gt | [BlendSwap](https://blendswap.com/blend/30075) | CC0 (người đăng khai) |
 | Mô hình | Old Military Crate | Jack Mava | [Poly Haven](https://polyhaven.com/a/old_military_crate) | CC0 |
 | Mô hình | Wooden Crate 02 | James Ray Cock, Jurita Burger | [Poly Haven](https://polyhaven.com/a/wooden_crate_02) | CC0 |
 | Mô hình | Ammo Box | DanKit | [Poly Haven](https://polyhaven.com/a/ammo_box) | CC0 |
@@ -52,7 +53,12 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Mô hình | Weathered AKM rifle | LonesomeDucky | [BlendSwap](https://blendswap.com/blend/31806) | CC0 (người đăng khai) |
 | Mô hình | Heckler &amp; Koch 416 Retextured | Knife | [BlendSwap](https://blendswap.com/blend/5613) | CC0 (người đăng khai) |
 | Mô hình | BERETTA 92 FS LowPoly | ccddxxff | [BlendSwap](https://blendswap.com/blend/2795) | CC0 (người đăng khai) |
+| Mô hình | Firearms_kit_1.0 | Britdawgmasterfunk | [BlendSwap](https://blendswap.com/blend/28872) | CC0 (người đăng khai) |
+| Mô hình | Weathered Rifle Scope | LonesomeDucky | [BlendSwap](https://blendswap.com/blend/31807) | CC0 (người đăng khai) |
 | Mô hình | Marui L96 AWS Sniper Rifle | nokkaew | [BlendSwap](https://blendswap.com/blend/8803) | CC0 (người đăng khai) |
 | Mô hình | ump-45 | sababugs112 | [BlendSwap](https://blendswap.com/blend/20795) | CC0 (người đăng khai) |
 | Mô hình | SCAR-L | Furnari | [BlendSwap](https://blendswap.com/blend/9342) | CC0 (người đăng khai) |
 | Mô hình | Desert Eagle Pistol - Silver | Ronikos | [BlendSwap](https://blendswap.com/blend/14495) | CC0 (người đăng khai) |
+| Mô hình | Minigun | RedFrost | [BlendSwap](https://blendswap.com/blend/15177) | CC0 (người đăng khai) |
+| Mô hình | SVT-40 | AceofKnaves | [BlendSwap](https://blendswap.com/blend/17778) | CC0 (người đăng khai) |
+| Mô hình | Kriss V Super | cikolas | [BlendSwap](https://blendswap.com/blend/8086) | CC0 (người đăng khai) |
