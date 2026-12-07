@@ -13,6 +13,9 @@ const GUNS: Record<string, { model: string; muzzle: V3; sight: number }> = {
   ump45: { model: "gun_ump45", muzzle: [0, 0.095, 0.35], sight: 0.165 },
   scar: { model: "gun_scar", muzzle: [0, 0.1, 0.51], sight: 0.178 },
   deagle: { model: "gun_deagle", muzzle: [0, 0.085, 0.215], sight: 0.108 },
+  minigun: { model: "gun_minigun", muzzle: [0, 0.08, 0.78], sight: 0.2 },
+  sks: { model: "gun_sks", muzzle: [0, 0.095, 0.66], sight: 0.13 },
+  vector: { model: "gun_vector", muzzle: [0, 0.095, 0.355], sight: 0.16 },
 };
 const rail = (sight: number) => sight - 0.012;
 

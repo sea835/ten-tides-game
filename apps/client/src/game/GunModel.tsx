@@ -1187,7 +1187,7 @@ export function GunModel({ weaponId, sight = "", atts = "", skin = "", scale = 1
 // ---------------------------------------------------------------------------- mô hình thật (R3.3)
 
 /** Súng có mô hình GLB (manifest tài nguyên) cho góc thứ nhất: id súng → id mô hình. */
-const REAL_GUNS: Record<string, string> = { akm: "gun_akm", m416: "gun_m416", p92: "gun_p92", awm: "gun_awm", ump45: "gun_ump45", scar: "gun_scar", deagle: "gun_deagle" };
+const REAL_GUNS: Record<string, string> = { akm: "gun_akm", m416: "gun_m416", p92: "gun_p92", awm: "gun_awm", ump45: "gun_ump45", scar: "gun_scar", deagle: "gun_deagle", minigun: "gun_minigun", sks: "gun_sks", vector: "gun_vector" };
 
 const realGunFits = (weaponId: string, anchors: Record<string, V3>) => {
   const g = GUNS[weaponId];

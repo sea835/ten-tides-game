@@ -64,7 +64,11 @@ Tải từ BlendSwap cần tài khoản (miễn phí). Tệp là `.blend`; `pnpm
 9342 → `gun_scar`, 14495 → `gun_deagle`. Chưa gắn được 8086, 7252, 17942 (lệch tư thế cầm so với số thủ tục, xem
 REALISM-R3-PLAN.md); 31807 là phụ kiện.
 
-Còn lại cho lượt sau: 16951 M1903, 18451 M9 Beretta, 15177 / 25753 Minigun, 19462 2x Scope, 10077 SCAR-H, 2691 UMP45.
+Đã gắn vào game (07/12/2026): 15177 → `gun_minigun` (bỏ băng đạn, ổ bu-lông 101k tam giác và khung tay xách), 17778 SVT-40 → `gun_sks`
+(bỏ ống ngắm liền súng; thước ngắm sau không có nên chỉ còn đầu ruồi), 8086 → `gun_vector` (hạ hai thước ngắm 0,8 / 0,6 cm cho khớp
+đường ngắm, thêm khối băng đạn).
+
+Còn lại cho lượt sau: 16951 M1903, 18451 M9 Beretta, 25753 Minigun, 19462 2x Scope, 10077 SCAR-H, 2691 UMP45.
 
 **Đánh giá sau khi mở bằng Blender** (ảnh xem nhanh, 04/12/2026):
 - 31806 AKM: tốt nhất. Low-poly 5,3k tam giác, đúng kích thước thật, vân PBR 4K đóng gói. Băng đạn và bệ khoá nòng là mảnh rời.

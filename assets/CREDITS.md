@@ -56,3 +56,6 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Mô hình | ump-45 | sababugs112 | [BlendSwap](https://blendswap.com/blend/20795) | CC0 (người đăng khai) |
 | Mô hình | SCAR-L | Furnari | [BlendSwap](https://blendswap.com/blend/9342) | CC0 (người đăng khai) |
 | Mô hình | Desert Eagle Pistol - Silver | Ronikos | [BlendSwap](https://blendswap.com/blend/14495) | CC0 (người đăng khai) |
+| Mô hình | Minigun | RedFrost | [BlendSwap](https://blendswap.com/blend/15177) | CC0 (người đăng khai) |
+| Mô hình | SVT-40 | AceofKnaves | [BlendSwap](https://blendswap.com/blend/17778) | CC0 (người đăng khai) |
+| Mô hình | Kriss V Super | cikolas | [BlendSwap](https://blendswap.com/blend/8086) | CC0 (người đăng khai) |
