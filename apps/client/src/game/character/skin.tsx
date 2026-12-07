@@ -41,17 +41,18 @@ export function restPivots(p: RigPivots): Record<string, [number, number, number
   return out;
 }
 
-interface Template {
+export interface Template {
   /** GLTFLoader tách lưới nhiều vật liệu thành nhiều SkinnedMesh (mỗi vật liệu một cái) dùng chung một bộ xương. */
   meshes: SkinnedMesh[];
   /** Tư thế gốc của từng xương trong khung nhân vật (nghịch đảo boneInverses). */
   rest: Map<string, Matrix4>;
 }
 
-let template: Promise<Template | null> | null = null;
+const templates = new Map<string, Promise<Template | null>>();
 
-function loadTemplate(): Promise<Template | null> {
-  return (template ??= loadModel("soldier").then((m) => {
+function loadTemplate(id: string): Promise<Template | null> {
+  let t = templates.get(id);
+  if (!t) templates.set(id, (t = loadModel(id).then((m) => {
     if (!m) return null;
     const meshes: SkinnedMesh[] = [];
     m.scene.traverse((o) => {
@@ -62,19 +63,20 @@ function loadTemplate(): Promise<Template | null> {
     const rest = new Map<string, Matrix4>();
     sk.bones.forEach((b, i) => rest.set(b.name, sk.boneInverses[i]!.clone().invert()));
     return { meshes, rest };
-  }));
+  })));
+  return t;
 }
 
-/** Mô hình lính đã tải xong (null khi chưa có / tắt tài nguyên thật: giữ hình thủ tục). */
-export function useSoldierTemplate(): Template | null {
+/** Mô hình lính đã tải xong (null khi chưa có / tắt tài nguyên thật: giữ hình thủ tục). `soldier_arms`: tay góc nhìn thứ nhất. */
+export function useSoldierTemplate(id = "soldier"): Template | null {
   const [t, setT] = useState<Template | null>(null);
   useEffect(() => {
     let live = true;
-    void loadTemplate().then((v) => live && setT(v));
+    void loadTemplate(id).then((v) => live && setT(v));
     return () => {
       live = false;
     };
-  }, []);
+  }, [id]);
   return t;
 }
 

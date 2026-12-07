@@ -253,6 +253,30 @@ export function giveWeapon(kit: KitState, def: WeaponDef, mag = def.mag): Droppe
   return dropped;
 }
 
+/**
+ * Vứt khẩu đang cầm (phím G): súng xuống đất, đạn trong băng trả về đạn dự trữ, ống ngắm và phụ kiện tháo ra rơi theo
+ * (nhặt lại lắp vào khẩu khác được). Cầm sang khẩu còn lại (súng chính trước), hết súng thì tay không.
+ */
+export function dropActive(kit: KitState): Dropped {
+  const slot = kit.active;
+  if (!isGunSlot(slot)) return [];
+  const def = weaponIn(kit, slot);
+  if (!def) return [];
+  const dropped: Dropped = [def.id];
+  addAmmo(kit, def.ammo, magOf(kit, slot));
+  const sight = sightOf(kit, slot);
+  if (sight) dropped.push(`sight:${sight}`);
+  for (const id of attOf(kit, slot).split(",")) if (id) dropped.push(`att:${id}`);
+  kit[slot] = "";
+  setSight(kit, slot, "");
+  setAtt(kit, slot, "");
+  setMag(kit, slot, 0);
+  resetFlip(kit, slot);
+  kit.reloading = false;
+  kit.active = GUN_SLOTS.find((s) => kit[s]) ?? "";
+  return dropped;
+}
+
 /** Nhận một món (mua hoặc nhặt). Trả về false nếu không nhận được (đầy, không tốt hơn...). */
 export function receive(kit: KitState, item: string, dropped: Dropped): boolean {
   const def = WEAPON.get(item);

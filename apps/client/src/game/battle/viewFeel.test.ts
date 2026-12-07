@@ -38,11 +38,12 @@ describe("ngắm nghía vũ khí", () => {
     expect(p.glint).toBeGreaterThan(0.9);
   });
 
-  it("phím việc khác huỷ, phím I không bị F chiếm", () => {
+  it("phím việc khác huỷ (cả G vứt súng), F tự bật tắt nên không nằm trong danh sách huỷ", () => {
     expect(cancelsInspect("KeyR")).toBe(true);
     expect(cancelsInspect("Digit2")).toBe(true);
     expect(cancelsInspect("ShiftLeft")).toBe(true);
-    expect(cancelsInspect("KeyI")).toBe(false);
+    expect(cancelsInspect("KeyG")).toBe(true);
+    expect(cancelsInspect("KeyF")).toBe(false);
     expect(cancelsInspect("KeyW")).toBe(false);
   });
 });

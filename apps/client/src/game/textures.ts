@@ -383,7 +383,9 @@ function assignNodes(material: MeshStandardMaterial, patch: Patch) {
     const tex = detailTextures();
     const pos = world ? positionWorld : positionGeometry;
     const nrm = world ? normalWorldGeometry : normalGeometry;
-    const w0 = nrm.normalize().abs().pow(vec3(4));
+    // Không normalize: trọng số chia cho tổng ngay dưới nên độ dài pháp tuyến không ảnh hưởng; khối chưa có pháp tuyến
+    // (hình rỗng React vừa thay, lọt vào lượt dịch sẵn) thì normalize(vec3(0)) là hằng lỗi, WGSL từ chối cả shader.
+    const w0 = nrm.abs().pow(vec3(4));
     const w = w0.div(w0.x.add(w0.y).add(w0.z).add(1e-5));
     const p = pos.mul(uniforms.scale);
     // Lệch mip bậc rưỡi: vân mềm hơn, đạo hàm (cho bump) đỡ lấm tấm.

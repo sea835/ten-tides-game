@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KitState } from "@tentides/protocol";
-import { everything, giveWeapon, magSize, priceOf, receive, reloadStep, reloadTime, resetKit } from "./kit.ts";
+import { dropActive, everything, giveWeapon, magSize, priceOf, receive, reloadStep, reloadTime, resetKit } from "./kit.ts";
 import { DUAL_MAG_RELOAD, WEAPON } from "@tentides/content";
 
 function kit() {
@@ -175,5 +175,22 @@ describe("hành trang Battleground", () => {
     giveWeapon(k, WEAPON.get("scar")!);
     expect(k.att1).toBe("dualmag");
     expect(reloadTime(k, "primary1")).toBeCloseTo(WEAPON.get("scar")!.reload);
+  });
+
+  it("vứt khẩu đang cầm: súng, ống ngắm, phụ kiện rơi xuống, đạn trong băng về dự trữ, cầm sang khẩu còn lại", () => {
+    const k = kit();
+    receive(k, "m416", []);
+    receive(k, "p92", []);
+    k.active = "primary1";
+    k.sight1 = "reddot";
+    k.att1 = "comp";
+    const before = k.ammo.get("556") ?? 0;
+    expect(dropActive(k)).toEqual(["m416", "sight:reddot", "att:comp"]);
+    expect([k.primary1, k.sight1, k.att1, k.mag1]).toEqual(["", "", "", 0]);
+    expect(k.ammo.get("556")).toBe(before + WEAPON.get("m416")!.mag);
+    expect(k.active).toBe("pistol");
+    expect(dropActive(k)).toEqual(["p92"]);
+    expect(k.active).toBe("");
+    expect(dropActive(k)).toEqual([]);
   });
 });

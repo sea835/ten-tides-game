@@ -118,7 +118,7 @@ import { DEFAULT_BOTS, applyBattleSettings, clampBots } from "./settings.ts";
 import { War, type Side } from "./war.ts";
 import { Naval, parseSeat } from "./naval.ts";
 import { VoiceRelay } from "./voice.ts";
-import { addAmmo, ammoOf, attOf, copyKit, everything, isGunSlot, magOf, magSize, priceOf, receive, reloadStep, reloadTime, resetKit, setMag, weaponIn, type GunSlot } from "./kit.ts";
+import { addAmmo, ammoOf, attOf, copyKit, dropActive, everything, isGunSlot, magOf, magSize, priceOf, receive, reloadStep, reloadTime, resetKit, setMag, weaponIn, type GunSlot } from "./kit.ts";
 
 // Phòng Battleground: ai cũng xuất phát ở một chỗ ngẫu nhiên trên đảo, bấm B mua súng, giáp, lựu đạn bằng tiền
 // khởi điểm, nhặt đồ trong nhà và kho vũ khí, vùng an toàn thu hẹp dần; người (hoặc máy) cuối cùng còn sống thắng.
@@ -423,6 +423,17 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       this.cancelTimer(id);
       this.timers.set(id, { kind: "heal", left: HEALS[kind].seconds, heal: kind });
       p.kit.healing = kind;
+    });
+
+    // Phím G: vứt khẩu đang cầm xuống ngay trước mặt (nằm xe thì thôi).
+    this.onMessage(Messages.drop, (client) => {
+      const id = this.playerOf(client);
+      const p = id && this.state.players.get(id);
+      if (!id || !p || !p.alive || p.vehicle) return;
+      const dropped = dropActive(p.kit);
+      if (!dropped.length) return;
+      this.cancelTimer(id);
+      this.dropAround(dropped, p.x, p.y, p.z);
     });
 
     this.onMessage(Messages.pickup, PickupMessage, (client, { id: itemKey }) => {

@@ -33,13 +33,15 @@ import { isTyping, view } from "../input.ts";
 import { useRoomSnapshot } from "../useRoomSnapshot.ts";
 import { gun } from "./Shooter.tsx";
 import { getSettings } from "../settings.ts";
-import { effects, eject, hitStopScale, muzzle, recoil, seat, stance } from "./runtime.ts";
+import { effects, eject, getBattleHud, hitStopScale, muzzle, recoil, seat, stance } from "./runtime.ts";
 import { localPosition } from "../shared.ts";
 import { viewGlint } from "../viewGlint.ts";
 import { BarrelFx, barrelFxHook, type BarrelFxApi } from "./BarrelFx.tsx";
 import { INSPECT_DUR, cancelInspect, cancelsInspect, inspect, inspectPose, newPose, startInspect } from "./viewInspect.ts";
 import { landKick, newInertia, resetInertia, updateInertia } from "./viewInertia.ts";
 import { phaseRate } from "../character/gait.ts";
+import { useSoldierTemplate } from "../character/skin.tsx";
+import { GRENADE_ARM, KNIFE_ARM, SkinArms, leftArm, rightArm } from "./viewArms.tsx";
 
 // Súng trước mặt khi nhìn bằng mắt (góc thứ nhất): cầm thấp bên phải, lắc theo bước chân, trễ theo cú xoay chuột,
 // giật như lò xo khi bắn (báng lùi vào vai, nòng hất lên, lệch ngang, nghiêng), nhún khi đáp đất; ngắm thì nâng
@@ -250,6 +252,7 @@ export function ViewModel({ room }: { room: IslandRoom }) {
     inspectHeld: "",
   });
   const fx = useRef<BarrelFxApi>(null);
+  const arms = useSoldierTemplate("soldier_arms");
   const held = useRoomSnapshot(room, (st) => {
     const p = st.players.get(myId(room));
     const k = p?.kit;
@@ -326,7 +329,7 @@ export function ViewModel({ room }: { room: IslandRoom }) {
     const meleeK = meleeT < 0.5 ? meleeT / 0.5 : 1;
     const meleeOn = meleeK < 1;
 
-    // Ngắm nghía (phím I): chỉ khi cầm súng, đứng yên tay (không ngắm, thay đạn, chạy, rút súng, đâm dao). Mọi việc
+    // Ngắm nghía (phím F): chỉ khi cầm súng, đứng yên tay (không ngắm, thay đạn, chạy, rút súng, đâm dao). Mọi việc
     // khác (bắn, ngắm, thay đạn, chạy, đổi món) huỷ ngay.
     const reloadingNow = gun.reloadUntil > now;
     const insT = inspect.hold >= 0 ? inspect.hold : (now - inspect.at) / 1000;
@@ -564,12 +567,16 @@ export function ViewModel({ room }: { room: IslandRoom }) {
     fx.current?.update(dt, now / 1000, camera, !!def);
   });
 
-  // Phím I: ngắm nghía súng; bấm chuột, lăn chuột hay phím việc khác thì huỷ ngay (không chờ khung hình sau).
+  // Phím F: ngắm nghía súng; bấm chuột, lăn chuột hay phím việc khác thì huỷ ngay (không chờ khung hình sau).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) || seat.id) return;
-      if (e.code === "KeyI") {
-        if (!e.repeat) inspect.request = true;
+      if (e.code === "KeyF") {
+        // F: xem súng khi không có gì để nhặt / lên (đứng cạnh đồ, xe thì F vẫn là nhặt, lên xe: LocalPlayer); bấm lại thì thôi.
+        const hud = getBattleHud();
+        if (e.repeat || hud.nearItem || hud.nearTank || room.state.battleMode === "naval") return;
+        if (inspect.at) cancelInspect();
+        else inspect.request = true;
       } else if (inspect.at && cancelsInspect(e.code)) cancelInspect();
     };
     const onCancel = () => {
@@ -604,14 +611,14 @@ export function ViewModel({ room }: { room: IslandRoom }) {
           <>
             <GunModel weaponId={weapon} sight={sightId} atts={atts} skin={skin} scale={1} view />
             {(sightId || weapon === "scar") && <Reticle weapon={weapon} sight={sightId || "builtin"} />}
-            <RightHand />
+            {!arms && <RightHand />}
             <group ref={leftG} position={support}>
-              <LeftHand outfit={outfit} pistol={def.class === "pistol"} />
+              {!arms && <LeftHand outfit={outfit} pistol={def.class === "pistol"} />}
               <group ref={spareMag} position={[-0.005, 0.045, 0]} visible={false}>
                 <MagModel weaponId={weapon} view />
               </group>
             </group>
-            <RightArm outfit={outfit} />
+            {arms ? <SkinArms tpl={arms} outfit={outfit} right={gunG} left={leftG} rightSpec={rightArm(def.class)} leftSpec={leftArm(def.class, atts)} /> : <RightArm outfit={outfit} />}
             <group position={ejectPort(weapon)}>
               <group ref={ejectRef} />
             </group>
@@ -629,7 +636,7 @@ export function ViewModel({ room }: { room: IslandRoom }) {
           <group rotation-y={Math.PI}>
             <KnifeModel view />
           </group>
-          <HoldingHand outfit={outfit} />
+          {arms ? <SkinArms tpl={arms} outfit={outfit} right={knifeG} rightSpec={KNIFE_ARM} /> : <HoldingHand outfit={outfit} />}
         </group>
         <group ref={throwG} visible={false}>
           {thrown && (
@@ -637,7 +644,7 @@ export function ViewModel({ room }: { room: IslandRoom }) {
               <ThrowableModel id={thrown} view />
             </group>
           )}
-          <HoldingHand outfit={outfit} />
+          {arms ? <SkinArms tpl={arms} outfit={outfit} right={throwG} rightSpec={GRENADE_ARM} /> : <HoldingHand outfit={outfit} />}
         </group>
       </group>
       <BarrelFx api={fx} layer={VIEW_LAYER} />

@@ -149,6 +149,23 @@ export function liftHeight(v: number, mode: GaitMode = "stand"): number {
   return (mode === "crouch" ? 0.07 : 0.08) + r * Math.min(0.28, 0.035 * v);
 }
 
+// ---------------------------------------------------------------------------- đứng yên tự nhiên
+
+/**
+ * Dồn trọng tâm khi đứng yên, −1 (dồn hết sang chân phải) … 1 (chân trái): người thật đứng lì trên một chân một lúc
+ * rồi mới chuyển sang chân kia, không lắc đều như con lắc. Hai sóng chu kỳ lệch nhau (7,5 s và 11,3 s) cho nhịp không
+ * lặp lại, qua tanh để dừng lâu ở hai đầu và chuyển nhanh ở giữa. `t` giây, đã cộng lệch pha riêng từng người.
+ */
+export function weightShift(t: number): number {
+  const raw = Math.sin((t * Math.PI * 2) / 7.5) + 0.5 * Math.sin((t * Math.PI * 2) / 11.3 + 1);
+  return Math.tanh(2.2 * raw) / Math.tanh(2.2 * 1.5);
+}
+
+/** Lắc nhẹ không đều (−1…1) cho đầu, thân khi đứng yên: tổng hai sóng chu kỳ lệch nhau. */
+export function idleNoise(t: number, period: number): number {
+  return 0.65 * Math.sin((t * Math.PI * 2) / period) + 0.35 * Math.sin((t * Math.PI * 2) / (period * 0.53) + 2.1);
+}
+
 // ---------------------------------------------------------------------------- quay tại chỗ có bước
 
 /** Vùng chết: thân trên quay quá chừng này so với hai bàn chân thì nhấc chân bước xoay theo. */

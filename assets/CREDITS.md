@@ -65,3 +65,4 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Nhân vật | Thân người, proxy male1591, da young_caucasian_male, mắt, lông mày, bộ male_casualsuit05 | MakeHuman Community | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | CC0 |
 | Nhân vật | Bốt cổ ngắn (toigo_ankle_boots_male) | toigo | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/shoes01.html) | CC0 |
 | Nhân vật | Găng tay ngắn (toigo_gloves_short) | toigo | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/gloves01.html) | CC0 |
+| Nhân vật | Cánh tay góc nhìn thứ nhất: thân người proxy male1591, bộ male_casualsuit05 | MakeHuman Community | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | CC0 |

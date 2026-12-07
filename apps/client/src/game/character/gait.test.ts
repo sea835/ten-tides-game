@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOOT_TOE, TURN_DEADZONE, TURN_TIME, cadence, contactLen, duty, foldAngle, footPath, moveAngle, phaseRate, runBlend, springStep, strideLen, turnState, updateTurn, type FootPath } from "./gait.ts";
+import { FOOT_TOE, TURN_DEADZONE, TURN_TIME, cadence, contactLen, duty, foldAngle, footPath, moveAngle, phaseRate, runBlend, springStep, strideLen, turnState, updateTurn, weightShift, type FootPath } from "./gait.ts";
 
 describe("nhịp và sải theo tốc độ", () => {
   it("khớp người thật ở các mốc đi, chạy, nước rút", () => {
@@ -127,5 +127,27 @@ describe("lò xo giật người", () => {
     }
     expect(peak).toBeGreaterThan(0.05);
     expect(Math.abs(s.x)).toBeLessThan(0.005);
+  });
+});
+
+describe("đứng yên tự nhiên", () => {
+  it("dồn trọng tâm nằm trong −1…1, đứng lì ở hai chân lâu hơn lúc chuyển, không lặp đều", () => {
+    let held = 0;
+    let lo = 0;
+    let hi = 0;
+    const n = 6000;
+    for (let i = 0; i < n; i++) {
+      const w = weightShift(i * 0.01);
+      lo = Math.min(lo, w);
+      hi = Math.max(hi, w);
+      if (Math.abs(w) > 0.6) held++;
+    }
+    expect(lo).toBeGreaterThanOrEqual(-1);
+    expect(hi).toBeLessThanOrEqual(1);
+    expect(lo).toBeLessThan(-0.8);
+    expect(hi).toBeGreaterThan(0.8);
+    // Phần lớn thời gian đã dồn hẳn sang một chân (sin thuần chỉ ~40% thời gian vượt 0,6).
+    expect(held / n).toBeGreaterThan(0.55);
+    expect(weightShift(3)).not.toBeCloseTo(weightShift(3 + 7.5), 2);
   });
 });

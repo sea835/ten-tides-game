@@ -274,6 +274,10 @@ export function Shooter({ room }: { room: IslandRoom }) {
         case "KeyX":
           // Cất súng: cầm dao.
           return switchTo("");
+        case "KeyG":
+          // Vứt khẩu đang cầm xuống đất (server cầm sang khẩu còn lại).
+          if (alive()) room.send(Messages.drop);
+          return;
         case "KeyV":
           return melee();
         case "KeyT":

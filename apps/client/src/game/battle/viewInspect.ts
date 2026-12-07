@@ -1,4 +1,4 @@
-// Ngắm nghía vũ khí (phím I, chỉ súng trước mặt, chỉ trên máy mình): súng nghiêng 45° sang trái, xoay lật khoe sườn
+// Ngắm nghía vũ khí (phím F, chỉ súng trước mặt, chỉ trên máy mình): súng nghiêng 45° sang trái, xoay lật khoe sườn
 // phải (cửa thoát vỏ, buồng đạn) rồi lật xuống khoe băng đạn; tay trái vuốt dọc ốp lót tay; đưa súng về tư thế sẵn
 // sàng. Cả động tác ~2,5 giây; bắn, ngắm, thay đạn, chạy, đổi súng, đâm dao là huỷ ngay (súng trượt về trong ~0,1 s).
 // Trong lúc ngắm nghía, một vệt sáng ảo quét qua kim loại (viewGlint) để khoe skin.
@@ -120,7 +120,7 @@ const CANCEL_KEYS = new Set([
   "KeyR",
   "KeyX",
   "KeyV",
-  "KeyF",
+  "KeyG",
   "ShiftLeft",
   "ShiftRight",
   "Digit0",

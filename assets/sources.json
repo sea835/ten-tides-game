@@ -94,6 +94,10 @@
       {"name": "Thân người, proxy male1591, da young_caucasian_male, mắt, lông mày, bộ male_casualsuit05", "author": "MakeHuman Community", "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"},
       {"name": "Bốt cổ ngắn (toigo_ankle_boots_male)", "author": "toigo", "url": "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html"},
       {"name": "Găng tay ngắn (toigo_gloves_short)", "author": "toigo", "url": "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html"}
+    ]},
+    {"id": "soldier_arms", "glb": "soldier_arms.glb", "credits": [
+      {"name": "Cánh tay góc nhìn thứ nhất: thân người proxy male1591, bộ male_casualsuit05", "author": "MakeHuman Community", "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"},
+      {"name": "Găng tay ngắn (toigo_gloves_short)", "author": "toigo", "url": "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html"}
     ]}
   ]
 }

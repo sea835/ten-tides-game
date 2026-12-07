@@ -1,5 +1,5 @@
 #!/bin/bash
-# Dựng assets/cache/characters/soldier.glb từ MakeHuman (CC0) bằng MPFB trong Blender.
+# Dựng assets/cache/characters/soldier.glb (và soldier_arms.glb: tay góc nhìn thứ nhất) từ MakeHuman (CC0) bằng MPFB trong Blender.
 # Cần: các gói CC0 đã tải vào assets/cache/characters/makehuman/ (xem assets/ASSET-WISHLIST.md, mục nhân vật).
 # MPFB và tài nguyên cài vào một hồ sơ Blender riêng (assets/cache/characters/blender_user), không đụng Blender của máy.
 set -euo pipefail
@@ -18,3 +18,4 @@ if [ ! -d "$DATA/clothes/male_casualsuit05" ]; then
 fi
 "$B" -b --factory-startup -P "$ROOT/scripts/assets/soldier_mpfb.py" -- "$C/soldier.blend"
 "$B" -b --factory-startup "$C/soldier.blend" -P "$ROOT/scripts/assets/soldier_rig.py" -- "$C/soldier.glb" 1024
+"$B" -b --factory-startup "$C/soldier.blend" -P "$ROOT/scripts/assets/soldier_fp.py" -- "$C/soldier_arms.glb" 1024

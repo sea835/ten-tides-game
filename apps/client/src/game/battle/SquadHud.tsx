@@ -17,7 +17,7 @@ import { RADIO_KEY_LABEL, emptyTankAlong } from "./comms.ts";
 import { playPing } from "../sound/radio.ts";
 
 // Giao diện chế độ Đồng đội và xe tăng: bảng đội (máu, vai trò, ai đang lái tăng), ra lệnh cho máy (Y tiến công tới
-// chỗ đang nhìn — nhìn vào xe tăng trống thì máy lái tăng lên xe, G giữ chốt phòng thủ, H tập hợp bám sau lưng), gục
+// chỗ đang nhìn — nhìn vào xe tăng trống thì máy lái tăng lên xe, I giữ chốt phòng thủ (G là vứt súng), H tập hợp bám sau lưng), gục
 // rồi thì bấm 1–5 nhập ngay vào máy theo vai (bảng chọn có vai, máu, khoảng cách), và bảng điều khiển khi lái xe tăng.
 
 const ROLE_ICON: Record<string, string> = { leader: "★", rifle: "▲", sniper: "◎", support: "■", tanker: "⛟", antitank: "✹" };
@@ -25,7 +25,7 @@ export const ORDER_LABEL: Record<string, string> = { follow: "Tập hợp", hold
 /** Bảng lệnh: phím, tên lệnh, giải thích. */
 const ORDERS: readonly { key: string; kind: string; text: string }[] = [
   { key: "Y", kind: "move", text: "Di chuyển & tấn công chỗ đang nhìn (nhìn xe tăng trống: lên xe)" },
-  { key: "G", kind: "hold", text: "Giữ chốt & phòng thủ quanh đây" },
+  { key: "I", kind: "hold", text: "Giữ chốt & phòng thủ quanh đây" },
   { key: "H", kind: "follow", text: "Tập hợp, bám sau lưng" },
 ];
 
@@ -124,7 +124,7 @@ export function SquadHud({ room }: { room: IslandRoom }) {
           setOrder("move");
           playPing("order");
           setBattleHud({ toast: { at: performance.now(), text: "Đội: di chuyển & tấn công chỗ đang nhìn" } });
-        } else if (e.code === "KeyG") {
+        } else if (e.code === "KeyI") {
           room.send(Messages.squadOrder, { kind: "hold" });
           Object.assign(lastOrder, { kind: "hold", x: localPosition.x, z: localPosition.z, at: performance.now() });
           setOrder("hold");

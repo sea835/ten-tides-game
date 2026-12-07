@@ -5,7 +5,7 @@ import { slots, type F, type V3, type V4 } from "./gpu/slots.ts";
 import { wetUniforms } from "./atmosphere.ts";
 import { drawOnTopClip } from "./battle/ViewModel.tsx";
 
-// Vệt sáng quét qua kim loại của súng trước mặt khi ngắm nghía (phím I): một nguồn sáng ảo trong toạ độ camera lướt
+// Vệt sáng quét qua kim loại của súng trước mặt khi ngắm nghía (phím F): một nguồn sáng ảo trong toạ độ camera lướt
 // từ trái sang phải, để lại điểm loá phản chiếu (specular) và viền sáng (rim) chạy dọc các mặt kim loại — khoe vân skin.
 // Mọi vật liệu súng trước mặt (drawOnTop của GunModel và skinViewMaterial) dùng chung một uniform, tắt (w = 0) thì
 // shader cộng 0, chẳng tốn gì đáng kể.
