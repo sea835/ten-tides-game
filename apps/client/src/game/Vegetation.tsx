@@ -527,10 +527,11 @@ function useRealFoliage(): Real {
 
 /**
  * Độ dày từng loại cây cỏ theo cảnh quan chiến trường (World.biome) và màu pha thêm: sa mạc chỉ còn bụi khô lơ thơ, đá;
- * tuyết: cỏ khô vàng nhạt nhô khỏi tuyết; bùn: cỏ úa từng mảng; rừng rậm: bụi, dương xỉ, chuối dày đặc.
+ * tuyết: cỏ khô vàng nhạt nhô khỏi tuyết; bùn: cỏ úa từng mảng; rừng rậm: bụi, dương xỉ, chuối dày đặc; ôn đới: lá ngả
+ * ô liu xỉn, ít hoa (chiến trường, không phải đồng cỏ mùa xuân).
  */
 const BIOME_VEG: Record<string, { grass: number; bush: number; fern: number; tropical: number; flowers: number; rocks: number; tint: string | null; tintAmount: number }> = {
-  temperate: { grass: 1, bush: 1, fern: 1, tropical: 1, flowers: 1, rocks: 1, tint: null, tintAmount: 0 },
+  temperate: { grass: 1, bush: 1, fern: 1, tropical: 1, flowers: 0.4, rocks: 1, tint: "#6b6a45", tintAmount: 0.3 },
   jungle: { grass: 1.1, bush: 1.6, fern: 1.8, tropical: 2.4, flowers: 0.8, rocks: 1, tint: "#2f5d1e", tintAmount: 0.25 },
   desert: { grass: 0.05, bush: 0.12, fern: 0, tropical: 0, flowers: 0, rocks: 3, tint: "#b39a5c", tintAmount: 0.7 },
   snow: { grass: 0.18, bush: 0.3, fern: 0, tropical: 0, flowers: 0, rocks: 1.6, tint: "#b8b08e", tintAmount: 0.65 },
@@ -673,7 +674,7 @@ export function Vegetation({ world }: { world: World }) {
   const plantSpots = useMemo(() => split(real.plants, spots.cardPlants), [real.plants, spots.cardPlants]);
 
   function makeTints() {
-    const FLOWERS = ["#e63946", "#ffd166", "#ffffff", "#ff8fab", "#ff7b00"];
+    const FLOWERS = ["#9c4a40", "#bfa860", "#d6d2c2", "#a8868a", "#a8703e"];
     return {
       short: ((i, c, p) => c.setHSL(0.23 + grain(i, 1) * 0.06 + patch(p.x, p.z) * 0.02, 0.5, 0.4 + grain(i, 2) * 0.12)) as Tint,
       medium: ((i, c) => c.setHSL(0.22 + grain(i, 3) * 0.07, 0.48, 0.36 + grain(i, 4) * 0.1)) as Tint,

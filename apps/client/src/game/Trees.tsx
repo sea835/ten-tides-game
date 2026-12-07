@@ -230,10 +230,10 @@ const mats = {
   stump: detailed(new MeshStandardMaterial({ color: "#7a5a38", flatShading: true, roughness: 1 }), "wood"),
   leaf: (() => {
     const m = leafMaterial(leafClusterTexture(), 0.004, 1);
-    m.color.set("#4f8a36");
+    m.color.set("#4a6634");
     return m;
   })(),
-  leafCore: detailed(new MeshStandardMaterial({ color: "#2f5a26", roughness: 1 }), "leaf"),
+  leafCore: detailed(new MeshStandardMaterial({ color: "#2c4423", roughness: 1 }), "leaf"),
   bark: detailed(barkPbr(new MeshStandardMaterial({ color: "#5a4028", flatShading: true, roughness: 1 })), "bark"),
 };
 

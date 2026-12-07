@@ -9,8 +9,8 @@ import { fogUniforms, gradeUniforms } from "./atmosphere.ts";
 import { aimZoom } from "./settings.ts";
 
 const PALETTE = {
-  dayTop: new Color("#3d8fd1"),
-  dayHorizon: new Color("#c4e4f3"),
+  dayTop: new Color("#6f8ba3"),
+  dayHorizon: new Color("#c8d1d4"),
   duskTop: new Color("#2c3c78"),
   duskHorizon: new Color("#f39a68"),
   nightTop: new Color("#050d1e"),

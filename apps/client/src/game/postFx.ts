@@ -33,12 +33,12 @@ export interface PostFx {
   dispose: () => void;
 }
 
-/** Bão hoà dưới 1: màu hơi trầm, không khí chiến trường u ám (AgX đã tự giữ màu, đẩy thêm thì cỏ, nước loè loẹt). */
-const SATURATION = 0.9;
+/** Bão hoà thấp: màu xỉn kiểu phim chiến tranh, cỏ cây ngả ô liu thay vì xanh tươi. */
+const SATURATION = 0.72;
 /** Tương phản nhẹ, giãn quanh 0.5 trên màu đã mã hoá sRGB. */
 const CONTRAST = 0.06;
-/** Ngả lạnh rất nhẹ (bớt đỏ, thêm lam): trời âm u thay vì nắng vàng rực. */
-const TINT = vec3(0.97, 0.99, 1.02);
+/** Ngả xỉn nhẹ (bớt lam): sắc bụi đất của chiến trường, không phải trời xanh nắng đẹp. */
+const TINT = vec3(1.0, 0.985, 0.95);
 /** Góc tối: offset 0.3, darkness 0.5 (kiểu Vignette mặc định của postprocessing). */
 const VIGNETTE_OFFSET = 0.3;
 const VIGNETTE_DARKNESS = 0.5;

@@ -226,9 +226,9 @@ function placeGrass(uniforms: { uCam: { value: Vector3 } & V3; uClear: Vector3[]
     gY.sub(0.02).add(t.mul(height).mul(tr.z.mul(0.62).oneMinus())),
     xz.y.add(perp.y.mul(width)).add(dir.y.mul(lean)).add(off.y),
   );
-  // Mỗi lá một sắc: lá non xanh tươi, lá già ngả vàng, lá khuất sẫm hơn.
+  // Mỗi lá một sắc: lá xanh ô liu, lá già ngả úa vàng, lá khuất sẫm hơn (không đẩy xanh lá: cỏ chiến trường xỉn).
   const hue = fract(seed.w.mul(71.3).add(seed.z.mul(13.7)));
-  const tint = mix(vec3(1.08, 1.2, 0.66), vec3(1.4, 1.25, 0.6), smoothstep(0.7, 1, hue));
+  const tint = mix(vec3(1.0, 1.06, 0.8), vec3(1.25, 1.12, 0.72), smoothstep(0.6, 1, hue));
   const base = (ground.rgb.mul(tint).toVarying("tenGrassColor") as V3).mul(seed.x.mul(91.7).add(seed.y.mul(37.1)).fract().mul(0.35).add(0.85).toVarying("tenGrassShade") as F);
   const tip = t.toVarying("tenGrassTip");
   // Gốc lá tối (bóng của chính bãi cỏ), ngọn sáng và ngả vàng nhạt; nền màu đất nơi lá mọc.
