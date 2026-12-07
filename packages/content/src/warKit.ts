@@ -192,7 +192,34 @@ export function alongRot(dx: number, dz: number): number {
 }
 
 /**
- * Kè hai mép chiến hào: bao cát (mặt trận) hay ván gỗ, đặt trên mặt đất `ground` (độ cao trước khi khoét) chạy dọc
+ * Mặt đất dưới một khối thẳng dài `len`, rộng `wd`, tâm (px, pz), trục dài theo (ux, uz): `lo` thấp nhất trong cả chân khối,
+ * `hi` cao nhất dọc trục. Trả undefined khi mặt đất bị khoét (chiến hào khác cắt ngang, hố bom): lệch quá 0,4 m so với
+ * đường thẳng nối hai đầu, hoặc tâm trũng hẳn so với vòng quanh, thì khối đặt xuống sẽ bắc cầu qua / nằm trong chỗ trũng, bỏ đoạn đó. `ground` nên là độ cao thật (đã khoét).
+ */
+function groundUnder(ground: (x: number, z: number) => number, px: number, pz: number, ux: number, uz: number, len: number, wd: number) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  let dev = 0;
+  for (const l of [-wd / 2, 0, wd / 2]) {
+    const at = (t: number) => ground(px + ux * t * len - uz * l, pz + uz * t * len + ux * l);
+    const h0 = at(-0.5);
+    const h1 = at(0.5);
+    for (const t of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      const h = at(t);
+      lo = Math.min(lo, h);
+      if (l === 0) hi = Math.max(hi, h);
+      dev = Math.max(dev, Math.abs(h - (h0 + (h1 - h0) * (t + 0.5))));
+    }
+  }
+  // Trũng giữa khoảng đất rộng hơn (lòng hào khác, hố bom): tâm thấp hơn trung bình vòng bán kính 3,2 m quanh nó ≥ 0,4 m.
+  let ring = 0;
+  for (let k = 0; k < 8; k++) ring += ground(px + Math.cos((k * Math.PI) / 4) * 3.2, pz + Math.sin((k * Math.PI) / 4) * 3.2) / 8;
+  const sag = ring - ground(px, pz);
+  return dev > 0.4 || sag > 0.4 ? undefined : { lo, hi };
+}
+
+/**
+ * Kè hai mép chiến hào: bao cát (mặt trận) hay ván gỗ, đặt trên mặt đất `ground` (nên là độ cao thật, đã tính chiến hào khoét và hố bom) chạy dọc
  * đường song song với tim hào (nối góc kiểu vát: ở góc răng cưa hai đoạn kè gặp nhau chứ không đâm chéo qua nhau),
  * chia đoạn ≤ 6 m để bám theo dốc. `sides`: mép nào có kè (1 trái, −1 phải theo chiều đi).
  */
@@ -236,15 +263,20 @@ export function lineTrench(b: Builder, t: Trench, ground: (x: number, z: number)
       if (len < 0.4) continue;
       const ux = (bx - ax) / len;
       const uz = (bz - az) / len;
-      // Đoạn ≤2 m, đáy theo mặt đất cao nhất ở giữa/hai đầu (khối thẳng không nghiêng được: chìm nhẹ bên thấp thay vì lơ lửng trên dốc).
+      // Đoạn ≤2 m. Khối thẳng không nghiêng được nên đáy hạ xuống mặt đất THẤP nhất dưới chân khối (chìm thêm 0,3 m cho
+      // khỏi hở), đỉnh vẫn ở mặt đất cao nhất dọc trục + H − 0,1 như cũ (độ cao chỗ nấp không đổi).
       const pieces = Math.ceil(len / 2);
       for (let k = 0; k < pieces; k++) {
         const piece = len / pieces;
         const px = ax + ux * piece * (k + 0.5);
         const pz = az + uz * piece * (k + 0.5);
-        const g = Math.max(ground(px, pz), ground(px - ux * piece * 0.5, pz - uz * piece * 0.5), ground(px + ux * piece * 0.5, pz + uz * piece * 0.5));
-        if (mat === "sandbag") b.add(px, g + H / 2 - 0.1, pz, piece + 0.25, H, 0.9, "sandbag", { rot: alongRot(ux, uz) });
-        else b.add(px, g + H / 2 - 0.1, pz, piece + 0.15, H, 0.25, "wood", { rot: alongRot(ux, uz), tint: "#5d4a34" });
+        const wd = mat === "sandbag" ? 0.9 : 0.25;
+        const g = groundUnder(ground, px, pz, ux, uz, piece, wd);
+        if (!g) continue;
+        const bot = g.lo - 0.3;
+        const top = g.hi + H - 0.1;
+        if (mat === "sandbag") b.add(px, (bot + top) / 2, pz, piece + 0.25, top - bot, wd, "sandbag", { rot: alongRot(ux, uz) });
+        else b.add(px, (bot + top) / 2, pz, piece + 0.15, top - bot, wd, "wood", { rot: alongRot(ux, uz), tint: "#5d4a34" });
       }
     }
   }
@@ -256,15 +288,21 @@ export function wireLine(b: Builder, a: Pt, c: Pt, ground: (x: number, z: number
   if (len < 1) return;
   const ux = (c[0] - a[0]) / len;
   const uz = (c[1] - a[1]) / len;
-  // Đoạn ≤2 m, đáy theo mặt đất cao nhất ở giữa/hai đầu (không lơ lửng trên dốc).
+  // Đoạn ≤2 m, đáy hạ xuống mặt đất thấp nhất dưới chân khối (chìm thêm 0,3 m), đỉnh cao hơn mặt đất dọc trục 1 m như cũ.
   const n = Math.ceil(len / 2);
   for (let k = 0; k < n; k++) {
     const piece = len / n;
     const mx = a[0] + ux * (k + 0.5) * piece;
     const mz = a[1] + uz * (k + 0.5) * piece;
-    const g = Math.max(ground(mx, mz), ground(mx - ux * piece * 0.5, mz - uz * piece * 0.5), ground(mx + ux * piece * 0.5, mz + uz * piece * 0.5));
-    b.add(mx, g + 0.5, mz, piece, 1, 0.7, "fence", { rot: alongRot(ux, uz), tint: "#59524a" });
-    b.add(mx - ux * piece * 0.5, g + 0.6, mz - uz * piece * 0.5, 0.1, 1.2, 0.1, "metal", { tint: "#3b3632", solid: false });
+    const g = groundUnder(ground, mx, mz, ux, uz, piece, 0.7);
+    if (!g) continue;
+    const bot = g.lo - 0.3;
+    const top = g.hi + 1;
+    b.add(mx, (bot + top) / 2, mz, piece, top - bot, 0.7, "fence", { rot: alongRot(ux, uz), tint: "#59524a" });
+    const sx = mx - ux * piece * 0.5;
+    const sz = mz - uz * piece * 0.5;
+    const gp = ground(sx, sz);
+    b.add(sx, gp + 0.525, sz, 0.1, 1.35, 0.1, "metal", { tint: "#3b3632", solid: false });
   }
 }
 
@@ -294,7 +332,11 @@ export function pillbox(b: Builder, x: number, y: number, z: number, face: numbe
   add(-W / 4 - 0.6, H / 2, -D / 2, W / 2 - 1.2, H, T);
   add(W / 4 + 0.6, H / 2, -D / 2, W / 2 - 1.2, H, T);
   add(0, H + 0.35, 0, W + 0.8, 0.7, D + 0.8, "concrete", tint);
-  if (big) add(0, 1.45, D / 2 + 1.6, 0.35, 0.35, 3.4, "metal", "#3e423c");
+  if (big) {
+    add(0, 1.45, D / 2 + 1.6, 0.35, 0.35, 3.4, "metal", "#3e423c");
+    // Bệ nòng: từ sàn trong lô cốt lên chạm đáy nòng (khỏi lơ lửng giữa khe bắn).
+    add(0, 0.7, D / 2 - 0.65, 0.8, 1.4, 1.3, "metal", "#3e423c");
+  }
 }
 
 /**
@@ -331,11 +373,23 @@ export function bastionTower(b: Builder, x: number, y: number, z: number, r: num
   }
 }
 
+/** Hộp bao (theo trục) của khối đã quay `rot` quanh trục đứng rồi nghiêng `pitch` (cùng quy ước YXZ như `basis` trong battle.ts). */
+function aabbOf(b: BattleBox) {
+  const cy = Math.cos(b.rot);
+  const sy = Math.sin(b.rot);
+  const cx = Math.cos(b.pitch);
+  const sx = Math.sin(b.pitch);
+  const ex = (Math.abs(cy) * b.w + Math.abs(sy * sx) * b.h + Math.abs(sy * cx) * b.d) / 2;
+  const ey = (Math.abs(cx) * b.h + Math.abs(sx) * b.d) / 2;
+  const ez = (Math.abs(sy) * b.w + Math.abs(cy * sx) * b.h + Math.abs(cy * cx) * b.d) / 2;
+  return { x0: b.x - ex, x1: b.x + ex, y0: b.y - ey, y1: b.y + ey, z0: b.z - ez, z1: b.z + ez };
+}
+
 /** Nhà đổ nát: một toà nhà mà nhiều mảng tường, sàn đã sập (bỏ ngẫu nhiên phần lớn khối phía trên). */
 export function ruin(b: Builder, build: () => void, keep: number) {
   const before = b.boxes.length;
   build();
-  const kept: BattleBox[] = [];
+  let kept: BattleBox[] = [];
   for (let i = before; i < b.boxes.length; i++) {
     const box = b.boxes[i]!;
     const low = box.y - b.site.h < 3.4 || box.part === "base";
@@ -345,10 +399,59 @@ export function ruin(b: Builder, build: () => void, keep: number) {
       kept.push({ ...box, h: box.h * 0.5, y: box.y - box.h * 0.25 });
     }
   }
+  // Chỉ giữ khối còn nối xuống đất (chạm nhau dây chuyền từ chân tường/móng), khỏi có mảng sàn, tường lơ lửng.
+  const bb = kept.map(aabbOf);
+  const ok = kept.map((_, i) => bb[i]!.y0 <= b.site.h + 0.35);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (let i = 0; i < kept.length; i++) {
+      if (ok[i]) continue;
+      const a = bb[i]!;
+      for (let j = 0; j < kept.length; j++) {
+        const c = bb[j]!;
+        if (!ok[j] || a.x0 > c.x1 + 0.12 || a.x1 < c.x0 - 0.12 || a.y0 > c.y1 + 0.12 || a.y1 < c.y0 - 0.12 || a.z0 > c.z1 + 0.12 || a.z1 < c.z0 - 0.12) continue;
+        ok[i] = grew = true;
+        break;
+      }
+    }
+  }
+  kept = kept.filter((_, i) => ok[i]);
   b.boxes.length = before;
   b.boxes.push(...kept);
-  // Đống gạch vụn dưới chân.
-  for (let k = 0; k < 4; k++) b.add((b.rand() - 0.5) * 10, 0.4, (b.rand() - 0.5) * 10, 2 + b.rand() * 2, 0.8, 1.5 + b.rand() * 2, "brick", { tint: "#8a6a58", rot: b.rand() * 3 });
+  // Cửa ra vào (dầm cửa dày 0,55 m ở tầng trệt, xem `towerBody`): vùng trước/sau cửa phải để trống cho người đi.
+  const doors = b.boxes.filter((o) => o.part === "wall" && Math.abs(o.h - 0.55) < 0.02 && Math.abs(o.y - o.h / 2 - b.site.h - 2.5) < 0.1);
+  // Đống gạch vụn dưới chân (bốc đủ số ngẫu nhiên rồi mới lọc, để dãy rand không đổi theo vị trí cửa).
+  for (let k = 0; k < 4; k++) {
+    const u = (b.rand() - 0.5) * 10;
+    const v = (b.rand() - 0.5) * 10;
+    const w = 2 + b.rand() * 2;
+    const d = 1.5 + b.rand() * 2;
+    const rot = b.rand() * 3;
+    if (!blocksDoor(b, doors, u, v, w, d, rot)) b.add(u, 0.4, v, w, 0.8, d, "brick", { tint: "#8a6a58", rot });
+  }
+}
+
+/** Khối gạch vụn (toạ độ khu u, v, w × d, quay rot) có đè lên vùng 1,5 m trước/sau lỗ cửa nào không (lấy mẫu lưới 5×5 trên khối). */
+function blocksDoor(b: Builder, doors: readonly BattleBox[], u: number, v: number, w: number, d: number, rot: number): boolean {
+  if (!doors.length) return false;
+  const p = toWorld(b.site, u, v);
+  const yaw = b.site.rot + rot;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  for (const door of doors) {
+    // Dầm cửa dài theo trục u của khối (cửa mặt trước), rộng đúng lỗ cửa.
+    const dc = Math.cos(door.rot);
+    const ds = Math.sin(door.rot);
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 5; j++) {
+        const lu = (i / 4 - 0.5) * w;
+        const lv = (j / 4 - 0.5) * d;
+        const dx = p.x + lu * c + lv * s - door.x;
+        const dz = p.z - lu * s + lv * c - door.z;
+        if (Math.abs(dx * dc - dz * ds) < door.w / 2 + 0.2 && Math.abs(dx * ds + dz * dc) < 1.5) return true;
+      }
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------- công sự, căn cứ
@@ -425,13 +528,16 @@ export function woodTower(b: Builder, tu: number, tv: number, H: number, tier?: 
     [0, -1.9, 4, 0.15],
     [0, 1.9, 4, 0.15],
     [1.9, 0, 0.15, 4],
-    [-1.9, 0, 0.15, 4],
+    // Lan can phía dốc chừa khe 1,4 m chỗ dốc tới sàn.
+    [-1.9, -1.35, 0.15, 1.3],
+    [-1.9, 1.35, 0.15, 1.3],
   ] as const)
     tw(du, H + 0.6, dv, w, 0.9, d, "wood", { tint: "#7a6040" });
   const run = H * 1.5;
   const slope = Math.atan2(H, run);
   const ramp = b.local(tu - 2 - run / 2, tv, Math.PI / 2);
-  ramp(0, H / 2, 0, 1.2, 0.2, Math.hypot(H, run), "wood", { tint: "#7a6040", pitch: slope });
+  // Khung quay 90°: đầu +v của dốc hướng về tháp; nghiêng dương hạ đầu +v xuống nên phải nghiêng âm để đầu cao sát sàn.
+  ramp(0, H / 2, 0, 1.2, 0.2, Math.hypot(H, run), "wood", { tint: "#7a6040", pitch: -slope });
   if (tier) b.lootAt(tu, H + 0.15, tv, tier);
 }
 

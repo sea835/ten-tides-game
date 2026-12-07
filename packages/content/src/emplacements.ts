@@ -210,8 +210,11 @@ export function emplacementFits(map: BattleMap, kind: EmplacementKind, x: number
     if (ph < 0.6 || Math.abs(ph - h) > 0.9) return false;
   }
   for (const b of boxesNear(map.index, x, z, r + 6)) {
-    if (b.h <= 0.3 || b.mat === "sign") continue;
-    if (b.y - b.h / 2 > h + 2.5 || b.y + b.h / 2 < h + 0.1) continue;
+    // Tấm mỏng nằm ngang (sàn mỏng, vạch đường) không cản; dốc/cầu thang/mái nghiêng thì có.
+    if ((b.h <= 0.3 && Math.abs(b.pitch) < 0.05) || b.mat === "sign") continue;
+    // Khối nghiêng (dốc, cầu thang, mái) trải rộng theo chiều đứng hơn bề dày của nó.
+    const ey = (Math.abs(Math.cos(b.pitch)) * b.h + Math.abs(Math.sin(b.pitch)) * b.d) / 2;
+    if (b.y - ey > h + 2.5 || b.y + ey < h + 0.1) continue;
     // Khoảng cách từ tâm ổ tới hộp xoay (theo mặt bằng) nhỏ hơn bán kính ổ là chồng lên nhau.
     const c = Math.cos(b.rot);
     const s = Math.sin(b.rot);
