@@ -19,6 +19,7 @@ import {
 import { bulletPasses, mapOf, type BattleBox, type BoxMat, type World } from "@tentides/content";
 import { FENCE_GROUPS } from "./surface.ts";
 import { Wreckage, wreck } from "./Wreckage.tsx";
+import { Clutter } from "./Clutter.tsx";
 import { Props } from "./Props.tsx";
 import type { IslandRoom } from "../../net.ts";
 
@@ -582,6 +583,7 @@ function StructuresInner({ room, world, surface }: { room: IslandRoom; world: Wo
       <Colliders boxes={map.boxes} />
       <Wreckage room={room} world={world} />
       <Props world={world} />
+      <Clutter world={world} />
     </>
   );
 }
