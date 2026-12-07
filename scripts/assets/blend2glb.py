@@ -3,6 +3,7 @@
 #
 # json (toạ độ "nguồn" = toạ độ thế giới của .blend sau `rotate`, đơn vị của tệp):
 #   rotate   [rx, ry, rz] độ, tuỳ chọn: đưa nguồn về nòng +Y, lên +Z, bên phải +X.
+#   only     [tên vật thể] chỉ giữ các vật thể này (phụ kiện cắt từ bộ kit nhiều món).
 #   remove   [tên vật thể] bỏ đi (tấm nền, ống ngắm liền súng...). Vật thể ẩn / không phải lưới luôn bị bỏ.
 #   subsurf  mức Subdivision tối đa (mô hình high-poly); modifier được áp dụng trước khi gộp.
 #   origin   [x, y, z] điểm thành gốc súng (giữa tay cầm);  scale: hệ số ra mét (mặc định 1).
@@ -27,8 +28,9 @@ tol = cfg.get("tol", 0.003)
 scene = bpy.context.scene
 ROT = mathutils.Euler([math.radians(a) for a in cfg.get("rotate", [0, 0, 0])]).to_matrix().to_4x4()
 remove = set(cfg.get("remove", []))
+only = set(cfg.get("only", []))
 for o in list(scene.objects):
-    if o.type != "MESH" or not o.visible_get() or o.hide_render or o.name in remove:
+    if o.type != "MESH" or not o.visible_get() or o.hide_render or o.name in remove or (only and o.name not in only):
         bpy.data.objects.remove(o, do_unlink=True)
 for k, b in enumerate(cfg.get("boxes", [])):
     lo, hi = mathutils.Vector(b["lo"]), mathutils.Vector(b["hi"])

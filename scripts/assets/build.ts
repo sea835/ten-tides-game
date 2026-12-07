@@ -95,7 +95,9 @@ async function credit(ph: string, kind: string): Promise<{ dimensions?: number[]
 async function creditBlendswap(id: number) {
   const a = JSON.parse(await readFile(join(CACHE, "blendswap", String(id), "meta.json"), "utf8")).asset;
   if (a.license?.key !== "cc0") throw new Error(`BlendSwap ${id}: giấy phép ${a.license?.key}, chỉ nhận CC0`);
-  credits.push(`| Mô hình | ${a.title} | ${a.author.username} | [BlendSwap](${a.url}) | CC0 (người đăng khai) |`);
+  // Một bộ kit cho nhiều mô hình (phụ kiện súng): mỗi nguồn ghi một dòng.
+  const line = `| Mô hình | ${a.title} | ${a.author.username} | [BlendSwap](${a.url}) | CC0 (người đăng khai) |`;
+  if (!credits.includes(line)) credits.push(line);
 }
 
 async function buildTexture(t: Sources["textures"][number]): Promise<AssetManifest["textures"][string]> {

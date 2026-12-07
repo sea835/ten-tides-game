@@ -94,6 +94,222 @@
     ]
    }
   },
+  "gun_att_reddot": {
+   "file": "models/gun_att_reddot.af0c041122.glb",
+   "bytes": 88664,
+   "triangles": 3997,
+   "bounds": [
+    [
+     -0.011,
+     0,
+     -0.06
+    ],
+    [
+     0.011,
+     0.043,
+     0.021
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.024017035961151123,
+     0.01803099922835827
+    ]
+   }
+  },
+  "gun_att_holo": {
+   "file": "models/gun_att_holo.5d4be3a685.glb",
+   "bytes": 113524,
+   "triangles": 5006,
+   "bounds": [
+    [
+     -0.016,
+     0,
+     0.008
+    ],
+    [
+     0.019,
+     0.039,
+     0.085
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.02799999713897705,
+     0.03000202775001526
+    ]
+   }
+  },
+  "gun_att_x2": {
+   "file": "models/gun_att_x2.2490b082ab.glb",
+   "bytes": 114976,
+   "triangles": 4998,
+   "bounds": [
+    [
+     -0.014,
+     0.012,
+     -0.061
+    ],
+    [
+     0.015,
+     0.049,
+     0.061
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.03200078010559082,
+     0
+    ]
+   }
+  },
+  "gun_att_x4": {
+   "file": "models/gun_att_x4.4b93480623.glb",
+   "bytes": 908192,
+   "triangles": 1478,
+   "bounds": [
+    [
+     -0.024,
+     0.007,
+     -0.114
+    ],
+    [
+     0.035,
+     0.071,
+     0.114
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.0360029973089695,
+     0
+    ]
+   }
+  },
+  "gun_att_x8": {
+   "file": "models/gun_att_x8.6224b541bd.glb",
+   "bytes": 109176,
+   "triangles": 4999,
+   "bounds": [
+    [
+     -0.038,
+     0.013,
+     -0.165
+    ],
+    [
+     0.027,
+     0.077,
+     0.165
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.03999596834182739,
+     0
+    ]
+   }
+  },
+  "gun_att_x15": {
+   "file": "models/gun_att_x15.1b745dc41d.glb",
+   "bytes": 67704,
+   "triangles": 3688,
+   "bounds": [
+    [
+     -0.039,
+     0.014,
+     -0.192
+    ],
+    [
+     0.04,
+     0.084,
+     0.192
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.04399263858795166,
+     0
+    ]
+   }
+  },
+  "gun_att_x20": {
+   "file": "models/gun_att_x20.09d8e7140c.glb",
+   "bytes": 143976,
+   "triangles": 5999,
+   "bounds": [
+    [
+     -0.059,
+     0.015,
+     -0.222
+    ],
+    [
+     0.043,
+     0.151,
+     0.222
+    ]
+   ],
+   "anchors": {
+    "lens": [
+     0,
+     0.04799449443817139,
+     0
+    ]
+   }
+  },
+  "gun_att_comp": {
+   "file": "models/gun_att_comp.8dd530d7b6.glb",
+   "bytes": 75436,
+   "triangles": 3999,
+   "bounds": [
+    [
+     -0.009,
+     -0.009,
+     0
+    ],
+    [
+     0.009,
+     0.009,
+     0.055
+    ]
+   ],
+   "anchors": {
+    "tip": [
+     0,
+     0,
+     0.05499735474586487
+    ]
+   }
+  },
+  "gun_att_flashhider": {
+   "file": "models/gun_att_flashhider.62b9af94e9.glb",
+   "bytes": 21496,
+   "triangles": 1098,
+   "bounds": [
+    [
+     -0.008,
+     -0.008,
+     0
+    ],
+    [
+     0.008,
+     0.008,
+     0.055
+    ]
+   ],
+   "anchors": {
+    "tip": [
+     0,
+     0,
+     0.05499894917011261
+    ]
+   }
+  },
   "gun_awm": {
    "file": "models/gun_awm.0b7facdbc8.glb",
    "bytes": 396684,
