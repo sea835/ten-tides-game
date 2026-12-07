@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  AgXToneMapping,
   CustomBlending,
   OneFactor,
   SrcAlphaFactor,
@@ -24,8 +23,8 @@ import {
   type Scene,
 } from "three";
 import { NodeMaterial, type WebGPURenderer } from "three/webgpu";
-import { Fn, abs, atan, cameraProjectionMatrix, cos, length, mix, modelViewMatrix, pass, positionLocal, smoothstep, toneMapping, uniform, uv, vec3, vec4 } from "three/tsl";
-import type { V3, V4 } from "../gpu/slots.ts";
+import { Fn, abs, atan, cameraProjectionMatrix, cos, length, mix, modelViewMatrix, pass, positionLocal, smoothstep, uniform, uv, vec3, vec4 } from "three/tsl";
+import type { F, V3, V4 } from "../gpu/slots.ts";
 import { SIGHTS, WEAPON, gadgetIn, type SightId } from "@tentides/content";
 import { myId, type IslandRoom } from "../../net.ts";
 import { camoTexture } from "../camo.ts";
@@ -117,14 +116,16 @@ export interface ViewLayer {
   /** Ảnh đích và camera của lượt vẽ súng (để dịch sẵn shader đúng đích). */
   target: RenderTarget;
   camera: Camera;
-  /** Ghép súng lên ảnh cảnh đã xử lý xong (tuyến tính, sau tone map và chấm màu): súng tone map riêng, không dính hậu kỳ. */
+  /** Ghép súng lên ảnh cảnh HDR (sau bloom, trước phơi sáng): súng đi cùng chuỗi phơi sáng, tone map, chấm màu với cảnh. */
   composite: (scene: V3) => V3;
+  /** Độ phủ của súng trên khung hình (0 ở chỗ không có súng): để góc tối không đè lên súng. */
+  coverage: F;
   dispose: () => void;
 }
 
 /**
  * Lớp súng trước mặt cho chuỗi hậu kỳ: một `pass` riêng (camera riêng, bộ đệm độ sâu riêng, nền trong suốt) đè lên cảnh
- * đã hậu kỳ, tone map AgX riêng. Chỉ vẽ khi đang nhìn bằng mắt; lúc khác không tốn lượt vẽ nào.
+ * HDR trước phơi sáng, nên đêm tối súng cũng tối như cảnh. Chỉ vẽ khi đang nhìn bằng mắt; lúc khác không tốn lượt vẽ nào.
  */
 export function createViewLayer(scene: Scene, camera: Camera): ViewLayer {
   const viewPass = pass(scene, viewCamera);
@@ -139,14 +140,14 @@ export function createViewLayer(scene: Scene, camera: Camera): ViewLayer {
     syncViewCamera(camera);
     drawViewLayer(frame.renderer as unknown as WebGPURenderer, scene, () => draw(frame));
   };
+  const v = viewPass.getTextureNode() as unknown as V4;
+  const coverage = v.a.mul(enabled) as F;
   return {
     target: viewPass.renderTarget,
     camera: viewCamera,
-    composite: (base) => {
-      const v = viewPass.getTextureNode() as unknown as V4;
-      const gun = toneMapping(AgXToneMapping, 1, v.rgb).rgb as V3;
-      return base.mul(v.a.mul(enabled).oneMinus()).add(gun.mul(enabled)) as V3;
-    },
+    // Màu súng đã nhân sẵn alpha (nền trong suốt).
+    composite: (base) => base.mul(coverage.oneMinus()).add(v.rgb.mul(enabled)) as V3,
+    coverage,
     dispose: () => viewPass.dispose(),
   };
 }

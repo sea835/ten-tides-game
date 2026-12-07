@@ -190,10 +190,10 @@ function radialGrid(size: number, segments: number, power: number): BufferGeomet
   return g;
 }
 
-const DEEP_DAY = new Color("#0b3a66");
-const MID_DAY = new Color("#167f95");
-const SHALLOW_DAY = new Color("#48d0c0");
-const SCATTER_DAY = new Color("#2fb3a4");
+const DEEP_DAY = new Color("#0d2f4a");
+const MID_DAY = new Color("#195c6b");
+const SHALLOW_DAY = new Color("#3c8f87");
+const SCATTER_DAY = new Color("#24857b");
 const DEEP_NIGHT = new Color("#020b14");
 const MID_NIGHT = new Color("#05202b");
 const SHALLOW_NIGHT = new Color("#0a2a33");

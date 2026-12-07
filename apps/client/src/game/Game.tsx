@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type RefOb
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { ANCHORS } from "@tentides/content";
-import type { DirectionalLight, HemisphereLight, PointLight, Scene } from "three";
+import { AgXToneMapping, type DirectionalLight, type HemisphereLight, type PointLight, type Scene } from "three";
 import type { WebGPURenderer } from "three/webgpu";
 import type { IslandRoom } from "../net.ts";
 import { Anchors } from "./Anchors.tsx";
@@ -22,7 +22,7 @@ import { DayCycle } from "./DayCycle.tsx";
 import { StaticSun } from "./StaticShadows.tsx";
 import { installStaticShadows } from "./staticShadow.ts";
 import { Atmosphere } from "./Atmosphere.tsx";
-import { cloudUniforms, installAtmosphere, shadeLightWithClouds, wetUniforms } from "./atmosphere.ts";
+import { cloudUniforms, gradeUniforms, installAtmosphere, shadeLightWithClouds, wetUniforms } from "./atmosphere.ts";
 import { PartBatches, PartsOff, parts } from "./gpu/parts.tsx";
 import { makeRenderer } from "./gpu/renderer.ts";
 import { updateWorld } from "./gpu/world.ts";
@@ -102,7 +102,8 @@ function PlayerLight() {
  * trước lượt vẽ súng trước mặt của mức đồ hoạ thấp (ViewPass, ưu tiên 2).
  * - Có hậu kỳ (Trung bình, Cao): chuỗi node của postFx.ts (AO chỉ ở Cao, tia nắng, bloom, tone map AgX, chấm màu, góc
  *   tối, súng trước mặt, khử răng cưa); bật tắt AO thì dựng lại cả chuỗi.
- * - Không hậu kỳ (Thấp): vẽ thẳng cảnh ra màn hình (canvas bật MSAA, tone map do renderer làm).
+ * - Không hậu kỳ (Thấp): vẽ thẳng cảnh ra màn hình (canvas bật MSAA, tone map do renderer làm): cùng AgX và phơi sáng
+ *   ngày/đêm như chuỗi hậu kỳ (R3F mặc định ACES, phơi sáng cố định nên đêm ở mức Thấp tối đen).
  */
 function RenderDriver({ post, battle }: { post: Profile["post"]; battle: boolean }) {
   const gl = useThree((s) => s.gl) as unknown as WebGPURenderer;
@@ -115,9 +116,12 @@ function RenderDriver({ post, battle }: { post: Profile["post"]; battle: boolean
     // Dịch sẵn shader đúng đích vẽ thật (ảnh của pass khi có hậu kỳ, màn hình khi không), cả lớp súng trước mặt.
     setPrepTargets(gl, f ? f.targets : battle ? [{ target: null }, { target: null, camera: viewCamera }] : [{ target: null }]);
     setFx(f);
+    const tone = gl.toneMapping;
+    if (!f) gl.toneMapping = AgXToneMapping;
     return () => {
       setFx(null);
       f?.dispose();
+      gl.toneMapping = tone;
     };
   }, [gl, scene, camera, post, battle]);
   // Ma trận thế giới tính một lần mỗi khung ở đây thay vì ở đầu mỗi lượt vẽ (cảnh, bóng, phản chiếu, lớp súng): xem
@@ -146,7 +150,10 @@ function RenderDriver({ post, battle }: { post: Profile["post"]; battle: boolean
       return;
     }
     if (fx) fx.render();
-    else gl.render(scene, camera);
+    else {
+      gl.toneMappingExposure = gradeUniforms.uExposure.value;
+      gl.render(scene, camera);
+    }
     // Bảng F3: tách riêng phần CPU dành cho việc vẽ (còn lại là logic trận, vật lý, React).
     perfStats.drawMs += (performance.now() - t0 - perfStats.drawMs) * 0.05;
   }, 1);

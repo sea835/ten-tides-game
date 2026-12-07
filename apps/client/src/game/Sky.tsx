@@ -62,8 +62,11 @@ function fbm3(p0: V2): { s: F; p: V2; a: number } {
   return { s, p, a };
 }
 
-/** Màu bầu trời theo hướng nhìn `d` (đã chuẩn hoá), cùng công thức bản GLSL cũ. */
-const skyColor = Fn(([d]: [V3]) => {
+/**
+ * Màu bầu trời theo hướng nhìn `d` (đã chuẩn hoá), cùng công thức bản GLSL cũ. `env` = 1 khi chụp ánh sáng môi trường:
+ * bỏ đĩa mặt trời và giảm quầng Mie còn 30% (nắng trực tiếp đã có đèn mặt trời, để trong IBL thì mặt kim loại, nước loá đôi).
+ */
+const skyColor = Fn(([d, env]: [V3, F]) => {
   const { uTop, uHorizon, uSunColor, uSunDir, uMoonDir, uNight, uTime, uCloud, uStorm, uFlash, uDrift } = skyUniforms;
   const h = d.y.toVar();
   const day = float(1).sub(uNight);
@@ -79,7 +82,7 @@ const skyColor = Fn(([d]: [V3]) => {
   const s = max(dot(d, uSunDir), 0).toVar();
   const disk = smoothstep(0.99955, 0.9998, s);
   const sun = uSunColor.mul(s.pow(8).mul(0.35).add(s.pow(64).mul(0.6)).add(s.pow(2).mul(0.08).mul(horizonGlow))).mul(day);
-  col.addAssign(sun.mul(float(1).sub(uCloud.mul(0.5))));
+  col.addAssign(sun.mul(float(1).sub(uCloud.mul(0.5))).mul(mix(1, 0.3, env)));
 
   // Mặt trăng và sao (sao chỉ hiện trên đường chân trời, đêm).
   const m = max(dot(d, uMoonDir), 0);
@@ -117,7 +120,7 @@ const skyColor = Fn(([d]: [V3]) => {
   cloudCol.assign(mix(cloudCol, vec3(1), uFlash.mul(0.8)));
   density.mulAssign(smoothstep(0, 0.18, h).mul(0.97));
 
-  col.addAssign(disk.mul(uSunColor).mul(8).mul(day).add(moon).add(stars).mul(float(1).sub(density)));
+  col.addAssign(disk.mul(uSunColor).mul(8).mul(day).mul(env.oneMinus()).add(moon).add(stars).mul(float(1).sub(density)));
   return vec4(mix(col, cloudCol, density), 1);
 });
 
@@ -146,7 +149,7 @@ function skyMaterial(env = false) {
   const m = new NodeMaterial();
   m.vertexNode = skyClip();
   const dir = normalize(positionLocal);
-  m.fragmentNode = env ? envGround(skyColor(dir), dir) : skyColor(dir);
+  m.fragmentNode = env ? envGround(skyColor(dir, float(1)), dir) : skyColor(dir, float(0));
   m.side = BackSide;
   m.depthWrite = false;
   m.fog = false;

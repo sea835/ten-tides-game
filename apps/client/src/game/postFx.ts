@@ -18,8 +18,9 @@ const SMAA_OFF_DPR = 1.75;
 
 // Chuỗi hậu kỳ của cảnh, dựng bằng RenderPipeline của three (node TSL, chạy cả WebGPU lẫn WebGL 2):
 //   cảnh (tuyến tính, HDR) → bóng tối ở khe, góc, chân cây (AO, chỉ mức Cao) → tia nắng xuyên cây, nhà (GodRays.tsx)
-//   → Bloom (lửa, dung nham, nắng loá toả quầng) → tone map kiểu phim AgX (màu tự nhiên, không cháy sáng)
-//   → chỉnh màu nhẹ (bão hoà, tương phản) → góc màn hình tối nhẹ → súng trước mặt (tone map riêng, không dính hậu kỳ)
+//   → Bloom (lửa, dung nham, nắng loá toả quầng) → ghép súng trước mặt (HDR) → phơi sáng → tone map kiểu phim AgX
+//   (màu tự nhiên, không cháy sáng) → chỉnh màu (bão hoà thấp, ngả lạnh, tương phản nhẹ)
+//   → góc màn hình tối nhẹ (trừ chỗ có súng)
 //   → đổi sang sRGB → khử răng cưa SMAA (cần ảnh đã ở sRGB, nên đứng cuối).
 // Không dùng tone map + sRGB tự động của pipeline (`outputColorTransform = false`): ta cần chấm màu SAU tone map và
 // khử răng cưa SAU đổi màu, như chuỗi cũ.
@@ -32,26 +33,30 @@ export interface PostFx {
   dispose: () => void;
 }
 
-/** Bão hoà +0.22 kiểu HueSaturation của postprocessing: đẩy màu ra xa mức xám trung bình (hệ số 1.28). */
-const SATURATION = 1.28;
-/** Tương phản +0.14 kiểu BrightnessContrast: giãn quanh 0.5. */
-const CONTRAST = 0.14;
+/** Bão hoà dưới 1: màu hơi trầm, không khí chiến trường u ám (AgX đã tự giữ màu, đẩy thêm thì cỏ, nước loè loẹt). */
+const SATURATION = 0.9;
+/** Tương phản nhẹ, giãn quanh 0.5 trên màu đã mã hoá sRGB. */
+const CONTRAST = 0.06;
+/** Ngả lạnh rất nhẹ (bớt đỏ, thêm lam): trời âm u thay vì nắng vàng rực. */
+const TINT = vec3(0.97, 0.99, 1.02);
 /** Góc tối: offset 0.3, darkness 0.5 (kiểu Vignette mặc định của postprocessing). */
 const VIGNETTE_OFFSET = 0.3;
 const VIGNETTE_DARKNESS = 0.5;
 
 function grade(rgb: V3): V3 {
-  const avg = rgb.x.add(rgb.y).add(rgb.z).div(3);
-  const saturated = mix(vec3(avg, avg, avg), rgb, SATURATION) as V3;
-  // BrightnessContrast của postprocessing làm việc trên màu ĐÃ mã hoá sRGB (inputColorSpace = sRGB), các hiệu ứng còn lại
-  // trên màu tuyến tính. Giãn tương phản thẳng trên số tuyến tính thì vùng tối bị ép về âm, cảnh chiều tối ngả đỏ sẫm.
+  // Độ sáng theo Rec.709 (mắt nhạy lục nhất): trung bình cộng ba kênh làm lá cây sáng bật lên khi đổi bão hoà.
+  const luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+  const saturated = mix(vec3(luma, luma, luma), rgb, SATURATION).mul(TINT) as V3;
+  // Giãn tương phản trên màu ĐÃ mã hoá sRGB: giãn thẳng trên số tuyến tính thì vùng tối bị ép về âm, cảnh chiều tối ngả đỏ sẫm.
   const encoded = sRGBTransferOETF(saturated.max(0)) as V3;
-  const contrasted = sRGBTransferEOTF(encoded.sub(0.5).div(1 - CONTRAST).add(0.5).max(0)) as V3;
-  // smoothstep(0.8, offset * 0.799, d * (darkness + offset)): cạnh ngược nên tự viết (smoothstep của GPU chỉ định nghĩa khi cạnh dưới < cạnh trên).
+  return sRGBTransferEOTF(encoded.sub(0.5).div(1 - CONTRAST).add(0.5).max(0)) as V3;
+}
+
+/** Hệ số góc tối: smoothstep(0.8, offset * 0.799, d * (darkness + offset)), cạnh ngược nên tự viết (smoothstep của GPU chỉ định nghĩa khi cạnh dưới < cạnh trên). */
+function vignette(): F {
   const x = distance(uv(), vec2(0.5, 0.5)).mul(VIGNETTE_DARKNESS + VIGNETTE_OFFSET);
   const t = clamp(x.sub(0.8).div(VIGNETTE_OFFSET * 0.799 - 0.8), 0, 1);
-  const vignette = t.mul(t).mul(t.mul(-2).add(3));
-  return contrasted.mul(vignette) as V3;
+  return t.mul(t).mul(t.mul(-2).add(3)) as F;
 }
 
 /**
@@ -118,17 +123,20 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   // Ngưỡng 1: chỉ chỗ sáng hơn trắng (lửa, dung nham, mặt trời loá) mới toả quầng.
   const glow = bloom(color, 0.25, 0.75, 1);
   glow.smoothWidth.value = 0.2;
-  const hdr = color.add(glow) as V4;
+  // Súng trước mặt ghép vào đây (HDR, trước phơi sáng) để chịu cùng phơi sáng đêm/ngày, tone map và chấm màu với cảnh.
+  const lit = color.add(glow).rgb as V3;
+  const hdr = view ? view.composite(lit) : lit;
 
   // Đêm: chỗ tối ngả xanh lạnh (mắt thấy trong đêm mất màu, nghiêng về xanh), nguồn sáng mạnh (lửa, đạn lửa) giữ màu.
   // Rồi nhân phơi sáng (mắt thích nghi với tối, DayCycle chỉnh dần). Cả hai là uniform: ngày thì cả hai về mức trung tính.
-  const luma = dot(hdr.rgb, vec3(0.2126, 0.7152, 0.0722));
+  const luma = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
   const cool = vec3(luma.mul(0.82), luma.mul(1.0), luma.mul(1.42));
   const scotopic = gradeUniforms.uNightGrade.mul(0.6).mul(smoothstep(0.02, 0.7, luma).oneMinus());
-  const exposed = mix(hdr.rgb, cool, scotopic).mul(gradeUniforms.uExposure) as V3;
+  const exposed = mix(hdr, cool, scotopic).mul(gradeUniforms.uExposure) as V3;
   const mapped = toneMapping(AgXToneMapping, 1, exposed).rgb as V3;
-  let graded = grade(mapped);
-  if (view) graded = view.composite(graded);
+  // Súng không bị góc tối đè (nó sát mắt, nằm ở góc dưới phải).
+  const vig = view ? mix(vignette(), float(1), view.coverage) : vignette();
+  const graded = grade(mapped).mul(vig);
 
   const encoded = renderOutput(vec4(graded, 1), NoToneMapping, SRGBColorSpace);
   // Vẽ từ 1,75x trở lên thì răng cưa nhỏ hơn một điểm ảnh màn hình: bỏ SMAA (5–12% GPU). Quyết một lần lúc dựng chuỗi,

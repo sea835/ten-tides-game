@@ -37,10 +37,10 @@ const tankBodies = new Map<string, RapierBody>();
 
 // ---------------------------------------------------------------------------- mô hình
 
-const OLIVE = new MeshStandardMaterial({ color: "#56603f", roughness: 0.78, metalness: 0.25 });
-const OLIVE_DARK = new MeshStandardMaterial({ color: "#3f4730", roughness: 0.82, metalness: 0.2 });
+const OLIVE = new MeshStandardMaterial({ color: "#56603f", roughness: 0.84, metalness: 0.06 });
+const OLIVE_DARK = new MeshStandardMaterial({ color: "#3f4730", roughness: 0.88, metalness: 0.05 });
 const TRACK = new MeshStandardMaterial({ color: "#1d1d1b", roughness: 0.95 });
-const WHEEL = new MeshStandardMaterial({ color: "#2e3226", roughness: 0.8, metalness: 0.3 });
+const WHEEL = new MeshStandardMaterial({ color: "#2e3226", roughness: 0.86, metalness: 0.1 });
 const WRECK = new MeshStandardMaterial({ color: "#1c1a18", roughness: 1 });
 for (const m of [OLIVE, OLIVE_DARK, TRACK, WHEEL, WRECK]) m.userData.detail = "metal";
 const teamMats = new Map<string, MeshStandardMaterial>();

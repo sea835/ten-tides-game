@@ -33,13 +33,13 @@ const carrierBodies = new Map<string, RapierBody>();
 
 // ---------------------------------------------------------------------------- mô hình
 
-const OLIVE = new MeshStandardMaterial({ color: "#5d6644", roughness: 0.75, metalness: 0.25 });
-const OLIVE_DARK = new MeshStandardMaterial({ color: "#3d4530", roughness: 0.82, metalness: 0.2 });
+const OLIVE = new MeshStandardMaterial({ color: "#5d6644", roughness: 0.82, metalness: 0.06 });
+const OLIVE_DARK = new MeshStandardMaterial({ color: "#3d4530", roughness: 0.86, metalness: 0.05 });
 const STEEL = new MeshStandardMaterial({ color: "#2a2c2a", roughness: 0.55, metalness: 0.6 });
 const TIRE = new MeshStandardMaterial({ color: "#191919", roughness: 0.95 });
 const GLASS = new MeshStandardMaterial({ color: "#1d2a33", roughness: 0.2, metalness: 0.5 });
-const GREY = new MeshStandardMaterial({ color: "#6f777b", roughness: 0.7, metalness: 0.2 });
-const GREY_DARK = new MeshStandardMaterial({ color: "#454b4f", roughness: 0.75, metalness: 0.25 });
+const GREY = new MeshStandardMaterial({ color: "#6f777b", roughness: 0.78, metalness: 0.08 });
+const GREY_DARK = new MeshStandardMaterial({ color: "#454b4f", roughness: 0.8, metalness: 0.08 });
 const DECK = new MeshStandardMaterial({ color: "#8b8a7c", roughness: 0.9 });
 const WRECK = new MeshStandardMaterial({ color: "#1c1a18", roughness: 1 });
 const SKIN = new MeshStandardMaterial({ color: "#c9a07a", roughness: 0.8 });
