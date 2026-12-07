@@ -257,7 +257,7 @@ const HEDGES: readonly [Pt, Pt][] = (() => {
 })();
 
 function extra(b: Builder) {
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [-1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [-1] });
   for (const [a, c] of HEDGES) {
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const ux = (c[0] - a[0]) / len;
@@ -279,7 +279,7 @@ function extra(b: Builder) {
   for (let x = -230; x < 200; x += 34) {
     if (drawness(x + 12) > 0.5) continue;
     const z = footZ(x) + 6;
-    wireLine(b, [x, z], [x + 24, footZ(x + 24) + 6], ground);
+    wireLine(b, [x, z], [x + 24, footZ(x + 24) + 6], height);
   }
 }
 

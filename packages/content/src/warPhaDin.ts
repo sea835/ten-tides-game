@@ -361,7 +361,7 @@ const CREEK_AND_GULLY = (x: number, z: number) => creekDist(x, z) < 17 || gullyC
 
 function extra(b: Builder) {
   // Kè hào: bao cát mặt trước (mặt sau chừa trống cho bộ binh trèo ra).
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
   // Tường đá thấp theo bậc ruộng ở |x| 76 và 126 (mỗi 20 m một khe hở), tránh đèo, khe cạn, suối và các khu.
   for (const sx of [-1, 1])
     for (const ax of [76, 126]) {
@@ -377,7 +377,7 @@ function extra(b: Builder) {
     for (let z = -290; z < 290; z += 30) {
       if (Math.abs(z + 12) < 36 || ((z + 300) / 30) % 4 === (sx < 0 ? 1 : 3)) continue;
       if (CREEK_AND_GULLY(sx * 88, z) || CREEK_AND_GULLY(sx * 88, z + 24)) continue;
-      wireLine(b, [sx * 88, z], [sx * 88 + 2, z + 24], ground);
+      wireLine(b, [sx * 88, z], [sx * 88 + 2, z + 24], height);
     }
   // Hòm đạn dã chiến ở chân núi (hai bên đèo), dựng trên mặt đất.
   for (const [x, z] of [[-84, 22], [-84, -22], [84, 22], [84, -22], [-84, 96], [-84, -96], [84, 96], [84, -96]] as const) {

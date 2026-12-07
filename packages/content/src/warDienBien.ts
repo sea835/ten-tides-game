@@ -260,7 +260,7 @@ function hamletFort(b: Builder) {
 // ---------------------------------------------------------------------------- chiến hào, cầu, dây thép gai
 
 function extra(b: Builder) {
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
   // Dây thép gai trước các cứ điểm trên đồi và quanh sân bay.
   for (const [cx, cz, r] of [
     [175, 120, 30],
@@ -272,7 +272,7 @@ function extra(b: Builder) {
       if (k % 3 === 0) continue;
       const a0 = (k / 10) * Math.PI * 2;
       const a1 = ((k + 1) / 10) * Math.PI * 2;
-      wireLine(b, [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r], [cx + Math.cos(a1) * r, cz + Math.sin(a1) * r], ground);
+      wireLine(b, [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r], [cx + Math.cos(a1) * r, cz + Math.sin(a1) * r], height);
     }
   }
   // Cầu thép Mường Thanh qua sông Nậm Rốm (mặt cầu ngang bờ, xe tăng chạy được).

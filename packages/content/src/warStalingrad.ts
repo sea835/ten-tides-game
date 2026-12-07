@@ -297,12 +297,12 @@ function extra(b: Builder) {
     const floor = footLow(ground, RAIL_X, bz + dz, 5, 2, 0) - 0.4;
     b.add(RAIL_X, (floor + deckY - 0.3) / 2, bz + dz, 5, deckY - 0.3 - floor, 2, "concrete", { tint: "#8c897f" });
   }
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
   // Dây thép gai trước tuyến hào thảo nguyên và bờ sông.
   for (const x of [-185, 185])
     for (let z = -240; z < 240; z += 30) {
       if (Math.abs(z) < 40) continue;
-      wireLine(b, [x, z], [x, z + 22], ground);
+      wireLine(b, [x, z], [x, z + 22], height);
     }
 }
 

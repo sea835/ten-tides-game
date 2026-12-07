@@ -224,13 +224,13 @@ function buildHillPost(b: Builder) {
 
 function extra(b: Builder) {
   // Kè hào: tiền tuyến kè bao cát mặt trước, hào yểm trợ, hào giao thông kè ván gỗ.
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: t.depth ? "wood" : "sandbag", sides: t.depth ? [1, -1] : [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: t.depth ? "wood" : "sandbag", sides: t.depth ? [1, -1] : [1] });
   // Hai dải dây thép gai trước mỗi tiền tuyến (chừa lối đi).
   for (const x of [-98, -88, 98, 88]) {
     for (let z = -290; z < 290; z += 30) {
       if (SITES.some((s) => Math.abs(s.x - x) < s.rx + 10 && Math.abs(s.z - z) < s.rz + 10)) continue;
       if (((z + 300) / 30) % 4 === (x < 0 ? 1 : 3)) continue;
-      wireLine(b, [x, z], [x + 2, z + 24], ground);
+      wireLine(b, [x, z], [x + 2, z + 24], height);
     }
   }
 }

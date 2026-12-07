@@ -224,10 +224,10 @@ function extra(b: Builder) {
     for (let z = -250; z < 130; z += 26) {
       if (belt.gaps.some((g) => Math.abs(z + 12 - g) < 14)) continue;
       const x = belt.x + (belt.x < 0 ? -1 : 1) * (BELT_HALF + 4);
-      wireLine(b, [x, z], [x, z + 22], ground);
+      wireLine(b, [x, z], [x, z + 22], height);
     }
   }
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
   // Xác xe tăng cháy rải rác (chỗ nấp giữa sa mạc).
   const rand = makeRand(1942);
   for (let k = 0; k < 14; k++) {
