@@ -3,11 +3,13 @@
 #
 # json (toạ độ "nguồn" = toạ độ thế giới của .blend sau `rotate`, đơn vị của tệp):
 #   rotate   [rx, ry, rz] độ, tuỳ chọn: đưa nguồn về nòng +Y, lên +Z, bên phải +X.
+#   only     [tên vật thể] chỉ giữ các vật thể này (phụ kiện cắt từ bộ kit nhiều món).
 #   remove   [tên vật thể] bỏ đi (tấm nền, ống ngắm liền súng...). Vật thể ẩn / không phải lưới luôn bị bỏ.
 #   subsurf  mức Subdivision tối đa (mô hình high-poly); modifier được áp dụng trước khi gộp.
 #   origin   [x, y, z] điểm thành gốc súng (giữa tay cầm);  scale: hệ số ra mét (mặc định 1).
 #   parts    { "mag": sel | [sel...], ... } tách thành lưới riêng tên đó; còn lại là lưới "body".
-#            sel: [[lo], [hi]] hay {"box": [[lo], [hi]]} (mảnh rời có khung bao khớp ±tol), {"object": "tên"}.
+#            sel: [[lo], [hi]] hay {"box": [[lo], [hi]]} (mảnh rời có khung bao khớp ±tol), {"object": "tên"},
+#            {"in": [[lo], [hi]]} (mọi mặt có đủ đỉnh nằm trong hộp: tách băng đạn đúc liền thân).
 #   shift    [{ "sel": sel | {"verts": [[lo], [hi]]}, "by": [x, y, z] }] dời mảnh / các đỉnh trong hộp (vd. hạ thước ngắm cho
 #            khớp đường ngắm thủ tục).
 #   materials { "body" | tên part: khoá vật liệu súng của game ("metal", "poly", "wood"...) } → vật liệu "gear:<khoá>"
@@ -27,8 +29,9 @@ tol = cfg.get("tol", 0.003)
 scene = bpy.context.scene
 ROT = mathutils.Euler([math.radians(a) for a in cfg.get("rotate", [0, 0, 0])]).to_matrix().to_4x4()
 remove = set(cfg.get("remove", []))
+only = set(cfg.get("only", []))
 for o in list(scene.objects):
-    if o.type != "MESH" or not o.visible_get() or o.hide_render or o.name in remove:
+    if o.type != "MESH" or not o.visible_get() or o.hide_render or o.name in remove or (only and o.name not in only):
         bpy.data.objects.remove(o, do_unlink=True)
 for k, b in enumerate(cfg.get("boxes", [])):
     lo, hi = mathutils.Vector(b["lo"]), mathutils.Vector(b["hi"])
@@ -135,6 +138,11 @@ def faces_of(sel):
         assert sel["object"] in names, f"không có vật thể {sel['object']}"
         k = names.index(sel["object"])
         return {i for i, s in enumerate(face_src) if s == k}
+    if isinstance(sel, dict) and "in" in sel:
+        lo, hi = sel["in"]
+        fs = {k for k, pts in enumerate(face_pts) if all(all(lo[i] <= c[i] <= hi[i] for i in range(3)) for c in pts)}
+        assert fs, f"không có mặt nào trong {lo}..{hi}"
+        return fs
     lo, hi = sel["box"] if isinstance(sel, dict) else sel
     ks = {k for k, (l, h) in enumerate(islands) if near(l, lo) and near(h, hi)}
     assert ks, f"không tìm thấy mảnh khung {lo}..{hi}"
@@ -152,6 +160,7 @@ for s in cfg.get("shift", []):
     else:
         vs = {v for i in faces_of(sel) for v in bm.faces[i].verts}
     bmesh.ops.translate(bm, vec=mathutils.Vector(s["by"]), verts=list(vs))
+face_pts = [[tuple(v.co) for v in f.verts] for f in bm.faces]  # cho bộ chọn "in" (toạ độ sau shift)
 bm.to_mesh(body.data)
 bm.free()
 

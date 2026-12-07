@@ -2,6 +2,7 @@
 // assets/cache, nén ra assets/out:
 //   - bộ vân PBR → 3 tệp KTX2 mỗi mức (màu: ETC1S sRGB; normal: UASTC + zstd; ORM: ETC1S tuyến tính), có mipmap;
 //   - mô hình glTF → GLB: dedup/weld/giản lược, vân KTX2, nén hình meshopt; ghi khung bao và điểm gắn (node tên `anchor_*`);
+//   - tấm thẻ cây cỏ (ảnh RGBA cắt alpha lấy từ .blend BlendSwap qua Blender, blend2images.py) → WebP trong sprites/;
 //   - súng .blend (BlendSwap, đã tải tay vào assets/cache/blendswap/<id>/ vì cần tài khoản) → GLB qua Blender (blend2glb.py).
 // Kèm manifest.json (tên tệp có hash), _headers (CORS + cache) cho Cloudflare Pages,
 // và assets/CREDITS.md.
@@ -32,6 +33,10 @@ interface Sources {
   /** Tấm ảnh ghép từng chiếc lá: `crop` [x, y, rộng, cao] trên ảnh 2K của mô hình Poly Haven, `rotate` độ (theo chiều kim
    * đồng hồ) cho cuống sang trái, ngọn sang phải; `size` cạnh dài mỗi mảnh trên tấm (điểm ảnh). */
   sprites?: { id: string; size: number; items: { polyhaven: string; crop: [number, number, number, number]; rotate: number }[] }[];
+  /** Tấm thẻ cây cỏ (ảnh RGBA cắt alpha trong .blend BlendSwap, vd. gói "2D Trees and bushes"): `items` là tên ảnh trong .blend, `size`
+   * cạnh dài mỗi thẻ, `lum` độ sáng trung bình (shader chỉ làm tối được màu, ảnh nguồn tối thì nâng lên), `base` đặt gốc thân ở giữa
+   * (cây có thân: thẻ dựng lên theo gốc), `width` bề rộng tấm (mặc định 1024). */
+  cards?: { id: string; blendswap: number; blend: string; size: number; lum: number; base?: boolean; width?: number; items: string[] }[];
 }
 
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -92,10 +97,12 @@ async function credit(ph: string, kind: string): Promise<{ dimensions?: number[]
 }
 
 /** Ghi công từ meta.json (API BlendSwap, lưu lúc tải); chỉ nhận CC0. */
-async function creditBlendswap(id: number) {
+async function creditBlendswap(id: number, kind = "Mô hình") {
   const a = JSON.parse(await readFile(join(CACHE, "blendswap", String(id), "meta.json"), "utf8")).asset;
   if (a.license?.key !== "cc0") throw new Error(`BlendSwap ${id}: giấy phép ${a.license?.key}, chỉ nhận CC0`);
-  credits.push(`| Mô hình | ${a.title} | ${a.author.username} | [BlendSwap](${a.url}) | CC0 (người đăng khai) |`);
+  // Một bộ kit cho nhiều mô hình (phụ kiện súng): mỗi nguồn ghi một dòng.
+  const line = `| ${kind} | ${a.title} | ${a.author.username} | [BlendSwap](${a.url}) | CC0 (người đăng khai) |`;
+  if (!credits.includes(line)) credits.push(line);
 }
 
 async function buildTexture(t: Sources["textures"][number]): Promise<AssetManifest["textures"][string]> {
@@ -204,7 +211,14 @@ async function buildSprite(s: NonNullable<Sources["sprites"]>[number]): Promise<
     pieces.push({ data: fit.data, w: fit.info.width, h: fit.info.height });
     sources.add(it.polyhaven);
   }
-  // Xếp kệ: từng hàng trái sang phải, cách nhau 2 điểm ảnh (mipmap không lem sang mảnh bên).
+  const { sheet, rects, H } = await packSheet(pieces, W);
+  for (const ph of sources) await credit(ph, "Lá");
+  console.log(`tấm lá ${s.id}: ${pieces.length} mảnh, ${W}×${H}, ${(sheet.byteLength / 1024).toFixed(0)} KB`);
+  return { file: await writeOut(`sprites/${s.id}.webp`, new Uint8Array(sheet)), bytes: sheet.byteLength, rects };
+}
+
+/** Xếp kệ: từng hàng trái sang phải, cách nhau 2 điểm ảnh (mipmap không lem sang mảnh bên); WebP có alpha; `exact` giữ màu dưới điểm trong suốt (thẻ đã tràn màu ra mép). */
+async function packSheet(pieces: { data: Buffer; w: number; h: number }[], W: number, exact = false) {
   const rects: SpriteEntry["rects"] = [];
   let [x, y, row] = [0, 0, 0];
   for (const p of pieces) {
@@ -216,11 +230,96 @@ async function buildSprite(s: NonNullable<Sources["sprites"]>[number]): Promise<
   const H = Math.ceil((y + row) / 4) * 4;
   const sheet = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite(pieces.map((p, i) => ({ input: p.data, raw: { width: p.w, height: p.h, channels: 4 as const }, left: rects[i]![0], top: rects[i]![1] })))
-    .webp({ quality: 90, alphaQuality: 100 })
+    .webp({ quality: 90, alphaQuality: 100, exact })
     .toBuffer();
-  for (const ph of sources) await credit(ph, "Lá");
-  console.log(`tấm lá ${s.id}: ${pieces.length} mảnh, ${W}×${H}, ${(sheet.byteLength / 1024).toFixed(0)} KB`);
-  return { file: await writeOut(`sprites/${s.id}.webp`, new Uint8Array(sheet)), bytes: sheet.byteLength, rects };
+  return { sheet, rects, H };
+}
+
+/** Lấy ảnh trong .blend ra PNG qua Blender (cache theo hash script + danh sách + tệp nguồn); null nếu chưa có tệp nguồn. */
+async function blendImages(blendswap: number, blend: string, names: string[]): Promise<string | null> {
+  const dir = join(CACHE, "blendswap", String(blendswap));
+  const src = join(dir, blend);
+  if (!(await exists(src))) return null;
+  const script = join(ROOT, "scripts/assets/blend2images.py");
+  const list = JSON.stringify(names);
+  const st = await stat(src);
+  const out = join(dir, `images.${hash(new TextEncoder().encode(`${await readFile(script, "utf8")}|${list}|${st.size}|${st.mtimeMs}`))}`);
+  if (await exists(join(out, "done"))) return out;
+  const r = spawnSync(process.env.BLENDER ?? "blender", ["-b", "--disable-autoexec", "--factory-startup", src, "--python", script, "--", out, list], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`blender ${blend}: ${r.error?.message ?? ""}\n${(r.stdout ?? "").slice(-2000)}\n${r.stderr ?? ""}`);
+  await writeFile(join(out, "done"), "");
+  return out;
+}
+
+/** Tràn màu điểm ảnh đặc ra vùng trong suốt `n` điểm: ảnh mipmap / lọc song tuyến không lẫn màu đen ở mép lá. */
+function bleed(px: Buffer, w: number, h: number, n: number): void {
+  for (let pass = 0; pass < n; pass++) {
+    const src = Buffer.from(px);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (src[i + 3]! >= 8) continue;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+          const [u, v] = [x + dx, y + dy];
+          if (u < 0 || v < 0 || u >= w || v >= h) continue;
+          const j = (v * w + u) * 4;
+          if (src[j + 3]! < 8) continue;
+          px[i] = src[j]!;
+          px[i + 1] = src[j + 1]!;
+          px[i + 2] = src[j + 2]!;
+          break;
+        }
+      }
+  }
+}
+
+/**
+ * Tấm thẻ cây cỏ: mỗi ảnh cắt sát vùng alpha (đáy = mặt đất), `base` thì gốc thân (trung tâm alpha các hàng đáy) nằm đúng giữa
+ * thẻ, thu về `size`, kéo độ sáng trung bình lên `lum`, tràn màu ra mép, xếp kệ như tấm lá. Mảnh k trong `rects` = items[k].
+ */
+async function buildCards(c: NonNullable<Sources["cards"]>[number]): Promise<SpriteEntry | null> {
+  const dir = await blendImages(c.blendswap, c.blend, c.items);
+  if (!dir) {
+    console.warn(`thẻ ${c.id}: thiếu assets/cache/blendswap/${c.blendswap}/${c.blend} (tải tay từ BlendSwap), bỏ qua`);
+    return null;
+  }
+  const pieces: { data: Buffer; w: number; h: number }[] = [];
+  for (const name of c.items) {
+    const { data, info } = await sharp(join(dir, `${name.replace(/\.[^.]+$/, "")}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { width: w, height: h } = info;
+    let [x0, y0, x1, y1] = [w, h, -1, -1];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (data[(y * w + x) * 4 + 3]! > 8) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    if (x1 < 0) throw new Error(`thẻ ${c.id}: ảnh ${name} trong suốt hết`);
+    // Gốc thân: trung tâm alpha trong 3% chiều cao dưới cùng của vùng đặc.
+    let [sx, n] = [0, 0];
+    if (c.base) for (let y = Math.max(y0, y1 - Math.ceil((y1 - y0) * 0.03)); y <= y1; y++) for (let x = x0; x <= x1; x++) if (data[(y * w + x) * 4 + 3]! > 8) [sx, n] = [sx + x, n + 1];
+    const pivot = c.base && n ? Math.round(sx / n) : Math.round((x0 + x1) / 2);
+    const half = Math.max(pivot - x0, x1 - pivot) + 1;
+    const cut = await sharp(data, { raw: { width: w, height: h, channels: 4 } })
+      .extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 })
+      .extend({ left: half - (pivot - x0), right: half - (x1 - pivot), background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer();
+    const fit = await sharp(cut).resize(c.size, c.size, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+    const px = Buffer.from(fit.data);
+    let [sum, cnt] = [0, 0];
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3]! < 128) continue;
+      sum += 0.2126 * px[i]! + 0.7152 * px[i + 1]! + 0.0722 * px[i + 2]!;
+      cnt++;
+    }
+    const k = Math.min(2.5, (c.lum * 255) / (sum / cnt));
+    for (let i = 0; i < px.length; i += 4) for (let ch = 0; ch < 3; ch++) px[i + ch] = Math.min(255, Math.round(px[i + ch]! * k));
+    bleed(px, fit.info.width, fit.info.height, 6);
+    pieces.push({ data: px, w: fit.info.width, h: fit.info.height });
+  }
+  const W = c.width ?? 1024;
+  const { sheet, rects, H } = await packSheet(pieces, W, true);
+  console.log(`tấm thẻ ${c.id}: ${pieces.length} thẻ, ${W}×${H}, ${(sheet.byteLength / 1024).toFixed(0)} KB`);
+  await creditBlendswap(c.blendswap, "Thẻ cây cỏ");
+  return { file: await writeOut(`sprites/${c.id}.webp`, new Uint8Array(sheet)), bytes: sheet.byteLength, rects };
 }
 
 function countTriangles(doc: Document): number {
@@ -332,6 +431,10 @@ async function main() {
   const manifest: AssetManifest = { version: 1, textures: {}, models: {}, sprites: {} };
   for (const t of sources.textures) manifest.textures[t.id] = await buildTexture(t);
   for (const s of sources.sprites ?? []) manifest.sprites[s.id] = await buildSprite(s);
+  for (const c of sources.cards ?? []) {
+    const e = await buildCards(c);
+    if (e) manifest.sprites[c.id] = e;
+  }
   for (const m of sources.models) {
     const e = await buildModel(m, io);
     if (e) manifest.models[m.id] = e;

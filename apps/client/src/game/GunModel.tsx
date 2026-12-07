@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useThree } from "@react-three/fiber";
+import { useThree, type RootState } from "@react-three/fiber";
 import type { WebGPURenderer } from "three/webgpu";
 import {
   Box3,
@@ -31,7 +31,7 @@ import { float, materialColor, mix, positionGeometry, positionView, smoothstep, 
 import { slots, type F, type V4 } from "./gpu/slots.ts";
 import { noise2 } from "./battle/gpuParticles.ts";
 import { loadModel } from "./gpu/assets.ts";
-import { anchorsFit } from "./realGunFit.ts";
+import { anchorsFit, muzzleFits, sightFits } from "./realGunFit.ts";
 import { compile } from "./shaderPrep.ts";
 import { VIEW_LAYER } from "./battle/ViewModel.tsx";
 
@@ -985,9 +985,42 @@ function attachmentParts(weaponId: string, att: string): Part[] {
 /** Các phụ kiện lắp trên súng (chuỗi "comp,vgrip"), gộp theo vật liệu, cache theo súng + bộ phụ kiện. */
 function AttachmentParts({ weaponId, atts, opacity, view }: { weaponId: string; atts: string; opacity: number; view: boolean }) {
   const ids = atts.split(",").filter((id) => id && id !== "extmag");
+  const real = useRealMuzzle(weaponId, view ? ids : []);
   if (!ids.length) return null;
-  const key = `att:${weaponId}:${[...ids].sort().join(",")}`;
-  return <Parts list={gearParts(key, () => ids.flatMap((id) => attachmentParts(weaponId, id)))} opacity={opacity} view={view} />;
+  // Đầu nòng đã có mô hình thật thì bỏ hình thủ tục của nó.
+  const plain = ids.filter((id) => !real[id]);
+  const key = `att:${weaponId}:${[...plain].sort().join(",")}`;
+  const [, my, mz] = (GUNS[weaponId] ?? DEFAULT_GUN).muzzle;
+  return (
+    <>
+      <Parts list={gearParts(key, () => plain.flatMap((id) => attachmentParts(weaponId, id)))} opacity={opacity} view={view} />
+      {Object.entries(real).map(([id, obj]) => (
+        <group key={id} position={[0, my, mz]}>
+          <primitive object={obj} />
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** Đầu nòng có mô hình thật (góc nhất): id phụ kiện → mô hình GLB (gốc ở miệng nòng, dài đúng `muzzleExtra`). */
+const REAL_MUZZLE: Record<string, string> = { comp: "gun_att_comp", flashhider: "gun_att_flashhider" };
+
+/** Mô hình thật của các đầu nòng đang lắp, đã tải và khớp độ dài; chưa có thì thiếu khoá (vẽ thủ tục). */
+function useRealMuzzle(weaponId: string, ids: string[]): Record<string, Object3D> {
+  const want = ids.filter((id) => REAL_MUZZLE[id]).join(",");
+  const get = useThree((s) => s.get);
+  const [real, setReal] = useState<{ key: string; objs: Record<string, Object3D> }>({ key: "", objs: {} });
+  useEffect(() => {
+    if (!want) return;
+    let alive = true;
+    const key = `${weaponId}|${want}`;
+    void Promise.all(want.split(",").map(async (id) => [id, await loadRealAttachment(REAL_MUZZLE[id]!, (a) => muzzleFits(a, muzzleExtra(weaponId, id)), get)] as const)).then((all) => {
+      if (alive) setReal({ key, objs: Object.fromEntries(all.filter((e): e is [string, Object3D] => !!e[1])) });
+    });
+    return () => void (alive = false);
+  }, [weaponId, want, get]);
+  return want && real.key === `${weaponId}|${want}` ? real.objs : {};
 }
 
 /** Phụ kiện nằm dưới đất (để nhặt, để làm hình trong cửa hàng): lắp tạm trên một khẩu mẫu rồi dời về gốc. */
@@ -1137,9 +1170,58 @@ function sightParts(id: string): Part[] {
   }
 }
 
-/** Ống ngắm theo id (SIGHTS), gốc ở mặt ray. */
+/**
+ * Ống ngắm có mô hình thật (góc nhất): id → mô hình GLB (gốc ở mặt ray, giữa ống ở z = 0 như `sightParts`).
+ * `glassZ`: chỗ kính phản xạ (đúng chỗ thủ tục, tâm chấm / vòng vẽ ngay sau kính ở ViewModel); `mount`: mô hình không có đế,
+ * giữ đế thủ tục (ba hình đầu của `sightParts`). Kính, tâm ngắm và độ cao đường ngắm vẫn theo số thủ tục.
+ */
+const REAL_SIGHTS: Record<string, { model: string; glassZ?: number; mount?: boolean }> = {
+  reddot: { model: "gun_att_reddot", glassZ: 0.018 },
+  holo: { model: "gun_att_holo", glassZ: 0.03 },
+  x2: { model: "gun_att_x2", mount: true },
+  x4: { model: "gun_att_x4", mount: true },
+  x8: { model: "gun_att_x8", mount: true },
+  x15: { model: "gun_att_x15", mount: true },
+  x20: { model: "gun_att_x20", mount: true },
+};
+
+/** Ống ngắm theo id (SIGHTS), gốc ở mặt ray. Súng trước mặt: mô hình thật khi đã tải, không thì hình thủ tục. */
 export function SightModel({ id, opacity = 1, view = false }: { id: string; opacity?: number; view?: boolean }) {
-  return <Parts list={gearParts(`sight:${id}`, () => sightParts(id))} opacity={opacity} view={view} />;
+  const real = useRealSight(id, view);
+  if (!real) return <Parts list={gearParts(`sight:${id}`, () => sightParts(id))} opacity={opacity} view={view} />;
+  return (
+    <>
+      {REAL_SIGHTS[id]!.mount && <Parts list={gearParts(`sightmount:${id}`, () => sightParts(id).slice(0, 3))} opacity={opacity} view />}
+      <primitive object={real} />
+    </>
+  );
+}
+
+/** Mô hình thật của phụ kiện (GLB) đã tải, khớp số đo (`fits`) và dịch xong shader; null nếu tắt, lỗi hay lệch số đo. */
+async function loadRealAttachment(model: string, fits: (anchors: Record<string, V3>) => boolean, get: () => RootState): Promise<Object3D | null> {
+  const m = await loadModel(model);
+  if (!m) return null;
+  if (!fits(m.entry.anchors)) return console.warn(`[assets] ${model} lệch số đo thủ tục, giữ hình thủ tục`), null;
+  const { body } = realParts(m.scene);
+  body.traverse((o) => o.layers.set(VIEW_LAYER));
+  body.updateMatrixWorld(true);
+  const { gl, camera, scene } = get();
+  await compile(gl as unknown as WebGPURenderer, body, camera, scene);
+  return body;
+}
+
+/** Mô hình thật của ống ngắm khi đã tải; chưa có thì null (vẽ thủ tục). */
+function useRealSight(id: string, on: boolean): Object3D | null {
+  const spec = on ? REAL_SIGHTS[id] : undefined;
+  const get = useThree((s) => s.get);
+  const [real, setReal] = useState<{ id: string; obj: Object3D } | null>(null);
+  useEffect(() => {
+    if (!spec) return;
+    let alive = true;
+    void loadRealAttachment(spec.model, (a) => sightFits(a, opticHeight(id), spec.glassZ), get).then((obj) => alive && obj && setReal({ id, obj }));
+    return () => void (alive = false);
+  }, [id, spec, get]);
+  return spec && real?.id === id ? real.obj : null;
 }
 
 /** Vẽ các hình đã gộp với vật liệu dùng chung. */
@@ -1187,7 +1269,7 @@ export function GunModel({ weaponId, sight = "", atts = "", skin = "", scale = 1
 // ---------------------------------------------------------------------------- mô hình thật (R3.3)
 
 /** Súng có mô hình GLB (manifest tài nguyên) cho góc thứ nhất: id súng → id mô hình. */
-const REAL_GUNS: Record<string, string> = { akm: "gun_akm", m416: "gun_m416", p92: "gun_p92", awm: "gun_awm", ump45: "gun_ump45", scar: "gun_scar", deagle: "gun_deagle" };
+const REAL_GUNS: Record<string, string> = { akm: "gun_akm", m416: "gun_m416", p92: "gun_p92", awm: "gun_awm", ump45: "gun_ump45", scar: "gun_scar", deagle: "gun_deagle", minigun: "gun_minigun", sks: "gun_sks", vector: "gun_vector" };
 
 const realGunFits = (weaponId: string, anchors: Record<string, V3>) => {
   const g = GUNS[weaponId];
