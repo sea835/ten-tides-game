@@ -20,7 +20,7 @@ import { getSettings } from "./settings.ts";
 import { playFootstep, playLand } from "./sound/guns.ts";
 import { groundProbe } from "./character/motionFx.ts";
 import { cadence } from "./character/gait.ts";
-import { FarCrowd, OUTFIT_COLOR, type CrowdPose, SHADOW_BUDGET, crowdRank, fullBudget, setCrowd, setMateMark, setRemoteRoot } from "./battle/FarCrowd.tsx";
+import { FarCrowd, OUTFIT_COLOR, type CrowdPose, SHADOW_BUDGET, crowdRank, setCrowd, setMateMark, setRemoteRoot } from "./battle/FarCrowd.tsx";
 import { playerTracks, sampleTrack, trackRoom } from "./netInterp.ts";
 import { shipPose } from "./naval/navalRuntime.ts";
 
@@ -170,14 +170,14 @@ function RemotePlayer({ room, id, player, carrying, war, myTeam }: { room: Islan
 }
 
 /** Battleground: người khác mang súng, giáp, mũ, áo ngụy trang; gục thì biến mất (đồ rơi lại); không hiện tên. */
-/**
- * Xa hơn chừng này (m) thì vẽ hình người rút gọn; gần lại dưới mức kia thì vẽ lại đầy đủ (hai mức để khỏi chập chờn).
- * Ngoài khoảng cách còn giới hạn số người vẽ đầy đủ (fullBudget, hạng gần camera).
- */
-const LOD_FAR = 55;
 /** Xác nằm lại bao lâu (ms) rồi mới biến mất. */
 const CORPSE_MS = 6500;
-const LOD_NEAR = 47;
+/**
+ * Mọi người đều vẽ nhân vật đầy đủ ở mọi khoảng cách (không còn hình rút gọn ở xa). Chỉ dựng lần lượt, cách nhau chừng
+ * này (ms), để vào trận 100 người không dựng cả trăm nhân vật trong một khung hình (khựng).
+ */
+const MOUNT_GAP_MS = 30;
+let lastMount = 0;
 /** Xa hơn chừng này thì thôi đổ bóng (bóng người ở xa gần như không thấy mà tốn gấp đôi lệnh vẽ). */
 const SHADOW_FAR = 32;
 /** Xa hơn chừng này thì ẩn chi tiết nhỏ trên mặt. */
@@ -314,21 +314,19 @@ function BattleRemote({ room, id, player, root, avatar, alive, war, myTeam }: { 
   const lastPos = useRef<{ x: number; z: number } | null>(null);
   useFrame(({ camera }, dt) => {
     const r = root.current;
-    // Mức chi tiết theo khoảng cách tới camera.
+    // Bóng đổ, chi tiết nhỏ theo khoảng cách tới camera.
     if (r) {
       // Khoảng cách hiệu dụng: qua ống phóng đại người ở xa choán khung như người ở gần, nên chọn độ chi tiết theo
       // d·tan(fov/2)/tan(fov gốc/2) (không bao giờ lớn hơn khoảng cách thật) thay vì khoảng cách thẳng.
       const zoomK = Math.min(1, Math.tan((camera as PerspectiveCamera).fov * Math.PI / 360) / Math.tan((getSettings().fov * Math.PI) / 360));
       const d = camera.position.distanceTo(r.position) * Math.max(0.05, zoomK);
-      // Trận đông (chiến trường 100 người): vẽ đầy đủ ở gần hơn. Dù gần, chỉ vài người gần camera nhất (theo mức đồ
-      // hoạ) được vẽ nhân vật đầy đủ; còn lại vẽ chung trong đám đông instanced (FarCrowd): lúc xuất phát vài chục đồng
-      // đội đứng quanh căn cứ không còn thành hàng nghìn lệnh vẽ.
-      const crowd = room.state.players.size > 60 ? 0.65 : 1;
+      // Hạng gần camera: chỉ dùng cho ngân sách bóng đổ (không còn đổi sang hình rút gọn).
       const rank = crowdRank(id);
-      const budget = fullBudget();
-      if (!far && (d > LOD_FAR * crowd || rank >= budget + 2)) setFar(true);
-      else if (far && d < LOD_NEAR * crowd && rank < budget) setFar(false);
       const now = performance.now();
+      if (far && now - lastMount > MOUNT_GAP_MS) {
+        lastMount = now;
+        setFar(false);
+      }
       const sh = shadow.current;
       if (!far && avatar.current && now - sh.at > 400) {
         sh.at = now;

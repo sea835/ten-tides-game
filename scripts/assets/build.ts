@@ -3,7 +3,8 @@
 //   - bộ vân PBR → 3 tệp KTX2 mỗi mức (màu: ETC1S sRGB; normal: UASTC + zstd; ORM: ETC1S tuyến tính), có mipmap;
 //   - mô hình glTF → GLB: dedup/weld/giản lược, vân KTX2, nén hình meshopt; ghi khung bao và điểm gắn (node tên `anchor_*`);
 //   - tấm thẻ cây cỏ (ảnh RGBA cắt alpha lấy từ .blend BlendSwap qua Blender, blend2images.py) → WebP trong sprites/;
-//   - súng .blend (BlendSwap, đã tải tay vào assets/cache/blendswap/<id>/ vì cần tài khoản) → GLB qua Blender (blend2glb.py).
+//   - súng .blend (BlendSwap, đã tải tay vào assets/cache/blendswap/<id>/ vì cần tài khoản) → GLB qua Blender (blend2glb.py);
+//   - nhân vật có xương (MakeHuman CC0, dựng sẵn bằng scripts/assets/soldier.sh vào assets/cache/characters/) → GLB.
 // Kèm manifest.json (tên tệp có hash), _headers (CORS + cache) cho Cloudflare Pages,
 // và assets/CREDITS.md.
 // Chạy: pnpm assets            (đưa lên mạng: npx wrangler pages deploy assets/out --project-name <tên>)
@@ -37,6 +38,8 @@ interface Sources {
    * cạnh dài mỗi thẻ, `lum` độ sáng trung bình (shader chỉ làm tối được màu, ảnh nguồn tối thì nâng lên), `base` đặt gốc thân ở giữa
    * (cây có thân: thẻ dựng lên theo gốc), `width` bề rộng tấm (mặc định 1024). */
   cards?: { id: string; blendswap: number; blend: string; size: number; lum: number; base?: boolean; width?: number; items: string[] }[];
+  /** Nhân vật có xương: `glb` trong assets/cache/characters/ (dựng bằng scripts/assets/soldier.sh), `credits` các món CC0 đã dùng. */
+  characters?: { id: string; glb: string; credits: { name: string; author: string; url: string }[] }[];
 }
 
 const exists = (p: string) => access(p).then(() => true, () => false);
@@ -416,6 +419,42 @@ async function buildModel(m: Sources["models"][number], io: NodeIO): Promise<Mod
   return { file, bytes: glb.byteLength, triangles, bounds: [b.min.map(r) as [number, number, number], b.max.map(r) as [number, number, number]], anchors };
 }
 
+/**
+ * Nhân vật có xương: giữ nguyên cây node và lưới (không flatten/join/giản lược: phá xương), không nén meshopt (lượng tử hoá
+ * vị trí dời thang đo vào node, lưới có xương bỏ qua ma trận node). Blender xuất mọi vật liệu MakeHuman ở chế độ pha trộn
+ * hai mặt: chuyển về đục một mặt (lông mày: cắt alpha), không thì sắp thứ tự sai, loang lổ.
+ */
+async function buildCharacter(c: NonNullable<Sources["characters"]>[number], io: NodeIO): Promise<ModelEntry | null> {
+  const src = join(CACHE, "characters", c.glb);
+  if (!(await exists(src))) {
+    console.warn(`nhân vật ${c.id}: thiếu assets/cache/characters/${c.glb} (chạy scripts/assets/soldier.sh), bỏ qua`);
+    return null;
+  }
+  const doc = await io.read(src);
+  for (const mat of doc.getRoot().listMaterials()) {
+    const alpha = /eyebrow|eyelash|short0|hair/i.test(mat.getName());
+    mat.setAlphaMode(alpha ? "MASK" : "OPAQUE").setAlphaCutoff(0.5).setDoubleSided(alpha);
+  }
+  await doc.transform(dedup(), prune());
+  await doc.transform(
+    ktx2({ ...KTX_OPTS.normal, slots: /normalTexture/ }),
+    ktx2({ ...KTX_OPTS.color, slots: /baseColorTexture|emissiveTexture/ }),
+    ktx2({ ...KTX_OPTS.orm, slots: /metallicRoughnessTexture|occlusionTexture/ }),
+  );
+  const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]!;
+  const b = getBounds(scene);
+  const triangles = countTriangles(doc);
+  const glb = await io.writeBinary(doc);
+  const file = await writeOut(`models/${c.id}.glb`, glb);
+  console.log(`nhân vật ${c.id}: ${triangles} tam giác, ${(glb.byteLength / 1024).toFixed(0)} KB`);
+  for (const k of c.credits) {
+    const line = `| Nhân vật | ${k.name} | ${k.author} | [MakeHuman](${k.url}) | CC0 |`;
+    if (!credits.includes(line)) credits.push(line);
+  }
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return { file, bytes: glb.byteLength, triangles, bounds: [b.min.map(r) as [number, number, number], b.max.map(r) as [number, number, number]], anchors: {} };
+}
+
 // Bộ mã hoá basis in từng lát ảnh ra console.log: lọc bớt cho dễ đọc.
 const log = console.log;
 console.log = (...a: unknown[]) => {
@@ -438,6 +477,10 @@ async function main() {
   for (const m of sources.models) {
     const e = await buildModel(m, io);
     if (e) manifest.models[m.id] = e;
+  }
+  for (const c of sources.characters ?? []) {
+    const e = await buildCharacter(c, io);
+    if (e) manifest.models[c.id] = e;
   }
   await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1));
   // Bản phát kèm game (Vercel, /real/: apps/client/public/real, có trong git): chỉ các mô hình súng góc nhất, để bản build

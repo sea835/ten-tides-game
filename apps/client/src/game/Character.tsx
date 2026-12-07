@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type Ref } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type Group, type Object3D } from "three";
 import { hitStopScale } from "./battle/runtime.ts";
@@ -17,6 +17,7 @@ import { BeltDangles, GunSling, HeadRig, TorsoDangles } from "./character/access
 import { LEAN_HEAD, LEAN_HIP, LEAN_TORSO, ankleAt, approach, jumpCurve, landCurve, landImpact, smooth01, solveLeg, type GroundProbe } from "./character/locomotion.ts";
 import { kickDust, scrapeSparks } from "./character/motionFx.ts";
 import * as RAG from "./character/ragdoll.ts";
+import { attachSkin, restPivots, useSoldierTemplate } from "./character/skin.tsx";
 import { contactLen, duty, foldAngle, footPath, liftHeight, moveAngle, phaseRate, runBlend, springStep, turnState, updateTurn, type FootPath, type GaitMode } from "./character/gait.ts";
 
 export interface Motion {
@@ -107,6 +108,8 @@ const BANK_PER_TURN = 0.09;
 const BANK_MAX = 0.19;
 /** Ở gần hơn chừng này (m) mới đặt chân bám địa hình, tung bụi. */
 const IK_RANGE = 26;
+/** Điểm xoay của rig ở tư thế gốc (khung nhân vật): xương của lính có xương (character/skin.tsx) bám theo. */
+const PIVOTS = restPivots({ HIP_X, HIP_Y, THIGH, SHIN, WAIST_Y, SHOULDER_X, SHOULDER_Y, UPPER, FORE, NECK_Y });
 const FX_RANGE = 40;
 
 // ---------------------------------------------------------------------------- vật liệu dùng chung
@@ -530,6 +533,8 @@ export function Character({
   ref?: Ref<Group>;
 }) {
   const look = useMemo(() => looks(color), [color]);
+  const tpl = useSoldierTemplate();
+  const [skinOn, setSkinOn] = useState(false);
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
   const shinL = useRef<Group>(null);
@@ -1290,10 +1295,29 @@ export function Character({
   // ------------------------------------------------ vật liệu của người này (dùng chung theo màu)
   const o = opacity;
   const soldier = !!outfit;
+  // Lính có xương (MakeHuman): có mô hình thì ẩn phần thân, đầu, quần áo thủ tục; giáp, mũ, ba lô, súng vẫn là hình thủ tục.
+  const skin3d = soldier && outfit !== "ghillie" ? tpl : null;
+  const real = !!skin3d && skinOn;
   const B = bodyShapes();
   const F = face();
   const shirt = outfit ? camoMat(outfit, "#ffffff", o) : fabricMat("linen", color, o, 0.88);
   const pants = outfit ? camoMat(outfit, "#d6d6d6", o) : fabricMat("canvas", look.pants, o, 0.92);
+  useLayoutEffect(() => {
+    const rig = rigOf();
+    if (!skin3d || !rig) return;
+    const groups = {
+      body: rig.body, hips: rig.hips, torso: rig.torso, head: rig.head,
+      thigh_L: legL.current, shin_L: shinL.current, foot_L: footL.current, thigh_R: legR.current, shin_R: shinR.current, foot_R: footR.current,
+      upper_L: armL.current, fore_L: foreL.current, hand_L: handL.current, upper_R: armR.current, fore_R: foreR.current, hand_R: handR.current,
+    };
+    const off = attachSkin(skin3d, rig.body, groups, PIVOTS, { uniform: shirt, skinTone: look.skin, hairTone: look.hair, hideHair: helmet > 0, opacity: o });
+    setSkinOn(true);
+    return () => {
+      off();
+      setSkinOn(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skin3d, shirt, look.skin, look.hair, helmet > 0, o]);
   const skin = skinMat(look.skin, o);
   const hair = mat(look.hair, "fur", o, 0.8);
   // Râu lún phún, đầu cạo: màu da pha màu tóc.
@@ -1325,7 +1349,7 @@ export function Character({
     const sleeveLong = soldier && look.top === "jacket";
     return (
       <group ref={right ? armR : armL} position={[side * SHOULDER_X, SHOULDER_Y, 0]}>
-        {soldier ? (
+        {real ? null : soldier ? (
           <P g={B.upperSleeve} m={shirt} />
         ) : (
           <>
@@ -1333,11 +1357,11 @@ export function Character({
             <P g={B.upperSkin} m={skin} />
           </>
         )}
-        {soldier && side === 1 && <P g={armband()} m={band} />}
+        {soldier && !real && side === 1 && <P g={armband()} m={band} />}
         {ghil && <mesh geometry={ghil.arm} material={strandM} castShadow />}
         <group ref={right ? foreR : foreL} position={[0, -UPPER, 0]}>
-          <P g={soldier ? B.elbowSleeve : B.elbowSkin} m={soldier ? shirt : skin} />
-          {sleeveLong ? (
+          {!real && <P g={soldier ? B.elbowSleeve : B.elbowSkin} m={soldier ? shirt : skin} />}
+          {real ? null : sleeveLong ? (
             <P g={B.foreSleeve} m={shirt} />
           ) : soldier ? (
             <>
@@ -1348,7 +1372,7 @@ export function Character({
             <P g={B.foreSkin} m={skin} />
           )}
           <group ref={right ? handR : handL} position={[0, -FORE, 0]}>
-            <P g={soldier ? (right ? B.gloveR : B.gloveL) : right ? B.handR : B.handL} m={soldier ? glove : skin} />
+            {!real && <P g={soldier ? (right ? B.gloveR : B.gloveL) : right ? B.handR : B.handL} m={soldier ? glove : skin} />}
             {right && (
               <group ref={knifeR} visible={false} position={[0, -0.075, 0.012]} rotation={[Math.PI / 2 + 0.55, 0, 0]}>
                 <KnifeModel opacity={o} />
@@ -1378,10 +1402,10 @@ export function Character({
    */
   const leg = (side: 1 | -1) => (
     <group ref={side === 1 ? legL : legR} position={[side * HIP_X, HIP_Y, 0]}>
-      <P g={soldier ? (side === 1 ? B.thighCargoL : B.thighCargoR) : B.thigh} m={pants} />
+      {!real && <P g={soldier ? (side === 1 ? B.thighCargoL : B.thighCargoR) : B.thigh} m={pants} />}
       {ghil && <mesh geometry={ghil.thigh} material={strandM} castShadow />}
       <group ref={side === 1 ? shinL : shinR} position={[0, -THIGH, 0]}>
-        {soldier ? (
+        {real ? null : soldier ? (
           <>
             <P g={B.shinFull} m={pants} />
             <P g={B.kneePad} m={pad} />
@@ -1393,8 +1417,8 @@ export function Character({
           </>
         )}
         <group ref={side === 1 ? footL : footR} position={[0, -SHIN, 0]}>
-          <P g={soldier ? B.bootTall : B.bootLow} m={boot} />
-          <P g={soldier ? B.soleTall : B.soleLow} m={sole} />
+          {!real && <P g={soldier ? B.bootTall : B.bootLow} m={boot} />}
+          {!real && <P g={soldier ? B.soleTall : B.soleLow} m={sole} />}
         </group>
       </group>
     </group>
@@ -1411,9 +1435,9 @@ export function Character({
         <group ref={hips}>
           {leg(1)}
           {leg(-1)}
-          <P g={B.pelvis} m={pants} />
+          {!real && <P g={B.pelvis} m={pants} />}
           <group ref={butt} position={[0, 0.89, -0.03]}>
-            <P g={B.butt} m={pants} />
+            {!real && <P g={B.butt} m={pants} />}
           </group>
           <P g={beltShape.gear} m={gear} />
           <P g={beltShape.metal} m={metal} />
@@ -1421,8 +1445,8 @@ export function Character({
         </group>
         {/* Nửa thân trên: xoay quanh eo. */}
         <group ref={torso} position={[0, WAIST_Y, 0]}>
-          <P g={shirtShape.cloth} m={shirt} />
-          <P g={shirtShape.trim} m={trim} t />
+          {!real && <P g={shirtShape.cloth} m={shirt} />}
+          {!real && <P g={shirtShape.trim} m={trim} t />}
           {soldier && armor === 0 && <P g={chestRig()} m={gear} />}
           {armor > 0 && <VestModel level={armor} opacity={o} />}
           {packShape && (
@@ -1444,19 +1468,24 @@ export function Character({
           {arm(1)}
           {arm(-1)}
           {/* Cổ và đầu: sọ, hàm, mũi, tai, mí mắt (một khối da), mắt, lông mày, môi, tóc, râu. */}
-          <P g={B.neck} m={skin} />
+          {!real && <P g={B.neck} m={skin} />}
           <group ref={head} position={[0, NECK_Y, 0]}>
             <HeadRig skin={skin} motion={motion}>
-            <P g={F.skin} m={skin} />
-            <P g={F.eyes} m={eyeWhite} t />
-            <P g={F.irises} m={iris} t />
-            <P g={F.lips} m={lip} t />
-            <P g={F.brows[look.brow] ?? F.brows[0]!} m={hair} t />
-            <P g={hairGeometry(look.hairStyle, helmet > 0)} m={look.hairStyle === "shaved" && helmet === 0 ? stubble : hair} />
-            {beard && <P g={beard} m={look.beard === "stubble" ? stubble : hair} />}
+            {!real && (
+              <>
+                <P g={F.skin} m={skin} />
+                <P g={F.eyes} m={eyeWhite} t />
+                <P g={F.irises} m={iris} t />
+                <P g={F.lips} m={lip} t />
+                <P g={F.brows[look.brow] ?? F.brows[0]!} m={hair} t />
+                <P g={hairGeometry(look.hairStyle, helmet > 0)} m={look.hairStyle === "shaved" && helmet === 0 ? stubble : hair} />
+                {beard && <P g={beard} m={look.beard === "stubble" ? stubble : hair} />}
+              </>
+            )}
             {/* Mũ cấp 1 (mũ mềm) nới một chút cho vừa hộp sọ mới. */}
             {helmet > 0 && (
-              <group position={helmet === 1 ? [0, 0.008, 0] : undefined} scale={helmet === 1 ? 1.03 : 1}>
+              // Đầu MakeHuman thấp và nhô ra trước hơn hộp sọ thủ tục: hạ mũ, đẩy ra trước cho vừa.
+              <group position={real ? [0, helmet === 1 ? -0.022 : -0.03, 0.022] : helmet === 1 ? [0, 0.008, 0] : undefined} scale={helmet === 1 ? 1.03 : real ? 1.04 : 1}>
                 <HelmetModel level={helmet} opacity={o} />
               </group>
             )}
