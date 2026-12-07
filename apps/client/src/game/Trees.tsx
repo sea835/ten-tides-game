@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Frozen } from "./gpu/Frozen.tsx";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import {
   BufferGeometry,
@@ -21,7 +21,9 @@ import type { IslandRoom } from "../net.ts";
 import { useFx } from "./fxStore.ts";
 import { barkPbr, grain, mulberry32, swayMaterial } from "./nature.ts";
 import { detailed } from "./textures.ts";
-import { frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial } from "./foliage.ts";
+import { cardCross, cardVariants, frondStrip, frondTexture, leafCluster, leafClusterTexture, leafMaterial, type FoliageVariant } from "./foliage.ts";
+import { assetLevel } from "./gpu/assets.ts";
+import { useProfile } from "./graphics.ts";
 import { useRoomSnapshot } from "./useRoomSnapshot.ts";
 import { refreshSoon } from "./staticShadow.ts";
 
@@ -263,10 +265,117 @@ function palmMatrices(tree: TreeLike, ground: number, scale: number) {
   return { trunk, crown: dummy.matrix.clone(), p };
 }
 
-function PalmForest({ trees, world }: { trees: Tree[]; world: World }) {
+// Thẻ cây xa (R3.6 đợt 3): ô rừng cách camera quá `CARD_RANGE` mét thì vẽ mỗi cây bằng hai thẻ ảnh cây thật (BlendSwap 30075) thay
+// thân + tán thủ tục; sương mù đã làm mờ chi tiết ở đó, còn bóng tĩnh chỉ phủ ~80 m quanh người. Kích cỡ khớp cây thủ tục (cùng chiều
+// cao, bề rộng tán): tầm nhìn xuyên rừng không đổi. Chưa có tài nguyên (mức Thấp / lỗi / chưa về) thì giữ hình thủ tục ở mọi khoảng cách.
+const CARD_RANGE = 120;
+
+type TreeCards = { tree?: FoliageVariant[]; palm?: FoliageVariant[] };
+
+function useTreeCards(): TreeCards {
+  const level = useProfile().assets;
+  const get = useThree((s) => s.get);
+  const [cards, setCards] = useState<TreeCards>({});
+  useEffect(() => {
+    setCards({});
+    if (assetLevel() === "off") return;
+    let alive = true;
+    const owned: { variants: FoliageVariant[]; texture: { dispose(): void } }[] = [];
+    // Hình đơn vị (rộng 1, cao 1, hai thẻ chéo): cỡ từng cây do ma trận instance; tỉ lệ thẻ ghi ở userData.
+    const load = (id: string, key: keyof TreeCards) =>
+      void cardVariants(get, id, 0, 0.3, (c) => Object.assign(cardCross({ ...c, aspect: 1 }, 1, 1, 2), { userData: { smooth: true, aspect: c.aspect } })).then((r) => {
+        if (!r) return;
+        owned.push(r);
+        if (alive) setCards((x) => ({ ...x, [key]: r.variants }));
+      });
+    load("card_tree", "tree");
+    load("card_palm", "palm");
+    return () => {
+      alive = false;
+      for (const r of owned) {
+        r.variants.forEach((v) => v.geometry.dispose());
+        r.variants[0]?.material.dispose();
+        r.texture.dispose();
+      }
+    };
+  }, [level, get]);
+  return cards;
+}
+
+/** Khoảng cách (m) từ camera tới ô rừng `cell` ("gx,gz"). */
+function cellDistance(camera: { position: Vector3 }, cell: string): number {
+  const [cx, cz] = cell.split(",").map(Number) as [number, number];
+  const p = camera.position;
+  return Math.hypot(Math.max(cx * FOREST_CELL - p.x, 0, p.x - (cx + 1) * FOREST_CELL), Math.max(cz * FOREST_CELL - p.z, 0, p.z - (cz + 1) * FOREST_CELL));
+}
+
+/**
+ * Thẻ của một ô rừng: mỗi biến thể thẻ một InstancedMesh (cây chia đều theo chỉ số trong cả danh sách), ẩn sẵn; `cover(i)` cho
+ * (cao, rộng tối đa) của cây i; `tint` pha màu từng cây. Ô trả về qua `meshes` để cha bật / tắt theo khoảng cách.
+ */
+function TreeCards({ trees, indices, world, variants, size, tint, meshes }: {
+  trees: Tree[];
+  indices: number[];
+  world: World;
+  variants: FoliageVariant[];
+  size: (t: Tree) => [number, number];
+  tint: (c: Color, i: number) => Color;
+  meshes: { current: InstancedMesh[] };
+}) {
+  const refs = useRef<(InstancedMesh | null)[]>([]);
+  const groups = useMemo(() => variants.map((_, k) => trees.map((t, i) => ({ t, i: indices[i]! })).filter((x) => x.i % variants.length === k)), [trees, indices, variants]);
+  useLayoutEffect(() => {
+    const dummy = new Object3D();
+    const color = new Color();
+    groups.forEach((g, k) => {
+      const m = refs.current[k];
+      if (!m) return;
+      g.forEach(({ t, i }, j) => {
+        const [height, maxWide] = size(t);
+        const wide = Math.min(height / (variants[k]!.geometry.userData.aspect as number), maxWide);
+        dummy.position.set(t.x, world.heightAt(t.x, t.z) - 0.3, t.z);
+        dummy.rotation.set(0, pose(t).yaw, 0);
+        dummy.scale.set(wide, height, wide);
+        dummy.updateMatrix();
+        m.setMatrixAt(j, dummy.matrix);
+        m.setColorAt(j, tint(color.setHSL(0.27 + grain(i, 41) * 0.06, 0.45, 0.3 + grain(i, 42) * 0.08), i));
+      });
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.computeBoundingSphere();
+      m.visible = false;
+    });
+    meshes.current = refs.current.filter((m): m is InstancedMesh => !!m);
+  }, [groups, world, size, tint, variants, meshes]);
+  return (
+    <>
+      {groups.map((g, k) =>
+        g.length ? (
+          <instancedMesh key={`${k}:${g.length}`} ref={(m) => void (refs.current[k] = m)} args={[variants[k]!.geometry, variants[k]!.material, g.length]} matrixAutoUpdate={false} />
+        ) : null,
+      )}
+    </>
+  );
+}
+
+const plain = (c: Color) => c;
+
+/** Cây dừa: thẻ cao bằng thân + tán, rộng cỡ tán (7 m × tỉ lệ cây). */
+const palmCard = (t: Tree): [number, number] => [t.height + 1.6, 6.5 * (0.85 + (t.height - 6) / 10)];
+/** Cây rừng: cao tới đỉnh tán (0,95 thân + 2,3 bán kính khối lá lớn), rộng 6,1 m × tỉ lệ (thêm 30% để thẻ không hẹp hơn tán). */
+const broadCard = (t: Tree): [number, number] => [0.95 * t.height + 2.3 * t.lean, 7.9 * t.lean];
+
+function PalmForest({ trees, world, cell, indices, cards }: { trees: Tree[]; world: World; cell: string; indices: number[]; cards?: FoliageVariant[] }) {
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const nuts = useRef<InstancedMesh>(null);
+  const far = useRef<InstancedMesh[]>([]);
+  useFrame(({ camera }) => {
+    if (!cards || !trunks.current) return;
+    const isFar = cellDistance(camera, cell) > CARD_RANGE;
+    for (const m of [trunks, crowns, nuts]) m.current!.visible = !isFar;
+    for (const m of far.current) m.visible = isFar;
+  });
   useLayoutEffect(() => {
     if (!trunks.current || !crowns.current || !nuts.current) return;
     const color = new Color();
@@ -290,6 +399,7 @@ function PalmForest({ trees, world }: { trees: Tree[]; world: World }) {
       <instancedMesh matrixAutoUpdate={false} ref={trunks} args={[palm.trunk, mats.palmTrunk, trees.length]} castShadow receiveShadow />
       <instancedMesh matrixAutoUpdate={false} ref={crowns} args={[palm.leaves, mats.palmLeaves, trees.length]} castShadow />
       <instancedMesh matrixAutoUpdate={false} ref={nuts} args={[palm.nuts, mats.nuts, trees.length]} />
+      {cards && <TreeCards trees={trees} indices={indices} world={world} variants={cards} size={palmCard} tint={plain} meshes={far} />}
     </group>
   );
 }
@@ -308,18 +418,20 @@ function crownTint(world: World, c: Color, i: number): Color {
 /** Lõi tán chỉ vẽ trong tầm này (m) tính tới mép ô rừng: xa hơn lá che đủ, bỏ lõi bớt ~70% tam giác cây. */
 const CORE_RANGE = 90;
 
-function BroadleafForest({ trees, world, indices, cell }: { trees: Tree[]; world: World; indices: number[]; cell: string }) {
+function BroadleafForest({ trees, world, indices, cell, cards }: { trees: Tree[]; world: World; indices: number[]; cell: string; cards?: FoliageVariant[] }) {
   const trunks = useRef<InstancedMesh>(null);
   const canopies = useRef<InstancedMesh>(null);
   const cores = useRef<InstancedMesh>(null);
-  const [cx, cz] = useMemo(() => cell.split(",").map(Number) as [number, number], [cell]);
+  const far = useRef<InstancedMesh[]>([]);
+  const biomeTint = useMemo(() => (c: Color, i: number) => crownTint(world, c, i), [world]);
   useFrame(({ camera }) => {
     const c = cores.current;
     if (!c) return;
-    const p = camera.position;
-    const dx = Math.max(cx * FOREST_CELL - p.x, 0, p.x - (cx + 1) * FOREST_CELL);
-    const dz = Math.max(cz * FOREST_CELL - p.z, 0, p.z - (cz + 1) * FOREST_CELL);
-    c.visible = dx * dx + dz * dz < CORE_RANGE * CORE_RANGE;
+    const d = cellDistance(camera, cell);
+    const isFar = !!cards && d > CARD_RANGE;
+    c.visible = d < CORE_RANGE && !isFar;
+    trunks.current!.visible = canopies.current!.visible = !isFar;
+    for (const m of far.current) m.visible = isFar;
   });
   useLayoutEffect(() => {
     if (!trunks.current || !canopies.current || !cores.current) return;
@@ -357,6 +469,7 @@ function BroadleafForest({ trees, world, indices, cell }: { trees: Tree[]; world
       <instancedMesh matrixAutoUpdate={false} ref={trunks} args={[shared.trunk, mats.trunk, trees.length]} castShadow receiveShadow />
       <instancedMesh matrixAutoUpdate={false} ref={canopies} args={[shared.canopy, mats.canopy, trees.length]} castShadow receiveShadow />
       <instancedMesh matrixAutoUpdate={false} ref={cores} args={[shared.core, mats.core, trees.length]} receiveShadow />
+      {cards && <TreeCards trees={trees} indices={indices} world={world} variants={cards} size={broadCard} tint={biomeTint} meshes={far} />}
     </group>
   );
 }
@@ -486,6 +599,7 @@ export function Trees({ room, world }: { room: IslandRoom; world: World }) {
   useEffect(() => refreshSoon(), [felled]);
   // Cây trồng nhú/lớn (làm tròn 1/25): bóng tĩnh vẽ lại theo, không đợi chu kỳ dài.
   useEffect(() => refreshSoon(), [plants]);
+  const cards = useTreeCards();
   const palmChunks = useMemo(() => forestChunks(palms), [palms]);
   const broadChunks = useMemo(() => forestChunks(broad), [broad]);
   const [falling, setFalling] = useState<{ key: number; tree: FallingTree; dir: number }[]>([]);
@@ -526,10 +640,10 @@ export function Trees({ room, world }: { room: IslandRoom; world: World }) {
   return (
     <>
       {palmChunks.map((c) => (
-        <PalmForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} />
+        <PalmForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} cell={c.key} indices={c.indices} cards={cards.palm} />
       ))}
       {broadChunks.map((c) => (
-        <BroadleafForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} indices={c.indices} cell={c.key} />
+        <BroadleafForest key={`${c.key}:${c.trees.length}`} trees={c.trees} world={world} indices={c.indices} cell={c.key} cards={cards.tree} />
       ))}
       {stumps.map((t) => {
         // Gốc cắm theo điểm thấp nhất quanh gốc (như cây đứng) và kéo dài xuống đó, trên dốc không hở đáy phía thấp.

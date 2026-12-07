@@ -70,5 +70,11 @@
         {"polyhaven": "grass_medium_02", "crop": [1824, 128, 168, 1920], "rotate": 89.8},
         {"polyhaven": "grass_medium_02", "crop": [1364, 384, 172, 1456], "rotate": 90.7}
     ]}
+  ],
+  "cards": [
+    {"id": "card_bush", "blendswap": 30075, "blend": "2D Trees and bushes.blend", "size": 512, "lum": 0.6, "items": ["PALM_LOW_BUSH_1_COLOR.png", "FICUS_SMALL_1_COLOR.png"]},
+    {"id": "card_plant", "blendswap": 30075, "blend": "2D Trees and bushes.blend", "size": 256, "lum": 0.6, "items": ["Fern01_01_COLOR.png", "Fern02_01_COLOR.png", "Fern03_01_COLOR.png", "Fern04_01_COLOR.png"]},
+    {"id": "card_tree", "blendswap": 30075, "blend": "2D Trees and bushes.blend", "size": 384, "lum": 0.55, "base": true, "width": 2048, "items": ["tree_oak_a_tex.png", "tree_oak_b_tex.png", "tree_linden_b_tex.png", "tree_linden_c_tex.png"]},
+    {"id": "card_palm", "blendswap": 30075, "blend": "2D Trees and bushes.blend", "size": 320, "lum": 0.55, "base": true, "width": 2048, "items": ["PALM_TALL_3_COLOR.png", "PALM_TALL_4_COLOR.png", "PALM_TALL_5_COLOR.png", "PALM_TALL_6_COLOR.png"]}
   ]
 }
