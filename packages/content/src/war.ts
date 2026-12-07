@@ -2,7 +2,7 @@ import type { ZoneId } from "@tentides/rules";
 import type { GrassPatch } from "./island.ts";
 import { makeRand, subSeed, type Surface, type Tree, type World } from "./worldgen.ts";
 import { Builder, registerMap, buildArmory, buildFortress, buildIndex, container, farFrom, outside, toWorld, tower, type BattleMap, type BattleSite, type FlagSpot, type WarInfo } from "./battle.ts";
-import { SUPPLY_HQ, ammoCrates, buildHq, heavyLoot, helipadOf, markDeck, stronghold, woodTower } from "./warKit.ts";
+import { SUPPLY_HQ, ammoCrates, buildHq, flattenSites, heavyLoot, helipadOf, markDeck, stronghold, woodTower } from "./warKit.ts";
 
 // Bản đồ chiến trường 50 vs 50 (phe Xanh đấu phe Đỏ, chiếm cứ điểm): một vùng đất liền rộng gần gấp ba đảo sinh
 // tồn, đồi thoải cho xe tăng chạy, rừng từng cụm; hai căn cứ ở hai đầu tây, đông (chỗ hồi sinh, xe tăng), bảy cứ
@@ -239,21 +239,18 @@ function toLocal(s: BattleSite, x: number, z: number): { u: number; v: number } 
 }
 
 function warHeight(x: number, z: number): number {
-  let h = rawWarHeight(x, z);
-  for (const s of WAR_SITES) {
-    if (farFrom(s, x, z, 18)) continue;
-    const out = outside(s, x, z);
-    if (out > 18) continue;
-    h = lerp(h, s.h, 1 - smooth(0, 18, out));
-    if (s === SITE_G && out > 0) {
-      // Phía biển của nhà máy: kè đứng, vũng nước sâu cho thuyền cập (phía tây); phía đông là bãi cát thoải (bãi đổ bộ).
-      const { u, v } = toLocal(s, x, z);
-      if (v < HARBOUR.v1) {
-        const du = Math.max(0, HARBOUR.u0 - u, u - HARBOUR.u1);
-        const dv = Math.max(0, HARBOUR.v0 - v);
-        const basin = Math.hypot(du, dv);
-        if (basin < 8) h = Math.min(h, lerp(-4.5, h, smooth(0, 8, basin)));
-      }
+  // Dùng chung flattenSites của warKit (có đệm bãi đậu xe tăng của căn cứ, không thì tấm nhựa đường lơ lửng tới 1 m).
+  let h = flattenSites(WAR_SITES, x, z, rawWarHeight(x, z), 18);
+  const s = SITE_G;
+  const out = farFrom(s, x, z, 18) ? Infinity : outside(s, x, z);
+  if (out > 0 && out <= 18) {
+    // Phía biển của nhà máy: kè đứng, vũng nước sâu cho thuyền cập (phía tây); phía đông là bãi cát thoải (bãi đổ bộ).
+    const { u, v } = toLocal(s, x, z);
+    if (v < HARBOUR.v1) {
+      const du = Math.max(0, HARBOUR.u0 - u, u - HARBOUR.u1);
+      const dv = Math.max(0, HARBOUR.v0 - v);
+      const basin = Math.hypot(du, dv);
+      if (basin < 8) h = Math.min(h, lerp(-4.5, h, smooth(0, 8, basin)));
     }
   }
   // Hai đầu cầu: đường dẫn san phẳng ngang mặt cầu.
@@ -461,10 +458,16 @@ function buildFactory(b: Builder) {
     }
   b.lootAt(pu, 0.05, pv - 8, 2);
   // Bãi đổ bộ phía đông: vài chông sắt (thấp, xe tăng cán qua được) trên bãi cát.
+  // Đặt theo độ cao đất thật và chỉ trên đất liền (bãi dốc ra biển: đặt theo độ cao khu thì chông lơ lửng 2–6 m trên mặt nước).
   for (let k = 0; k < 5; k++) {
-    const hh = b.local(14 + k * 5, -s.rz - 9 - (k % 2) * 4, k * 0.7);
-    hh(0, 0.55, 0, 1.8, 0.25, 0.25, "metal", { tint: "#3a3a36", pitch: 0.6 });
-    hh(0, 0.55, 0, 0.25, 0.25, 1.8, "metal", { tint: "#3a3a36" });
+    const u = 14 + k * 5;
+    const v = -s.rz - 9 - (k % 2) * 4;
+    const w = toWorld(s, u, v);
+    const g = warHeight(w.x, w.z);
+    if (g <= 0.2) continue;
+    const hh = b.local(u, v, k * 0.7);
+    hh(0, g - s.h + 0.55, 0, 1.8, 0.25, 0.25, "metal", { tint: "#3a3a36", pitch: 0.6 });
+    hh(0, g - s.h + 0.55, 0, 0.25, 0.25, 1.8, "metal", { tint: "#3a3a36" });
   }
 }
 
@@ -631,7 +634,10 @@ export function warMap(seed: number): BattleMap {
         const add = b.local(s.flag.u, s.flag.v, 0);
         add(0, 0.25, 0, 1.6, 0.5, 1.6, "concrete", { tint: "#a8a596" });
         add(0, 4.5, 0, 0.12, 8, 0.12, "metal", { tint: "#d8d8d0", solid: false });
-      } else stronghold(b, s.flag.u, s.flag.v, s.flag.r, { tower: s.build !== "depot" && s.build !== "pines", bunkers: s.build !== "depot" });
+      } else {
+        // Làng Suối Nước Ngọt (hamlet): bỏ tháp canh của công sự, tháp dựng chồng lên một nhà trong làng.
+        stronghold(b, s.flag.u, s.flag.v, s.flag.r, { tower: s.build !== "depot" && s.build !== "pines" && s.build !== "hamlet", bunkers: s.build !== "depot" });
+      }
       const p = toWorld(s, s.flag.u, s.flag.v);
       flags.push({ id: s.flag.letter, name: s.name, x: p.x, z: p.z, y: s.h, r: s.flag.r });
     }

@@ -1,5 +1,6 @@
 import type { Builder } from "./battle.ts";
-import { tower } from "./battle.ts";
+import { toWorld, tower } from "./battle.ts";
+import { footLow } from "./warFit.ts";
 import type { World } from "./worldgen.ts";
 import { makeRand } from "./worldgen.ts";
 import {
@@ -120,11 +121,11 @@ function inBelt(x: number, z: number): boolean {
 }
 
 function ground(x: number, z: number): number {
-  let h = flattenSites(SITES, x, z, raw(x, z), 16);
-  // Nền đường ven biển, đường sắt.
+  let h = raw(x, z);
+  // Nền đường ven biển, đường sắt: san trước khi san nền các khu (san sau thì nền ga, đồi Tel el Eisa bị đường cắt xuống, đồ trên nền lơ lửng).
   const dz = Math.abs(z - (ROAD_Z + RAIL_Z) / 2);
   if (dz < 14 && coastZ(x) - z > 20) h = h + (2.2 - h) * (1 - smooth(9, 14, dz));
-  return h;
+  return flattenSites(SITES, x, z, h, 16);
 }
 
 function height(x: number, z: number): number {
@@ -138,7 +139,11 @@ function buildStation(b: Builder) {
   tower(b, 0, 2, Math.PI, { floors: 1, w: 16, d: 8, mat: "plaster", tint: "#e2d6bc", tier: 2 });
   woodTower(b, 18, -6, 6.5, 2);
   b.add(0, 0.4, -10, 44, 0.8, 4, "concrete", { tint: "#b8b0a0" });
-  for (const u of [-18, 10]) b.add(u, 1.6, -15, 10, 2.6, 2.8, "wood", { tint: "#7a5a3a" });
+  for (const u of [-18, 10]) {
+    b.add(u, 1.6, -15, 10, 2.6, 2.8, "wood", { tint: "#7a5a3a" });
+    // Gầm toa đặt xuống đường ray (không thì thân toa lơ lửng 0,3 m).
+    b.add(u, 0.4, -15, 9, 0.8, 2.4, "metal", { tint: "#2f2f2c" });
+  }
   heavyLoot(b, -8, 0.05, 6);
 }
 
@@ -185,6 +190,13 @@ function buildHarbour(b: Builder) {
   tower(b, 14, 8, Math.PI, { floors: 1, w: 12, d: 9, mat: "metal", tint: "#8a8b84", tier: 1 });
   b.add(10, -0.4, 34, 8, 0.8, 34, "concrete", { tint: "#a7a49a" });
   markDeck(b);
+  // Cọc bê tông đóng xuống đáy biển dưới cầu tàu (hai hàng, cách 8 m), chân tới đáy thấp nhất dưới cọc.
+  for (const pv of [20, 28, 36, 44, 50])
+    for (const pu of [6.5, 13.5]) {
+      const w = toWorld(b.site, pu, pv);
+      const floor = Math.min(height(w.x - 0.4, w.z - 0.4), height(w.x + 0.4, w.z + 0.4), height(w.x - 0.4, w.z + 0.4), height(w.x + 0.4, w.z + 0.4)) - 0.3;
+      b.add(pu, (floor - b.site.h - 0.8) / 2, pv, 0.8, -0.8 - (floor - b.site.h), 0.8, "concrete", { tint: "#8f8c82" });
+    }
   // Thùng phuy dầu: khối to hơn phuy 200 L thật (giữ nguyên kích thước để không đổi bản đồ), client co giãn mô hình theo khối.
   for (let k = 0; k < 6; k++) b.add(-20 + k * 2.4, 0.6, -10, 1.1, 1.2, 1.1, "metal", { tint: "#5d5446", prop: "barrel" });
   heavyLoot(b, 14, 0.05, 8);
@@ -212,10 +224,10 @@ function extra(b: Builder) {
     for (let z = -250; z < 130; z += 26) {
       if (belt.gaps.some((g) => Math.abs(z + 12 - g) < 14)) continue;
       const x = belt.x + (belt.x < 0 ? -1 : 1) * (BELT_HALF + 4);
-      wireLine(b, [x, z], [x, z + 22], ground);
+      wireLine(b, [x, z], [x, z + 22], height);
     }
   }
-  for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
+  for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
   // Xác xe tăng cháy rải rác (chỗ nấp giữa sa mạc).
   const rand = makeRand(1942);
   for (let k = 0; k < 14; k++) {
@@ -223,7 +235,8 @@ function extra(b: Builder) {
     const z = -230 + rand() * 340;
     if (inBelt(x, z) || SITES.some((s) => Math.hypot(s.x - x, s.z - z) < 40) || TF.inside(x, z)) continue;
     const r = rand() * Math.PI;
-    const g = ground(x, z);
+    // Thân xe chìm tới chỗ đất thấp nhất dưới nó (trên dốc không lơ lửng); tháp pháo theo thân.
+    const g = Math.min(ground(x, z), footLow(ground, x, z, 3, 5.6, r));
     b.add(x, g + 0.75, z, 3, 1.4, 5.6, "rust", { rot: r });
     b.add(x, g + 1.85, z, 2, 0.9, 2.4, "rust", { rot: r + 0.3 });
   }
@@ -279,7 +292,7 @@ export const ALAMEIN: WarMapDef = {
   ],
   emplacements: [
     { kind: "mortar", x: -110, z: 60, rotY: Math.PI / 2 },
-    { kind: "mortar", x: -110, z: -120, rotY: Math.PI / 2 },
+    { kind: "mortar", x: -110, z: -110, rotY: Math.PI / 2 },
     { kind: "mortar", x: 110, z: 0, rotY: -Math.PI / 2 },
     { kind: "mortar", x: 110, z: -140, rotY: -Math.PI / 2 },
     { kind: "mortar", x: 0, z: -48, rotY: 0 },
