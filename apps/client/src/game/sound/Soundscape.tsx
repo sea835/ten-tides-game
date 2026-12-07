@@ -12,6 +12,7 @@ import { localEnv, localMotion, localPosition, sky, weatherFx } from "../shared.
 import { audio, noiseBurst, tone, unlockAudioOnGesture } from "./engine.ts";
 import { warmGunSounds } from "./guns.ts";
 import { play } from "./sfx.ts";
+import { playSample, preloadSamples, sampleLoop, type SampleGroup, type SampleLoop } from "./samples.ts";
 
 // Âm thanh của đảo: nền (sóng biển, sóng vỗ bờ, gió, mưa, dế đêm, chim ngày, lửa trại, dung nham sôi, nước nhỏ giọt
 // trong hang), bước chân theo mặt đất, tiếng động theo hiệu ứng server gửi (đánh, chặt, cây đổ, nổ súng...),
@@ -22,10 +23,19 @@ import { play } from "./sfx.ts";
 interface Loop {
   gain: GainNode;
   filter: BiquadFilterNode;
+  /** Bản ghi âm thật thay cho tiếng ồn lọc khi đã nạp xong (sampleLoop), cùng độ to. */
+  group?: SampleGroup;
+  rec?: SampleLoop | null;
+}
+
+/** Tiếng nền chỉ có bản ghi âm (chim ngày, côn trùng đêm): chưa nạp thì im, các tiếng lẻ tổng hợp lo phần đó. */
+function recLoop(group: SampleGroup): Loop {
+  const ctx = audio.ctx!;
+  return { gain: ctx.createGain(), filter: ctx.createBiquadFilter(), group };
 }
 
 /** Một vòng tiếng ồn chạy mãi (sóng, gió, mưa...), độ to chỉnh mỗi khung hình. */
-function makeLoop(brown: boolean, type: BiquadFilterType, freq: number, q = 0.7): Loop {
+function makeLoop(brown: boolean, type: BiquadFilterType, freq: number, q = 0.7, group?: SampleGroup): Loop {
   const ctx = audio.ctx!;
   const src = ctx.createBufferSource();
   src.buffer = brown ? audio.brown : audio.white;
@@ -38,13 +48,31 @@ function makeLoop(brown: boolean, type: BiquadFilterType, freq: number, q = 0.7)
   gain.gain.value = 0;
   src.connect(filter).connect(gain).connect(audio.bus("ambience"));
   src.start(0, Math.random() * 4);
-  return { gain, filter };
+  return { gain, filter, group };
 }
 
 function setLevel(loop: Loop | undefined, level: number, smooth = 0.4) {
   if (!loop || !audio.ctx) return;
+  // Bản ghi chỉ dựng khi cần nghe (khỏi tải tiếng dung nham khi đang ở Battleground).
+  if (loop.group && !loop.rec && level > 0.003) loop.rec = sampleLoop(loop.group, "ambience");
+  if (loop.rec) {
+    loop.rec.set(level);
+    level = 0;
+  }
   loop.gain.gain.setTargetAtTime(Math.max(0, level), audio.ctx.currentTime, smooth);
 }
+
+/** Đã có bản ghi âm thật cho vòng nền này (thì bỏ các tiếng lẻ tổng hợp trùng với nó). */
+const recorded = (loop: Loop | undefined) => !!loop?.rec;
+
+/** Nhóm tiếng mẫu nạp ngay khi bộ máy bật; nhóm khác (tiếng nền, máy móc, sinh tồn) nạp khi cần lần đầu. */
+const HOT_SAMPLES: SampleGroup[] = [
+  "gun_9mm", "gun_45", "gun_magnum", "gun_556", "gun_762", "gun_12g", "gun_bolt", "gun_suppressed", "gun_distant", "bullet_crack", "ricochet",
+  "impact_dirt", "impact_concrete", "impact_metal", "impact_wood", "impact_water", "impact_flesh",
+  "step_grass", "step_sand", "step_concrete", "step_wood", "step_metal", "step_water", "land",
+  "mech_mag", "mech_bolt", "mech_pump", "mech_dryfire", "mech_swap", "shell_brass", "grenade_pin",
+  "explosion_frag", "explosion_far", "explosion_debris", "flashbang", "ir_forest", "ir_urban", "ir_indoor",
+];
 
 // ---------------------------------------------------------------------------- nhạc nền
 
@@ -497,14 +525,17 @@ export function Soundscape({ room, world }: { room: IslandRoom; world: World }) 
         loops.current = {
           // Nền dùng tiếng ồn nâu (trầm, êm) thay cho tiếng ồn trắng: trước đây sóng vỗ, gió, mưa nghe "rè rè" như
           // radio mất sóng, lại đè lên tiếng bước chân, tiếng súng.
-          ocean: makeLoop(true, "lowpass", 380),
-          surf: makeLoop(true, "bandpass", 650, 0.5),
-          wind: makeLoop(true, "lowpass", 420, 0.6),
+          ocean: makeLoop(true, "lowpass", 380, 0.7, "amb_ocean"),
+          surf: makeLoop(true, "bandpass", 650, 0.5, "amb_surf"),
+          wind: makeLoop(true, "lowpass", 420, 0.6, "amb_wind"),
           // Mưa: tiếng ồn trắng qua lọc thấp (lộp độp êm) thay cho dải thông 1,7 kHz nghe xè xè chói tai.
-          rain: makeLoop(false, "lowpass", 1100, 0.5),
-          lava: makeLoop(true, "lowpass", 160),
-          fire: makeLoop(false, "bandpass", 3200, 0.8),
+          rain: makeLoop(false, "lowpass", 1100, 0.5, "amb_rain"),
+          lava: makeLoop(true, "lowpass", 160, 0.7, "amb_lava"),
+          fire: makeLoop(false, "bandpass", 3200, 0.8, "amb_fire"),
+          jungle: recLoop("amb_jungle"),
+          night: recLoop("amb_night"),
         };
+        preloadSamples(HOT_SAMPLES);
       }),
     [],
   );
@@ -577,14 +608,17 @@ export function Soundscape({ room, world }: { room: IslandRoom; world: World }) 
     // Tiếng lẻ tẻ: lửa lách tách, dế đêm, chim ngày, nước nhỏ giọt trong hang, bọt nước khi lặn.
     const tm = timers.current;
     tm.crackle -= dt;
-    if (fireNear > 0.02 && tm.crackle <= 0) {
+    if (fireNear > 0.02 && tm.crackle <= 0 && !recorded(loops.current.fire)) {
       tm.crackle = 0.08 + Math.random() * 0.35;
       const out = audio.output("ambience", 0.6 * fireNear);
       if (out) noiseBurst(out, audio.ctx!.currentTime, { type: "highpass", freq: 2500 + Math.random() * 3000, decay: 0.02 + Math.random() * 0.03, peak: 0.4 + Math.random() * 0.6 });
     }
     const onLand = surface.inland > 5 && !localEnv.underwater;
+    // Nền côn trùng đêm, chim ngày (bản ghi âm); có rồi thì thôi các tiếng dế, chim tổng hợp bên dưới.
+    setLevel(loops.current.night, 0.22 * sky.night * outdoors * (1 - weatherFx.rain) * (onLand ? 1 : 0.2) * bed, 1);
+    setLevel(loops.current.jungle, 0.2 * (1 - sky.night) * outdoors * (1 - weatherFx.rain) * (1 - weatherFx.storm) * (onLand ? 1 : 0.3) * bed, 1);
     tm.cricket -= dt;
-    if (tm.cricket <= 0) {
+    if (tm.cricket <= 0 && !recorded(loops.current.night)) {
       tm.cricket = 0.25 + Math.random() * 1.2;
       const level = sky.night * outdoors * (1 - weatherFx.rain) * (onLand ? 1 : 0.2);
       const out = level > 0.1 && audio.output("ambience", 0.12 * level);
@@ -595,7 +629,7 @@ export function Soundscape({ room, world }: { room: IslandRoom; world: World }) 
       }
     }
     tm.bird -= dt;
-    if (tm.bird <= 0) {
+    if (tm.bird <= 0 && !recorded(loops.current.jungle)) {
       tm.bird = 1.5 + Math.random() * 5;
       const level = (1 - sky.night) * outdoors * (1 - weatherFx.rain) * (1 - weatherFx.storm) * (onLand ? 1 : 0.3);
       const out = level > 0.15 && audio.output("ambience", 0.18 * level);
@@ -609,7 +643,7 @@ export function Soundscape({ room, world }: { room: IslandRoom; world: World }) 
     tm.drip -= dt;
     if (localEnv.indoor > 0.3 && tm.drip <= 0) {
       tm.drip = 0.8 + Math.random() * 2.5;
-      const out = audio.output("ambience", 0.25 * localEnv.indoor);
+      const out = !playSample("one_drip", { bus: "ambience", volume: 0.25 * localEnv.indoor }) && audio.output("ambience", 0.25 * localEnv.indoor);
       if (out) tone(out, audio.ctx!.currentTime, { freq: 1200 + Math.random() * 900, freqEnd: 600, decay: 0.12, peak: 1 });
     }
     tm.bubble -= dt;

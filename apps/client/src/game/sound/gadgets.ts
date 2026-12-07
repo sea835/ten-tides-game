@@ -1,5 +1,6 @@
 import { audio, noiseBurst, tone } from "./engine.ts";
 import type { Place } from "./engine.ts";
+import { playSample } from "./samples.ts";
 
 // Tiếng khí tài lớp lính, tổng hợp bằng Web Audio: phóng lựu M203 ("bụp" trầm rỗng), bơm tiêm (xì khí, tim đập),
 // đặt hộp đạn / bao cát (thịch xuống đất), mỏ lết sửa xe (kim loại gõ lách cách), ống nhòm đánh dấu (nốt kép).
@@ -16,6 +17,7 @@ export function playLauncher(at: Place | null) {
 
 /** Bơm Adrenaline: tiếng xì của pít-tông rồi hai nhịp tim dồn. */
 export function playInject() {
+  if (playSample("inject", { volume: 0.6 })) return;
   const out = audio.output("sfx", 0.6);
   if (!out) return;
   const t = audio.ctx!.currentTime;
@@ -28,6 +30,8 @@ export function playInject() {
 
 /** Đặt đồ xuống đất: hộp đạn (thịch gỗ), bao cát (phịch mềm), mìn (cạch kim loại nhỏ). */
 export function playPlace(at: Place, kind: "box" | "sandbag" | "mine") {
+  // Mẫu ghi âm có sẵn cho hộp và bao cát; mìn vẫn tổng hợp.
+  if (kind !== "mine" && playSample("place", { at, volume: 0.7, hearing: 40, ids: [kind === "box" ? 481903 : 434781] })) return;
   const out = audio.output("sfx", 0.7, at, 40);
   if (!out) return;
   const t = audio.ctx!.currentTime;
@@ -45,6 +49,7 @@ export function playPlace(at: Place, kind: "box" | "sandbag" | "mine") {
 
 /** Mỏ lết gõ vào vỏ xe: một nhịp kim loại ngắn (gọi đều đặn khi đang sửa). */
 export function playWrench(at: Place) {
+  if (playSample("wrench", { at, volume: 0.45, hearing: 35 })) return;
   const out = audio.output("sfx", 0.45, at, 35);
   if (!out) return;
   const t = audio.ctx!.currentTime;

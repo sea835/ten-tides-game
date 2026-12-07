@@ -1,4 +1,5 @@
 import { audio, noiseBurst, tone, type Bus, type Place } from "./engine.ts";
+import { playSample, type SampleGroup } from "./samples.ts";
 
 // Công thức từng tiếng động. Mỗi công thức nhận đầu ra (đã tính khoảng cách, trái phải) và thời điểm bắt đầu.
 // Tất cả là tổng hợp: tiếng ồn lọc cho gió, nước, cát, gỗ; dao động cho tiếng chuông, tiếng trầm.
@@ -248,11 +249,39 @@ export const TRIM: Record<string, number> = {
   battle_end: 0.6,
 };
 
+/** Tiếng nào có mẫu ghi âm thì phát mẫu trước (`playSample`), chưa nạp thì rơi về công thức tổng hợp. */
+const SAMPLE_OF: Partial<Record<SoundName, SampleGroup>> = {
+  step_sand: "step_sand",
+  step_grass: "step_grass",
+  step_rock: "step_concrete",
+  step_wood: "step_wood",
+  step_water: "step_water",
+  swim: "surv_swim",
+  slash: "surv_slash",
+  clang: "surv_clang",
+  bite: "surv_bite",
+  chop: "surv_chop",
+  tree_fall: "surv_treefall",
+  dig: "surv_dig",
+  hammer: "surv_hammer",
+  splash: "surv_splash",
+  crunch: "surv_eat",
+  gulp: "surv_drink",
+  rustle: "surv_rustle",
+  thunder: "one_thunder",
+  dice: "surv_dice",
+  gunshot: "gun_762",
+};
+
 /** Phát một tiếng động (không vị trí thì nghe như ở ngay tai). */
 export function play(name: SoundName, opts: { at?: Place; volume?: number; bus?: Bus; delay?: number; hearing?: number } = {}) {
-  const recipe = RECIPES[name];
   // Bước chân, bơi, leo: mức ưu tiên 1 ở bộ giới hạn tiếng (voices.ts); còn lại suy theo khoảng cách.
   const prio = name.startsWith("step_") || name === "swim" || name === "climb" ? 1 : undefined;
+  const group = SAMPLE_OF[name];
+  // Bản ghi chuẩn hoá gần đỉnh nên to hơn công thức tổng hợp: bước chân, bơi nhỏ đi nhiều hơn.
+  const k = prio ? 0.5 : 0.8;
+  if (group && playSample(group, { at: opts.at, volume: (opts.volume ?? 1) * k, bus: opts.bus, delay: opts.delay, hearing: opts.hearing, prio })) return;
+  const recipe = RECIPES[name];
   const out = recipe && audio.output(opts.bus ?? "sfx", (opts.volume ?? 1) * (TRIM[name] ?? 1), opts.at, opts.hearing, prio);
   if (!out) return;
   recipe(out, audio.ctx!.currentTime + (opts.delay ?? 0));

@@ -11,3 +11,6 @@ logs/
 # Tài nguyên đồ hoạ: tệp tải về và tệp đã nén (đưa lên CDN, không vào git). Nguồn ở assets/sources.json.
 assets/cache/
 assets/out/
+
+# Python
+__pycache__/

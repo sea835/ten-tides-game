@@ -1,4 +1,5 @@
 import { audio, noiseBurst, tone, type Place } from "./engine.ts";
+import { playSample, sampleLoop, type SampleLoop } from "./samples.ts";
 
 // Tiếng máy xe trinh sát (máy dầu rền, lên ga thì gằn cao) và thuyền tuần tra (máy đuôi tôm rít, nước rẽ sóng),
 // cùng kiểu với tiếng xe tăng ở guns.ts: một vòng lặp tiếng ồn qua bộ lọc + dao động răng cưa, chỉnh theo tốc độ.
@@ -58,11 +59,19 @@ export function motorEngine(kind: string): { update: (at: Place, speed: number, 
   osc.start();
   osc2.start();
   let stopped = false;
+  // Tiếng máy ghi âm thật (nạp xong thì thay tiếng tổng hợp): cao độ, độ to theo tốc độ.
+  let rec: SampleLoop | null = null;
   return {
     update(at, speed, local) {
       if (stopped || !audio.ctx) return;
       const t = ctx.currentTime;
       const k = clamp(Math.abs(speed) / top, 0, 1);
+      rec ??= boat ? sampleLoop("eng_boat", "sfx", [529873]) : sampleLoop("eng_jeep", "sfx", [573177]);
+      if (rec) {
+        rec.set((0.3 + 0.4 * k) * (local ? 0.6 : 1), (0.75 + 0.55 * k) * high, local ? null : at, 90);
+        out.gain.setTargetAtTime(0, t, 0.15);
+        return;
+      }
       let gain = 0.16 + 0.26 * k;
       let p = 0;
       if (!local) {
@@ -86,6 +95,7 @@ export function motorEngine(kind: string): { update: (at: Place, speed: number, 
     stop() {
       if (stopped) return;
       stopped = true;
+      rec?.stop();
       try {
         const t = ctx.currentTime;
         out.gain.setTargetAtTime(0, t, 0.1);
@@ -101,6 +111,7 @@ export function motorEngine(kind: string): { update: (at: Place, speed: number, 
 /** Đạn nảy khỏi giáp trước xe tăng: tiếng "keng" kim loại vút đi. */
 export function playRicochet(at: Place) {
   try {
+    if (playSample("ricochet", { at, volume: 0.7, hearing: 160 })) return;
     const out = audio.output("sfx", 0.7, at, 160);
     if (!out) return;
     const t = audio.ctx!.currentTime;
@@ -115,6 +126,7 @@ export function playRicochet(at: Place) {
 /** Xích xe tăng đứt: tiếng thép gãy, mắt xích rơi loảng xoảng. */
 export function playTrackSnap(at: Place) {
   try {
+    if (playSample("impact_metal", { at, volume: 0.8, hearing: 120 })) return;
     const out = audio.output("sfx", 0.8, at, 120);
     if (!out) return;
     const t = audio.ctx!.currentTime;

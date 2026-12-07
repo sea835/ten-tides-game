@@ -11,7 +11,8 @@
     "play": "pnpm --filter @tentides/client build && pnpm --parallel --filter @tentides/server --filter @tentides/client serve",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "assets": "tsx scripts/assets/build.ts"
+    "assets": "tsx scripts/assets/build.ts",
+    "sfx": "python3 scripts/assets/sfx.py"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

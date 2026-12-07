@@ -1,4 +1,5 @@
 import { audio, noiseBurst, tone } from "./engine.ts";
+import { playSample } from "./samples.ts";
 
 // Tiếng liên lạc trong đội: "bíp" khi đánh dấu (chỗ thường, địch, nguy hiểm), tiếng xè bộ đàm khi có câu khẩu lệnh.
 // Toàn bộ tổng hợp bằng Web Audio, nghe như ở ngay tai (bus giao diện).
@@ -27,6 +28,11 @@ export function playPing(kind: "spot" | "enemy" | "danger" | "order") {
  * rồi tiếng nhả nút (roger beep) sau `talk` giây.
  */
 export function playRadio(talk = 0.55) {
+  // Mẫu xè bật máy và nhả nút (ghi âm thật); chưa nạp thì dùng toàn bộ tiếng tổng hợp bên dưới.
+  if (playSample("radio", { bus: "ui", volume: 0.5, ids: [524205] })) {
+    playSample("radio", { bus: "ui", volume: 0.5, delay: talk, ids: [760245] });
+    return;
+  }
   const out = audio.output("ui", 0.5);
   if (!out) return;
   const t = audio.ctx!.currentTime;

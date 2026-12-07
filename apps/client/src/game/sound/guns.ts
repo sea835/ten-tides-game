@@ -3,6 +3,7 @@ import { audio, noiseBurst, tone, type Bus, type Place } from "./engine.ts";
 import { CRACK_RANGE, ENV_SHAPE, MAX_SOUND_DELAY, SNAP_RANGE, SPEED_OF_SOUND, WHIZ_RANGE, echoTaps } from "./acoustics.ts";
 import { acousticAt } from "./environment.ts";
 import { DISTANT_GUNFIRE, voices, type VoicePriority, type VoiceSlot } from "./voices.ts";
+import { sample, sampleLoop, type SampleGroup, type SampleLoop } from "./samples.ts";
 
 // Âm thanh đấu súng (chế độ Battleground): tiếng nổ từng loại súng, thay đạn, lựu đạn, trúng đích, bước chân...
 // Tất cả tổng hợp tại chỗ như sfx.ts. Tiếng nổ súng và lựu đạn được dựng sẵn thành buffer (tính từng mẫu, xem
@@ -44,8 +45,28 @@ function live(): AudioContext | null {
  * tiếng dội rời (vách đá, đồi) rồi đuôi tiếng ồn tắt dần, hai kênh khác nhau cho độ rộng stereo.
  */
 let shared: { ctx: AudioContext; send: GainNode } | null = null;
+/** Hồi âm bằng đáp ứng xung ghi thật (rừng, phố, trong nhà), dựng khi mẫu đã nạp; chưa có thì dùng bộ tự dựng. */
+const rooms = new Map<SampleGroup, { ctx: AudioContext; send: GainNode }>();
 
-function reverbSend(ctx: AudioContext): GainNode {
+function reverbSend(ctx: AudioContext, room?: SampleGroup): GainNode {
+  if (room) {
+    const r = rooms.get(room);
+    if (r && r.ctx === ctx) return r.send;
+    const ir = sample(room);
+    if (ir) {
+      const send = ctx.createGain();
+      const hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 150;
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+      const ret = ctx.createGain();
+      ret.gain.value = 0.5;
+      send.connect(hp).connect(conv).connect(ret).connect(audio.bus("sfx"));
+      rooms.set(room, { ctx, send });
+      return send;
+    }
+  }
   if (shared && shared.ctx === ctx) return shared.send;
   const rate = ctx.sampleRate;
   const len = Math.floor(rate * 2.2);
@@ -156,7 +177,7 @@ class Voice implements VoiceSlot {
     readonly pool: Pool,
     readonly level: number,
     readonly prio: VoicePriority,
-    opts: { bus: Bus; sp?: Spatial | null; reverb?: number; wide?: number; delay?: number; gain?: number },
+    opts: { bus: Bus; sp?: Spatial | null; reverb?: number; room?: SampleGroup; wide?: number; delay?: number; gain?: number },
   ) {
     this.ctx = ctx;
     const sp = opts.sp;
@@ -188,7 +209,7 @@ class Voice implements VoiceSlot {
     if (opts.reverb) {
       const send = ctx.createGain();
       send.gain.value = opts.reverb;
-      head.connect(send).connect(reverbSend(ctx));
+      head.connect(send).connect(reverbSend(ctx, opts.room));
       this.nodes.push(send);
     }
     this.side = input;
@@ -323,7 +344,7 @@ class Voice implements VoiceSlot {
 function voice(
   pool: Pool,
   level: number,
-  opts: { bus?: Bus; sp?: Spatial | null; reverb?: number; wide?: number; delay?: number; gain?: number; prio?: VoicePriority } = {},
+  opts: { bus?: Bus; sp?: Spatial | null; reverb?: number; room?: SampleGroup; wide?: number; delay?: number; gain?: number; prio?: VoicePriority } = {},
 ): Voice | null {
   const ctx = live();
   if (!ctx || level < 0.004) return null;
@@ -770,11 +791,40 @@ function hash(s: string): number {
 /** Nhân độ to chung của tiếng súng. */
 const GUN_LOUDNESS = 1.35;
 
+/** Mẫu ghi âm từng khẩu: nhóm + id Freesound (xem assets/AUDIO-WISHLIST.md). Không có (RPG, tên lửa) thì dùng tiếng dựng. */
+const GUN_SAMPLE: Record<string, [SampleGroup, number[]?]> = {
+  p92: ["gun_9mm"], vector: ["gun_9mm"], deagle: ["gun_magnum"], ump45: ["gun_45"],
+  m416: ["gun_556", [427596, 427598]], scar: ["gun_556", [702225]], m249: ["gun_556"], minigun: ["gun_556"],
+  akm: ["gun_762", [812210, 812211, 156073]], dp28: ["gun_762", [812210, 812211, 156073]], sks: ["gun_762", [696023]],
+  s686: ["gun_12g"], s1897: ["gun_12g"], kar98k: ["gun_bolt", [802675]], awm: ["gun_bolt", [737570, 696023, 431838]],
+};
+/** Quá chừng này mét thì dùng bản ghi tiếng súng xa (đã có vọng sẵn). */
+const DISTANT_SAMPLE = 140;
+/** Môi trường → đáp ứng xung ghi thật cho hồi âm. */
+const ROOM_IR: Partial<Record<string, SampleGroup>> = { forest: "ir_forest", urban: "ir_urban", indoor: "ir_indoor" };
+
+/** Mẫu cho một phát: giảm thanh, xa, hay tiếng gần của khẩu đó; null nếu khẩu không có mẫu hoặc chưa nạp. */
+function gunSample(weaponId: string, cls: WeaponClass, d: number, suppressed: boolean): { buf: AudioBuffer; distant: boolean } | null {
+  const own = GUN_SAMPLE[weaponId];
+  if (!own) return null;
+  const small = cls === "pistol" || cls === "smg";
+  if (suppressed) {
+    const buf = sample("gun_suppressed", small ? [828790, 827945] : [737570]);
+    return buf && { buf, distant: false };
+  }
+  if (d > DISTANT_SAMPLE) {
+    const buf = sample("gun_distant", small ? [201671] : cls === "sniper" || cls === "dmr" ? [815476] : [201669, 541164]);
+    if (buf) return { buf, distant: true };
+  }
+  const buf = sample(own[0], own[1]);
+  return buf && { buf, distant: false };
+}
+
 /** Lúc phát súng gần nhất của chính mình: bắn liên thanh thì đuôi mỗi phát nhỏ lại (các đuôi chồng lên nhau). */
 let lastLocalShot = 0;
 
 /** Một phát súng. `local` là do chính mình bắn (to hơn, không lọc khoảng cách, rộng). `at` là đầu nòng. */
-export const playGunshot = safe((weaponId: string, at: Place, local: boolean, suppressed = false) => {
+export const playGunshot = safe((weaponId: string, at: Place, local: boolean, suppressed: boolean = false) => {
   const ctx = live();
   if (!ctx) return;
   const def = WEAPON.get(weaponId);
@@ -804,18 +854,26 @@ export const playGunshot = safe((weaponId: string, at: Place, local: boolean, su
   const E = ENV_SHAPE[env?.kind ?? "open"];
   const tailLevel = E.tail * loud * P.tailVol * (local ? (burst ? 0.6 : 1) : Math.pow(sp!.gain, 0.55) * (1 + 0.8 * Math.min(1, d / 160))) * (suppressed ? 0.18 : 1);
   const reverb = E.reverb * P.rev * (local ? 0.45 : 0.6 + 1.2 * Math.min(1, d / 180));
-  const v = voice("gun", Math.max(dryLevel, tailLevel * 0.6), { sp, reverb, wide: local ? 0.35 : 0, gain: 1 });
+  const v = voice("gun", Math.max(dryLevel, tailLevel * 0.6), { sp, reverb, room: ROOM_IR[env?.kind ?? "open"], wide: local ? 0.35 : 0, gain: 1 });
   if (!v) return;
+  // Bản ghi âm thật của khẩu này (đã có cú đanh, thân, đuôi ngắn): thay phần khô dựng sẵn, bỏ lớp "chát" tổng hợp, thân trầm và đuôi
+  // dựng nhỏ lại. Tiếng dội vách / trong nhà cũng dùng bản ghi.
+  const rec = gunSample(weaponId, cls, d, suppressed);
+  const dryOf = () => rec?.buf ?? pick(bank.dry);
+  const recRate = rand(0.97, 1.03) * (0.98 + hash(weaponId) * 0.04);
 
   // 1–4. Phần khô dựng sẵn: tiếng nứt siêu thanh + tách dải rộng (bão hòa), khối hơi, thân trầm, bark.
-  if (suppressed) {
+  if (rec) {
+    // Bản xa: phần thẳng đã mờ ở khoảng cách này, bản ghi chủ yếu là vọng nên theo mức đuôi.
+    v.buffer(0, rec.buf, recRate, rec.distant ? Math.max(dryLevel, tailLevel * 0.8) : dryLevel * (suppressed ? 1.6 : 1));
+  } else if (suppressed) {
     // Phần khô đi qua lọc thấp (mất tiếng nổ chói), thêm tiếng "phụt" khí.
     const muffled = v.branch(local ? 2600 : 1600, sp?.pan ?? 0);
     v.buffer(0, pick(bank.dry), rate * 1.05, dryLevel, muffled);
     v.noise(0, { type: "bandpass", freq: rand(900, 1300), q: 1.2, attack: 0.002, decay: 0.05, peak: 0.5 * dryLevel });
   } else v.buffer(0, pick(bank.dry), rate, dryLevel);
   // 5. Tiếng cơ khí của chính mình: kim hỏa đập, khối khóa nòng va vào hộp khóa, lò xo rung kim loại.
-  if (local) {
+  if (local && !rec) {
     const m = cls === "sniper" || cls === "dmr" ? 0.8 : cls === "pistol" ? 1.1 : 1;
     // Tiếng "chát" ở ngay đầu: dải cao rất ngắn, cho phát súng đanh, dứt khoát.
     v.noise(0, { type: "highpass", freq: 4200, q: 0.7, decay: 0.009, peak: 0.28 * m, attack: 0.0003 });
@@ -828,7 +886,7 @@ export const playGunshot = safe((weaponId: string, at: Place, local: boolean, su
   const near = local ? 1 : clamp(1 - d / 40, 0, 1);
   if (near > 0.05) {
     const weight = cls === "sniper" || cls === "shotgun" || cls === "launcher" ? 1 : cls === "lmg" || cls === "dmr" ? 0.8 : cls === "ar" ? 0.65 : 0.45;
-    const thump = dryLevel * weight * near * (suppressed ? 0.25 : 1);
+    const thump = dryLevel * weight * near * (suppressed ? 0.25 : 1) * (rec ? 0.5 : 1);
     v.osc(0, { type: "sine", freq: rand(95, 118) * (1.1 - 0.3 * heavy), freqEnd: 40, attack: 0.001, decay: 0.12 + heavy * 0.08, peak: 0.5 * thump });
     v.noise(0, { type: "lowpass", freq: 240, q: 0.7, attack: 0.001, decay: 0.08, peak: 0.45 * thump });
   }
@@ -840,7 +898,7 @@ export const playGunshot = safe((weaponId: string, at: Place, local: boolean, su
   // 6. Đuôi vang ngoài trời: nhánh riêng, lọc nhẹ theo khoảng cách, lệch trái phải ít (tiếng dội đến từ nhiều phía).
   const tailCut = Math.min(E.cut, local ? 20000 : clamp(9000 * Math.exp(-d / 150), 450, 20000));
   const tail = v.branch(tailCut, (sp?.pan ?? 0) * 0.35);
-  v.buffer(0.004, pick(bank.tail), Math.sqrt(rate), tailLevel, tail);
+  v.buffer(0.004, pick(bank.tail), Math.sqrt(rate), tailLevel * (rec ? (rec.distant ? 0.4 : 0.7) : 1), tail);
   if (E.hold < Infinity) {
     // Đỉnh đồi / trong nhà: cắt đuôi ngoài trời sớm (tan nhanh, hay bị tường nuốt).
     tail.gain.setValueAtTime(1, v.t0 + E.hold);
@@ -850,16 +908,16 @@ export const playGunshot = safe((weaponId: string, at: Place, local: boolean, su
   const roomLevel = dryLevel * (suppressed ? 0.4 : 1);
   if (E.boom > 0) {
     const boom = v.branch(local ? 1100 : 800, (sp?.pan ?? 0) * 0.3);
-    v.buffer(0.007, pick(bank.dry), rate * 0.97, roomLevel * 0.5 * E.boom, boom);
-    v.buffer(0.016, pick(bank.dry), rate * 0.94, roomLevel * 0.35 * E.boom, boom);
-    v.buffer(0.027, pick(bank.dry), rate * 0.9, roomLevel * 0.22 * E.boom, boom);
+    v.buffer(0.007, dryOf(), rate * 0.97, roomLevel * 0.5 * E.boom, boom);
+    v.buffer(0.016, dryOf(), rate * 0.94, roomLevel * 0.35 * E.boom, boom);
+    v.buffer(0.027, dryOf(), rate * 0.9, roomLevel * 0.22 * E.boom, boom);
   }
   // 6c. Tiếng dội rời từ các vách quanh chỗ bắn (phố: "đét... đét" lệch hai bên), trễ theo khoảng cách tới vách.
   if (env && E.slap > 0) {
     const taps = echoTaps(env.walls, L.yaw, E.slap, E.boom > 0 ? 2 : 3);
     for (const tap of taps) {
       const b = v.branch(Math.min(tailCut, E.boom > 0 ? 2400 : 4200), tap.pan);
-      v.buffer(tap.delay, pick(bank.dry), rate * 0.96, roomLevel * tap.gain * (local ? 1 : Math.min(1, 0.4 + d / 60)), b);
+      v.buffer(tap.delay, dryOf(), rate * 0.96, roomLevel * tap.gain * (local ? 1 : Math.min(1, 0.4 + d / 60)), b);
     }
   }
   // 7. Súng lớn nghe từ xa: thêm một đợt dội muộn từ đồi xa, lăn rền như sấm (đỉnh đồi thì không có gì dội lại).
@@ -893,9 +951,13 @@ export function warmGunSounds() {
 export const playDryFire = safe(() => {
   const v = voice("local", 0.35);
   if (!v) return;
-  v.noise(0, { type: "highpass", freq: 3500, decay: 0.012, peak: 0.9, attack: 0.001 });
-  v.osc(0, { type: "triangle", freq: 2900, decay: 0.02, peak: 0.35 });
-  v.noise(0.03, { type: "bandpass", freq: 1500, q: 4, decay: 0.02, peak: 0.3 });
+  const buf = sample("mech_dryfire");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    v.noise(0, { type: "highpass", freq: 3500, decay: 0.012, peak: 0.9, attack: 0.001 });
+    v.osc(0, { type: "triangle", freq: 2900, decay: 0.02, peak: 0.35 });
+    v.noise(0.03, { type: "bandpass", freq: 1500, q: 4, decay: 0.02, peak: 0.3 });
+  }
   v.done();
 });
 
@@ -960,44 +1022,62 @@ export function playReload(weaponId: string, seconds: number, opts: { shells?: n
     const s = clamp(Number.isFinite(seconds) ? seconds : 2, 0.5, 8);
     const v = voice("local", 0.5);
     if (!v) return noop;
+    const mag = sample("mech_mag");
+    const bolt = sample("mech_bolt");
+    const shell = sample("shell_brass", [778028]);
+    // Có mẫu thật thì phát mẫu tại `dt`, không thì dựng tổng hợp như cũ.
+    const put = (dt: number, buf: AudioBuffer | null, level: number, synth: () => void) => {
+      if (buf) v.buffer(dt, buf, rand(0.97, 1.03), level);
+      else synth();
+    };
     if (def?.shell && opts.shells) {
       // Shotgun bơm: lật súng, nhét từng viên vào ống tiếp đạn (tiếng nhựa trượt + lò xo bật), mỗi viên một nhịp.
       clack(v, 0.05, 1300, 0.4);
       for (let i = 0; i < opts.shells; i++) {
         const t = def.reload + i * def.shell + def.shell * 0.45;
-        slide(v, t, 650, 1300, 0.08, 0.32);
-        clack(v, t + 0.08, rand(1150, 1350), 0.55);
-        v.osc(t + 0.08, { type: "triangle", freq: rand(2300, 2700), decay: 0.04, peak: 0.12 });
+        put(t, shell, 0.4, () => {
+          slide(v, t, 650, 1300, 0.08, 0.32);
+          clack(v, t + 0.08, rand(1150, 1350), 0.55);
+          v.osc(t + 0.08, { type: "triangle", freq: rand(2300, 2700), decay: 0.04, peak: 0.12 });
+        });
       }
     } else if (opts.flip) {
       // Hộp đạn kép: rút băng, lật sang băng kia, đẩy vào, kéo khoá.
-      magOut(v, s * 0.1);
-      magIn(v, s * 0.45);
-      charge(v, s * 0.78);
+      put(s * 0.1, mag, 0.8, () => magOut(v, s * 0.1));
+      put(s * 0.45, mag, 0.8, () => magIn(v, s * 0.45));
+      put(s * 0.78, bolt, 0.8, () => charge(v, s * 0.78));
     } else if (cls === "shotgun") {
       // Bẻ nòng, nạp hai viên, đóng nòng.
       clack(v, 0.05, 1500, 0.8);
       slide(v, 0.08, 1100, 600, 0.12, 0.3);
       for (let i = 0; i < 2; i++) {
         const t = s * (0.35 + i * 0.22);
-        slide(v, t, 700, 1400, 0.07, 0.3);
-        clack(v, t + 0.07, 1300, 0.5);
+        put(t, shell, 0.4, () => {
+          slide(v, t, 700, 1400, 0.07, 0.3);
+          clack(v, t + 0.07, 1300, 0.5);
+        });
       }
-      clack(v, s * 0.88, 1200, 1);
-      v.osc(s * 0.88, { freq: 170, freqEnd: 80, decay: 0.08, peak: 0.5 });
+      put(s * 0.88, bolt, 0.8, () => {
+        clack(v, s * 0.88, 1200, 1);
+        v.osc(s * 0.88, { freq: 170, freqEnd: 80, decay: 0.08, peak: 0.5 });
+      });
     } else if (cls === "sniper") {
       // Mở khóa nòng, ấn từng viên vào hộp đạn, đóng khóa.
-      clack(v, 0.05, 2100, 0.5);
-      slide(v, 0.12, 1200, 2400, 0.14, 0.45);
+      put(0.05, bolt, 0.8, () => {
+        clack(v, 0.05, 2100, 0.5);
+        slide(v, 0.12, 1200, 2400, 0.14, 0.45);
+      });
       const rounds = 4;
       for (let i = 0; i < rounds; i++) clack(v, s * (0.3 + (i * 0.4) / rounds), rand(2800, 3300), 0.4);
-      slide(v, s * 0.82, 2300, 1300, 0.12, 0.4);
-      clack(v, s * 0.82 + 0.14, 1800, 0.9);
+      put(s * 0.82, bolt, 0.8, () => {
+        slide(v, s * 0.82, 2300, 1300, 0.12, 0.4);
+        clack(v, s * 0.82 + 0.14, 1800, 0.9);
+      });
     } else {
-      magOut(v, s * 0.08);
+      put(s * 0.08, mag, 0.8, () => magOut(v, s * 0.08));
       // Băng cũ rơi / cất vào túi.
       v.noise(s * 0.3, { brown: true, type: "lowpass", freq: 900, decay: 0.08, peak: 0.25 });
-      magIn(v, s * 0.55, cls === "lmg" ? 0.8 : 1);
+      put(s * 0.55, mag, 0.8, () => magIn(v, s * 0.55, cls === "lmg" ? 0.8 : 1));
       if (cls === "lmg") {
         // Trung liên: mở nắp, đặt dây đạn, đóng nắp.
         clack(v, s * 0.3, 1900, 0.6);
@@ -1005,7 +1085,7 @@ export function playReload(weaponId: string, seconds: number, opts: { shells?: n
         clack(v, s * 0.78, 1500, 1);
       }
       if (cls === "pistol") clack(v, s * 0.85, 2400, 0.9); // nhả khóa trượt
-      else charge(v, s * 0.82);
+      else put(s * 0.82, bolt, 0.8, () => charge(v, s * 0.82));
     }
     v.done();
     return () => v.kill();
@@ -1018,7 +1098,9 @@ export function playReload(weaponId: string, seconds: number, opts: { shells?: n
 export const playPump = safe(() => {
   const v = voice("local", 0.5);
   if (!v) return;
-  pumpCycle(v, 0);
+  const buf = sample("mech_pump");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else pumpCycle(v, 0);
   v.done();
 });
 
@@ -1032,11 +1114,15 @@ export const playRicochet = safe((at: Place, delay: number) => {
   sp.delay = Math.min(0.8, sp.delay + Math.max(0, delay));
   const v = voice("fx", 0.5 * sp.gain, { sp, reverb: 0.2 });
   if (!v) return;
-  const f = rand(2400, 3400);
-  v.noise(0, { type: "highpass", freq: 3200, decay: 0.015, peak: 0.9, attack: 0.0005 });
-  v.osc(0, { type: "triangle", freq: f * 1.4, decay: 0.08, peak: 0.3 });
-  v.noise(0.01, { type: "bandpass", freq: f * 1.6, freqEnd: f * 0.45, q: 9, attack: 0.03, decay: 0.45, peak: 0.6 });
-  v.osc(0.012, { type: "sine", freq: f, freqEnd: f * 0.4, attack: 0.02, decay: 0.42, peak: 0.22 });
+  const buf = sample("ricochet");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    const f = rand(2400, 3400);
+    v.noise(0, { type: "highpass", freq: 3200, decay: 0.015, peak: 0.9, attack: 0.0005 });
+    v.osc(0, { type: "triangle", freq: f * 1.4, decay: 0.08, peak: 0.3 });
+    v.noise(0.01, { type: "bandpass", freq: f * 1.6, freqEnd: f * 0.45, q: 9, attack: 0.03, decay: 0.45, peak: 0.6 });
+    v.osc(0.012, { type: "sine", freq: f, freqEnd: f * 0.4, attack: 0.02, decay: 0.42, peak: 0.22 });
+  }
   v.done();
 });
 
@@ -1044,7 +1130,9 @@ export const playRicochet = safe((at: Place, delay: number) => {
 export const playBolt = safe(() => {
   const v = voice("local", 0.45);
   if (!v) return;
-  boltCycle(v, 0);
+  const buf = sample("mech_bolt");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else boltCycle(v, 0);
   v.done();
 });
 
@@ -1174,13 +1262,18 @@ export const playBulletWhiz = safe((at: Place, miss: number, delay: number, velo
   const v = voice("fx", level, { sp, gain: level, prio: 1 });
   if (!v) return;
   if (supersonic) {
-    // Sóng xung kích: cú "chát" cực ngắn dải rộng, rồi tiếng tách cộng hưởng cao. Đạn càng nhanh càng gắt;
-    // đạn vừa qua tốc độ âm thanh (9 mm ~360 m/s) nứt nhẹ.
-    const mach = clamp((velocity - SPEED_OF_SOUND) / 450, 0.2, 1);
-    const k = mach * (0.45 + 0.55 * crackNear);
-    v.noise(0, { type: "highpass", freq: 1800, q: 0.6, decay: 0.005 + 0.005 * crackNear, peak: 1.3 * k, attack: 0.0002 });
-    v.noise(0.0008, { type: "bandpass", freq: rand(2600, 3400), q: 2.2, decay: 0.014 + 0.008 * crackNear, peak: 0.8 * k, attack: 0.0003 });
-    v.osc(0, { type: "square", freq: rand(900, 1300), freqEnd: 400, decay: 0.012, peak: 0.12 * crackNear * k, attack: 0.0002 });
+    // Có mẫu tiếng nứt thật khi đạn sát người thì dùng, không thì tổng hợp như cũ.
+    const crack = snap ? sample("bullet_crack") : null;
+    if (crack) v.buffer(0, crack, rand(0.95, 1.05), 0.8);
+    else {
+      // Sóng xung kích: cú "chát" cực ngắn dải rộng, rồi tiếng tách cộng hưởng cao. Đạn càng nhanh càng gắt;
+      // đạn vừa qua tốc độ âm thanh (9 mm ~360 m/s) nứt nhẹ.
+      const mach = clamp((velocity - SPEED_OF_SOUND) / 450, 0.2, 1);
+      const k = mach * (0.45 + 0.55 * crackNear);
+      v.noise(0, { type: "highpass", freq: 1800, q: 0.6, decay: 0.005 + 0.005 * crackNear, peak: 1.3 * k, attack: 0.0002 });
+      v.noise(0.0008, { type: "bandpass", freq: rand(2600, 3400), q: 2.2, decay: 0.014 + 0.008 * crackNear, peak: 0.8 * k, attack: 0.0003 });
+      v.osc(0, { type: "square", freq: rand(900, 1300), freqEnd: 400, decay: 0.012, peak: 0.12 * crackNear * k, attack: 0.0002 });
+    }
   }
   if (snap) {
     // Sát mang tai: thêm cú "bụp" áp suất trầm và tiếng xé gió dày, giật thót tim.
@@ -1203,35 +1296,38 @@ export const playImpact = safe((at: Place, surface: "dirt" | "concrete" | "metal
   if (!sp) return;
   const v = voice("fx", 0.45 * sp.gain, { sp, reverb: 0.15 });
   if (!v) return;
-  switch (surface) {
-    case "dirt":
-      v.noise(0, { brown: true, type: "lowpass", freq: 900, decay: 0.08, peak: 1 });
-      v.noise(0.01, { type: "highpass", freq: 3000, decay: 0.12, peak: 0.25, attack: 0.01 }); // đất cát rơi lả tả
-      break;
-    case "concrete":
-      v.noise(0, { type: "highpass", freq: 2500, decay: 0.04, peak: 0.9, attack: 0.001 });
-      v.noise(0, { type: "bandpass", freq: rand(1600, 2200), q: 2, decay: 0.06, peak: 0.6 });
-      v.noise(0.03, { type: "highpass", freq: 4000, decay: 0.15, peak: 0.2, attack: 0.02 });
-      break;
-    case "metal": {
-      const f = rand(1800, 3200);
-      v.noise(0, { type: "highpass", freq: 3000, decay: 0.02, peak: 0.8, attack: 0.001 });
-      v.osc(0, { type: "triangle", freq: f, decay: 0.3, peak: 0.45 });
-      v.osc(0, { freq: f * 2.76, decay: 0.15, peak: 0.2 });
-      // Đạn nảy (ricochet) thỉnh thoảng.
-      if (Math.random() < 0.3) v.noise(0.02, { type: "bandpass", freq: 4200, freqEnd: 1800, q: 4, attack: 0.02, decay: 0.3, peak: 0.35 });
-      break;
+  const buf = sample(`impact_${surface}` as const);
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else
+    switch (surface) {
+      case "dirt":
+        v.noise(0, { brown: true, type: "lowpass", freq: 900, decay: 0.08, peak: 1 });
+        v.noise(0.01, { type: "highpass", freq: 3000, decay: 0.12, peak: 0.25, attack: 0.01 }); // đất cát rơi lả tả
+        break;
+      case "concrete":
+        v.noise(0, { type: "highpass", freq: 2500, decay: 0.04, peak: 0.9, attack: 0.001 });
+        v.noise(0, { type: "bandpass", freq: rand(1600, 2200), q: 2, decay: 0.06, peak: 0.6 });
+        v.noise(0.03, { type: "highpass", freq: 4000, decay: 0.15, peak: 0.2, attack: 0.02 });
+        break;
+      case "metal": {
+        const f = rand(1800, 3200);
+        v.noise(0, { type: "highpass", freq: 3000, decay: 0.02, peak: 0.8, attack: 0.001 });
+        v.osc(0, { type: "triangle", freq: f, decay: 0.3, peak: 0.45 });
+        v.osc(0, { freq: f * 2.76, decay: 0.15, peak: 0.2 });
+        // Đạn nảy (ricochet) thỉnh thoảng.
+        if (Math.random() < 0.3) v.noise(0.02, { type: "bandpass", freq: 4200, freqEnd: 1800, q: 4, attack: 0.02, decay: 0.3, peak: 0.35 });
+        break;
+      }
+      case "wood":
+        v.osc(0, { freq: rand(280, 340), freqEnd: 160, decay: 0.09, peak: 0.7 });
+        v.noise(0, { type: "bandpass", freq: 1000, q: 3, decay: 0.06, peak: 0.9 });
+        v.noise(0.005, { type: "highpass", freq: 3500, decay: 0.04, peak: 0.3 }); // dăm gỗ
+        break;
+      case "water":
+        v.noise(0, { type: "lowpass", freq: 3500, freqEnd: 600, decay: 0.25, peak: 0.8 });
+        v.osc(0.02, { freq: rand(500, 700), freqEnd: rand(1100, 1500), decay: 0.06, peak: 0.3 });
+        break;
     }
-    case "wood":
-      v.osc(0, { freq: rand(280, 340), freqEnd: 160, decay: 0.09, peak: 0.7 });
-      v.noise(0, { type: "bandpass", freq: 1000, q: 3, decay: 0.06, peak: 0.9 });
-      v.noise(0.005, { type: "highpass", freq: 3500, decay: 0.04, peak: 0.3 }); // dăm gỗ
-      break;
-    case "water":
-      v.noise(0, { type: "lowpass", freq: 3500, freqEnd: 600, decay: 0.25, peak: 0.8 });
-      v.osc(0.02, { freq: rand(500, 700), freqEnd: rand(1100, 1500), decay: 0.06, peak: 0.3 });
-      break;
-  }
   v.done();
 });
 
@@ -1244,21 +1340,25 @@ export const playCrumble = safe((at: Place, surface: "concrete" | "wood" | "dirt
   if (!sp) return;
   const v = voice("fx", (big ? 1.1 : 0.6) * sp.gain, { sp, reverb: big ? 0.5 : 0.25 });
   if (!v) return;
-  if (surface === "wood") {
-    // Ván gỗ gãy: rắc rắc giòn rồi ván rơi bịch.
-    for (let i = 0; i < 4; i++) v.noise(i * rand(0.02, 0.05), { type: "bandpass", freq: rand(700, 1400), q: 4, decay: 0.06, peak: 0.8 });
-    v.osc(0.12, { freq: rand(120, 160), freqEnd: 70, decay: 0.2, peak: 0.6 });
-  } else {
-    // Gạch, bê tông: vỡ toang rồi đổ ào.
-    v.noise(0, { type: "highpass", freq: 1800, decay: 0.08, peak: 0.9, attack: 0.002 });
-    v.noise(0.02, { brown: true, type: "lowpass", freq: 900, decay: big ? 1.8 : 0.5, peak: big ? 1.2 : 0.8, attack: 0.03 });
-  }
-  const n = big ? 26 : 8;
-  for (let i = 0; i < n; i++) v.noise(rand(0.08, big ? 2.4 : 0.8), { type: "bandpass", freq: rand(900, 3500), q: 2, decay: 0.05, peak: rand(0.12, 0.35) });
-  if (big) {
-    // Cả nhà đổ: rền trầm như sấm gần.
-    v.osc(0, { freq: 48, freqEnd: 24, decay: 2.2, peak: 0.9, attack: 0.05 });
-    v.noise(0.1, { brown: true, type: "lowpass", freq: 300, decay: 2.5, peak: 1, attack: 0.2 });
+  const buf = sample("crumble");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), big ? 1 : 0.7);
+  else {
+    if (surface === "wood") {
+      // Ván gỗ gãy: rắc rắc giòn rồi ván rơi bịch.
+      for (let i = 0; i < 4; i++) v.noise(i * rand(0.02, 0.05), { type: "bandpass", freq: rand(700, 1400), q: 4, decay: 0.06, peak: 0.8 });
+      v.osc(0.12, { freq: rand(120, 160), freqEnd: 70, decay: 0.2, peak: 0.6 });
+    } else {
+      // Gạch, bê tông: vỡ toang rồi đổ ào.
+      v.noise(0, { type: "highpass", freq: 1800, decay: 0.08, peak: 0.9, attack: 0.002 });
+      v.noise(0.02, { brown: true, type: "lowpass", freq: 900, decay: big ? 1.8 : 0.5, peak: big ? 1.2 : 0.8, attack: 0.03 });
+    }
+    const n = big ? 26 : 8;
+    for (let i = 0; i < n; i++) v.noise(rand(0.08, big ? 2.4 : 0.8), { type: "bandpass", freq: rand(900, 3500), q: 2, decay: 0.05, peak: rand(0.12, 0.35) });
+    if (big) {
+      // Cả nhà đổ: rền trầm như sấm gần.
+      v.osc(0, { freq: 48, freqEnd: 24, decay: 2.2, peak: 0.9, attack: 0.05 });
+      v.noise(0.1, { brown: true, type: "lowpass", freq: 300, decay: 2.5, peak: 1, attack: 0.2 });
+    }
   }
   v.done();
 });
@@ -1296,14 +1396,20 @@ export const playExplosion = safe((at: Place, kind: "frag" | "mine" | "flash") =
   const v = voice("gun", Math.max(dryLevel, tailLevel * 0.6) * 1.5, { sp, reverb: 0.5 + Math.min(1, d / 150), gain: 1 });
   if (!v) return;
   const rate = rand(0.93, 1.04);
-  v.buffer(0, pick(bank.dry), rate, dryLevel);
+  // Phần khô: mẫu thật (xa thì bản far) nếu có, không thì buffer dựng sẵn.
+  const blast = sample(d > 120 ? "explosion_far" : "explosion_frag");
+  // Bản xa đã là tiếng rền vọng lại: theo mức đuôi, không theo phần thẳng (đã mờ hẳn ở khoảng cách đó).
+  if (blast) v.buffer(0, blast, rate, d > 120 ? tailLevel * 0.8 : dryLevel * 0.85);
+  else v.buffer(0, pick(bank.dry), rate, dryLevel);
   // Cú dội hạ âm: sin rất trầm cho cảm giác "rung ngực" mà buffer khó giữ được qua loa nhỏ.
   v.osc(0, { freq: mine ? 62 : 55, freqEnd: 22, decay: 1.2, peak: 0.55 * dryLevel, attack: 0.004 });
   const tail = v.branch(clamp(8000 * Math.exp(-d / 180), 400, 20000), sp.pan * 0.35);
-  v.buffer(0.01, pick(bank.tail), rate, tailLevel, tail);
+  v.buffer(0.01, pick(bank.tail), rate, tailLevel * (blast ? 0.5 : 1), tail);
   if (d < 40) {
-    // Đất đá, mảnh vụn rơi lộp độp.
-    for (let i = 0; i < 7; i++) v.noise(rand(0.3, 1.5), { type: "bandpass", freq: rand(1500, 4000), q: 2, decay: 0.04, peak: rand(0.1, 0.25) * dryLevel });
+    // Đất đá, mảnh vụn rơi lộp độp: mẫu thật nếu có, không thì tổng hợp.
+    const debris = sample("explosion_debris");
+    if (debris) v.buffer(0.15, debris, rate, 0.4 * dryLevel);
+    else for (let i = 0; i < 7; i++) v.noise(rand(0.3, 1.5), { type: "bandpass", freq: rand(1500, 4000), q: 2, decay: 0.04, peak: rand(0.1, 0.25) * dryLevel });
   }
   if (d > 90) {
     // Tiếng dội vọng lại từ đồi xa.
@@ -1358,11 +1464,15 @@ export const playSmoke = safe((at: Place) => {
   if (!sp) return;
   const v = voice("fx", 0.45 * sp.gain, { sp, reverb: 0.2 });
   if (!v) return;
-  v.noise(0, { type: "lowpass", freq: 2000, freqEnd: 300, decay: 0.2, peak: 0.9 });
-  v.osc(0, { freq: 140, freqEnd: 60, decay: 0.15, peak: 0.6 });
-  // Xì khói: tiếng ồn cao, lên chậm, tắt chậm; thêm lớp giữa cho dày.
-  v.noise(0.08, { type: "highpass", freq: 3200, freqEnd: 2200, attack: 0.3, decay: 3.8, peak: 0.45 });
-  v.noise(0.08, { type: "bandpass", freq: 1400, freqEnd: 900, q: 0.7, attack: 0.4, decay: 3.4, peak: 0.25 });
+  const buf = sample("smoke_hiss");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    v.noise(0, { type: "lowpass", freq: 2000, freqEnd: 300, decay: 0.2, peak: 0.9 });
+    v.osc(0, { freq: 140, freqEnd: 60, decay: 0.15, peak: 0.6 });
+    // Xì khói: tiếng ồn cao, lên chậm, tắt chậm; thêm lớp giữa cho dày.
+    v.noise(0.08, { type: "highpass", freq: 3200, freqEnd: 2200, attack: 0.3, decay: 3.8, peak: 0.45 });
+    v.noise(0.08, { type: "bandpass", freq: 1400, freqEnd: 900, q: 0.7, attack: 0.4, decay: 3.4, peak: 0.25 });
+  }
   v.done();
 });
 
@@ -1389,25 +1499,28 @@ export const playFootstep = safe((at: Place, surface: "grass" | "concrete" | "me
   const v = voice("fx", (run ? 0.42 : 0.24) * sp.gain, { sp, prio: 1 });
   if (!v) return;
   const p = rand(0.9, 1.1);
-  switch (surface) {
-    case "grass":
-      v.noise(0, { type: "bandpass", freq: 2200 * p, q: 0.8, attack: 0.01, decay: 0.09, peak: 0.8 });
-      v.noise(0, { brown: true, type: "lowpass", freq: 500, decay: 0.05, peak: 0.5 });
-      break;
-    case "concrete":
-      v.noise(0, { type: "highpass", freq: 2600 * p, decay: 0.035, peak: 0.6 });
-      v.osc(0, { freq: 200 * p, freqEnd: 110, decay: 0.05, peak: 0.6 });
-      break;
-    case "metal":
-      v.osc(0, { type: "triangle", freq: 520 * p, decay: 0.14, peak: 0.4 });
-      v.osc(0, { freq: 1370 * p, decay: 0.08, peak: 0.2 });
-      v.noise(0, { type: "highpass", freq: 3000, decay: 0.03, peak: 0.4 });
-      break;
-    case "wood":
-      v.osc(0, { freq: 300 * p, freqEnd: 160, decay: 0.1, peak: 0.6 });
-      v.noise(0, { type: "bandpass", freq: 900 * p, q: 3, decay: 0.06, peak: 0.7 });
-      break;
-  }
+  const buf = sample(`step_${surface}` as const);
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), run ? 0.9 : 0.7);
+  else
+    switch (surface) {
+      case "grass":
+        v.noise(0, { type: "bandpass", freq: 2200 * p, q: 0.8, attack: 0.01, decay: 0.09, peak: 0.8 });
+        v.noise(0, { brown: true, type: "lowpass", freq: 500, decay: 0.05, peak: 0.5 });
+        break;
+      case "concrete":
+        v.noise(0, { type: "highpass", freq: 2600 * p, decay: 0.035, peak: 0.6 });
+        v.osc(0, { freq: 200 * p, freqEnd: 110, decay: 0.05, peak: 0.6 });
+        break;
+      case "metal":
+        v.osc(0, { type: "triangle", freq: 520 * p, decay: 0.14, peak: 0.4 });
+        v.osc(0, { freq: 1370 * p, decay: 0.08, peak: 0.2 });
+        v.noise(0, { type: "highpass", freq: 3000, decay: 0.03, peak: 0.4 });
+        break;
+      case "wood":
+        v.osc(0, { freq: 300 * p, freqEnd: 160, decay: 0.1, peak: 0.6 });
+        v.noise(0, { type: "bandpass", freq: 900 * p, q: 3, decay: 0.06, peak: 0.7 });
+        break;
+    }
   v.done();
 });
 
@@ -1418,11 +1531,15 @@ export const playLand = safe((at: Place, hard: number) => {
   sp.delay = 0;
   const v = voice("fx", (0.3 + hard * 0.4) * sp.gain, { sp });
   if (!v) return;
-  v.osc(0, { freq: rand(95, 120), freqEnd: 55, decay: 0.09 + hard * 0.08, peak: 0.9 });
-  v.noise(0, { brown: true, type: "lowpass", freq: 700, decay: 0.07 + hard * 0.05, peak: 0.8 });
-  v.noise(0.005, { type: "bandpass", freq: rand(1800, 2400), q: 1.2, decay: 0.05, peak: 0.35 });
-  // Đồ nghề (súng, băng đạn) va vào nhau.
-  v.noise(0.03, { type: "highpass", freq: 4200, decay: 0.05, peak: 0.25 + hard * 0.2, attack: 0.004 });
+  const buf = sample("land");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.6 + 0.4 * clamp(hard, 0, 1));
+  else {
+    v.osc(0, { freq: rand(95, 120), freqEnd: 55, decay: 0.09 + hard * 0.08, peak: 0.9 });
+    v.noise(0, { brown: true, type: "lowpass", freq: 700, decay: 0.07 + hard * 0.05, peak: 0.8 });
+    v.noise(0.005, { type: "bandpass", freq: rand(1800, 2400), q: 1.2, decay: 0.05, peak: 0.35 });
+    // Đồ nghề (súng, băng đạn) va vào nhau.
+    v.noise(0.03, { type: "highpass", freq: 4200, decay: 0.05, peak: 0.25 + hard * 0.2, attack: 0.004 });
+  }
   v.done();
 });
 
@@ -1457,14 +1574,19 @@ export function playHeal(kind: "bandage" | "medkit", seconds: number): () => voi
     const s = clamp(Number.isFinite(seconds) ? seconds : 3, 0.5, 10);
     const v = voice("local", 0.4);
     if (!v) return noop;
+    const buf = sample("heal", kind === "bandage" ? [591195] : [267713]);
     if (kind === "bandage") {
       // Xé băng: vài đợt tiếng ồn băng hẹp rung nhanh, rồi quấn sột soạt.
       for (let i = 0; i < 3; i++) {
         const t = s * (0.05 + i * 0.25);
-        for (let k = 0; k < 5; k++) v.noise(t + k * 0.03, { type: "bandpass", freq: rand(2500, 4000), q: 1.5, decay: 0.03, peak: 0.5 });
-        v.noise(t + 0.18, { type: "bandpass", freq: 1500, freqEnd: 2600, q: 0.8, attack: 0.08, decay: 0.2, peak: 0.25 });
+        if (buf) v.buffer(t, buf, rand(0.97, 1.03), 0.8);
+        else {
+          for (let k = 0; k < 5; k++) v.noise(t + k * 0.03, { type: "bandpass", freq: rand(2500, 4000), q: 1.5, decay: 0.03, peak: 0.5 });
+          v.noise(t + 0.18, { type: "bandpass", freq: 1500, freqEnd: 2600, q: 0.8, attack: 0.08, decay: 0.2, peak: 0.25 });
+        }
       }
-    } else {
+    } else if (buf) v.buffer(0, buf, rand(0.97, 1.03), 0.8);
+    else {
       // Mở khóa kéo, lục đồ, xé gói, bấm ống tiêm, đóng hộp.
       for (let k = 0; k < 10; k++) v.noise(0.05 + k * 0.025, { type: "bandpass", freq: 3000 + k * 120, q: 3, decay: 0.015, peak: 0.4 });
       for (let i = 0; i < 4; i++) v.noise(s * (0.2 + i * 0.12) + rand(0, 0.1), { type: "highpass", freq: rand(2500, 4500), attack: 0.03, decay: 0.15, peak: 0.3 });
@@ -1503,7 +1625,9 @@ export const playShellDrop = safe((at: Place, kind: "brass" | "shotgun", surface
   const v = voice("fx", (soft ? 0.12 : 0.22) * sp.gain, { sp });
   if (!v) return;
   const p = rand(0.88, 1.14);
-  if (soft) {
+  const shell = sample("shell_brass", kind === "shotgun" ? [773860, 620929] : [778028]);
+  if (shell) v.buffer(0, shell, rand(0.95, 1.05), soft ? 0.6 : 0.8);
+  else if (soft) {
     // Rơi vào cỏ, đất: tiếng bịch mờ, chút sột soạt.
     v.noise(0, { brown: true, type: "lowpass", freq: 650 * p, decay: 0.035, peak: 0.8 });
     v.noise(0, { type: "bandpass", freq: (kind === "brass" ? 2600 : 1500) * p, q: 1.2, decay: 0.02, peak: 0.2 });
@@ -1540,19 +1664,23 @@ export const playFlashbang = safe((at: Place) => {
   const d = sp.d;
   const v = voice("gun", 0.8 * sp.gain, { sp, reverb: 0.4 + Math.min(1, d / 150) });
   if (!v) return;
-  const roll = 1 + d / 220;
-  // Tiếng "tách" siêu ngắn rồi tiếng nứt sắc kéo dài một chút.
-  v.noise(0, { type: "highpass", freq: 6500, decay: 0.02, peak: 1.1, attack: 0.0005 });
-  v.noise(0, { type: "highpass", freq: 2400, decay: 0.13, peak: 1.2, attack: 0.0008 });
-  v.noise(0, { type: "bandpass", freq: 3600, freqEnd: 2000, q: 1.2, decay: 0.22, peak: 0.6, attack: 0.001 });
-  // Khối giữa: đóng lại nhanh hơn lựu đạn thường.
-  v.noise(0, { type: "lowpass", freq: 6000, freqEnd: 700, decay: 0.25, peak: 0.7, attack: 0.002 });
-  // Thân trầm nhẹ (ít thuốc nổ).
-  v.osc(0, { freq: 150, freqEnd: 55, decay: 0.3, peak: 0.55, attack: 0.002 });
-  // Đuôi vang ngắn hơn, sáng hơn.
-  v.noise(0.03, { brown: true, type: "lowpass", freq: 700, freqEnd: 200, attack: 0.05, decay: 1.3 * roll, peak: 0.45 });
-  if (d > 90) {
-    v.noise(rand(0.45, 0.75), { brown: true, type: "lowpass", freq: 420, attack: 0.12, decay: 1.4 * roll, peak: 0.35 });
+  const buf = sample("flashbang");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    const roll = 1 + d / 220;
+    // Tiếng "tách" siêu ngắn rồi tiếng nứt sắc kéo dài một chút.
+    v.noise(0, { type: "highpass", freq: 6500, decay: 0.02, peak: 1.1, attack: 0.0005 });
+    v.noise(0, { type: "highpass", freq: 2400, decay: 0.13, peak: 1.2, attack: 0.0008 });
+    v.noise(0, { type: "bandpass", freq: 3600, freqEnd: 2000, q: 1.2, decay: 0.22, peak: 0.6, attack: 0.001 });
+    // Khối giữa: đóng lại nhanh hơn lựu đạn thường.
+    v.noise(0, { type: "lowpass", freq: 6000, freqEnd: 700, decay: 0.25, peak: 0.7, attack: 0.002 });
+    // Thân trầm nhẹ (ít thuốc nổ).
+    v.osc(0, { freq: 150, freqEnd: 55, decay: 0.3, peak: 0.55, attack: 0.002 });
+    // Đuôi vang ngắn hơn, sáng hơn.
+    v.noise(0.03, { brown: true, type: "lowpass", freq: 700, freqEnd: 200, attack: 0.05, decay: 1.3 * roll, peak: 0.45 });
+    if (d > 90) {
+      v.noise(rand(0.45, 0.75), { brown: true, type: "lowpass", freq: 420, attack: 0.12, decay: 1.4 * roll, peak: 0.35 });
+    }
   }
   v.done();
 });
@@ -1620,7 +1748,9 @@ export const playKnifeHit = safe((at: Place, flesh: boolean) => {
   sp.delay = 0;
   const v = voice("fx", 0.45 * sp.gain, { sp, reverb: flesh ? 0 : 0.1 });
   if (!v) return;
-  if (flesh) {
+  const buf = sample(flesh ? "impact_flesh" : "impact_metal");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else if (flesh) {
     v.noise(0, { brown: true, type: "lowpass", freq: 900, freqEnd: 250, decay: 0.08, peak: 1 });
     v.osc(0, { freq: rand(105, 125), freqEnd: 45, decay: 0.1, peak: 0.8 });
     v.noise(0.004, { type: "bandpass", freq: rand(550, 750), q: 1.5, decay: 0.06, peak: 0.55 }); // tiếng ướt
@@ -1641,28 +1771,32 @@ export const playWeaponSwap = safe((kind: "gun" | "pistol" | "throwable" | "knif
   const light = kind !== "gun";
   const v = voice("local", light ? 0.32 : 0.4);
   if (!v) return;
-  // Vải, bao súng sột soạt.
-  v.noise(0, { type: "bandpass", freq: rand(2000, 2400), freqEnd: 3400, q: 0.8, attack: 0.04, decay: light ? 0.09 : 0.13, peak: 0.3 });
-  switch (kind) {
-    case "gun":
-      clack(v, 0.14, 2400, 0.55);
-      clack(v, 0.22, 1600, 0.7);
-      v.osc(0.22, { freq: 180, freqEnd: 90, decay: 0.05, peak: 0.3 }); // báng súng chạm vai
-      break;
-    case "pistol":
-      clack(v, 0.11, 2900, 0.45);
-      clack(v, 0.17, 2200, 0.4);
-      break;
-    case "throwable":
-      clack(v, 0.1, 2700, 0.3);
-      v.osc(0.12, { type: "triangle", freq: 2500, decay: 0.06, peak: 0.12 }); // cần bẩy lựu đạn khẽ kêu
-      break;
-    case "knife":
-      // Lưỡi dao rút khỏi vỏ: tiếng "xoẹt" kim loại cao.
-      v.noise(0.08, { type: "bandpass", freq: 4800, freqEnd: 7200, q: 6, attack: 0.02, decay: 0.16, peak: 0.45 });
-      v.osc(0.1, { freq: rand(6000, 6600), attack: 0.01, decay: 0.18, peak: 0.08 });
-      clack(v, 0.2, 3200, 0.25);
-      break;
+  const buf = sample("mech_swap");
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    // Vải, bao súng sột soạt.
+    v.noise(0, { type: "bandpass", freq: rand(2000, 2400), freqEnd: 3400, q: 0.8, attack: 0.04, decay: light ? 0.09 : 0.13, peak: 0.3 });
+    switch (kind) {
+      case "gun":
+        clack(v, 0.14, 2400, 0.55);
+        clack(v, 0.22, 1600, 0.7);
+        v.osc(0.22, { freq: 180, freqEnd: 90, decay: 0.05, peak: 0.3 }); // báng súng chạm vai
+        break;
+      case "pistol":
+        clack(v, 0.11, 2900, 0.45);
+        clack(v, 0.17, 2200, 0.4);
+        break;
+      case "throwable":
+        clack(v, 0.1, 2700, 0.3);
+        v.osc(0.12, { type: "triangle", freq: 2500, decay: 0.06, peak: 0.12 }); // cần bẩy lựu đạn khẽ kêu
+        break;
+      case "knife":
+        // Lưỡi dao rút khỏi vỏ: tiếng "xoẹt" kim loại cao.
+        v.noise(0.08, { type: "bandpass", freq: 4800, freqEnd: 7200, q: 6, attack: 0.02, decay: 0.16, peak: 0.45 });
+        v.osc(0.1, { freq: rand(6000, 6600), attack: 0.01, decay: 0.18, peak: 0.08 });
+        clack(v, 0.2, 3200, 0.25);
+        break;
+    }
   }
   v.done();
 });
@@ -1671,10 +1805,14 @@ export const playWeaponSwap = safe((kind: "gun" | "pistol" | "throwable" | "knif
 export const playPinPull = safe(() => {
   const v = voice("local", 0.4);
   if (!v) return;
-  clack(v, 0, 3200, 0.45);
-  slide(v, 0.01, 2500, 4000, 0.05, 0.25); // chốt trượt khỏi lỗ
-  v.osc(0.05, { type: "triangle", freq: rand(2900, 3300), decay: 0.12, peak: 0.3 }); // vòng chốt
-  v.osc(0.06, { freq: 5200, freqEnd: 4700, decay: 0.16, peak: 0.12 }); // lò xo
+  const buf = sample("grenade_pin", [876008]);
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    clack(v, 0, 3200, 0.45);
+    slide(v, 0.01, 2500, 4000, 0.05, 0.25); // chốt trượt khỏi lỗ
+    v.osc(0.05, { type: "triangle", freq: rand(2900, 3300), decay: 0.12, peak: 0.3 }); // vòng chốt
+    v.osc(0.06, { freq: 5200, freqEnd: 4700, decay: 0.16, peak: 0.12 }); // lò xo
+  }
   v.done();
 });
 
@@ -1685,12 +1823,16 @@ export const playSpoon = safe((at: Place) => {
   sp.delay = 0;
   const v = voice("fx", 0.3 * sp.gain, { sp });
   if (!v) return;
-  const f = rand(2600, 3100);
-  v.noise(0, { type: "highpass", freq: 4500, decay: 0.01, peak: 0.4, attack: 0.0005 });
-  v.osc(0, { type: "triangle", freq: f, decay: 0.16, peak: 0.5 });
-  v.osc(0, { freq: f * 2.7, decay: 0.07, peak: 0.18 });
-  // Lộn vòng trong không khí rồi chạm khẽ.
-  v.osc(rand(0.08, 0.12), { type: "triangle", freq: f * 1.08, decay: 0.08, peak: 0.2 });
+  const buf = sample("grenade_pin", [259553]);
+  if (buf) v.buffer(0, buf, rand(0.95, 1.05), 0.8);
+  else {
+    const f = rand(2600, 3100);
+    v.noise(0, { type: "highpass", freq: 4500, decay: 0.01, peak: 0.4, attack: 0.0005 });
+    v.osc(0, { type: "triangle", freq: f, decay: 0.16, peak: 0.5 });
+    v.osc(0, { freq: f * 2.7, decay: 0.07, peak: 0.18 });
+    // Lộn vòng trong không khí rồi chạm khẽ.
+    v.osc(rand(0.08, 0.12), { type: "triangle", freq: f * 1.08, decay: 0.08, peak: 0.2 });
+  }
   v.done();
 });
 
@@ -1748,8 +1890,10 @@ export const playCannon = safe((at: Place, local: boolean) => {
   const v = voice("gun", Math.max(dryLevel, tailLevel) * 1.5, { sp, reverb: local ? 0.4 : 0.6 + Math.min(1, d / 150), gain: 1, wide: local ? 0.4 : 0 });
   if (!v) return;
   const rate = rand(0.95, 1.03);
-  v.buffer(0, pick(bank.dry), rate, dryLevel);
-  v.osc(0, { freq: 48, freqEnd: 20, decay: 1, peak: 0.6 * dryLevel, attack: 0.003 });
+  // Pháo ghi âm thật (đã hạ tiếng rít đạn bay) nếu đã nạp.
+  const rec = sample("gun_cannon", [486026, 239137]);
+  v.buffer(0, rec ?? pick(bank.dry), rate, dryLevel);
+  v.osc(0, { freq: 48, freqEnd: 20, decay: 1, peak: 0.6 * dryLevel * (rec ? 0.5 : 1), attack: 0.003 });
   const tail = v.branch(local ? 20000 : clamp(8000 * Math.exp(-d / 180), 400, 20000), (sp?.pan ?? 0) * 0.35);
   v.buffer(0.01, pick(bank.tail), rate, tailLevel, tail);
   // Của mình: tiếng khoá nòng pháo đóng lại, vỏ đạn rơi keng trong tháp pháo.
@@ -1820,11 +1964,19 @@ export function tankEngine(): { update: (at: Place, speed: number, local: boolea
   osc.start();
   lfo.start();
   let stopped = false;
+  // Máy xe tăng ghi âm thật (nạp xong thì thay tiếng tổng hợp): cao độ, độ to theo tốc độ.
+  let rec: SampleLoop | null = null;
   return {
     update(at, speed, local) {
       if (stopped || !audio.ctx) return;
       const t = ctx.currentTime;
       const k = Math.min(1, Math.abs(speed) / 8);
+      rec ??= sampleLoop("eng_tank", "sfx", [438121, 675211]);
+      if (rec) {
+        rec.set((0.35 + 0.35 * k) * (local ? 0.7 : 1), 0.8 + 0.4 * k, local ? null : at, 110);
+        out.gain.setTargetAtTime(0, t, 0.15);
+        return;
+      }
       let gain = 0.22 + 0.25 * k;
       let p = 0;
       if (!local) {
@@ -1845,6 +1997,7 @@ export function tankEngine(): { update: (at: Place, speed: number, local: boolea
     stop() {
       if (stopped) return;
       stopped = true;
+      rec?.stop();
       try {
         const t = ctx.currentTime;
         out.gain.setTargetAtTime(0, t, 0.1);

@@ -1,4 +1,5 @@
 import { audio, type Place } from "./engine.ts";
+import { sampleLoop, type SampleLoop } from "./samples.ts";
 
 // Tiếng máy hải chiến, dựng bằng nút Web Audio (không cần tệp âm thanh), cùng kiểu với air.ts / motors.ts:
 // - Máy tàu: diesel trầm (hai sóng răng cưa lệch nhau chút ít qua lọc thấp, nhịp nổ máy nhấp nhô theo vòng tua) cộng
@@ -31,11 +32,12 @@ export interface LoopSound {
   stop: () => void;
 }
 
-function stopper(ctx: AudioContext, out: GainNode, nodes: AudioScheduledSourceNode[]): () => void {
+function stopper(ctx: AudioContext, out: GainNode, nodes: AudioScheduledSourceNode[], rec?: () => SampleLoop | null): () => void {
   let stopped = false;
   return () => {
     if (stopped) return;
     stopped = true;
+    rec?.()?.stop();
     try {
       const t = ctx.currentTime;
       out.gain.setTargetAtTime(0, t, 0.2);
@@ -98,10 +100,18 @@ export function shipEngineSound(size: number): LoopSound {
   b.start();
   lfo.start();
   water.start(0, Math.random() * 3);
+  // Máy tàu ghi âm thật (nạp xong thì thay tiếng tổng hợp): tàu lớn phát chậm hơn cho trầm.
+  let rec: SampleLoop | null = null;
   return {
     update(at, load, local) {
       const t = ctx.currentTime;
       const l = clamp(load, 0, 1);
+      rec ??= sampleLoop("eng_ship", "sfx");
+      if (rec) {
+        rec.set((local ? 0.22 : 0.45) * (0.4 + 0.6 * l), (0.7 + 0.35 * l) / Math.sqrt(Math.max(0.6, size)), local ? null : at, SHIP_HEARING);
+        out.gain.setTargetAtTime(0, t, 0.3);
+        return;
+      }
       const { k, pan: p } = local ? { k: 1, pan: 0 } : place(at, SHIP_HEARING);
       const gain = (local ? 0.16 : 0.32) * k * (0.35 + 0.65 * l);
       out.gain.setTargetAtTime(gain, t, 0.3);
@@ -113,7 +123,7 @@ export function shipEngineSound(size: number): LoopSound {
       wg.gain.setTargetAtTime(0.9 * l * l, t, 0.4);
       bp.frequency.setTargetAtTime(350 + 450 * l, t, 0.5);
     },
-    stop: stopper(ctx, out, [a, b, lfo, water]),
+    stop: stopper(ctx, out, [a, b, lfo, water], () => rec),
   };
 }
 
@@ -168,6 +178,8 @@ export function planeEngineSound(): LoopSound {
   lfo.start();
   wind.start(0, Math.random() * 3);
   let lastD = -1;
+  // Máy bay ghi âm thật (nạp xong thì thay tiếng tổng hợp), giữ Doppler thô.
+  let rec: SampleLoop | null = null;
   return {
     update(at, load, local) {
       const t = ctx.currentTime;
@@ -186,6 +198,12 @@ export function planeEngineSound(): LoopSound {
         lastD = pl.d;
         lp.frequency.setTargetAtTime(300 + 500 * Math.max(0, 1 - pl.d / 400), t, 0.3);
       }
+      rec ??= sampleLoop("eng_plane", "sfx");
+      if (rec) {
+        rec.set((local ? 0.25 : 0.5) * (0.6 + 0.4 * Math.min(1, l)), (0.8 + 0.3 * l) * doppler, local ? null : at, JET_HEARING);
+        out.gain.setTargetAtTime(0, t, 0.15);
+        return;
+      }
       out.gain.setTargetAtTime(gain, t, 0.15);
       pan.pan.setTargetAtTime(p, t, 0.1);
       const f = (62 + 46 * l) * doppler;
@@ -195,6 +213,6 @@ export function planeEngineSound(): LoopSound {
       wg.gain.setTargetAtTime(0.5 * Math.max(0, l - 0.5), t, 0.3);
       hp.frequency.setTargetAtTime(700 + 900 * l, t, 0.3);
     },
-    stop: stopper(ctx, out, [e1, e2, lfo, wind]),
+    stop: stopper(ctx, out, [e1, e2, lfo, wind], () => rec),
   };
 }

@@ -1,4 +1,5 @@
 import { audio, noiseBurst, tone, type Place } from "./engine.ts";
+import { playSample, sampleLoop, type SampleLoop } from "./samples.ts";
 
 // Tiếng trên không: cánh quạt trực thăng (tiếng "phành phạch" — tiếng ồn trầm nhấp nhô theo nhịp cánh — cộng tiếng
 // tua-bin rít), tiếng bíp khoá mục tiêu của IGLA, còi cảnh báo bị khoá / tên lửa bay tới trong buồng lái, pháo sáng
@@ -59,11 +60,19 @@ export function rotorSound(): { update: (at: Place, spin: number, load: number, 
   lfo.start();
   whine.start();
   let stopped = false;
+  // Cánh quạt ghi âm thật (nạp xong thì thay tiếng tổng hợp): tốc độ phát theo vòng quay cánh.
+  let rec: SampleLoop | null = null;
   return {
     update(at, spin, load, local) {
       if (stopped || !audio.ctx) return;
       const t = ctx.currentTime;
       const s = clamp(spin, 0, 1);
+      rec ??= sampleLoop("eng_heli", "sfx", [348991]);
+      if (rec) {
+        rec.set((0.15 + 0.55 * s) * (0.85 + 0.25 * clamp(load, 0, 1)) * s * (local ? 0.55 : 1), 0.55 + 0.45 * s, local ? null : at, ROTOR_HEARING);
+        out.gain.setTargetAtTime(0, t, 0.2);
+        return;
+      }
       let gain = (0.12 + 0.5 * s) * (0.85 + 0.25 * clamp(load, 0, 1));
       let p = 0;
       if (!local) {
@@ -88,6 +97,7 @@ export function rotorSound(): { update: (at: Place, spin: number, load: number, 
     stop() {
       if (stopped) return;
       stopped = true;
+      rec?.stop();
       try {
         const t = ctx.currentTime;
         out.gain.setTargetAtTime(0, t, 0.15);
@@ -130,6 +140,7 @@ export function playCockpitWarning(level: number) {
 /** Pháo sáng bung ra: mấy tiếng lốp bốp, xèo xèo. */
 export function playFlares(at: Place) {
   try {
+    if (playSample("flare", { at, volume: 0.8, hearing: 260, ids: [450836] })) return;
     const out = audio.output("sfx", 0.8, at, 260);
     if (!out) return;
     const t = audio.ctx!.currentTime;
