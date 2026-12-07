@@ -1,5 +1,6 @@
 import type { Builder } from "./battle.ts";
-import { tower } from "./battle.ts";
+import { toWorld, tower } from "./battle.ts";
+import { footLow } from "./warFit.ts";
 import type { World } from "./worldgen.ts";
 import { makeRand } from "./worldgen.ts";
 import {
@@ -133,10 +134,10 @@ const CRATERS = new CraterField([
 ]);
 
 function ground(x: number, z: number): number {
-  let h = flattenSites(SITES, x, z, raw(x, z), 16);
-  // Đường đất phẳng ra chút (bớt gồ ghề).
+  let h = raw(x, z);
+  // Đường đất phẳng ra chút (bớt gồ ghề); làm trước khi san nền khu, không thì nền khu nằm trên đường bị lún 0,15 m và hòm đạn, bệ cờ lơ lửng.
   if (onRoad(x, z, 2)) h -= 0.15;
-  return h;
+  return flattenSites(SITES, x, z, h, 16);
 }
 
 function height(x: number, z: number): number {
@@ -204,7 +205,8 @@ function buildVillage(b: Builder) {
     tower(b, u, v, rot, { floors: 2, w: 10, d: 8, pitched: true, tier: 1, mat: "stone", tint: "#b8ad98" });
   // Nhà thờ: gian chính đá, tháp chuông bốn tầng.
   tower(b, 0, 14, Math.PI, { floors: 1, w: 10, d: 14, pitched: true, tier: 2, mat: "stone", tint: "#c2b8a3" });
-  tower(b, 0, 4, Math.PI, { floors: 4, w: 5, d: 5, mat: "stone", tint: "#bdb39e", tier: 2 });
+  // Cửa tháp chuông quay ra quảng trường (rot 0; quay π thì cửa đối diện tường gian chính cách 0,5 m).
+  tower(b, 0, 4, 0, { floors: 4, w: 5, d: 5, mat: "stone", tint: "#bdb39e", tier: 2 });
   for (let k = 0; k < 4; k++) b.add(-24 + k * 4, 0.5, 22, 3.6, 1, 0.6, "stone", { tint: "#9d9483" });
   heavyLoot(b, 22, 0.05, 0);
 }
@@ -218,7 +220,14 @@ function buildPointe(b: Builder) {
   const obs = b.local(0, 2, 0);
   obs(0, 1.5, 0, 6, 3, 6, "concrete", { tint: "#9b988c" });
   obs(0, 3.2, 0, 7, 0.4, 7, "concrete", { tint: "#8d8a7e" });
-  for (let k = 0; k < 6; k++) b.add(-18 + k * 7, 0.5, -4 + (k % 2) * 8, 2.4, 1, 1.8, "concrete", { tint: "#8f8b7f", rot: k * 0.9 });
+  for (let k = 0; k < 6; k++) {
+    // Mảnh bê tông vỡ trên mép vách dốc: chân chìm tới chỗ đất thấp nhất dưới mảnh.
+    const u = -18 + k * 7;
+    const v = -4 + (k % 2) * 8;
+    const w = toWorld(b.site, u, v);
+    const low = footLow(height, w.x, w.z, 2.4, 1.8, b.site.rot + k * 0.9) - b.site.h;
+    b.add(u, Math.min(0.5, low + 0.45), v, 2.4, 1, 1.8, "concrete", { tint: "#8f8b7f", rot: k * 0.9 });
+  }
   heavyLoot(b, -4, 0.05, -5);
   ammoCrates(b, 14, -12, 0);
 }
@@ -253,12 +262,17 @@ function extra(b: Builder) {
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const ux = (c[0] - a[0]) / len;
     const uz = (c[1] - a[1]) / len;
-    const n = Math.ceil(len / 7);
+    // Đoạn ≤ 3,5 m, chân chìm tới chỗ đất thấp nhất dưới đoạn; đỉnh vẫn cao 1,4 m trên đất ở giữa đoạn (đoạn 7 m trên dốc thì lơ lửng bên thấp).
+    const n = Math.ceil(len / 3.5);
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) * (len / n);
       const x = a[0] + ux * t;
       const z = a[1] + uz * t;
-      b.add(x, ground(x, z) + 0.6, z, len / n + 0.6, 1.6, 1.8, "stone", { rot: alongRot(ux, uz), tint: "#5a5a3a" });
+      const rot = alongRot(ux, uz);
+      const g = ground(x, z);
+      const bottom = Math.min(g - 0.2, footLow(height, x, z, len / n + 0.6, 1.8, rot) - 0.1);
+      const top = g + 1.4;
+      b.add(x, (top + bottom) / 2, z, len / n + 0.6, top - bottom, 1.8, "stone", { rot, tint: "#5a5a3a" });
     }
   }
   // Dây thép gai trên bãi biển và dưới chân vách.

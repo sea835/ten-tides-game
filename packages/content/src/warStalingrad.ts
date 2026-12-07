@@ -1,4 +1,5 @@
 import { Builder, container, tower } from "./battle.ts";
+import { footLow } from "./warFit.ts";
 import type { World } from "./worldgen.ts";
 import { makeRand } from "./worldgen.ts";
 import {
@@ -167,6 +168,8 @@ function buildFactory(b: Builder) {
   ruin(b, () => tower(b, 20, 10, 0, { floors: 2, w: 22, d: 18, mat: "concrete", tint: "#8c8981", tier: 2 }), 0.45);
   for (const u of [-30, 34]) b.add(u, 15, -6, 3, 30, 3, "brick", { tint: "#7d4434" });
   b.add(0, 9, -22, 50, 0.8, 1.2, "metal", { tint: "#5a5650" });
+  // Cột thép đỡ dầm cầu trục (không thì dầm 50 m lơ lửng giữa trời).
+  for (const u of [-24, -8, 8, 24]) b.add(u, 4.3, -22, 1, 8.6, 1, "metal", { tint: "#5a5650" });
   for (let k = 0; k < 6; k++) b.add(-24 + k * 9, 0.6, -18, 3, 1.2, 1.6, "rust", { rot: k * 0.7 });
   heavyLoot(b, 0, 0.05, 2);
   ammoCrates(b, 32, -16, 0);
@@ -208,7 +211,8 @@ function buildElevator(b: Builder) {
     b.add(u, 9, 8, 5.4, 18, 5.4, "concrete", { tint: "#aaa69b" });
     b.add(u, 9, 8, 5.4, 18, 5.4, "concrete", { tint: "#aaa69b", rot: Math.PI / 4 });
   }
-  b.add(-6, 14, -2, 28, 0.8, 1.4, "metal", { tint: "#6c6a62" });
+  // Băng chuyền gác trên đỉnh dãy xi lô, một đầu chạm thân tháp nâng (trước đây lơ lửng giữa hai khối, không chạm cái nào).
+  b.add(-8.35, 18.4, 8, 20.7, 0.8, 1.4, "metal", { tint: "#6c6a62" });
   const cy = b.local(-12, -14, 0);
   container(cy, 0, 0, 0, b.rand);
   heavyLoot(b, 8, 0.05, -6);
@@ -251,7 +255,13 @@ function extra(b: Builder) {
       for (let k = 0; k < 5; k++) {
         const x = blk.x + (rand() - 0.5) * 30;
         const z = blk.z + (rand() - 0.5) * 30;
-        b.add(x, ground(x, z) + 0.45, z, 2.5 + rand() * 3, 0.9 + rand() * 0.8, 2 + rand() * 3, "brick", { tint: "#8a6a58", rot: rand() * 3 });
+        const w = 2.5 + rand() * 3;
+        const h = 0.9 + rand() * 0.8;
+        const d = 2 + rand() * 3;
+        const rot = rand() * 3;
+        // Đống gạch bám sườn dốc: chân chìm tới chỗ đất thấp nhất dưới đống (không lơ lửng ở mép khe).
+        const low = footLow(ground, x, z, w, d, rot);
+        b.add(x, Math.min(ground(x, z) + 0.45, low + h / 2 - 0.05), z, w, h, d, "brick", { tint: "#8a6a58", rot });
       }
       continue;
     }
@@ -273,11 +283,20 @@ function extra(b: Builder) {
   for (const z of [-220, -60, 120, 250]) {
     const g = ground(RAIL_X, z);
     b.add(RAIL_X + 1, g + 1.6, z, 2.8, 2.6, 11, "wood", { tint: "#6b3f2c", rot: 0.12 });
+    // Gầm toa (bánh, giá chuyển hướng) đặt xuống đường ray; chân gầm chìm tới chỗ đất thấp nhất dưới toa (toa nằm trên dốc).
+    const low = footLow(ground, RAIL_X + 1, z, 2.4, 9, 0.12) - 0.2;
+    b.add(RAIL_X + 1, (low + g + 0.8) / 2, z, 2.4, g + 0.8 - low, 9, "metal", { tint: "#2f2f2c", rot: 0.12 });
   }
   // Cầu đường sắt qua khe núi.
   const bz = -110;
-  b.add(RAIL_X, ground(RAIL_X, bz - 20) - 0.3, bz, 7, 0.6, 32, "concrete", { tint: "#8c897f" });
+  const deckY = ground(RAIL_X, bz - 20) - 0.3;
+  b.add(RAIL_X, deckY, bz, 7, 0.6, 32, "concrete", { tint: "#8c897f" });
   markDeck(b);
+  // Hai trụ cầu bê tông chống từ đáy khe lên mặt cầu.
+  for (const dz of [-9, 9]) {
+    const floor = footLow(ground, RAIL_X, bz + dz, 5, 2, 0) - 0.4;
+    b.add(RAIL_X, (floor + deckY - 0.3) / 2, bz + dz, 5, deckY - 0.3 - floor, 2, "concrete", { tint: "#8c897f" });
+  }
   for (const t of TRENCHES) lineTrench(b, t, ground, { mat: "sandbag", sides: [1] });
   // Dây thép gai trước tuyến hào thảo nguyên và bờ sông.
   for (const x of [-185, 185])
@@ -329,7 +348,7 @@ export const STALINGRAD: WarMapDef = {
     { kind: "mortar", x: -215, z: 70, rotY: Math.PI / 2 },
     { kind: "mortar", x: -215, z: -70, rotY: Math.PI / 2 },
     { kind: "hmg_nest", x: 90, z: 4, rotY: -Math.PI / 2 },
-    { kind: "hmg_nest", x: 0, z: 150, rotY: Math.PI / 2 },
+    { kind: "hmg_nest", x: 5, z: 150, rotY: Math.PI / 2 },
     { kind: "hmg_nest", x: 60, z: -150, rotY: Math.PI / 2 },
   ],
 };

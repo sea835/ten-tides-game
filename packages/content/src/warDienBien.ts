@@ -148,19 +148,18 @@ function height(x: number, z: number): number {
 // ---------------------------------------------------------------------------- công trình
 
 /** Cứ điểm trên đồi: lô cốt quay ra bốn phía, ụ súng cối bao cát, hầm ngầm mái gỗ phủ đất, dây thép gai. */
-function hillFort(b: Builder) {
+function hillFort(b: Builder, dug: readonly [number, number] = [-10, 8]) {
   for (const [u, v, rot] of [
     [-12, -9, Math.PI],
     [12, 9, 0],
     [12, -9, Math.PI / 2],
   ] as const)
     pillbox(b, u, 0, v, rot, false, "#8f8a78");
-  dugout(b, -10, 8);
-  // Ụ súng cối tròn bao cát.
-  const pit = b.local(4, -12, 0);
+  dugout(b, dug[0], dug[1]);
+  // Ụ súng cối tròn bao cát: mỗi bao xoay theo tiếp tuyến vòng (trước đây đều một hướng nên không thành vòng).
   for (let k = 0; k < 7; k++) {
     const a = (k / 8) * Math.PI * 2;
-    pit(Math.cos(a) * 2.4, 0.45, Math.sin(a) * 2.4, 1.9, 0.9, 0.8, "sandbag", { pitch: 0 });
+    b.local(4 + Math.cos(a) * 2.4, -12 + Math.sin(a) * 2.4, -a + Math.PI / 2)(0, 0.45, 0, 1.9, 0.9, 0.8, "sandbag");
   }
   b.lootAt(4, 0.05, -12, 2);
   woodTower(b, -15, -4, 5.5, 2);
@@ -180,7 +179,8 @@ function dugout(b: Builder, u: number, v: number) {
 
 /** Đồi A1: hầm ngầm lớn, lô cốt, nhà chỉ huy đổ nát, hố bộc phá khổng lồ trên đỉnh (cạnh cột cờ). */
 function buildA1(b: Builder) {
-  hillFort(b);
+  // Hầm gỗ dời xuống sau đồi (trước đây chồng lên hầm bê tông ở (−6, 10)).
+  hillFort(b, [-6, -16]);
   // Hầm Pháp xây bê tông dưới đỉnh đồi (hố bộc phá 1 000 kg nổ ngay trên nóc).
   const bunker = b.local(-6, 10, 0);
   bunker(0, 1.3, 3, 10, 2.6, 0.7, "concrete", { tint: "#8f8a78" });
@@ -335,7 +335,7 @@ export const DIENBIEN: WarMapDef = {
     { kind: "mortar", x: 56, z: -30, rotY: -1.6 },
     { kind: "mortar", x: -136, z: -106, rotY: 1.2 },
     { kind: "mortar", x: -48, z: 30, rotY: 1.6 },
-    { kind: "hmg_nest", x: 92, z: -14, rotY: -Math.PI / 2 },
+    { kind: "hmg_nest", x: 97, z: -14, rotY: -Math.PI / 2 },
     { kind: "hmg_nest", x: -8, z: 30, rotY: Math.PI / 2 },
   ],
 };

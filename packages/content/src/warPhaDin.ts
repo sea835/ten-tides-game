@@ -1,5 +1,6 @@
 import type { Builder } from "./battle.ts";
-import { tower } from "./battle.ts";
+import { toWorld, tower } from "./battle.ts";
+import { footLow } from "./warFit.ts";
 import type { World } from "./worldgen.ts";
 import {
   TrenchField,
@@ -73,16 +74,17 @@ const SITES = [
   S({ id: "hqr", name: "Căn cứ Đỏ", kind: "armory", ground: "concrete", x: 262, z: 0, rx: 30, rz: 26, rot: FACE_E, build: buildHq }),
   S({ id: "a", name: "Gò Nhà Thờ", kind: "village", ground: "stone", x: 0, z: 130, rx: 20, rz: 18, rot: 0, flag: { u: 0, v: -9, r: 14, letter: "A" }, fort: "pole", build: buildChurch, supplies: [[14, -12]] }),
   S({ id: "b", name: "Trạm Phát Sóng", kind: "armory", ground: "concrete", x: 0, z: -130, rx: 20, rz: 18, rot: 0, flag: { u: 0, v: 9, r: 14, letter: "B" }, fort: "pole", build: buildRadio, supplies: [[14, 12]] }),
-  S({ id: "c", name: "Bản Nước Lũng", ground: "dirt", x: 0, z: 0, rx: 28, rz: 24, rot: 0, flag: { u: 0, v: 0, r: 16, letter: "C" }, fort: "ring", build: buildVillage, supplies: [[-16, -2], [-16, 12]] }),
+  S({ id: "c", name: "Bản Nước Lũng", ground: "dirt", x: 0, z: 0, rx: 28, rz: 24, rot: 0, flag: { u: 0, v: 0, r: 16, letter: "C" }, fort: "pole", build: buildVillage, supplies: [[-16, -2], [-16, 12]] }),
   S({ id: "d", name: "Mỏm Đá Tây Bắc", ground: "stone", x: -140, z: 110, rx: 16, rz: 16, rot: 0, flag: { u: 0, v: 0, r: 14, letter: "D" }, build: buildRockPost, supplies: [[-6, 8]] }),
   S({ id: "e", name: "Mỏm Đá Tây Nam", ground: "stone", x: -140, z: -110, rx: 16, rz: 16, rot: 0, flag: { u: 0, v: 0, r: 14, letter: "E" }, build: buildRockPost, supplies: [[-6, 8]] }),
   S({ id: "f", name: "Mỏm Đá Đông Bắc", ground: "stone", x: 140, z: 110, rx: 16, rz: 16, rot: FACE_E, flag: { u: 0, v: 0, r: 14, letter: "F" }, build: buildRockPost, supplies: [[-6, 8]] }),
   S({ id: "g", name: "Mỏm Đá Đông Nam", ground: "stone", x: 140, z: -110, rx: 16, rz: 16, rot: FACE_E, flag: { u: 0, v: 0, r: 14, letter: "G" }, build: buildRockPost, supplies: [[-6, 8]] }),
   // Tám tổ bắn tỉa (không cờ): tháp gỗ cao 9 m ở vai đèo (cầu thang gỗ chạy dọc sống núi), tổ đá ở sườn xa.
-  S({ id: "w1", name: "Tháp Vai Đèo Tây 1", x: -140, z: 48, rx: 7, rz: 7, rot: Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
-  S({ id: "w2", name: "Tháp Vai Đèo Tây 2", x: -140, z: -48, rx: 7, rz: 7, rot: -Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
-  S({ id: "e1", name: "Tháp Vai Đèo Đông 1", x: 140, z: 48, rx: 7, rz: 7, rot: Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
-  S({ id: "e2", name: "Tháp Vai Đèo Đông 2", x: 140, z: -48, rx: 7, rz: 7, rot: -Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
+  // Tháp canh: rx 15 để nền san phẳng phủ cả dốc gỗ dài 13,5 m (chân dốc cách tâm tháp ~15,5 m dọc sống núi), không thì chân dốc lơ lửng.
+  S({ id: "w1", name: "Tháp Vai Đèo Tây 1", x: -140, z: 48, rx: 15, rz: 7, rot: Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
+  S({ id: "w2", name: "Tháp Vai Đèo Tây 2", x: -140, z: -48, rx: 15, rz: 7, rot: -Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
+  S({ id: "e1", name: "Tháp Vai Đèo Đông 1", x: 140, z: 48, rx: 15, rz: 7, rot: Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
+  S({ id: "e2", name: "Tháp Vai Đèo Đông 2", x: 140, z: -48, rx: 15, rz: 7, rot: -Math.PI / 2, build: buildLookout, supplies: [[0, 5]] }),
   S({ id: "w3", name: "Tổ Đá Tây Bắc", ground: "stone", x: -140, z: 178, rx: 7, rz: 7, rot: 0, build: buildRockNest }),
   S({ id: "w4", name: "Tổ Đá Tây Nam", ground: "stone", x: -140, z: -178, rx: 7, rz: 7, rot: 0, build: buildRockNest }),
   S({ id: "e3", name: "Tổ Đá Đông Bắc", ground: "stone", x: 140, z: 178, rx: 7, rz: 7, rot: FACE_E, build: buildRockNest }),
@@ -205,13 +207,17 @@ export function stoneWall(b: Builder, a: Pt, c: Pt, ground: (x: number, z: numbe
   for (let t = o.phase ?? 0; t < len - 1.5; t += seg + gap) {
     const t1 = Math.min(len, t + seg);
     if (t1 - t < 1.5) continue;
-    const pieces = Math.max(1, Math.ceil((t1 - t) / 5));
+    // Đoạn ≤ 2,5 m, chân chìm tới chỗ đất thấp nhất dưới đoạn; đỉnh vẫn cao H − 0,15 m trên đất ở giữa đoạn (đoạn 5 m trên dốc thì lơ lửng bên thấp).
+    const pieces = Math.max(1, Math.ceil((t1 - t) / 2.5));
     const piece = (t1 - t) / pieces;
     for (let k = 0; k < pieces; k++) {
       const m = t + piece * (k + 0.5);
       const px = a[0] + ux * m;
       const pz = a[1] + uz * m;
-      b.add(px, ground(px, pz) + H / 2 - 0.15, pz, piece + 0.1, H, T, "stone", { rot, tint });
+      const g = ground(px, pz);
+      const bottom = Math.min(g - 0.15, footLow(ground, px, pz, piece + 0.1, T, rot) - 0.1);
+      const top = g + H - 0.15;
+      b.add(px, (top + bottom) / 2, pz, piece + 0.1, top - bottom, T, "stone", { rot, tint });
     }
   }
 }
@@ -295,7 +301,8 @@ function stiltHouse(b: Builder, u: number, v: number, rot: number) {
 /** Tháp nước: bốn chân thép, bồn chứa trên cao, mái chóp (không lên được). */
 function waterTower(b: Builder, u: number, v: number) {
   const add = b.local(u, v, 0);
-  for (const lu of [-1.6, 1.6]) for (const lv of [-1.6, 1.6]) add(lu, 3.5, lv, 0.5, 7, 0.5, "metal", { tint: "#6d7a6e" });
+  // Chân cao 7,3 m chạm đáy sàn bồn (7,3 m); trước đây cao 7 m, hở 0,3 m.
+  for (const lu of [-1.6, 1.6]) for (const lv of [-1.6, 1.6]) add(lu, 3.65, lv, 0.5, 7.3, 0.5, "metal", { tint: "#6d7a6e" });
   add(0, 7.5, 0, 4.4, 0.4, 4.4, "metal", { tint: "#5d695f" });
   add(0, 9, 0, 3.8, 2.6, 3.8, "metal", { tint: "#7d8b85" });
   add(0, 10.7, 0, 4.4, 0.8, 4.4, "roof", { tint: "#5a4a38" });
@@ -308,6 +315,23 @@ function buildVillage(b: Builder) {
   for (const [u, v, rot] of [[-3, -8, Math.PI / 2], [-3, 8, Math.PI / 2], [-16, 6, 0], [-16, -7, 0]] as const) b.local(u, v, rot)(0, 0.45, 0, 4.4, 0.9, 0.9, "sandbag");
   ammoCrates(b, -26, 0, Math.PI / 2);
   heavyLoot(b, -17, 0.05, 0);
+  // Móng bệ cờ chìm 0,8 m (bờ suối hạ nền ở mép khu tới 0,4 m, bệ cờ của `flagPole` lơ lửng bên đó).
+  b.add(0, -0.4, 0, 1.8, 0.8, 1.8, "concrete", { tint: "#a8a596" });
+  // Vòng bao cát quanh cột cờ (như `stronghold` kiểu "ring": bán kính 8,8 m, chừa bốn lối) nhưng bỏ đoạn rơi xuống bờ suối Nậm Lũng
+  // (lòng suối cách cột cờ 14 m, bờ dốc bắt đầu từ x ≈ −1: sáu khối bao cát lơ lửng 2–4 m trên mặt nước).
+  const ring = 16 * 0.55;
+  for (let k = 0; k < 16; k++) {
+    if (k % 4 === 0) continue;
+    const a = (k / 16) * Math.PI * 2;
+    const au = Math.cos(a) * ring;
+    const av = Math.sin(a) * ring;
+    const w = toWorld(b.site, au, av);
+    if (Math.abs(ground(w.x, w.z) - b.site.h) > 0.4) continue;
+    const len = ((2 * Math.PI * ring) / 16) * 0.95;
+    const piece = b.local(au, av, -a + Math.PI / 2);
+    piece(0, 0.45, 0, len, 0.9, 0.9, "sandbag");
+    piece(0, 1.15, 0, len * 0.9, 0.5, 0.8, "sandbag");
+  }
 }
 
 /** Mỏm đá D–G: tảng đá lớn rải quanh, vòng bao cát và lô cốt do `stronghold` dựng; đồ hạng nặng trong hốc đá. */
@@ -357,7 +381,8 @@ function extra(b: Builder) {
     }
   // Hòm đạn dã chiến ở chân núi (hai bên đèo), dựng trên mặt đất.
   for (const [x, z] of [[-84, 22], [-84, -22], [84, 22], [84, -22], [-84, 96], [-84, -96], [84, 96], [84, -96]] as const) {
-    const g = ground(x, z);
+    // Chồng hòm nằm trên sườn núi: đáy chìm tới chỗ đất thấp nhất dưới chồng (không lơ lửng bên thấp).
+    const g = footLow(ground, x, z, 3.3, 1, 0);
     b.add(x - 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#4f5a32", prop: "crate_military" });
     b.add(x + 0.85, g + 0.4, z, 1.6, 0.8, 1.0, "wood", { tint: "#55603a", prop: "crate_military" });
     b.add(x, g + 1.2, z, 1.6, 0.8, 1.0, "wood", { tint: "#4a5530", prop: "crate_military" });

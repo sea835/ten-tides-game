@@ -94,8 +94,9 @@ const TRENCHES: Trench[] = [
   ...frontLine(200, 2.5).map((pts) => ({ pts, depth: 1.6 })),
   // Hào giao thông nối tiền tuyến với hào yểm trợ và căn cứ.
   ...[-90, -30, 40, 100, 170].flatMap((z) => [{ pts: zigzag([-197, z], [-118, z + 6], 2, 7) }, { pts: zigzag([197, z], [118, z - 6], 2, 7) }]),
-  { pts: zigzag([-230, 8], [-203, 6], 2, 6) },
-  { pts: zigzag([230, -8], [203, -6], 2, 6) },
+  // Hào giao thông căn cứ bắt đầu ngoài bãi đậu xe tăng (x 211–229 cùng phía): hào chạy dưới tấm nhựa đường làm nó lơ lửng cao 1,46 m.
+  { pts: zigzag([-207, 8], [-203, 6], 2, 6) },
+  { pts: zigzag([207, -8], [203, -6], 2, 6) },
 ];
 const TF = new TrenchField(TRENCHES);
 
@@ -158,9 +159,10 @@ function buildDouaumont(b: Builder) {
   // Doanh trại bên trong (bê tông, hai tầng, mái phủ đất).
   tower(b, 0, 8, Math.PI, { floors: 2, w: 24, d: 9, mat: "concrete", tint: "#9c998d", tier: 2 });
   // Tháp pháo thép (vòm thấp) và đài quan sát trên nóc doanh trại.
-  b.add(-8, 7.4, 8, 3.6, 1.2, 3.6, "metal", { tint: "#4b4e48" });
-  b.add(-8, 7.6, 10.2, 0.4, 0.4, 3, "metal", { tint: "#393b36" });
-  b.add(8, 7.3, 8, 2.4, 1, 2.4, "metal", { tint: "#4b4e48" });
+  // Đáy sát mặt mái (mặt mái cao 6,45 m trên nền khu): trước đây cao hơn 0,35 m nên lơ lửng.
+  b.add(-8, 7.0, 8, 3.6, 1.2, 3.6, "metal", { tint: "#4b4e48" });
+  b.add(-8, 7.2, 10.2, 0.4, 0.4, 3, "metal", { tint: "#393b36" });
+  b.add(8, 6.9, 8, 2.4, 1, 2.4, "metal", { tint: "#4b4e48" });
   // Lô cốt góc nhìn ra hào.
   pillbox(b, -16, 0, -12, Math.PI, false, wall);
   pillbox(b, 16, 0, -12, Math.PI, false, wall);
