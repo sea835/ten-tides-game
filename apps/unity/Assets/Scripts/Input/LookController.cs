@@ -109,7 +109,10 @@ namespace TenTides.Input
 
             if (_ownsInput && _input != null)
             {
-                _input.Dispose();
+                // Dispose không tắt map; map còn bật thì finalizer của TenTidesInput báo rò rỉ.
+                _input.Player.Disable();
+                if (Application.isPlaying) _input.Dispose();
+                else DestroyImmediate(_input.asset);
             }
 
             _input = sharedInput;

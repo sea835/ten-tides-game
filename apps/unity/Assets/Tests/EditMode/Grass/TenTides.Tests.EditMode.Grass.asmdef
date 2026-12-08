@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.Tests.EditMode.Grass",
+    "rootNamespace": "TenTides.Tests.EditMode.Grass",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.GrassView",
+        "TenTides.Map",
+        "TenTides.TerrainView"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

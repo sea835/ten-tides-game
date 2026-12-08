@@ -605,6 +605,7 @@ GameObject:
   - component: {fileID: 995714555639655277}
   - component: {fileID: 818762036742755176}
   - component: {fileID: 4204537447027298145}
+  - component: {fileID: 7837449197945797554}
   m_Layer: 0
   m_Name: Soldier
   m_TagString: Untagged
@@ -692,6 +693,19 @@ MonoBehaviour:
     prefab: {fileID: 8771091787928289351, guid: 1ed2eeeb8a06346e7a5495bd1afcc9ae, type: 3}
   - id: vector
     prefab: {fileID: 8771091787928289351, guid: 6aa712d26225a4beea79e5174378d2e8, type: 3}
+--- !u!114 &7837449197945797554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7776011843522055064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 066fd7c4e37114e19b29ad29333c01cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.GrassView::TenTides.GrassView.GrassTrampler
+  radius: 0.8
 --- !u!1 &8316344778994716963
 GameObject:
   m_ObjectHideFlags: 0

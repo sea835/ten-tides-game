@@ -55,21 +55,5 @@
             <ui:Label name="aa-lock-label" text="Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá" class="aa-lock-label" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Air Killstreak HUD -->
-        <ui:VisualElement name="air-streak-hud" class="streak-hud" picking-mode="Ignore">
-            <ui:VisualElement name="streak-points-box" class="streak-points-box" picking-mode="Ignore">
-                <ui:Label name="streak-tp-label" text="⚡ 0 · [K] chi viện" class="streak-tp-label" picking-mode="Ignore" />
-                <ui:Label name="streak-uav-label" text="" class="streak-uav-label" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement name="streak-alert-banner" class="streak-alert-banner" picking-mode="Ignore">
-                <ui:Label name="streak-alert-label" text="" class="streak-alert-text" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement name="streak-menu" class="streak-menu" picking-mode="Ignore">
-                <ui:Label name="streak-menu-title" text="Chi viện trên không" class="streak-menu-title" picking-mode="Ignore" />
-                <ui:Label name="streak-opt-1" text="[1] UAV Trinh Sát · 500" class="streak-menu-item" picking-mode="Ignore" />
-                <ui:Label name="streak-opt-2" text="[2] Mưa Pháo Kích · 1200" class="streak-menu-item" picking-mode="Ignore" />
-                <ui:Label name="streak-opt-3" text="[3] Hòm Tiếp Tế · 2000" class="streak-menu-item" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -45,14 +45,4 @@ namespace TenTides.AirView
         public bool Locked;
         public string LabelText;
     }
-
-    public struct AirStreakHudSnapshot
-    {
-        public bool Enabled;
-        public int TacticalPoints;
-        public int UavSecondsLeft;
-        public bool MenuOpen;
-        public string AlertText;
-        public bool AlertBad;
-    }
 }

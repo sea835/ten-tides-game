@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 571baa5cb5c9144c09162603397048e1, type: 3}
+  m_Name: MapArtLibrary
+  m_EditorClassIdentifier: TenTides.Map::TenTides.Map.MapArtLibrary
+  surfaces:
+  - {fileID: 2100000, guid: 3500c1a702d3b4c87ab7e84c2ee5de91, type: 2}
+  - {fileID: 2100000, guid: 43690d8a0f9184deb9df6e02af3ca729, type: 2}
+  - {fileID: 2100000, guid: 0b9bcf8bbe28c49709a5b07b8ff17587, type: 2}
+  - {fileID: 2100000, guid: 2c99b62a09c654e658d82dfb9fdac57f, type: 2}
+  - {fileID: 2100000, guid: f1b66c1c85e05450983103d8ac812910, type: 2}
+  - {fileID: 2100000, guid: d094bb5e950ed4a44afe5bbde50bb3c7, type: 2}
+  - {fileID: 2100000, guid: 2a06f219074c641008deeead1788c941, type: 2}
+  - {fileID: 2100000, guid: 1f968c4798a2146b4ac096614b2f0483, type: 2}
+  - {fileID: 2100000, guid: 96098553df64c4149b1a76cc195882b5, type: 2}
+  - {fileID: 2100000, guid: 2fbfed4eb24004d3fa52b5161cf68852, type: 2}
+  - {fileID: 2100000, guid: f14fecf90ce0b452b9245e77f1f9835e, type: 2}
+  - {fileID: 2100000, guid: c04de2c3b7516423cb6a74de4d0a040d, type: 2}
+  - {fileID: 2100000, guid: bcfa0d19436984f3685a7ac913400dbe, type: 2}
+  - {fileID: 2100000, guid: 9bfcf435c28244b828a6868cba155ec1, type: 2}
+  - {fileID: 2100000, guid: f1273fb02d5424b10b28a63563c396f6, type: 2}
+  - {fileID: 2100000, guid: 6a4b14d7d7d524aaeb9ddc5dc31f0572, type: 2}
+  props:
+  - {fileID: 8793685043675898898, guid: e540cd8b3010a4e438add9f16657db2b, type: 3}
+  - {fileID: 2877165089170177639, guid: a62626c9d80f64964933c49bb6ab2110, type: 3}
+  - {fileID: 7771117231643705828, guid: e98c1039f70d8474f96e838dd40845a4, type: 3}
+  - {fileID: 3158506431111679691, guid: 542c89c816da94cf681d98fa873e5e0b, type: 3}

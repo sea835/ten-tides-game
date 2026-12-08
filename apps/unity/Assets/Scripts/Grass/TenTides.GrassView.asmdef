@@ -1,0 +1,18 @@
+{
+    "name": "TenTides.GrassView",
+    "rootNamespace": "TenTides.GrassView",
+    "references": [
+        "TenTides.Map",
+        "TenTides.TerrainView",
+        "TenTides.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

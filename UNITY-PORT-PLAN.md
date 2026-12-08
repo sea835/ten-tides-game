@@ -14,23 +14,31 @@ bản Unity ngang tính năng; hai client cùng vào một phòng được (cùn
 | `packages/rules` (luật chế độ Island) | 3k dòng, client import ở 15 chỗ | Port phần client cần (hiển thị), server vẫn quyết |
 | Tài nguyên: glTF, KTX2, MP3, lính MakeHuman | 14 MB | Dùng lại (glTF qua glTFast hoặc Blender → FBX; KTX2 → PNG gốc) |
 
-Máy: Unity Hub đã cài nhưng **chưa có Editor nào** → cài Unity 6 LTS. Unity Personal miễn phí dưới 200k USD doanh thu/năm.
+Máy: Unity 6000.3.30f1 (URP, Forward+, Render Graph) + Unity MCP (CoplayDev, http://127.0.0.1:8080/mcp). Unity Personal miễn phí
+dưới 200k USD doanh thu/năm. Cập nhật 08/12/2026: chỉ port các chế độ bắn súng; bản web đóng băng (chỉ đọc để tham khảo).
 
 ## 1. Quyết định kiến trúc
 
-1. **Server là nguồn sự thật.** Client Unity chỉ vẽ, dự đoán chuyển động người chơi, gửi input. Không chép logic server sang C#.
-2. **Không port `packages/content` bằng tay.** Viết `pnpm export:unity` (chạy TS) xuất:
+1. **Server là nguồn sự thật.** Client Unity vẽ, dự đoán, gửi input; server Colyseus quyết. Logic server có port sang
+   `TenTides.Core` (C# thuần) CHỈ để dự đoán phía client và để test đối chiếu — không bao giờ để client tự quyết thay server.
+2. **Dữ liệu tĩnh xuất từ TS, logic thì port có vector.** `pnpm export:unity` (chạy TS) xuất:
    - dữ liệu bảng (vũ khí, xe, lớp lính, skin, streak, bản đồ chiến tranh) → JSON trong `apps/unity/Assets/Data/`;
    - địa hình mỗi map → heightmap RAW 16-bit + JSON vị trí nhà, cây, cờ, điểm hồi sinh (từ `worldgen.ts`, `war*.ts`).
    Bản web và Unity luôn khớp vì cùng một nguồn; đổi content thì chạy lại lệnh.
-3. **Port sang C# chỉ những thứ phải chạy mỗi khung trên client:** dự đoán di chuyển (`server/movement.ts`), đạn đạo hiển thị
-   (`content/ballistics.ts`), nội suy mạng (`client/game/netInterp.ts`). Mỗi bản port có test C# đối chiếu với vector số liệu xuất từ
-   bản TS (cùng input → cùng output).
-4. **Render: URP (Forward+)**, chốt sau spike P0. HDRP đẹp hơn nhưng nặng; URP dễ đạt 120 FPS với 100 lính đủ mô hình.
+3. **Logic chạy mỗi khung trên client** (di chuyển, đạn đạo, nội suy, xe, trực thăng, tàu, gadget, phá huỷ, comms…) port vào
+   `TenTides.Core`; mỗi khu có vector sinh từ TS gốc (`scripts/unity/vectors/<khu>.ts`) và test `dotnet test apps/unity/CoreTests~`
+   (cùng input → cùng output, dùng `JsMath` ở chỗ TS dùng Math.hypot/Math.round). Thông điệp mạng sinh tự động
+   (`Core/Protocol/*.g.cs`) và luôn qua `MessageValidator.Validate` trước khi gửi (gói sai → server ngắt kết nối).
+4. **Render: URP 6 (Forward+, Render Graph).** Chủ dự án (08/12/2026): "chỉ có tốt hơn, không nhất thiết giống bản web; áp dụng
+   công nghệ tốt nhất" → dùng hết tính năng URP 6 hợp với map sinh lúc chạy (xem P3.8, P6.4). HDRP vẫn không dùng (nặng, 120 FPS).
 5. **Lính vẫn vẽ đủ mô hình ở mọi khoảng cách** (quy định cũ giữ nguyên). Animator `cullingMode` cho lính ngoài khung nhìn là câu hỏi
    còn mở (giống P2.3 của RENDER-PERF-PLAN) — mặc định để `AlwaysAnimate` đến khi chủ dự án quyết.
-6. **Thư mục:** `apps/unity/` trong monorepo; `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build/` vào `.gitignore`.
-   Unity tự sinh `.meta` — luôn commit `.meta` cùng tệp.
+6. **Thư mục:** `apps/unity/` trong monorepo, làm thẳng trong `~/ten-tides-game` (nhánh `feat/realism`, không dùng worktree riêng);
+   `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build/` vào `.gitignore`. Unity tự sinh `.meta` — luôn commit `.meta` cùng tệp.
+   Ảnh/mô hình (`png`, `jpg`, `glb`, `fbx`…) qua Git LFS.
+7. **Mỗi tính năng là một module riêng** (asmdef `TenTides.<Khu>View`: Vehicles, Air, Naval, Gadgets, Destruction, Comms, Atmosphere,
+   Lobby, Terrain, Grass…), tự đăng ký vào NetClient/RoomMapLoader (`OnRoomReady`, `MapLoaded`), có HUD UXML riêng và test EditMode
+   riêng; cảnh P2_Battle chỉ ghép các module.
 
 ## 2. Các giai đoạn
 
@@ -83,16 +91,17 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
 - [x] P2.3 Bắn: đạn đạo hiển thị, vệt đạn, lỗ đạn, máu, xác nhận trúng từ server (server bỏ sát thương trong giai đoạn prep; client Unity
       không gửi hit/không hiện dấu trúng khi chưa vào `battle`).
 - [x] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
-- [~] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình. Đã có HudModel/HudView (Assets/UI/Hud,
-      Assets/Scripts/UI) + HudDemo, chưa nối mạng/súng, chưa xem trong Play mode; thiếu bảng điểm Tab, HUD xe/tàu, ống ngắm.
+- [~] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, killfeed, đội hình, bảng điểm Tab, HUD xe/trực thăng/tàu/gadget/chi viện —
+      đã nối mạng và chạy trong trận thật. Thiếu: ống ngắm (scope) khi ngắm, sửa chồng thanh đội lên thẻ tàu ở chế độ naval.
 - [x] P2.6 Lớp lính + gadget (Assets/Scripts/Gadgets, đã gắn cảnh; Vehicle/EnterExit = F như web): assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
 - **Xong khi:** chơi được trận 50v50 đủ vòng đời với bot trên 1 map, cả người chơi web và Unity trong cùng phòng.
+  — Đã: trận war 40 người đủ vòng đời trên Unity. CHƯA kiểm: web + Unity cùng phòng, 50v50 đủ người.
 
 ### P3 — Battle đầy đủ (8–10 tuần)
 - [~] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements). Assets/Scripts/Vehicles đã gắn vào P2_Battle; trận war thật sinh đủ 38 xe/ụ,
       0 lỗi console; chưa thử lái bằng tay.
-- [~] P3.2 Trực thăng, phòng không, pháo sáng (Assets/Scripts/Air, đã gắn cảnh; Core/Air có vector TS air.json). AirStreakController
-      trùng chức năng với Destruction/StreakController nên KHÔNG gắn cảnh; cần gộp/xoá.
+- [~] P3.2 Trực thăng, phòng không, pháo sáng (Assets/Scripts/Air, đã gắn cảnh; Core/Air có vector TS air.json). Đã xoá
+      AirStreakController + khung chi viện trong AirHud (09/12): chi viện chỉ còn Destruction/StreakController + StreakHud.
 - [~] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng (Assets/Scripts/Naval, đã gắn cảnh; phòng naval thật chạy được, 0 lỗi console;
       thanh đội của BattleHud chồng lên thẻ tàu ở trên cùng).
 - [~] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối (Assets/Scripts/Destruction, đã gắn cảnh).
@@ -100,6 +109,44 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
 - [x] P3.6 Đủ map (nạp được cả 9 map): Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
 - [~] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (Assets/Scripts/Atmosphere, đã gắn cảnh; đọc clock/weather từ state). Thiếu: mây,
       chớp, tuyết; vòm trời Procedural xanh đậm hơn web; chưa đo ngân sách mưa bằng Profiler (60 FPS vsync vẫn giữ).
+
+- [ ] P3.8 Tài nguyên đồ hoạ bản Unity (chủ dự án yêu cầu 08/12/2026: "chỉ có tốt hơn, không nhất thiết giống cái cũ"; tính năng
+      Unity hay hơn thì dùng). Nguồn: ảnh gốc CC0 Poly Haven trong `assets/cache/<tên>/2k` (diff .jpg, arm .jpg = AO/nhám/kim loại,
+      nor_gl .png), KHÔNG dùng bản KTX2 đã nén cho web; Unity tự nén theo nền tảng. Ảnh đi qua Git LFS (.gitattributes đã có).
+  - [~] P3.8a Vật liệu PBR cho nhà/hộp/công sự: 1 material URP Lit mỗi BoxMat (màu + normal + AO/smoothness/metallic đổi kênh từ
+        arm), UV theo mét trên từng mặt hộp (không méo khi hộp dài), submesh theo vật liệu trong chunk; detail map nhỏ chống lặp vân
+        khi nhìn gần. Đồ vật thật (thùng phuy, thùng gỗ/quân sự, thùng đạn, can xăng, lốp, rào chắn, dương xỉ) thay khối hộp.
+        ĐÃ LÀM (09/12): 16 material Surfaces, UV theo mét, submesh, detail noise; đồ vật: barrel, barrier, crate, crate_military
+        (BoxProps, khớp cỡ như propFit.ts). Bản build: MapArtLibrary (Assets/Settings/MapArtLibrary.asset) gắn trên RoomMapLoader
+        giữ tham chiếu material + prefab (AssetDatabase chỉ còn là dự phòng trong Editor). CÒN: thùng đạn, can xăng, lốp, dương xỉ.
+  - [x] P3.8b Mặt đất: Unity Terrain nhiều TerrainLayer (18 vân đất) trộn theo biome/độ dốc/độ cao/đường đi như web, BẬT trộn theo
+        độ cao (height-based blend của URP Terrain Lit) để đá/sỏi lộ giữa cỏ tự nhiên hơn web; vân xa/gần khác tỉ lệ chống lặp.
+        ĐÃ LÀM (09/12): 18 TerrainLayer, 4 lớp mỗi biome (giới hạn height blend), TerrainTexturer cắm vào RoomMapLoader.MapLoaded.
+        Bờ nước tốt hơn web: biển/hồ rộng giữ bãi cát 12 m, sông/kênh hẹp (phép mở hình thái, kể cả khi đổ ra biển) chỉ có bờ
+        cát lẫn bùn ~3–5 m.
+  - [~] P3.8c Thảm cỏ GPU: cỏ dày vẽ bằng Graphics.RenderMeshIndirect (compute sinh theo ô quanh người chơi), gió, mờ dần theo
+        khoảng cách, cỏ rạp khi lính/xe đi qua; thực vật được giảm chi tiết theo khoảng cách (lính thì KHÔNG). Cây: vân vỏ + lá alpha.
+        ĐÃ LÀM (09/12): GrassField 2 vòng (gần 54k, xa 86k khóm, mờ dither), vị trí tính trên GPU từ SV_InstanceID, mặt nạ mật độ nướng
+        1 lần/map (cấm trong khối/nước/dốc/đường); GrassTrampler gắn lính (prefab Soldier + LocalPlayer) và xe, chọn 64 điểm gần camera.
+        Cây: vân vỏ bark_brown_02 1k + thẻ lá atlas, VegetationArt.asset giữ tham chiếu cho bản build. CÒN: đo GPU (mục tiêu ≤ 1 ms),
+        tán cây còn hơi tối (lá tự che bóng + màu lá đậm), lá chưa có normal map.
+  - [~] P3.8d Render URP 6: GPU Resident Drawer + GPU occlusion culling (nhà/đồ vật/cây nhiều draw), STP upscaling (tuỳ chọn chất
+        lượng), SSAO chỉnh lại, URP Decal Projector cho lỗ đạn/máu/vết cháy/vết bánh xích (thay quad), Lens Flare (SRP) cho mặt trời,
+        mipmap streaming. Không dùng Adaptive Probe Volumes vì map sinh lúc chạy (không bake được).
+        ĐÃ LÀM (09/12): DecalPool (DecalProjector, pivot 0 — mặc định URP đẩy hộp 0.5 m vào trong tường nên không hiện), DecalLibrary
+        6 vật liệu, vết đạn chọn theo BoxMat (gỗ/kim loại/đất/bê tông); decal + SSAO trên 3 renderer; lens flare mặt trời; mipmap
+        streaming Medium/High; STP + renderScale trong GameSettings. GPU Resident Drawer ĐÃ THỬ: +0.8 ms CPU, không giảm GPU → TẮT.
+        Ánh môi trường AmbientGain 0.6 → 1.2 (web có IBL cộng thêm; 0.6 làm mặt khuất nắng gần đen). Màu xanh lơ ở mức High trong
+        Editor là shader đang biên dịch bất đồng bộ (dựng lại với biên dịch đồng bộ thì đúng), bản build không bị.
+        CÒN: các loại vết đạn đang dùng chung một texture (cần vân riêng), vết bánh xích, UI chọn STP/render scale, đo STP.
+- [ ] P3.9 Âm thanh 3D chất lượng cao (265 tệp của web đã có): HRTF (nghe hướng trên/dưới/sau qua tai nghe), che tiếng sau tường
+      (raycast tới nguồn → lọc thấp + giảm âm), vang theo không gian (trong nhà / ngoài trời / hầm), tiếng súng xa có độ trễ theo
+      khoảng cách (âm thanh đi 343 m/s) và tiếng vọng đuôi, mixer snapshot khi ngắm / bị choáng / dưới nước. Chủ dự án quyết
+      (08/12/2026): TỰ LÀM bằng AudioMixer + raycast + bộ lọc của Unity, không dùng Steam Audio (HRTF tự làm bằng lọc theo hướng).
+- [ ] P3.10 Camera: Cinemachine 3 (gói Unity, miễn phí) cho camera xe/trực thăng/tàu, killcam, spectator — bám mượt, tránh xuyên
+      tường, rung theo nổ (Impulse); góc nhìn thứ nhất của lính giữ code hiện tại.
+- [ ] P3.11 Hoàn thiện P3.1–P3.5: thử tay lái xe/bay/tàu, mây/chớp/tuyết. (Đã xong 09/12: gộp chi viện; hải chiến ẩn thanh trên của BattleHud như web
+      nên không còn đè thẻ tàu.)
 
 ### ~~P4 — Chế độ Island~~ — BỎ (chủ dự án quyết 08/12/2026)
 Bản Unity chỉ giữ các chế độ bắn súng (phòng `battle`: solo, squad, war, naval). Không port phòng `island`/`story`
@@ -111,13 +158,28 @@ liên quan chế độ Island.
       bằng mã, sảnh trong phòng (chủ phòng chỉnh chế độ/bản đồ/bot/thời tiết/giờ/vé/xe, phe, lớp lính, Bắt đầu) — Assets/Scripts/Lobby.
       Thiếu: tài khoản, chat; chưa thử vào phòng bằng mã với client thứ hai.
 - [ ] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận.
+- [ ] P5.3 Cài đặt đầy đủ: đổi phím trong game (Input System rebinding), tay cầm, độ nhạy ngắm riêng từng ống, chế độ mù màu,
+      phụ đề/chỉ báo âm thanh trên HUD, tiếng Việt + tiếng Anh (Unity Localization).
 
 ### P6 — Phát hành (3–4 tuần)
-- [ ] P6.1 Build Mac (ký + notarize) và Windows (ký), tự cập nhật hoặc Steam.
+- [ ] P6.1 Build Mac và Windows bằng **IL2CPP** (nhanh hơn Mono), Build Profiles của Unity 6. Giai đoạn test: build không cần tài
+      khoản Apple Developer (Unity tự ký ad-hoc, chạy được trên máy mình; máy Mac khác phải bỏ cờ quarantine) và không cần chứng chỉ
+      ký Windows (chỉ bị SmartScreen cảnh báo). Phát hành sau: ký + notarize Mac (Apple Developer 99 USD/năm), ký Windows (chứng
+      chỉ code signing hoặc Azure Trusted Signing), Steam (chủ dự án đã có tài khoản; cần Steamworks + phí Steam Direct 100 USD/game
+      để có App ID; Steamworks.NET, MIT).
 - [ ] P6.2 Rà ngang tính năng với bản web theo checklist; quyết định có ngừng bản web không.
 - [ ] P6.3 Đợt hiệu năng cuối: 120 FPS ở cảnh 50v50 trên M5 Pro; đo thêm một máy Windows tầm trung.
+- [ ] P6.4 Công nghệ hiệu năng: Burst + Job System cho phần nặng mỗi khung (hoạt ảnh thủ tục 100 lính, nội suy, ragdoll, cắt cỏ),
+      GraphicsStateCollection (Unity 6) ghi và làm nóng shader/PSO trước trận để hết khựng lúc vào map (P0.5 khựng 2 s; ghi PSO cũ
+      ra 0 trạng thái), Mesh LOD tự động của Unity 6 cho nhà/đồ vật (KHÔNG cho lính), GC tăng dần, Memory Profiler + Project
+      Auditor trước khi phát hành.
+- [ ] P6.5 CI: test Unity tự động (GameCI trên GitHub Actions; chủ dự án ĐỒNG Ý 08/12/2026). Chủ dự án tự thêm secrets
+      UNITY_EMAIL / UNITY_PASSWORD / UNITY_LICENSE vào GitHub (không đưa mật khẩu cho agent, không ghi vào repo). Workflow chạy Core
+      `dotnet test`, EditMode, `pnpm typecheck`, `pnpm test`. Push workflow lên cần hỏi trước.
+- [ ] P6.6 Báo crash (Sentry hoặc tương đương) — TẠM HOÃN theo chủ dự án (08/12/2026); làm sau khi có bản phát hành.
 
-Tổng thô: **33–43 tuần**. P0 là cổng chặn — chỉ cam kết phần sau khi P0 đạt.
+Ước lượng ban đầu 33–43 tuần đã lỗi thời (P0–P3 phần lớn xong trong một ngày nhờ agent song song). Còn lại chủ yếu: P3.8–P3.11,
+P5, P6 và kiểm thử trong trận thật.
 
 ## 3. Quy tắc chung (cho mọi agent làm dự án này)
 
@@ -127,22 +189,26 @@ Tổng thô: **33–43 tuần**. P0 là cổng chặn — chỉ cam kết phần
   batchmode) nếu có đụng `apps/unity`.
 - Không LOD nhân vật. Không dùng tài nguyên trả phí hay không phải CC0 khi chưa hỏi.
 - Không commit bí mật (BLENDSWAP_KEY, mật khẩu Supabase, token). Không push, không tạo pull request khi chưa hỏi chủ dự án.
-- Mỗi agent làm trên nhánh hoặc worktree riêng, mỗi việc một ID trong tệp này (vd. `P2.3`), đánh dấu `[x]` khi xong kèm số đo.
-- Cảnh Unity (`.unity`) và prefab là YAML dễ xung đột: mỗi lúc chỉ một agent sửa một cảnh.
+- Làm thẳng trong `~/ten-tides-game` (không worktree riêng); nhiều agent song song thì mỗi agent một vùng tệp riêng ghi rõ trong đề
+  bài. Mỗi việc một ID trong tệp này (vd. `P2.3`), đánh dấu `[x]` khi xong kèm số đo.
+- Cảnh Unity (`.unity`) và prefab là YAML dễ xung đột: mỗi lúc chỉ một agent sửa một cảnh; mở cảnh mới nhất, sửa, lưu ngay.
+- Chỉ một agent được vào Play mode tại một thời điểm. Không commit/push khi chủ dự án chưa đồng ý.
 
 ## 4. Phối hợp Claude Code và Antigravity
 
 Đã kiểm trên máy: lệnh `agy` (Antigravity CLI) có chế độ chạy một lệnh rồi trả kết quả (`agy -p`), có quản lý MCP (`agy mcp add`).
 
-Cách đề xuất — **Claude Code điều phối, Antigravity thực thi:**
-1. Claude Code chia việc theo ID trong tệp này, viết đề bài cụ thể (tệp nào, tiêu chí xong).
-2. Claude Code gọi Antigravity trong một worktree riêng:
-   `agy -p "<đề bài>" --mode accept-edits --print-timeout 30m --output-format json`
-3. Claude Code đọc diff, chạy test, sửa hoặc trả lại đề bài kèm lỗi; đạt thì báo chủ dự án để commit.
+Cách đang dùng — **Claude Code điều phối, Antigravity (Gemini, không dùng Claude trong agy) + subagent Haiku thực thi:**
+1. Claude Code chia việc theo ID trong tệp này, viết đề bài cụ thể (vùng tệp, tiêu chí xong, test, ảnh kiểm tra).
+2. Claude Code gọi Antigravity ngay trong repo chính:
+   `agy -p "<đề bài>" --mode accept-edits --model gemini-4-hydrogen-high --print-timeout 120m`
+   Đề bài phải nói rõ: chỉ chạy MỘT chương trình mỗi lệnh (không `|` `;` `&&` `>`) — lệnh ghép làm agy chết phiên.
+3. Claude Code đọc diff, chạy test (Core, EditMode, `pnpm typecheck`, `pnpm test`), chạy thử trận thật, sửa hoặc trả lại đề bài;
+   đạt thì báo chủ dự án để commit. Khi quota Claude ≥ 90% thì chỉ giao cho Gemini.
 
 Cách khác:
 - **Antigravity gọi Claude Code:** `agy mcp add` với lệnh `claude mcp serve` (Antigravity dùng được công cụ của Claude Code), hoặc
   Antigravity chạy `claude -p "<đề bài>"` trong terminal.
 - **Thủ công qua tệp:** hai bên cùng đọc tệp này + mục 3, mỗi bên nhận ID riêng.
-- **Điều khiển Unity Editor:** cần thêm một Unity MCP server (có dự án mã nguồn mở, cần kiểm lại trước khi cài) để agent mở cảnh,
-  tạo prefab, đọc log console. Không có thì agent chỉ sửa được C# và chạy test batchmode; dựng cảnh phải làm tay hoặc bằng script Editor.
+- **Điều khiển Unity Editor:** Unity MCP (CoplayDev v10.3.0) đã cài, tự kết nối khi mở Unity (`MCPForUnity.AutoStartOnLoad`):
+  execute_code, run_tests/get_test_job, read_console, manage_editor (play/stop), manage_scene… Lệnh xoá asset bị MCP chặn có chủ ý.

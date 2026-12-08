@@ -177,6 +177,21 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void NavalMode_HidesBothTopBars_SoShipCardsDoNotOverlap()
+        {
+            VisualElement root = _document.rootVisualElement;
+            _model.IsWarMode = false;
+            _model.IsNavalMode = true;
+            _view.Refresh();
+            Assert.AreEqual(DisplayStyle.None, root.Q<VisualElement>("war-top").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, root.Q<VisualElement>("battle-top").style.display.value);
+
+            _model.IsNavalMode = false;
+            _view.Refresh();
+            Assert.AreEqual(DisplayStyle.Flex, root.Q<VisualElement>("battle-top").style.display.value);
+        }
+
+        [Test]
         public void CrosshairSpread_AndCompassYaw_UpdateLayoutAndReadout()
         {
             VisualElement root = _document.rootVisualElement;

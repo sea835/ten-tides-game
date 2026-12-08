@@ -9,7 +9,7 @@ using UnityEditor;
 namespace TenTides.AirView
 {
     /// <summary>
-    /// Ràng buộc HeliHudSnapshot, AaHudSnapshot và AirStreakHudSnapshot lên Assets/UI/Hud/AirHud.uxml.
+    /// Ràng buộc HeliHudSnapshot và AaHudSnapshot (chi viện/killstreak do Destruction/StreakController + StreakHud lo) lên Assets/UI/Hud/AirHud.uxml.
     /// Dirty-check toàn bộ chuỗi/style để không cấp phát trên mỗi khung hình.
     /// </summary>
     public sealed class AirHudController : MonoBehaviour
@@ -45,17 +45,8 @@ namespace TenTides.AirView
         private VisualElement _aaLockBox;
         private Label _aaLockLabel;
 
-        // Air Streak HUD
-        private VisualElement _streakHud;
-        private Label _streakTpLabel;
-        private Label _streakUavLabel;
-        private VisualElement _streakAlertBanner;
-        private Label _streakAlertLabel;
-        private VisualElement _streakMenu;
-
         private HeliHudSnapshot _heli;
         private AaHudSnapshot _aa;
-        private AirStreakHudSnapshot _streak;
         private bool _bound;
 
         // Dirty-check cache
@@ -92,21 +83,13 @@ namespace TenTides.AirView
         private float _lastAaScale = float.NaN;
         private string _lastAaLabel;
 
-        private bool _lastStreakEnabled;
-        private int _lastTp = -1;
-        private int _lastUavSec = -1;
-        private bool _lastStreakMenu;
-        private string _lastStreakAlert;
-        private bool _lastStreakAlertBad;
 
         public bool IsBound => _bound;
         public HeliHudSnapshot CurrentHeliSnapshot => _heli;
         public AaHudSnapshot CurrentAaSnapshot => _aa;
-        public AirStreakHudSnapshot CurrentStreakSnapshot => _streak;
 
         public void SetHeliSnapshot(in HeliHudSnapshot snapshot) => _heli = snapshot;
         public void SetAaSnapshot(in AaHudSnapshot snapshot) => _aa = snapshot;
-        public void SetStreakSnapshot(in AirStreakHudSnapshot snapshot) => _streak = snapshot;
 
         public void BindDocument(UIDocument doc)
         {
@@ -145,7 +128,6 @@ namespace TenTides.AirView
 
             RefreshHeli();
             RefreshAa();
-            RefreshStreaks();
         }
 
         private void RefreshHeli()
@@ -384,49 +366,6 @@ namespace TenTides.AirView
             }
         }
 
-        private void RefreshStreaks()
-        {
-            if (_streakHud == null) return;
-
-            if (_lastStreakEnabled != _streak.Enabled)
-            {
-                _lastStreakEnabled = _streak.Enabled;
-                _streakHud.style.display = _streak.Enabled ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-            if (!_streak.Enabled) return;
-
-            if (_streakTpLabel != null && _lastTp != _streak.TacticalPoints)
-            {
-                _lastTp = _streak.TacticalPoints;
-                _streakTpLabel.text = $"⚡ {_streak.TacticalPoints} · [K] chi viện";
-            }
-
-            if (_streakUavLabel != null && _lastUavSec != _streak.UavSecondsLeft)
-            {
-                _lastUavSec = _streak.UavSecondsLeft;
-                bool showUav = _streak.UavSecondsLeft > 0;
-                _streakUavLabel.style.display = showUav ? DisplayStyle.Flex : DisplayStyle.None;
-                if (showUav) _streakUavLabel.text = $"🛩 UAV {_streak.UavSecondsLeft}s";
-            }
-
-            if (_streakAlertBanner != null &&
-                (!string.Equals(_lastStreakAlert, _streak.AlertText, StringComparison.Ordinal) || _lastStreakAlertBad != _streak.AlertBad))
-            {
-                _lastStreakAlert = _streak.AlertText;
-                _lastStreakAlertBad = _streak.AlertBad;
-                bool hasAlert = !string.IsNullOrEmpty(_streak.AlertText);
-                _streakAlertBanner.style.display = hasAlert ? DisplayStyle.Flex : DisplayStyle.None;
-                _streakAlertBanner.EnableInClassList("bad", _streak.AlertBad);
-                if (_streakAlertLabel != null && hasAlert) _streakAlertLabel.text = _streak.AlertText;
-            }
-
-            if (_streakMenu != null && _lastStreakMenu != _streak.MenuOpen)
-            {
-                _lastStreakMenu = _streak.MenuOpen;
-                _streakMenu.style.display = _streak.MenuOpen ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-        }
-
         private void EnsureBound()
         {
             if (_bound && _root != null) return;
@@ -476,12 +415,6 @@ namespace TenTides.AirView
             _aaLockBox = _root.Q<VisualElement>("aa-lock-box");
             _aaLockLabel = _root.Q<Label>("aa-lock-label");
 
-            _streakHud = _root.Q<VisualElement>("air-streak-hud");
-            _streakTpLabel = _root.Q<Label>("streak-tp-label");
-            _streakUavLabel = _root.Q<Label>("streak-uav-label");
-            _streakAlertBanner = _root.Q<VisualElement>("streak-alert-banner");
-            _streakAlertLabel = _root.Q<Label>("streak-alert-label");
-            _streakMenu = _root.Q<VisualElement>("streak-menu");
 
             _lastPromptVis = false;
             _lastPromptText = null;
@@ -489,10 +422,6 @@ namespace TenTides.AirView
             _lastAlertLevel = -1;
             _lastAaActive = false;
             _lastAaBoxVis = false;
-            _lastStreakEnabled = false;
-            _lastTp = -1;
-            _lastUavSec = -1;
-            _lastStreakMenu = false;
             _bound = true;
         }
     }

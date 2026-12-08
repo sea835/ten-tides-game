@@ -1,0 +1,371 @@
+using System;
+using System.Collections.Generic;
+using TenTides.Map;
+using TenTides.TerrainView;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TenTides.GrassView
+{
+    /// <summary>
+    /// Thảm cỏ quanh camera: hai vòng (gần dày, xa thưa) vẽ bằng Graphics.RenderMeshIndirect với một lưới cố định trong
+    /// shader (vị trí tính trên GPU từ chỉ số instance, không có bộ đệm điểm và không cấp phát mỗi khung). Bản đồ được
+    /// nướng một lần sau khi nạp (GrassBake): mật độ theo vân cỏ của terrain, cấm trong khối/dưới nước/dốc đứng/đường.
+    /// Cỏ rạp quanh lính và xe qua GrassTrampler. Khác web: không dùng lưới chụp 1024² mà nướng theo mét của bản đồ.
+    /// </summary>
+    // ExecuteAlways: Awake/OnEnable cũng chạy ở Edit mode (test EditMode, ảnh dựng bằng camera tạm).
+    [ExecuteAlways]
+    public sealed class GrassField : MonoBehaviour
+    {
+        [Tooltip("Vật liệu TenTides/Grass/Blades (Assets/Materials/Vegetation/Grass.mat)")]
+        [SerializeField] private Material grassMaterial;
+        [Tooltip("Vân vỏ và atlas lá cho cây; gán vào MapVegetation.Art khi thức")]
+        [SerializeField] private VegetationArt vegetationArt;
+        [SerializeField] private RoomMapLoader mapLoader;
+
+        private static readonly int HeightId = Shader.PropertyToID("_GrassHeight");
+        private static readonly int MaskId = Shader.PropertyToID("_GrassMask");
+        private static readonly int OriginId = Shader.PropertyToID("_GrassOrigin");
+        private static readonly int TileId = Shader.PropertyToID("_RingTile");
+        private static readonly int GridId = Shader.PropertyToID("_RingGrid");
+        private static readonly int FadeId = Shader.PropertyToID("_RingFade");
+        private static readonly int LushId = Shader.PropertyToID("_LushColor");
+        private static readonly int DryId = Shader.PropertyToID("_DryColor");
+        private static readonly int CameraId = Shader.PropertyToID("_GrassCam");
+        private static readonly int WindId = Shader.PropertyToID("_GrassWind");
+        private static readonly int TrampleId = Shader.PropertyToID("_GrassTrample");
+        private static readonly int TrampleCountId = Shader.PropertyToID("_GrassTrampleCount");
+
+        private Material _nearMat;
+        private Material _farMat;
+        private Mesh _blade;
+        private GraphicsBuffer _argsNear;
+        private GraphicsBuffer _argsFar;
+        private MaterialPropertyBlock _mpbNear;
+        private MaterialPropertyBlock _mpbFar;
+        private readonly Vector4[] _trample = new Vector4[GrassTrampler.MaxPoints];
+        private int _trampleCount;
+        private Texture2D _heightTex;
+        private Texture2D _maskTex;
+        private LoadedMap _pending;
+        private LoadedMap _built;
+        private bool _subscribed;
+
+        /// <summary>Đã nướng xong bản đồ hiện tại và sẵn sàng vẽ.</summary>
+        public bool Ready { get; private set; }
+
+        /// <summary>Bật/tắt vẽ cỏ (tuỳ chọn đồ hoạ, hoặc so sánh trước/sau).</summary>
+        public bool Visible { get; set; } = true;
+
+        /// <summary>Số điểm cỏ của vòng gần/xa (cố định, trần GrassLayout.MaxInstances).</summary>
+        public int NearInstances => GrassLayout.Near.Count;
+        public int FarInstances => GrassLayout.Far.Count;
+        public GraphicsBuffer NearArgs => _argsNear;
+        public GraphicsBuffer FarArgs => _argsFar;
+
+        private void Awake()
+        {
+            // MaterialPropertyBlock chỉ tạo được trong Awake/OnEnable, không ở trình khởi tạo trường.
+            _mpbNear = new MaterialPropertyBlock();
+            _mpbFar = new MaterialPropertyBlock();
+            if (vegetationArt != null) MapVegetation.Art = vegetationArt;
+        }
+
+        private void OnEnable()
+        {
+            if (mapLoader == null) mapLoader = FindFirstObjectByType<RoomMapLoader>();
+            if (grassMaterial == null)
+            {
+                Debug.LogError("[Grass] Thiếu vật liệu TenTides/Grass/Blades; không vẽ cỏ.");
+                return;
+            }
+
+            if (_nearMat == null) CreateRings();
+            if (_blade == null) _blade = CreateBladeMesh();
+            if (_argsNear == null)
+            {
+                _argsNear = CreateArgs(_blade, GrassLayout.Near.Count);
+                _argsFar = CreateArgs(_blade, GrassLayout.Far.Count);
+            }
+
+            Shader.SetGlobalVector(WindId, new Vector4(0.8f, 0.5f, 0.22f, 0f));
+            if (mapLoader != null)
+            {
+                mapLoader.MapLoaded += OnMapLoaded;
+                if (mapLoader.CurrentMap != null) _pending = mapLoader.CurrentMap;
+            }
+
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            _subscribed = true;
+        }
+
+        private void OnDisable()
+        {
+            if (_subscribed)
+            {
+                RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+                _subscribed = false;
+            }
+            if (mapLoader != null) mapLoader.MapLoaded -= OnMapLoaded;
+            ReleaseMap();
+            // Giải phóng bộ đệm và vật liệu ở đây (OnDestroy không luôn chạy trong Editor, dễ rò bộ đệm).
+            _argsNear?.Dispose();
+            _argsFar?.Dispose();
+            _argsNear = null;
+            _argsFar = null;
+            Release(_nearMat);
+            Release(_farMat);
+            Release(_blade);
+            _nearMat = null;
+            _farMat = null;
+            _blade = null;
+        }
+
+        private void OnMapLoaded(LoadedMap map)
+        {
+            // Sự kiện bắn trước khi TerrainTexturer trộn vân (thứ tự đăng ký không xác định): nướng ở khung kế tiếp.
+            _pending = map;
+        }
+
+        private void Update()
+        {
+            if (_pending != null)
+            {
+                LoadedMap map = _pending;
+                _pending = null;
+                Build(map);
+            }
+
+            if (Ready && (mapLoader == null || mapLoader.CurrentMap != _built))
+            {
+                ReleaseMap();
+            }
+
+            Camera main = Camera.main;
+            _trampleCount = GrassTrampler.Pack(GrassTrampler.Active, _trample, main != null ? main.transform.position : (Vector3?)null);
+            Shader.SetGlobalVectorArray(TrampleId, _trample);
+            Shader.SetGlobalInt(TrampleCountId, _trampleCount);
+        }
+
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (!Ready || !Visible || camera.cameraType == CameraType.Preview) return;
+            Draw(camera.transform.position);
+        }
+
+        /// <summary>Vẽ hai vòng quanh điểm nhìn (gọi cho từng camera). Không cấp phát: MPB và RenderParams dùng lại.</summary>
+        public void Draw(Vector3 camera)
+        {
+            DrawRing(_nearMat, _mpbNear, _argsNear, GrassLayout.Near, camera);
+            DrawRing(_farMat, _mpbFar, _argsFar, GrassLayout.Far, camera);
+        }
+
+        private void DrawRing(Material mat, MaterialPropertyBlock mpb, GraphicsBuffer args, GrassRing ring, Vector3 camera)
+        {
+            if (mat == null || args == null || _blade == null) return;
+            mpb.SetVector(CameraId, new Vector4(camera.x, camera.z, 0f, 0f));
+            var rp = new RenderParams(mat)
+            {
+                worldBounds = new Bounds(camera, new Vector3(ring.Tile * 1.2f, 400f, ring.Tile * 1.2f)),
+                matProps = mpb,
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = true,
+                layer = gameObject.layer,
+            };
+            Graphics.RenderMeshIndirect(rp, _blade, args, 1);
+        }
+
+        private void CreateRings()
+        {
+            _nearMat = new Material(grassMaterial) { name = "GrassNear" };
+            _farMat = new Material(grassMaterial) { name = "GrassFar" };
+            SetRing(_nearMat, GrassLayout.Near);
+            SetRing(_farMat, GrassLayout.Far);
+        }
+
+        private static void SetRing(Material m, GrassRing ring)
+        {
+            m.SetFloat(TileId, ring.Tile);
+            m.SetFloat(GridId, ring.Grid);
+            m.SetVector(FadeId, new Vector4(ring.FadeInFrom, ring.FadeInTo, ring.FadeOutFrom, ring.FadeOutTo));
+        }
+
+        /// <summary>Nướng bản đồ đã nạp: độ cao (1 texel ≈ 1 m), mặt nạ mật độ/độ khô, rồi gắn vào hai vật liệu.</summary>
+        private void Build(LoadedMap map)
+        {
+            ReleaseMap();
+            TerrainData td = map.TerrainData;
+            Terrain terrain = map.Terrain;
+            if (td == null || terrain == null || _nearMat == null) return;
+
+            Vector3 tp = terrain.transform.position;
+            int res = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(td.size.x, td.size.z)), 128, 1024);
+            var height = new float[res * res];
+            for (int iz = 0; iz < res; iz++)
+            {
+                for (int ix = 0; ix < res; ix++)
+                {
+                    height[iz * res + ix] = td.GetInterpolatedHeight((ix + 0.5f) / res, (iz + 0.5f) / res) + tp.y;
+                }
+            }
+
+            string biome = map.Meta != null ? map.Meta.biome : null;
+            string[] channels = TerrainBiomeSets.For(biome);
+            float[] grass = null;
+            float[] path = null;
+            TerrainLayer[] layers = td.terrainLayers;
+            if (layers != null && layers.Length > 0)
+            {
+                int grassLayer = channels.Length > 1 ? IndexOfLayer(layers, channels[1]) : -1;
+                int pathLayer = -1;
+                for (int k = 0; k < channels.Length; k++)
+                {
+                    if (channels[k] != null && channels[k].EndsWith("path", StringComparison.Ordinal)) pathLayer = IndexOfLayer(layers, channels[k]);
+                }
+                if (grassLayer >= 0 || pathLayer >= 0)
+                {
+                    int aw = td.alphamapWidth;
+                    int ah = td.alphamapHeight;
+                    float[,,] alpha = td.GetAlphamaps(0, 0, aw, ah);
+                    if (grassLayer >= 0) grass = SampleLayer(alpha, grassLayer, res, aw, ah);
+                    if (pathLayer >= 0) path = SampleLayer(alpha, pathLayer, res, aw, ah);
+                }
+            }
+
+            var boxes = new List<Footprint>();
+            if (map.Placements?.boxes != null)
+            {
+                foreach (BoxPlacement b in map.Placements.boxes)
+                {
+                    Vector3 c = new Vector3(-b.x, b.y, b.z);
+                    Quaternion q = MapLoader.BoxRotation(b);
+                    float hx = b.w * 0.5f;
+                    float hz = b.d * 0.5f;
+                    boxes.Add(new Footprint(
+                        Corner(c, q, -hx, -hz), Corner(c, q, hx, -hz), Corner(c, q, hx, hz), Corner(c, q, -hx, hz)));
+                }
+            }
+
+            GrassMapData data = GrassBake.Compute(new GrassBakeInput
+            {
+                Res = res,
+                Origin = new Vector2(tp.x, tp.z),
+                Size = new Vector2(td.size.x, td.size.z),
+                Height = height,
+                Grass = grass,
+                Path = path,
+                Boxes = boxes,
+                SeaLevel = map.Meta != null ? map.Meta.seaLevel : 0f,
+                DefaultDensity = GrassLayout.DefaultDensityFor(biome),
+                Dryness = GrassLayout.DrynessFor(biome),
+            });
+
+            _heightTex = new Texture2D(res, res, TextureFormat.RFloat, false, true) { name = "GrassHeight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _heightTex.SetPixelData(data.Height, 0);
+            _heightTex.Apply(false, false);
+            _maskTex = new Texture2D(res, res, TextureFormat.RGBA32, false, true) { name = "GrassMask", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _maskTex.SetPixels32(data.Mask);
+            _maskTex.Apply(false, false);
+
+            GrassLayout.PaletteFor(biome, out Color lush, out Color dry);
+            Vector4 origin = new Vector4(tp.x, tp.z, td.size.x, td.size.z);
+            foreach (Material m in new[] { _nearMat, _farMat })
+            {
+                m.SetTexture(HeightId, _heightTex);
+                m.SetTexture(MaskId, _maskTex);
+                m.SetVector(OriginId, origin);
+                m.SetColor(LushId, Linear(lush));
+                m.SetColor(DryId, Linear(dry));
+            }
+            _built = map;
+            Ready = true;
+        }
+
+        private void ReleaseMap()
+        {
+            Ready = false;
+            _built = null;
+            DestroyTexture(ref _heightTex);
+            DestroyTexture(ref _maskTex);
+        }
+
+        private static Vector3 Corner(Vector3 centre, Quaternion q, float lx, float lz)
+        {
+            return centre + q * new Vector3(lx, 0f, lz);
+        }
+
+        private static int IndexOfLayer(TerrainLayer[] layers, string name)
+        {
+            if (name == null) return -1;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (layers[i] != null && layers[i].name == name) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>Lấy trọng số một kênh vân lên lưới res×res (lấy mẫu gần nhất từ ảnh alpha).</summary>
+        private static float[] SampleLayer(float[,,] alpha, int layer, int res, int aw, int ah)
+        {
+            var w = new float[res * res];
+            for (int iz = 0; iz < res; iz++)
+            {
+                int ay = Mathf.Min(ah - 1, (int)((iz + 0.5f) / res * ah));
+                for (int ix = 0; ix < res; ix++)
+                {
+                    int ax = Mathf.Min(aw - 1, (int)((ix + 0.5f) / res * aw));
+                    w[iz * res + ix] = alpha[ay, ax, layer];
+                }
+            }
+            return w;
+        }
+
+        private static Color Linear(Color srgb) => QualitySettings.activeColorSpace == ColorSpace.Linear ? srgb.linear : srgb;
+
+        private static void DestroyTexture(ref Texture2D tex)
+        {
+            if (tex == null) return;
+            Release(tex);
+            tex = null;
+        }
+
+        private static void Release(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
+        }
+
+        private static GraphicsBuffer CreateArgs(Mesh mesh, int instanceCount)
+        {
+            var buf = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+            buf.SetData(new[]
+            {
+                new GraphicsBuffer.IndirectDrawIndexedArgs { indexCountPerInstance = mesh.GetIndexCount(0), instanceCount = (uint)instanceCount },
+            });
+            return buf;
+        }
+
+        /// <summary>Một khóm cỏ: 2 cột × 4 hàng (8 đỉnh, 6 tam giác). Toạ độ: x ∈ [-0,5; 0,5], y ∈ [0; 1] (đơn vị = chiều cao).</summary>
+        public static Mesh CreateBladeMesh()
+        {
+            var v = new Vector3[8];
+            for (int row = 0; row < 4; row++)
+            {
+                v[row * 2] = new Vector3(-0.5f, row / 3f, 0f);
+                v[row * 2 + 1] = new Vector3(0.5f, row / 3f, 0f);
+            }
+            var idx = new List<int>(18);
+            for (int row = 0; row < 3; row++)
+            {
+                int a = row * 2;
+                idx.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
+            }
+            var mesh = new Mesh { name = "GrassBlade", indexFormat = IndexFormat.UInt16 };
+            mesh.SetVertices(v);
+            mesh.SetIndices(idx, MeshTopology.Triangles, 0);
+            mesh.bounds = new Bounds(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 1f, 1f));
+            return mesh;
+        }
+    }
+}

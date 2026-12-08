@@ -39,6 +39,7 @@ namespace TenTides.Game
         public const string PhaseEnded = "ended";
         public const string ModeSolo = "solo";
         public const string ModeWar = "war";
+        public const string ModeNaval = "naval";
         public const string TeamBlue = "blue";
         public const string TeamRed = "red";
 

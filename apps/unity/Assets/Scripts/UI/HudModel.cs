@@ -159,6 +159,8 @@ namespace TenTides.UI
 
         // --- Top bar / scores / match timer / flags ---
         public bool IsWarMode = true;
+        /// <summary>Hải chiến: NavalHud có thẻ tàu + đồng hồ riêng ở trên, nên ẩn thanh trên của BattleHud (như web).</summary>
+        public bool IsNavalMode;
         public MatchPhase Phase = MatchPhase.Battle;
         public TeamSide MySide = TeamSide.Blue;
         public int TicketsBlue = 300;

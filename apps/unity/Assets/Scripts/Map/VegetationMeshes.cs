@@ -56,13 +56,67 @@ namespace TenTides.Map
             return mb.Build("VegBroadTrunk");
         }
 
-        /// <summary>Tán cây rừng: năm khối lá lớn và lõi tối bên trong (web canopy + core). Dựng ở lean = 1.</summary>
+        /// <summary>
+        /// Tán cây rừng: lá thẻ alpha trên vỏ năm khối cầu (web canopy), UV trỏ vào atlas lá (VegetationArt.leafAtlas).
+        /// Dựng ở lean = 1; lõi tối đặc nằm trong BroadCanopyCore để không bị cắt alpha.
+        /// </summary>
         public static Mesh BroadCanopy()
         {
             var mb = new Builder();
-            foreach (Vector4 b in CanopyBlobs) Blob(mb, new Vector3(b.x, b.y, b.z), b.w, 1f, 0.3f);
-            foreach (Vector4 b in CanopyBlobs) Blob(mb, new Vector3(b.x, b.y, b.z), b.w * 0.72f, 0.45f, 0.1f);
+            var rng = new System.Random(11);
+            foreach (Vector4 b in CanopyBlobs) LeafCards(mb, new Vector3(b.x, b.y, b.z), b.w, 28, 0.95f, rng);
             return mb.Build("VegBroadCanopy");
+        }
+
+        /// <summary>Khối lá đặc bên trong tán (như web canopy, không có vân lá để không bị khoét lỗ); thẻ lá phủ ngoài.</summary>
+        public static Mesh BroadCanopyCore()
+        {
+            var mb = new Builder();
+            // Thân tán sáng vừa, ngay dưới lớp thẻ lá (0.8–1.0 r): 28 thẻ/khối không phủ kín, lõi 0.6r/0.45 cũ làm tán đen khi nhìn xa.
+            foreach (Vector4 b in CanopyBlobs) Blob(mb, new Vector3(b.x, b.y, b.z), b.w * 0.82f, 0.85f, 0.25f);
+            return mb.Build("VegBroadCanopyCore");
+        }
+
+        /// <summary>Số ô lá trong atlas (4 cột × 3 hàng, 10 lá có dùng).</summary>
+        public const int LeafCells = 10;
+
+        /// <summary>
+        /// Thẻ lá ngẫu nhiên trên vỏ khối cầu bán kính r. Mỗi thẻ là một lá trong atlas, hướng theo pháp tuyến cầu
+        /// (lá bám vỏ tán) với trục dài quay ngẫu nhiên. Wind = 1 ở ngoài: lá rìa đung nhiều hơn.
+        /// </summary>
+        private static void LeafCards(Builder mb, Vector3 centre, float r, int count, float leafLen, System.Random rng)
+        {
+            for (int k = 0; k < count; k++)
+            {
+                float z = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float a = (float)(rng.NextDouble() * TwoPi);
+                float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - z * z));
+                var d = new Vector3(rr * Mathf.Cos(a), z, rr * Mathf.Sin(a));
+                Vector3 c = centre + d * (r * (0.8f + 0.2f * (float)rng.NextDouble()));
+
+                Vector3 seedAxis = Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right;
+                Vector3 t = Vector3.Cross(d, seedAxis).normalized;
+                Vector3 b = Vector3.Cross(d, t);
+                float spin = (float)(rng.NextDouble() * TwoPi);
+                Vector3 e1 = (t * Mathf.Cos(spin) + b * Mathf.Sin(spin)).normalized;
+                Vector3 e2 = Vector3.Cross(d, e1).normalized;
+                float len = leafLen * (0.8f + 0.4f * (float)rng.NextDouble());
+                Vector3 ax = e1 * len * 0.5f;
+                Vector3 ay = e2 * len * 0.35f;
+
+                int cell = rng.Next(LeafCells);
+                float u0 = (cell % 4) / 4f, u1 = (cell % 4 + 1) / 4f;
+                float v1 = 1f - (cell / 4) / 3f, v0 = 1f - (cell / 4 + 1) / 3f;
+                float wind = 0.7f + 0.3f * (float)rng.NextDouble();
+                float shade = 0.8f + 0.25f * (float)rng.NextDouble();
+                Color32 col = Shade(shade, wind);
+
+                int i0 = mb.Add(c - ax - ay, d, col, new Vector2(u0, v0));
+                int i1 = mb.Add(c + ax - ay, d, col, new Vector2(u1, v0));
+                int i2 = mb.Add(c + ax + ay, d, col, new Vector2(u1, v1));
+                int i3 = mb.Add(c - ax + ay, d, col, new Vector2(u0, v1));
+                mb.Quad(i0, i1, i2, i3);
+            }
         }
 
         /// <summary>Thân dừa: ống thon, cong theo 0.9·t² (web buildTrunk). Đáy y = 0, ngọn y = 1.</summary>
@@ -227,7 +281,8 @@ namespace TenTides.Map
             {
                 float a = s * TwoPi / seg;
                 var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                mb.Add(centre + dir * radius, normal ?? dir * nSign, Shade(shade, wind));
+                // UV: u quanh thân (0..1), v = độ cao gốc (mesh units; shader nhân chiều cao thật của instance).
+                mb.Add(centre + dir * radius, normal ?? dir * nSign, Shade(shade, wind), new Vector2(s / (float)seg, centre.y));
             }
             return first;
         }
@@ -282,15 +337,17 @@ namespace TenTides.Map
             private readonly List<Vector3> _v = new List<Vector3>();
             private readonly List<Vector3> _n = new List<Vector3>();
             private readonly List<Color32> _c = new List<Color32>();
+            private readonly List<Vector2> _uv = new List<Vector2>();
             private readonly List<int> _t = new List<int>();
 
             public int Count => _v.Count;
 
-            public int Add(Vector3 p, Vector3 n, Color32 c)
+            public int Add(Vector3 p, Vector3 n, Color32 c, Vector2 uv = default)
             {
                 _v.Add(p);
                 _n.Add(n);
                 _c.Add(c);
+                _uv.Add(uv);
                 return _v.Count - 1;
             }
 
@@ -313,6 +370,7 @@ namespace TenTides.Map
                 mesh.SetVertices(_v);
                 mesh.SetNormals(_n);
                 mesh.SetColors(_c);
+                mesh.SetUVs(0, _uv);
                 mesh.SetTriangles(_t, 0);
                 mesh.RecalculateBounds();
                 return mesh;

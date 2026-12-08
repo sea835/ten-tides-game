@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Fire;
+using TenTides.Core.MapGen;
 using TenTides.Core.Movement;
 using TenTides.Core.Protocol;
 using TenTides.Core.Weapons;
@@ -539,6 +540,37 @@ namespace TenTides.Weapons
         }
 
         /// <summary>Chỉ pha battle mới có sát thương, nên chỉ lúc đó gói bắn mới được báo trúng (BattleRoom.shootRays).</summary>
+        /// <summary>Vết đạn theo vật liệu: đất cho terrain, còn lại theo BoxMat của khối trúng.</summary>
+        private DecalKind BulletDecalFor(Collider col)
+        {
+            if (col is TerrainCollider) return DecalKind.BulletDirt;
+            LoadedMap map = roomMapLoader != null ? roomMapLoader.CurrentMap : null;
+            BoxPlacement[] boxes = map?.Placements?.boxes;
+            if (boxes != null && map.TryGetBoxIndex(col, out int i) && i >= 0 && i < boxes.Length) return BulletDecalForMat(boxes[i].mat);
+            return DecalKind.BulletConcrete;
+        }
+
+        public static DecalKind BulletDecalForMat(string mat)
+        {
+            switch (mat)
+            {
+                case "wood":
+                case "fence":
+                    return DecalKind.BulletWood;
+                case "metal":
+                case "container":
+                case "hull":
+                case "rust":
+                case "sign":
+                case "roof":
+                    return DecalKind.BulletMetal;
+                case "sandbag":
+                    return DecalKind.BulletDirt;
+                default:
+                    return DecalKind.BulletConcrete;
+            }
+        }
+
         public static bool HitClaimsAllowed(string phase) => phase == "battle";
 
         private void ExecuteFire(double nowMs, WeaponDef def, AttachmentStats eff, PlayerState me, bool connected)
@@ -656,7 +688,7 @@ namespace TenTides.Weapons
                         Vector3 segDir = (endUnity - muzzleWeb).normalized;
                         if (Physics.Raycast(endUnity - segDir * 0.2f, segDir, out RaycastHit surfHit, 0.5f, _shotWorld.WorldMask, QueryTriggerInteraction.Ignore))
                         {
-                            fxPool.SpawnDecal(surfHit.point, surfHit.normal, def.Class == "sniper" ? 0.16f : 0.12f);
+                            fxPool.SpawnDecal(surfHit.point, surfHit.normal, def.Class == "sniper" ? 0.16f : 0.12f, BulletDecalFor(surfHit.collider));
                             fxPool.SpawnImpactSparks(surfHit.point, surfHit.normal, 4);
                         }
                     }

@@ -14,6 +14,7 @@ namespace TenTides.Map
         public Material WaterMaterial;
         public Shader BoxShader;
         public Dictionary<string, Material> BoxMaterials;
+        public Dictionary<string, GameObject> PropPrefabs;
         public Material FlagPoleMaterial;
         public Material FlagBannerMaterial;
     }
@@ -50,6 +51,22 @@ namespace TenTides.Map
         public MapVegetation Vegetation { get; internal set; }
         /// <summary>True khi seed không rải được (naval khác seed đã xuất): không có cây, cỏ, đồ vặt.</summary>
         public bool SeedDependentSkipped { get; internal set; }
+
+        private readonly Dictionary<int, GameObject> _propGroups = new Dictionary<int, GameObject>();
+
+        internal void SetPropGroup(int boxIndex, GameObject group)
+        {
+            _propGroups[boxIndex] = group;
+        }
+
+        /// <summary>Ẩn / hiện mô hình đồ vật thay cho khối (khối vỡ thì mô hình biến mất theo, như khối).</summary>
+        public void SetPropVisible(int boxIndex, bool visible)
+        {
+            if (_propGroups.TryGetValue(boxIndex, out GameObject group) && group != null)
+            {
+                group.SetActive(visible);
+            }
+        }
 
         internal void SetBoxColliders(Dictionary<Collider, int> colliderMap, BoxCollider[] colliders)
         {
@@ -118,6 +135,7 @@ namespace TenTides.Map
             _ownedAssets.Clear();
             _colliderToBoxIndex = null;
             _boxColliders = null;
+            _propGroups.Clear();
             Terrain = null;
             TerrainData = null;
             BoxesRoot = null;
@@ -270,7 +288,8 @@ namespace TenTides.Map
                 boxesRoot.SetParent(root.transform, false);
                 loaded.BoxesRoot = boxesRoot;
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
-                loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, options, loaded);
+                bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
+                loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
 
                 Transform collidersRoot = new GameObject("Colliders").transform;
                 collidersRoot.SetParent(root.transform, false);
@@ -513,10 +532,34 @@ namespace TenTides.Map
             return Quaternion.Euler(b.pitch * Mathf.Rad2Deg, -b.rot * Mathf.Rad2Deg, -b.roll * Mathf.Rad2Deg);
         }
 
+        // Mặt ngửa của bê tông và đá dùng vân riêng (sàn nứt, đá cuội) như web (PBR.top); các mặt khác dùng vân thành.
+        private static readonly Dictionary<string, string> TopMaterialOf = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "concrete", "concrete_top" },
+            { "stone", "stone_top" },
+        };
+
+        /// <summary>Mặt có pháp tuyến hướng lên đủ nhiều (cos ≥ 0.7, ~45°) được coi là mặt ngửa.</summary>
+        private const float TopFaceMinY = 0.7f;
+
+        /// <summary>UV theo mét: một vân ~ 2 m, nên hộp 4×2 m lặp 2×1 lần.</summary>
+        public const float SurfaceTileMeters = 2f;
+
+        // Trục (u, v) của từng mặt trong hệ chưa quay của khối (thứ tự như CubeFaceNormals): ±Y theo x/z, ±Z theo x/y, ±X theo z/y.
+        private static readonly Vector3[] FaceAxisU = { Vector3.right, Vector3.right, Vector3.right, Vector3.right, Vector3.forward, Vector3.forward };
+        private static readonly Vector3[] FaceAxisV = { Vector3.forward, Vector3.forward, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+
+        private static string BoxMatKey(BoxPlacement b) => string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
+
+        /// <summary>
+        /// Gộp hộp theo chunk 48 m × chất liệu (DestructionWorld dựa vào đó). Trong chunk, mỗi cặp (vân, màu tint) là một
+        /// submesh có vật liệu riêng; khối có prop đã được mô hình thay thì không sinh mặt nào.
+        /// </summary>
         private static int CreateMergedBoxes(
             Transform boxesRoot,
             MapMeta meta,
             BoxPlacement[] boxes,
+            bool[] propPlaced,
             MapVisualOptions options,
             LoadedMap loaded)
         {
@@ -526,77 +569,38 @@ namespace TenTides.Map
             }
 
             float half = meta != null && meta.half > 0f ? meta.half : 240f;
-
-            var colorList = new List<Color32>();
-            var colorToIdx = new Dictionary<uint, int>();
-
-            int GetColorIndex(string matKey, string tintHex)
-            {
-                Color32 c32 = ResolveBoxColor(matKey, tintHex);
-                uint key = ((uint)c32.r << 16) | ((uint)c32.g << 8) | c32.b;
-                if (!colorToIdx.TryGetValue(key, out int idx))
-                {
-                    idx = colorList.Count;
-                    colorList.Add(c32);
-                    colorToIdx[key] = idx;
-                }
-                return idx;
-            }
-
-            var chunks = new Dictionary<(int cx, int cz, string mat), List<(BoxPlacement box, int colorIdx)>>();
-            var uniqueMats = new HashSet<string>(StringComparer.Ordinal);
+            var chunks = new Dictionary<(int cx, int cz, string mat), List<int>>();
 
             for (int i = 0; i < boxes.Length; i++)
             {
                 BoxPlacement b = boxes[i];
-                string matKey = string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
-                uniqueMats.Add(matKey);
-
                 float ux = -b.x;
                 float uz = b.z;
                 int cx = Mathf.FloorToInt((ux + half) / ChunkSize);
                 int cz = Mathf.FloorToInt((uz + half) / ChunkSize);
-
-                int cIdx = GetColorIndex(matKey, b.tint);
-                var key = (cx, cz, matKey);
-                if (!chunks.TryGetValue(key, out var list))
+                var key = (cx, cz, BoxMatKey(b));
+                if (!chunks.TryGetValue(key, out List<int> list))
                 {
-                    list = new List<(BoxPlacement, int)>();
+                    list = new List<int>();
                     chunks[key] = list;
                 }
-                list.Add((b, cIdx));
+                list.Add(i);
             }
-
-            Texture2D paletteTex = CreateBoxPaletteTexture(colorList, out int texSize);
-            loaded.TrackAsset(paletteTex);
-
-            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
-            mpb.SetTexture("_BaseMap", paletteTex);
-            mpb.SetColor("_BaseColor", Color.white);
 
             Shader boxShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
-            var matCache = new Dictionary<string, Material>(StringComparer.Ordinal);
-            foreach (string matKey in uniqueMats)
-            {
-                matCache[matKey] = GetSharedBoxMaterial(matKey, boxShader, options, loaded);
-            }
+            var materials = new BoxMaterialCache(boxShader, options, loaded);
 
             int rendererCount = 0;
             foreach (var kvp in chunks)
             {
                 (int cx, int cz, string matKey) = kvp.Key;
-                List<(BoxPlacement box, int colorIdx)> items = kvp.Value;
 
                 float cellOriginX = -half + (cx + 0.5f) * ChunkSize;
                 float cellOriginZ = -half + (cz + 0.5f) * ChunkSize;
                 Vector3 chunkOrigin = new Vector3(cellOriginX, 0f, cellOriginZ);
 
-                Mesh chunkMesh = BuildBoxChunkMesh(
-                    $"Boxes_{cx}_{cz}_{matKey}",
-                    chunkOrigin,
-                    items,
-                    colorList,
-                    texSize);
+                var subs = new List<(string mat, string tint)>();
+                Mesh chunkMesh = BuildBoxChunkMesh($"Boxes_{cx}_{cz}_{matKey}", chunkOrigin, boxes, kvp.Value, propPlaced, subs);
                 loaded.TrackAsset(chunkMesh);
 
                 GameObject go = new GameObject($"Cell_{cx}_{cz}_{matKey}");
@@ -606,12 +610,13 @@ namespace TenTides.Map
                 MeshFilter mf = go.AddComponent<MeshFilter>();
                 mf.sharedMesh = chunkMesh;
 
-                MeshRenderer mr = go.AddComponent<MeshRenderer>();
-                if (matCache.TryGetValue(matKey, out Material mat) && mat != null)
+                var mats = new Material[subs.Count];
+                for (int s = 0; s < subs.Count; s++)
                 {
-                    mr.sharedMaterial = mat;
+                    mats[s] = materials.Get(subs[s].mat, subs[s].tint);
                 }
-                mr.SetPropertyBlock(mpb);
+                MeshRenderer mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mats;
                 mr.shadowCastingMode = (matKey == "road" || matKey == "sign" || matKey == "fence")
                     ? ShadowCastingMode.Off
                     : ShadowCastingMode.On;
@@ -622,118 +627,163 @@ namespace TenTides.Map
             return rendererCount;
         }
 
-        private static Color32 ResolveBoxColor(string matKey, string tintHex)
-        {
-            MatStyle style = MaterialStyles.TryGetValue(matKey, out MatStyle s)
-                ? s
-                : new MatStyle("#A19D95", 0.1f, 0f);
-
-            Color resolved = style.DefaultColor;
-            if (!string.IsNullOrEmpty(tintHex))
-            {
-                bool brickWhite = matKey == "brick" && string.Equals(tintHex, "#ffffff", StringComparison.OrdinalIgnoreCase);
-                if (!brickWhite && ColorUtility.TryParseHtmlString(tintHex, out Color parsed))
-                {
-                    resolved = parsed;
-                }
-            }
-
-            return resolved;
-        }
-
-        private static Texture2D CreateBoxPaletteTexture(List<Color32> colors, out int texSize)
-        {
-            texSize = 16;
-            while (texSize * texSize < colors.Count)
-            {
-                texSize *= 2;
-            }
-
-            Texture2D tex = new Texture2D(texSize, texSize, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "BoxTintPalette",
-            };
-
-            Color32[] pixels = new Color32[texSize * texSize];
-            Color32 white = new Color32(255, 255, 255, 255);
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = i < colors.Count ? colors[i] : white;
-            }
-
-            tex.SetPixels32(pixels);
-            tex.Apply(false, false);
-            return tex;
-        }
-
-        private static Mesh BuildBoxChunkMesh(
+        /// <summary>
+        /// Mesh chunk: 24 đỉnh mỗi khối theo thứ tự khối trong chunk (DestructionWorld tính khối = đỉnh / 24), mỗi mặt
+        /// có UV theo mét trên mặt hộp (xoay theo khối, nối liền giữa các khối cùng hướng) và tiếp tuyến cho normal map.
+        /// Mỗi (vân, tint) một submesh; `subs` nhận danh sách đó theo đúng thứ tự submesh.
+        /// </summary>
+        internal static Mesh BuildBoxChunkMesh(
             string meshName,
             Vector3 chunkOrigin,
-            List<(BoxPlacement box, int colorIdx)> items,
-            List<Color32> colorList,
-            int texSize)
+            BoxPlacement[] boxes,
+            List<int> indices,
+            bool[] propPlaced,
+            List<(string mat, string tint)> subs)
         {
-            int boxCount = items.Count;
+            int boxCount = indices.Count;
             int vertCount = boxCount * 24;
-            Vector3[] verts = new Vector3[vertCount];
-            Vector3[] norms = new Vector3[vertCount];
-            Vector2[] uvs = new Vector2[vertCount];
-            Color32[] colors = new Color32[vertCount];
-            int[] tris = new int[boxCount * 36];
+            var verts = new Vector3[vertCount];
+            var norms = new Vector3[vertCount];
+            var tans = new Vector4[vertCount];
+            var uvs = new Vector2[vertCount];
+            var subTris = new List<List<int>>();
+            var subIndex = new Dictionary<(string, string), int>();
 
-            int vBase = 0;
-            int tBase = 0;
+            // Submesh 0 luôn là vật liệu chính của chunk (renderer.sharedMaterial); tint và mặt ngửa nằm ở các submesh sau.
+            string chunkMat = boxCount > 0 ? BoxMatKey(boxes[indices[0]]) : "concrete";
+            subIndex[(chunkMat, string.Empty)] = 0;
+            subs.Add((chunkMat, string.Empty));
+            subTris.Add(new List<int>());
 
             for (int bIdx = 0; bIdx < boxCount; bIdx++)
             {
-                (BoxPlacement b, int colorIdx) = items[bIdx];
-                Vector3 localCenter = new Vector3(-b.x, b.y, b.z) - chunkOrigin;
+                int gi = indices[bIdx];
+                // Khối đã thành mô hình: giữ đỉnh (vị trí vẫn đúng) nhưng không sinh tam giác.
+                bool hidden = propPlaced != null && propPlaced[gi];
+
+                BoxPlacement b = boxes[gi];
+                Vector3 center = new Vector3(-b.x, b.y, b.z);
                 Quaternion rot = BoxRotation(b);
                 Vector3 size = new Vector3(b.w, b.h, b.d);
-
-                int px = colorIdx % texSize;
-                int py = colorIdx / texSize;
-                Vector2 uv = new Vector2((px + 0.5f) / texSize, (py + 0.5f) / texSize);
-                Color32 vertColor = colorList[colorIdx];
+                string matKey = BoxMatKey(b);
+                string tint = string.IsNullOrEmpty(b.tint) ? string.Empty : b.tint.ToLowerInvariant();
+                int vBase = bIdx * 24;
 
                 for (int f = 0; f < 6; f++)
                 {
                     Vector3 worldNorm = rot * CubeFaceNormals[f];
+                    Vector3 uDir = rot * FaceAxisU[f];
+                    Vector3 vDir = rot * FaceAxisV[f];
+                    float handed = Vector3.Dot(Vector3.Cross(worldNorm, uDir), vDir) < 0f ? -1f : 1f;
+                    var tangent = new Vector4(uDir.x, uDir.y, uDir.z, handed);
+
+                    int q = vBase + f * 4;
                     for (int c = 0; c < 4; c++)
                     {
-                        Vector3 corner = Vector3.Scale(CubeFaceCorners[f, c], size);
-                        verts[vBase + c] = localCenter + rot * corner;
-                        norms[vBase + c] = worldNorm;
-                        uvs[vBase + c] = uv;
-                        colors[vBase + c] = vertColor;
+                        Vector3 p = center + rot * Vector3.Scale(CubeFaceCorners[f, c], size);
+                        verts[q + c] = p - chunkOrigin;
+                        norms[q + c] = worldNorm;
+                        tans[q + c] = tangent;
+                        uvs[q + c] = new Vector2(Vector3.Dot(p, uDir), Vector3.Dot(p, vDir)) / SurfaceTileMeters;
+                    }
+                    if (hidden) continue;
+
+                    string faceMat = matKey;
+                    if (worldNorm.y > TopFaceMinY && TopMaterialOf.TryGetValue(matKey, out string top))
+                    {
+                        faceMat = top;
                     }
 
-                    tris[tBase + 0] = vBase + 0;
-                    tris[tBase + 1] = vBase + 1;
-                    tris[tBase + 2] = vBase + 2;
-                    tris[tBase + 3] = vBase + 0;
-                    tris[tBase + 4] = vBase + 2;
-                    tris[tBase + 5] = vBase + 3;
+                    var subKey = (faceMat, tint);
+                    if (!subIndex.TryGetValue(subKey, out int sub))
+                    {
+                        sub = subs.Count;
+                        subIndex[subKey] = sub;
+                        subs.Add(subKey);
+                        subTris.Add(new List<int>());
+                    }
 
-                    vBase += 4;
-                    tBase += 6;
+                    List<int> tris = subTris[sub];
+                    tris.Add(q + 0);
+                    tris.Add(q + 1);
+                    tris.Add(q + 2);
+                    tris.Add(q + 0);
+                    tris.Add(q + 2);
+                    tris.Add(q + 3);
                 }
             }
 
-            Mesh mesh = new Mesh { name = meshName };
+            var mesh = new Mesh { name = meshName };
             if (vertCount > 65535)
             {
                 mesh.indexFormat = IndexFormat.UInt32;
             }
             mesh.vertices = verts;
             mesh.normals = norms;
+            mesh.tangents = tans;
             mesh.uv = uvs;
-            mesh.colors32 = colors;
-            mesh.triangles = tris;
+            mesh.subMeshCount = subTris.Count;
+            for (int s = 0; s < subTris.Count; s++)
+            {
+                mesh.SetTriangles(subTris[s], s, false);
+            }
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>
+        /// Vật liệu của từng khối: vật liệu gốc theo chất liệu (vân PBR), và bản sao có màu tint riêng của web nhân lên vân
+        /// (cùng texture, khác _BaseColor). Màu trùng màu gốc thì dùng chung vật liệu gốc.
+        /// </summary>
+        private sealed class BoxMaterialCache
+        {
+            private readonly Shader _shader;
+            private readonly MapVisualOptions _options;
+            private readonly LoadedMap _loaded;
+            private readonly Dictionary<string, Material> _base = new Dictionary<string, Material>(StringComparer.Ordinal);
+            private readonly Dictionary<(string, string), Material> _tinted = new Dictionary<(string, string), Material>();
+
+            public BoxMaterialCache(Shader shader, MapVisualOptions options, LoadedMap loaded)
+            {
+                _shader = shader;
+                _options = options;
+                _loaded = loaded;
+            }
+
+            public Material Get(string matKey, string tint)
+            {
+                if (!_base.TryGetValue(matKey, out Material baseMat))
+                {
+                    baseMat = GetSharedBoxMaterial(matKey, _shader, _options, _loaded);
+                    _base[matKey] = baseMat;
+                }
+
+                if (baseMat == null || string.IsNullOrEmpty(tint) || !ColorUtility.TryParseHtmlString(tint, out Color tintColor))
+                {
+                    return baseMat;
+                }
+                // Màu gốc của vật liệu (hệ số sáng cho vân) nhân vào tint; tint trắng thì trùng vật liệu gốc.
+                Color baseColor = baseMat.GetColor("_BaseColor");
+                Color color = tintColor * baseColor;
+                color.a = 1f;
+                if (color == baseColor)
+                {
+                    return baseMat;
+                }
+
+                if (!_tinted.TryGetValue((matKey, tint), out Material mat))
+                {
+                    mat = new Material(baseMat)
+                    {
+                        name = $"Box_{matKey}_{tint}",
+                        enableInstancing = true,
+                    };
+                    mat.SetColor("_BaseColor", color);
+                    _loaded.TrackAsset(mat);
+                    _tinted[(matKey, tint)] = mat;
+                }
+                return mat;
+            }
         }
 
         private static Material GetSharedBoxMaterial(
@@ -748,7 +798,8 @@ namespace TenTides.Map
             }
 
 #if UNITY_EDITOR
-            Material assetMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Map/Box_{matKey}.mat");
+            // Vật liệu vân đã tạo sẵn (Assets/Materials/Surfaces). Bản build cần tham chiếu serialize: shortcut: chỉ Editor nạp qua AssetDatabase, nâng khi làm build.
+            Material assetMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Surfaces/{matKey}.mat");
             if (assetMat != null)
             {
                 return assetMat;

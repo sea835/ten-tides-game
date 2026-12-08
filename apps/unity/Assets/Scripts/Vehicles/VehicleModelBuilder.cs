@@ -97,6 +97,7 @@ namespace TenTides.VehiclesView
             VehicleSpecInfo spec = VehicleSpecs.Of(kind);
 
             var root = new GameObject($"Vehicle_{kind}_{id}");
+            root.AddComponent<TenTides.GrassView.GrassTrampler>().Radius = 2.5f;
             if (_worldLayer >= 0)
             {
                 root.layer = _worldLayer;

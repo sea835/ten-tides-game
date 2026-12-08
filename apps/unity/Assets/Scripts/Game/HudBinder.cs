@@ -89,6 +89,7 @@ namespace TenTides.Game
         private void RebuildRoom(HudModel m, IslandState s, string myId, PlayerState me)
         {
             m.IsWarMode = s.battleMode == MatchRules.ModeWar;
+            m.IsNavalMode = s.battleMode == MatchRules.ModeNaval;
             m.Phase = PhaseOfState(s.phase);
             m.MySide = SideOf(me.team);
             m.TicketsBlue = s.ticketsBlue;

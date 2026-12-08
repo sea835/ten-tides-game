@@ -1,7 +1,9 @@
 {
     "name": "TenTides.Settings",
     "rootNamespace": "TenTides.Settings",
-    "references": [],
+    "references": [
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

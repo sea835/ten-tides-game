@@ -44,8 +44,11 @@ namespace TenTides.AtmosphereView
         /// <summary>Mặt trời lặn lúc này trong ngày (0–1); phần sau là đêm.</summary>
         public const float Sunset = 0.82f;
 
-        /// <summary>Hệ số nhân ánh trời môi trường (Trilight) so với đèn bán cầu của web: chỉnh bằng ảnh.</summary>
-        public const float AmbientGain = 0.6f;
+        /// <summary>
+        /// Hệ số nhân ánh trời môi trường (Trilight) so với đèn bán cầu của web: chỉnh bằng ảnh. Web còn có IBL (env map)
+        /// cộng thêm ánh môi trường mà bản Unity không có, nên 0.6 làm tán cây/mặt khuất nắng gần đen (ambient ≈ 1/16 nắng).
+        /// </summary>
+        public const float AmbientGain = 1.2f;
 
         // Bảng màu DayCycle.tsx (hex sRGB, đổi sang tuyến tính như three.Color).
         private static readonly Color DayTop = Hex("#6f8ba3");

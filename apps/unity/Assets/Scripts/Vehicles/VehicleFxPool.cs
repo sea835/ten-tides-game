@@ -5,6 +5,7 @@ using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
 using TenTides.Net;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -91,6 +92,7 @@ namespace TenTides.VehiclesView
         private Material _boomMat;
         private Material _particleMat;
         private Material _markMat;
+        private DecalPool _decalPool;
         private Mesh _markRingMesh;
         private Mesh _markDotMesh;
         private bool _prewarmed;
@@ -123,6 +125,11 @@ namespace TenTides.VehiclesView
             _prewarmed = true;
 
             EnsureMaterials();
+
+            var decalGo = new GameObject("Pool_Scorch");
+            decalGo.transform.SetParent(transform, false);
+            _decalPool = decalGo.AddComponent<DecalPool>();
+            _decalPool.Prewarm(DecalLibrary.Active);
 
             _flashesRoot = CreateGroup("Pool_VehicleFlashes");
             _tracersRoot = CreateGroup("Pool_VehicleTracers");
@@ -262,6 +269,7 @@ namespace TenTides.VehiclesView
             bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
             float maxR = big ? 5.8f : 3.6f;
             SpawnBoomVisual(uPos, nowSec, maxR, big ? 0.55f : 0.4f, new Color(1f, 0.52f, 0.14f, 0.85f));
+            if (big) SpawnScorch(uPos, maxR);
             EmitBurst(_sparksPs, uPos, Vector3.up, big ? 18 : 10, 4f, 12f, 0.10f, 0.24f, 0.25f, 0.45f, new Color(1f, 0.65f, 0.2f, 0.95f));
             EmitBurst(_smokePs, uPos, Vector3.up, big ? 16 : 9, 1.5f, 5.5f, 0.65f, 1.4f, 0.9f, 1.8f, new Color(0.22f, 0.20f, 0.18f, 0.68f));
         }
@@ -393,6 +401,16 @@ namespace TenTides.VehiclesView
                     float d = Mathf.Max(0.2f, b.MaxRadius * 2f * ease);
                     b.Go.transform.localScale = new Vector3(d, d * 0.7f, d);
                 }
+            }
+        }
+
+        /// <summary>Vết cháy đen decal trên mặt đất dưới điểm nổ (một tia nhìn xuống mỗi vụ nổ lớn).</summary>
+        private void SpawnScorch(Vector3 uPos, float maxRadius)
+        {
+            if (_decalPool == null || !_decalPool.IsReady) return;
+            if (Physics.Raycast(uPos + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 8f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                _decalPool.Spawn(DecalKind.Scorch, hit.point, hit.normal, maxRadius);
             }
         }
 

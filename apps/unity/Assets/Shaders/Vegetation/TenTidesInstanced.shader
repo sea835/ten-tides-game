@@ -1,14 +1,24 @@
 // Cây, cỏ cao và đồ vặt vẽ bằng GPU instancing (Graphics.RenderMeshInstanced) trong URP.
 // Gió: vertex colour alpha là trọng số (0 = đứng yên như thân cây, 1 = ngọn lay nhiều nhất).
-// Màu: _BaseColor × vertex rgb × biến thiên nhẹ theo từng instance (băm từ gốc). Hai mặt, không cắt alpha.
+// Màu: _BaseColor × vân (_MainTex) × vertex rgb × biến thiên nhẹ theo từng instance (băm từ gốc).
+// Vỏ cây: _BarkMapping = 1 đổi UV theo mét (v = độ cao thật của instance), có bump theo đạo hàm và AO từ _ARM.
+// Lá: _Cutoff > 0 cắt alpha (atlas lá), _Translucency cho ánh sáng xuyên lá. Hai mặt.
 Shader "TenTides/Vegetation/Instanced"
 {
     Properties
     {
-        _BaseColor ("Base Color", Color) = (0.3, 0.4, 0.2, 1)
+        _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         _Variation ("Per-instance Variation", Range(0, 1)) = 0.2
         _WindStrength ("Wind Strength (m)", Float) = 0.3
         _WindSpeed ("Wind Speed", Float) = 1.2
+        _MainTex ("Albedo (alpha = cutout)", 2D) = "white" {}
+        _BumpMap ("Normal (tangent, OpenGL)", 2D) = "bump" {}
+        _ARM ("AO (R)", 2D) = "white" {}
+        _BumpScale ("Normal Strength", Range(0, 2)) = 1
+        _Cutoff ("Alpha Cutoff (0 = off)", Range(0, 1)) = 0
+        _Translucency ("Translucency", Range(0, 1)) = 0
+        _BarkMapping ("Bark UV in metres (1 = on)", Float) = 0
+        _UVTile ("Tile per metre (bark)", Float) = 0.5
     }
 
     SubShader
@@ -33,11 +43,21 @@ Shader "TenTides/Vegetation/Instanced"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            TEXTURE2D(_MainTex);    SAMPLER(sampler_MainTex);
+            TEXTURE2D(_BumpMap);    SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_ARM);        SAMPLER(sampler_ARM);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Variation;
                 float _WindStrength;
                 float _WindSpeed;
+                float4 _MainTex_ST;
+                half _BumpScale;
+                half _Cutoff;
+                half _Translucency;
+                float _BarkMapping;
+                float _UVTile;
             CBUFFER_END
 
             struct Attributes
@@ -45,6 +65,7 @@ Shader "TenTides/Vegetation/Instanced"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float4 color : COLOR;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -56,6 +77,7 @@ Shader "TenTides/Vegetation/Instanced"
                 float4 color : COLOR;
                 float variation : TEXCOORD2;
                 float fogCoord : TEXCOORD3;
+                float2 uv : TEXCOORD4;
             };
 
             float Hash01(float2 p)
@@ -83,22 +105,59 @@ Shader "TenTides/Vegetation/Instanced"
                 OUT.color = IN.color;
                 OUT.variation = Hash01(origin.xz);
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
+
+                // Vỏ: u quanh thân (một vòng ≈ 2 m), v theo độ cao thật (cột Y của ma trận instance = chiều cao m).
+                float2 uv = IN.uv;
+                if (_BarkMapping > 0.5)
+                {
+                    float heightM = length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1]));
+                    uv = float2(uv.x * 2.0, IN.positionOS.y * heightM) * _UVTile;
+                }
+                OUT.uv = TRANSFORM_TEX(uv, _MainTex);
                 return OUT;
             }
 
-            half4 frag(Varyings IN) : SV_Target
+            // Bump không cần tangent: suy TBN từ đạo hàm màn hình (Mikkelsen, "Bump Mapping Unparametrized Surfaces").
+            float3 PerturbNormal(float3 posWS, float3 nWS, float2 uv, float3 nTS)
             {
+                float3 dpdx = ddx(posWS);
+                float3 dpdy = ddy(posWS);
+                float2 duvdx = ddx(uv);
+                float2 duvdy = ddy(uv);
+                float3 dp2perp = cross(dpdy, nWS);
+                float3 dp1perp = cross(nWS, dpdx);
+                float3 T = dp2perp * duvdx.x + dp1perp * duvdy.x;
+                float3 B = dp2perp * duvdx.y + dp1perp * duvdy.y;
+                float invmax = rsqrt(max(dot(T, T), dot(B, B)) + 1e-8);
+                return normalize(mul(nTS, float3x3(T * invmax, B * invmax, nWS)));
+            }
+
+            half4 frag(Varyings IN, bool isFrontFace : SV_IsFrontFace) : SV_Target
+            {
+                half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
+                if (_Cutoff > 0) clip(tex.a - _Cutoff);
+
+                float3 n = normalize(IN.normalWS) * (isFrontFace ? 1.0 : -1.0);
+                float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
+                n = PerturbNormal(IN.positionWS, n, IN.uv, nTS);
+                float ao = SAMPLE_TEXTURE2D(_ARM, sampler_ARM, IN.uv).r;
+
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
+                float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
-                float3 n = normalize(IN.normalWS);
                 // Ánh sáng ôm (wrap) cho lá và cỏ mỏng để không tối đen mặt khuất nắng.
                 float ndl = saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
                 float3 ambient = SampleSH(n);
 
                 float shade = 1.0 + (IN.variation - 0.5) * 2.0 * _Variation;
-                float3 albedo = _BaseColor.rgb * IN.color.rgb * shade;
-                float3 lit = albedo * (ambient + mainLight.color * (ndl * mainLight.shadowAttenuation));
+                float3 albedo = _BaseColor.rgb * tex.rgb * IN.color.rgb * shade;
+                float3 lit = albedo * (ambient * ao + mainLight.color * (ndl * mainLight.shadowAttenuation));
+
+                // Xuyên lá: mặt nhìn ngược nắng sáng lên (chỉ khi có translucency).
+                float back = pow(saturate(dot(V, -mainLight.direction)), 3.0);
+                lit += albedo * mainLight.color * (_Translucency * back * mainLight.shadowAttenuation);
+
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);
             }
@@ -123,18 +182,35 @@ Shader "TenTides/Vegetation/Instanced"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
+            TEXTURE2D(_MainTex);    SAMPLER(sampler_MainTex);
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                half _Variation;
+                float _WindStrength;
+                float _WindSpeed;
+                float4 _MainTex_ST;
+                half _BumpScale;
+                half _Cutoff;
+                half _Translucency;
+                float _BarkMapping;
+                float _UVTile;
+            CBUFFER_END
+
             float3 _LightDirection;
 
             struct ShadowAttributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct ShadowVaryings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
             };
 
             ShadowVaryings ShadowVert(ShadowAttributes IN)
@@ -149,11 +225,14 @@ Shader "TenTides/Vegetation/Instanced"
 #else
                 OUT.positionCS.z = max(OUT.positionCS.z, OUT.positionCS.w * UNITY_NEAR_CLIP_VALUE);
 #endif
+                OUT.uv = TRANSFORM_TEX(IN.uv, _MainTex);
                 return OUT;
             }
 
             half4 ShadowFrag(ShadowVaryings IN) : SV_Target
             {
+                // Bóng lá cắt theo alpha như lá; thân cây và đồ vặt (alpha = 1) đổ bóng đặc.
+                if (_Cutoff > 0) clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv).a - _Cutoff);
                 return 0;
             }
             ENDHLSL

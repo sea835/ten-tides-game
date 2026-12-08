@@ -1,6 +1,7 @@
 using System;
 using TenTides.Core;
 using TenTides.Core.Combat;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,7 +14,7 @@ namespace TenTides.Weapons
     public sealed class WeaponFxPool : MonoBehaviour
     {
         public const int MaxTracers = 64;
-        public const int MaxDecals = 200;
+        public const int MaxDecals = DecalPool.MaxDecals;
         public const int MaxCasings = 128;
         public const int MaxWorldFlashes = 16;
 
@@ -32,10 +33,6 @@ namespace TenTides.Weapons
             public float Width;
         }
 
-        private struct DecalSlot
-        {
-            public GameObject Go;
-        }
 
         private struct CasingSlot
         {
@@ -62,17 +59,16 @@ namespace TenTides.Weapons
         }
 
         private readonly TracerSlot[] _tracers = new TracerSlot[MaxTracers];
-        private readonly DecalSlot[] _decals = new DecalSlot[MaxDecals];
         private readonly CasingSlot[] _casings = new CasingSlot[MaxCasings];
         private readonly FlashSlot[] _flashes = new FlashSlot[MaxWorldFlashes];
 
         private int _nextTracer;
-        private int _nextDecal;
         private int _nextCasing;
         private int _nextFlash;
 
         private Transform _tracersRoot;
         private Transform _decalsRoot;
+        private DecalPool _decalPool;
         private Transform _casingsRoot;
         private Transform _flashesRoot;
 
@@ -81,7 +77,6 @@ namespace TenTides.Weapons
         private ParticleSystem.EmitParams _emitParams;
 
         private Material _tracerMat;
-        private Material _decalMat;
         private Material _bloodMat;
         private Material _casingMat;
         private Material _flashMat;
@@ -96,25 +91,13 @@ namespace TenTides.Weapons
             + (_casingsRoot != null ? _casingsRoot.childCount : 0)
             + (_flashesRoot != null ? _flashesRoot.childCount : 0);
 
-        public int ActiveDecalCount
-        {
-            get
-            {
-                int n = 0;
-                for (int i = 0; i < MaxDecals; i++)
-                {
-                    if (_decals[i].Go != null && _decals[i].Go.activeSelf) n++;
-                }
-                return n;
-            }
-        }
+        public int ActiveDecalCount => _decalPool != null ? _decalPool.ActiveCount : 0;
 
         public void Initialize(WeaponDatabase db)
         {
             if (db != null)
             {
                 _tracerMat = db.tracerMaterial;
-                _decalMat = db.bulletHoleMaterial;
                 _bloodMat = db.bloodMaterial;
                 _casingMat = db.casingMaterial;
                 _flashMat = db.muzzleFlashMaterial;
@@ -155,18 +138,8 @@ namespace TenTides.Weapons
                 _tracers[i].Line = lr;
             }
 
-            for (int i = 0; i < MaxDecals; i++)
-            {
-                var go = new GameObject($"Decal_{i}");
-                go.transform.SetParent(_decalsRoot, false);
-                var mf = go.AddComponent<MeshFilter>();
-                mf.sharedMesh = _quadMesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = _decalMat;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                go.SetActive(false);
-                _decals[i].Go = go;
-            }
+            _decalPool = _decalsRoot.gameObject.AddComponent<DecalPool>();
+            _decalPool.Prewarm(DecalLibrary.Active);
 
             for (int i = 0; i < MaxCasings; i++)
             {
@@ -226,20 +199,11 @@ namespace TenTides.Weapons
             slot.Line.gameObject.SetActive(true);
         }
 
-        public void SpawnDecal(Vector3 point, Vector3 normal, float size = 0.14f)
+        /// <summary>Lỗ đạn decal; mặc định dùng loại bê tông (WeaponController chưa truyền vật liệu bề mặt).</summary>
+        public void SpawnDecal(Vector3 point, Vector3 normal, float size = 0.14f, DecalKind kind = DecalKind.BulletConcrete)
         {
             if (!_prewarmed) Prewarm();
-            if (normal.sqrMagnitude < 1e-6f) normal = Vector3.up;
-            normal.Normalize();
-
-            ref DecalSlot slot = ref _decals[_nextDecal];
-            _nextDecal = (_nextDecal + 1) % MaxDecals;
-
-            GameObject go = slot.Go;
-            go.transform.position = point + normal * 0.005f;
-            go.transform.rotation = Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, UnityEngine.Random.value * 360f);
-            go.transform.localScale = new Vector3(size, size, 1f);
-            go.SetActive(true);
+            _decalPool.Spawn(kind, point, normal, size);
         }
 
         public void SpawnImpactSparks(Vector3 point, Vector3 normal, int count = 5)
@@ -267,6 +231,8 @@ namespace TenTides.Weapons
             if (_bloodPs == null) return;
             Vector3 dir = bulletDir.sqrMagnitude > 1e-6f ? bulletDir.normalized : Vector3.forward;
             int count = headshot ? 14 : 9;
+            // Vệt máu decal dán lên bề mặt đối diện người bắn (pháp tuyến ngược hướng đạn).
+            _decalPool.Spawn(DecalKind.Blood, point, -dir, headshot ? 0.32f : 0.24f);
 
             for (int i = 0; i < count; i++)
             {
@@ -474,10 +440,6 @@ namespace TenTides.Weapons
             if (_tracerMat == null && (partUnlit != null || unlit != null))
             {
                 _tracerMat = new Material(partUnlit != null ? partUnlit : unlit) { color = new Color(1f, 0.85f, 0.35f, 1f) };
-            }
-            if (_decalMat == null && unlit != null)
-            {
-                _decalMat = new Material(unlit) { color = new Color(0.08f, 0.07f, 0.06f, 0.9f) };
             }
             if (_bloodMat == null && (partUnlit != null || unlit != null))
             {

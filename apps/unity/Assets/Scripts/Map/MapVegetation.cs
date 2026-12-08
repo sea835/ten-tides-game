@@ -16,6 +16,12 @@ namespace TenTides.Map
         /// <summary>Tên shader gió/instancing (Assets/Shaders/Vegetation). Phải có trong bản build (xem báo cáo).</summary>
         public const string ShaderName = "TenTides/Vegetation/Instanced";
 
+        /// <summary>
+        /// Vân vỏ, atlas lá và shader của cây (ScriptableObject trong cảnh, không AssetDatabase). Đặt trước khi nạp bản đồ
+        /// (Grass.GrassField.Awake làm việc này). Null thì cây vẫn vẽ bằng màu, không vân.
+        /// </summary>
+        public static VegetationArt Art { get; set; }
+
         private const int MaxPerCall = 1023;
         /// <summary>Cỏ cao ngoài tầm này không vẽ (sương mù che phần xa, như web Vegetation far()).</summary>
         public const float GrassDrawDistance = 90f;
@@ -54,6 +60,7 @@ namespace TenTides.Map
             public LoadedMap Loaded;
             public Shader Shader;
             public string Biome;
+            public VegetationArt Art;
         }
 
         private static readonly Matrix4x4 Mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -68,7 +75,9 @@ namespace TenTides.Map
             LoadedMap loaded,
             Shader shader)
         {
-            if (shader == null)
+            VegetationArt art = Art;
+            Shader use = art != null && art.vegetationShader != null ? art.vegetationShader : shader;
+            if (use == null)
             {
                 Debug.LogError($"[Map] Shader '{ShaderName}' not found; vegetation skipped.");
                 return null;
@@ -80,8 +89,9 @@ namespace TenTides.Map
                 Terrain = terrain,
                 SeaLevel = meta != null ? meta.seaLevel : 0f,
                 Loaded = loaded,
-                Shader = shader,
+                Shader = use,
                 Biome = meta != null ? meta.biome : null,
+                Art = art,
             };
 
             veg.AddTrees(ctx, scatter.Trees, parent);
@@ -137,6 +147,8 @@ namespace TenTides.Map
 
             Mesh broadTrunk = VegetationMeshes.BroadTrunk();
             Mesh canopy = VegetationMeshes.BroadCanopy();
+            Mesh canopyCore = VegetationMeshes.BroadCanopyCore();
+            c.Loaded.TrackAsset(canopyCore);
             Mesh palmTrunk = VegetationMeshes.PalmTrunk();
             Mesh palmCrown = VegetationMeshes.PalmCrown();
             c.Loaded.TrackAsset(broadTrunk);
@@ -144,9 +156,13 @@ namespace TenTides.Map
             c.Loaded.TrackAsset(palmTrunk);
             c.Loaded.TrackAsset(palmCrown);
 
-            Material barkMat = Mat(c, "VegBroadBark", Srgb("#5a4028"), 0.10f, 0f, 1f);
+            Material barkMat = Mat(c, "VegBroadBark", Color.white, 0.10f, 0f, 1f);
+            Bind(barkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true);
+            Material coreMat = Mat(c, "VegBroadCore", LeafColour(c.Biome), 0.20f, 0.30f, 1.2f);
             Material leafMat = Mat(c, "VegBroadLeaf", LeafColour(c.Biome), 0.20f, 0.30f, 1.2f);
-            Material palmBarkMat = Mat(c, "VegPalmBark", Srgb("#8b6b43"), 0.08f, 0f, 1f);
+            Bind(leafMat, c.Art?.leafAtlas, null, null, cutoff: 0.5f, translucency: 0.6f, barkMapping: false);
+            Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, 0f, 1f);
+            Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true);
             Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.24f, 0.34f, 0.31f), 0.15f, 0.30f, 1.4f);
 
             var broadTrunkM = new List<Matrix4x4>();
@@ -183,6 +199,7 @@ namespace TenTides.Map
             }
 
             AddBatches(broadTrunk, barkMat, broadTrunkM, castShadows: true, cull: float.MaxValue);
+            AddBatches(canopyCore, coreMat, canopyM, castShadows: true, cull: float.MaxValue);
             AddBatches(canopy, leafMat, canopyM, castShadows: true, cull: float.MaxValue);
             AddBatches(palmTrunk, palmBarkMat, palmTrunkM, castShadows: true, cull: float.MaxValue);
             AddBatches(palmCrown, frondMat, palmCrownM, castShadows: true, cull: float.MaxValue);
@@ -357,6 +374,18 @@ namespace TenTides.Map
                 });
                 InstanceCount += n;
             }
+        }
+
+        /// <summary>Gắn vân vỏ/lá cho vật liệu cây (null thì dùng mặc định của shader: trắng, không bump).</summary>
+        private static void Bind(Material m, Texture2D albedo, Texture2D normal, Texture2D arm, float cutoff, float translucency, bool barkMapping)
+        {
+            m.SetTexture("_MainTex", albedo);
+            m.SetTexture("_BumpMap", normal);
+            m.SetTexture("_ARM", arm);
+            m.SetFloat("_Cutoff", cutoff);
+            m.SetFloat("_Translucency", translucency);
+            m.SetFloat("_BarkMapping", barkMapping ? 1f : 0f);
+            m.SetFloat("_UVTile", 0.5f);
         }
 
         private static Material Mat(Ctx c, string name, Color colour, float variation, float wind, float windSpeed)

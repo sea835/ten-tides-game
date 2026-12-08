@@ -249,15 +249,9 @@ namespace TenTides.Tests.EditMode.Air
                 aaCtrl.SetReferences(null, null, null, aw, null, null);
                 aaCtrl.SetInput(airInput);
 
-                var streakGo = Track(new GameObject("StreakCtrlInput"));
-                var streakCtrl = streakGo.AddComponent<AirStreakController>();
-                streakCtrl.SetReferences(null, null, null, null);
-                streakCtrl.SetInput(airInput);
-
                 var validatedMessages = new List<string>();
                 heliCtrl.OnOutboundMessageValidated += (name, _) => validatedMessages.Add(name);
                 aaCtrl.OnOutboundMessageValidated += (name, _) => validatedMessages.Add(name);
-                streakCtrl.OnOutboundMessageValidated += (name, _) => validatedMessages.Add(name);
 
                 IslandState state = MakeAirState();
                 state.vehicles["h1"] = new VehicleState
@@ -390,24 +384,6 @@ namespace TenTides.Tests.EditMode.Air
                 Assert.Contains(MessageNames.AaLock, validatedMessages);
                 Assert.AreEqual("enemyHeli", aaCtrl.LockedTargetId);
                 Assert.Greater(aaCtrl.LockProgress, 0.4);
-
-                // 6. Chi viện trên không (K -> 1 gọi UAV) + lái TOW (towSteer).
-                validatedMessages.Clear();
-                Release(mouse.rightButton);
-                Press(kb.kKey);
-                streakCtrl.StepFrame(state, "me", me, streakCtrl.ReadControlInput(), in camWeb, in fwdWeb, 8000.0);
-                Assert.IsTrue(streakCtrl.IsMenuOpen);
-
-                Release(kb.kKey);
-                Press(kb.digit1Key);
-                streakCtrl.StepFrame(state, "me", me, streakCtrl.ReadControlInput(), in camWeb, in fwdWeb, 8050.0);
-                Assert.Contains(MessageNames.Streak, validatedMessages);
-
-                me.kit.primary1 = "tow";
-                streakCtrl.NotifyTowLaunched(8100.0);
-                var towInput = new AirStreakControlInput { HoldFire = true };
-                streakCtrl.StepFrame(state, "me", me, in towInput, in camWeb, in fwdWeb, 8200.0);
-                Assert.Contains(MessageNames.TowSteer, validatedMessages);
             }
             finally
             {
@@ -440,7 +416,7 @@ namespace TenTides.Tests.EditMode.Air
         }
 
         [Test]
-        public void AirHudController_BindsAirHudUxml_AndUpdatesHeliAaAndStreakFields()
+        public void AirHudController_BindsAirHudUxml_AndUpdatesHeliAaFields()
         {
             VisualTreeAsset asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/Hud/AirHud.uxml");
             Assert.IsNotNull(asset, "AirHud.uxml must exist");
@@ -480,12 +456,6 @@ namespace TenTides.Tests.EditMode.Air
                 Progress = 1f,
                 Locked = true,
             });
-            hud.SetStreakSnapshot(new AirStreakHudSnapshot
-            {
-                Enabled = true,
-                TacticalPoints = 1250,
-                UavSecondsLeft = 14,
-            });
             hud.Refresh();
 
             Assert.AreEqual(DisplayStyle.Flex, root.Q<VisualElement>("heli-hud").style.display.value);
@@ -502,9 +472,7 @@ namespace TenTides.Tests.EditMode.Air
             Assert.IsTrue(lockBox.ClassListContains("locked"));
             StringAssert.Contains("ĐÃ KHOÁ", root.Q<Label>("aa-lock-label").text);
 
-            Assert.AreEqual(DisplayStyle.Flex, root.Q<VisualElement>("air-streak-hud").style.display.value);
-            StringAssert.Contains("1250", root.Q<Label>("streak-tp-label").text);
-            StringAssert.Contains("14s", root.Q<Label>("streak-uav-label").text);
+            Assert.IsNull(root.Q<VisualElement>("air-streak-hud"), "chi viện chỉ hiện ở StreakHud, không lặp trong AirHud");
         }
     }
 }

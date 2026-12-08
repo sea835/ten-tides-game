@@ -43,6 +43,9 @@ namespace TenTides.Settings
         public int resolutionHeight;
         public bool vsync;
         public int fpsCap;
+        // Render scale (0 = theo mức chất lượng) và STP upscaling; chỉ có tác dụng ở mức Low/Medium (xem GraphicsRuntime).
+        public float renderScale;
+        public bool stpUpscaling;
 
         public static GameSettingsData CreateDefault()
         {
@@ -71,6 +74,8 @@ namespace TenTides.Settings
                 resolutionHeight = 0,
                 vsync = false,
                 fpsCap = GameSettings.DefaultFpsCap,
+                renderScale = GameSettings.DefaultRenderScale,
+                stpUpscaling = GameSettings.DefaultStpUpscaling,
             };
         }
 
@@ -103,6 +108,7 @@ namespace TenTides.Settings
             c.resolutionWidth = c.resolutionWidth <= 0 ? 0 : Mathf.Clamp(c.resolutionWidth, GameSettings.MinResolutionWidth, GameSettings.MaxResolutionWidth);
             c.resolutionHeight = c.resolutionHeight <= 0 ? 0 : Mathf.Clamp(c.resolutionHeight, GameSettings.MinResolutionHeight, GameSettings.MaxResolutionHeight);
             c.fpsCap = c.fpsCap <= 0 ? 0 : Mathf.Clamp(c.fpsCap, GameSettings.MinFpsCap, GameSettings.MaxFpsCap);
+            c.renderScale = c.renderScale <= 0f ? 0f : ClampFinite(c.renderScale, GameSettings.MinRenderScale, GameSettings.MaxRenderScale, GameSettings.MaxRenderScale);
             return c;
         }
 
@@ -137,7 +143,9 @@ namespace TenTides.Settings
                 && resolutionWidth == other.resolutionWidth
                 && resolutionHeight == other.resolutionHeight
                 && vsync == other.vsync
-                && fpsCap == other.fpsCap;
+                && fpsCap == other.fpsCap
+                && Mathf.Approximately(renderScale, other.renderScale)
+                && stpUpscaling == other.stpUpscaling;
         }
 
         public override bool Equals(object obj) => obj is GameSettingsData other && Equals(other);
@@ -216,6 +224,10 @@ namespace TenTides.Settings
         public const int DefaultFpsCap = 60;
         public const int MinFpsCap = 30;
         public const int MaxFpsCap = 360;
+        public const float DefaultRenderScale = 0f; // 0 = giữ render scale của RP asset theo mức
+        public const float MinRenderScale = 0.5f;
+        public const float MaxRenderScale = 1f;
+        public const bool DefaultStpUpscaling = false;
         public const int MinResolutionWidth = 640;
         public const int MaxResolutionWidth = 7680;
         public const int MinResolutionHeight = 360;
@@ -275,6 +287,8 @@ namespace TenTides.Settings
             public int resolutionHeight = 0;
             public bool vsync = false;
             public int fpsCap = DefaultFpsCap;
+            public float renderScale = DefaultRenderScale;
+            public bool stpUpscaling = DefaultStpUpscaling;
 
             public GameSettingsData ToData() => new GameSettingsData
             {
@@ -299,6 +313,8 @@ namespace TenTides.Settings
                 resolutionHeight = resolutionHeight,
                 vsync = vsync,
                 fpsCap = fpsCap,
+                renderScale = renderScale,
+                stpUpscaling = stpUpscaling,
             };
         }
 
@@ -442,6 +458,8 @@ namespace TenTides.Settings
                     Screen.fullScreenMode = data.fullscreenMode;
                 }
             }
+
+            GraphicsRuntime.ApplyPipelineOptions(in data);
         }
 
         /// <summary>

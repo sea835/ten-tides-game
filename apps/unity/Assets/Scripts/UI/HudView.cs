@@ -786,18 +786,18 @@ namespace TenTides.UI
 
         private void UpdateTopBar(HudModel m)
         {
-            int modeState = m.IsWarMode ? 1 : 0;
+            int modeState = m.IsNavalMode ? 2 : m.IsWarMode ? 1 : 0;
             if (modeState != _lastModeState)
             {
                 _lastModeState = modeState;
                 if (_warTop != null)
                 {
-                    _warTop.style.display = m.IsWarMode ? DisplayStyle.Flex : DisplayStyle.None;
+                    _warTop.style.display = modeState == 1 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
 
                 if (_battleTop != null)
                 {
-                    _battleTop.style.display = m.IsWarMode ? DisplayStyle.None : DisplayStyle.Flex;
+                    _battleTop.style.display = modeState == 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
             }
 

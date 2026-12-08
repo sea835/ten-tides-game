@@ -303,7 +303,7 @@ namespace TenTides.Player
             _state.Dive = null;
             _state.Vault = null;
 
-            _world.SetPosition(_state.Pos);
+            EnsureWorld().SetPosition(_state.Pos);
             _world.SetGroundedHint(false);
 
             float unityYawDeg = (float)(-me.rotY * Mathf.Rad2Deg);
@@ -385,7 +385,7 @@ namespace TenTides.Player
             }
 
             MoveInput input = BuildMoveInput();
-            _world.SetPosition(_state.Pos);
+            EnsureWorld().SetPosition(_state.Pos);
             StepResult res = MovementStep.Step(_state, input, _world);
 
             ApplyBodyTransform(res.Next, _state.Facing);
@@ -615,6 +615,9 @@ namespace TenTides.Player
                 }
             }
         }
+
+        // Domain reload trong Play (biên dịch lúc đang chạy) xoá trường không serialize mà không gọi lại Awake.
+        private UnityMovementWorld EnsureWorld() => _world ??= new UnityMovementWorld(transform);
 
         private void RefreshWorldTerrain()
         {

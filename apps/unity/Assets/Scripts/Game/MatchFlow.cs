@@ -131,6 +131,7 @@ namespace TenTides.Game
 
         private void OnDestroy()
         {
+            _keys?.Player.Disable();
             _keys?.Dispose();
             _keys = null;
         }

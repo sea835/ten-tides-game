@@ -19,12 +19,17 @@ namespace TenTides.Map
         [SerializeField] private Material boxTemplateMaterial;
         [SerializeField] private Material flagPoleMaterial;
         [SerializeField] private Material flagBannerMaterial;
+        [Tooltip("Vật liệu bề mặt + prefab đồ vật; bắt buộc cho bản build")]
+        [SerializeField] private MapArtLibrary artLibrary;
 
         private LoadedMap _currentMap;
         private string _loadedMapId;
         private uint _loadedSeed;
 
         public LoadedMap CurrentMap => _currentMap;
+
+        /// <summary>Bản đồ vừa nạp xong (đã có Terrain, hộp, thực vật). Module hình ảnh (vân đất, cỏ…) cắm vào đây thay vì sửa MapLoader.</summary>
+        public event Action<LoadedMap> MapLoaded;
 
         private void Awake()
         {
@@ -101,6 +106,15 @@ namespace TenTides.Map
             catch (Exception e)
             {
                 Debug.LogError($"[Map] Failed to load '{mapId}' (seed={seed}): {e.Message}");
+                return;
+            }
+            try
+            {
+                MapLoaded?.Invoke(_currentMap);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
             }
         }
 
@@ -113,6 +127,8 @@ namespace TenTides.Map
                 BoxShader = boxTemplateMaterial != null ? boxTemplateMaterial.shader : null,
                 FlagPoleMaterial = flagPoleMaterial,
                 FlagBannerMaterial = flagBannerMaterial,
+                BoxMaterials = artLibrary != null ? artLibrary.SurfaceMap() : null,
+                PropPrefabs = artLibrary != null ? artLibrary.PropMap() : null,
             };
         }
     }

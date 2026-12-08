@@ -25,6 +25,8 @@ namespace TenTides.DestructionView
             public MeshRenderer Renderer;
             public Mesh Mesh;
             public readonly List<int> BoxIndices = new List<int>();
+            /// <summary>Tam giác gốc của từng submesh (MapLoader: 24 đỉnh mỗi khối, nên khối = đỉnh / 24).</summary>
+            public List<int>[] SubTris = Array.Empty<List<int>>();
             public bool InDirtyList;
         }
 
@@ -217,7 +219,8 @@ namespace TenTides.DestructionView
                 ChunkRecord chunk = _boxSlots[boxIndex].Chunk;
                 if (chunk?.Mesh != null)
                 {
-                    triangleIndexCount = (int)chunk.Mesh.GetIndexCount(0);
+                    triangleIndexCount = 0;
+                    for (int s = 0; s < chunk.Mesh.subMeshCount; s++) triangleIndexCount += (int)chunk.Mesh.GetIndexCount(s);
                     return true;
                 }
             }
@@ -412,6 +415,7 @@ namespace TenTides.DestructionView
             {
                 if (prev < 255) BrokenBoxCount++;
                 if (col != null) col.enabled = false;
+                _boundMap.SetPropVisible(idx, false);
                 if (_boxIndex?.Dead != null && idx < _boxIndex.Dead.Length) _boxIndex.Dead[idx] = true;
                 debrisPool?.ClearDamagedOverlay(idx);
                 MarkChunkDirty(idx);
@@ -429,6 +433,7 @@ namespace TenTides.DestructionView
             {
                 BrokenBoxCount = Math.Max(0, BrokenBoxCount - 1);
                 if (col != null) col.enabled = true;
+                _boundMap.SetPropVisible(idx, true);
                 if (_boxIndex?.Dead != null && idx < _boxIndex.Dead.Length) _boxIndex.Dead[idx] = false;
                 MarkChunkDirty(idx);
             }
@@ -454,36 +459,24 @@ namespace TenTides.DestructionView
                 chunk.InDirtyList = false;
                 if (chunk.Mesh == null || chunk.Renderer == null) continue;
 
-                _scratchTris.Clear();
-                List<int> boxIndices = chunk.BoxIndices;
-                for (int localIdx = 0; localIdx < boxIndices.Count; localIdx++)
+                // Giữ tam giác của khối còn sống trong từng submesh (khối vỡ bị bỏ khỏi mọi submesh).
+                bool any = false;
+                for (int s = 0; s < chunk.SubTris.Length; s++)
                 {
-                    int globalIdx = boxIndices[localIdx];
-                    if (_boxLevels[globalIdx] == 255) continue;
-
-                    int boxVertBase = localIdx * 24;
-                    for (int f = 0; f < 6; f++)
+                    _scratchTris.Clear();
+                    List<int> src = chunk.SubTris[s];
+                    for (int t = 0; t < src.Count; t += 3)
                     {
-                        int vBase = boxVertBase + f * 4;
-                        _scratchTris.Add(vBase + 0);
-                        _scratchTris.Add(vBase + 1);
-                        _scratchTris.Add(vBase + 2);
-                        _scratchTris.Add(vBase + 0);
-                        _scratchTris.Add(vBase + 2);
-                        _scratchTris.Add(vBase + 3);
+                        int globalIdx = chunk.BoxIndices[src[t] / 24];
+                        if (_boxLevels[globalIdx] == 255) continue;
+                        _scratchTris.Add(src[t]);
+                        _scratchTris.Add(src[t + 1]);
+                        _scratchTris.Add(src[t + 2]);
                     }
+                    if (_scratchTris.Count > 0) any = true;
+                    chunk.Mesh.SetTriangles(_scratchTris, s, calculateBounds: true);
                 }
-
-                if (_scratchTris.Count == 0)
-                {
-                    chunk.Mesh.Clear(keepVertexLayout: true);
-                    chunk.Renderer.enabled = false;
-                }
-                else
-                {
-                    chunk.Mesh.SetTriangles(_scratchTris, 0, calculateBounds: true);
-                    chunk.Renderer.enabled = true;
-                }
+                chunk.Renderer.enabled = any;
             }
 
             _dirtyChunks.Clear();
@@ -500,6 +493,15 @@ namespace TenTides.DestructionView
                     record.Renderer = child.GetComponent<MeshRenderer>();
                     MeshFilter mf = child.GetComponent<MeshFilter>();
                     if (mf != null) record.Mesh = mf.sharedMesh;
+                    if (record.Mesh != null)
+                    {
+                        record.SubTris = new List<int>[record.Mesh.subMeshCount];
+                        for (int s = 0; s < record.SubTris.Length; s++)
+                        {
+                            record.SubTris[s] = new List<int>();
+                            record.Mesh.GetTriangles(record.SubTris[s], s);
+                        }
+                    }
                 }
             }
             return record;

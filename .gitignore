@@ -14,3 +14,6 @@ assets/out/
 
 # Python
 __pycache__/
+
+# Worktree tạm của subagent Claude Code
+.claude/worktrees/

@@ -433,6 +433,7 @@ MonoBehaviour:
   boxTemplateMaterial: {fileID: 2100000, guid: eb190b75a3112442795c85a6a51950dd, type: 2}
   flagPoleMaterial: {fileID: 2100000, guid: 8b92aa7c582b441a5b0558525e5a7597, type: 2}
   flagBannerMaterial: {fileID: 2100000, guid: a6185c9605581456d852de64854cb680, type: 2}
+  artLibrary: {fileID: 11400000, guid: b0e142ce99a524d4e86b7b624368f084, type: 2}
 --- !u!4 &574353238
 Transform:
   m_ObjectHideFlags: 0
@@ -986,6 +987,7 @@ GameObject:
   - component: {fileID: 1084452636}
   - component: {fileID: 1084452638}
   - component: {fileID: 1084452639}
+  - component: {fileID: 1084452640}
   m_Layer: 0
   m_Name: LocalPlayer
   m_TagString: Untagged
@@ -1076,6 +1078,19 @@ MonoBehaviour:
   offlineWeaponId: m416
   offlineSightId: 
   offlineAtts: 
+--- !u!114 &1084452640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1084452635}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 066fd7c4e37114e19b29ad29333c01cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.GrassView::TenTides.GrassView.GrassTrampler
+  radius: 0.8
 --- !u!1 &1161829255
 GameObject:
   m_ObjectHideFlags: 0
@@ -1184,6 +1199,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1188274455
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1188274457}
+  - component: {fileID: 1188274456}
+  m_Layer: 0
+  m_Name: Grass
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1188274456
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1188274455}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7f7219aff5e40dc8e27e59f9a5b16b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.GrassView::TenTides.GrassView.GrassField
+  grassMaterial: {fileID: 2100000, guid: 58c04c3ab38814e8192173b05bc154dd, type: 2}
+  vegetationArt: {fileID: 11400000, guid: 941d254eaf18b4ade817732f19c6dcc1, type: 2}
+  mapLoader: {fileID: 574353237}
+--- !u!4 &1188274457
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1188274455}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1202006801
 GameObject:
   m_ObjectHideFlags: 0
@@ -1264,6 +1326,7 @@ GameObject:
   - component: {fileID: 1394401035}
   - component: {fileID: 1394401034}
   - component: {fileID: 1394401033}
+  - component: {fileID: 1394401036}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -1374,6 +1437,202 @@ Transform:
   m_GameObject: {fileID: 1394401032}
   serializedVersion: 2
   m_LocalRotation: {x: 0.10224061, y: -0.8793866, z: 0.21925572, w: 0.41006467}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1394401036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394401032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc4d76f733087744991913c9d19d5274, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
+  m_LensFlareData: {fileID: 11400000, guid: 7e37c20b95fc44f07974b8de2f722045, type: 2}
+  version: 0
+  intensity: 0.8
+  maxAttenuationDistance: 100
+  maxAttenuationScale: 100
+  distanceAttenuationCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  scaleByDistanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  attenuationByLightShape: 1
+  radialScreenAttenuationCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  useOcclusion: 1
+  useBackgroundCloudOcclusion: 0
+  environmentOcclusion: 0
+  useWaterOcclusion: 0
+  occlusionRadius: 0.1
+  sampleCount: 32
+  occlusionOffset: 0.05
+  scale: 1
+  allowOffScreen: 0
+  volumetricCloudOcclusion: 0
+  occlusionRemapCurve:
+    <length>k__BackingField: 2
+    m_Loop: 0
+    m_ZeroValue: 1
+    m_Range: 1
+    m_Curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 1
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 1
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  lightOverride: {fileID: 0}
+--- !u!1 &1415107848
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1415107850}
+  - component: {fileID: 1415107849}
+  m_Layer: 0
+  m_Name: TerrainTexturer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1415107849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415107848}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e157d796f14a4e269528deaaa025edc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.TerrainView::TenTides.TerrainView.TerrainTexturer
+  mapLoader: {fileID: 0}
+  layerLibrary:
+  - {fileID: 8574412962073106934, guid: b8533db55ca454632a01632cbed12878, type: 2}
+  - {fileID: 8574412962073106934, guid: 88cec7ccb93954575a4aac38d5efd785, type: 2}
+  - {fileID: 8574412962073106934, guid: fa5a2184fac6544a597fc204819e2d7f, type: 2}
+  - {fileID: 8574412962073106934, guid: 365776a447e594849b98209fdeec88bc, type: 2}
+  - {fileID: 8574412962073106934, guid: dbfa6d003cf1d41c29faec240b1943ec, type: 2}
+  - {fileID: 8574412962073106934, guid: 2e90b634fa11a41148afc1a3072b23de, type: 2}
+  - {fileID: 8574412962073106934, guid: 01e466bc0c5484fcdb280a306b1204ed, type: 2}
+  - {fileID: 8574412962073106934, guid: 5ed442cf98af14b0e95211a9f6cbb81a, type: 2}
+  - {fileID: 8574412962073106934, guid: 7b5b16f0572b84377971912fee3adf5e, type: 2}
+  - {fileID: 8574412962073106934, guid: 7fc119d8d7b084cadb2807a7e495dd61, type: 2}
+  - {fileID: 8574412962073106934, guid: c53d1474ba74f42a2953d148455369f1, type: 2}
+  - {fileID: 8574412962073106934, guid: f02d8df8b77b74e37b3d8ef2bc18e3d8, type: 2}
+  - {fileID: 8574412962073106934, guid: 7789c7a10232a495ab9af8147ef1fd7c, type: 2}
+  - {fileID: 8574412962073106934, guid: de2f96b9a89c84d2e806b9ad4350db9f, type: 2}
+  - {fileID: 8574412962073106934, guid: 03a49b3961048483f86f690e427a1ebc, type: 2}
+  - {fileID: 8574412962073106934, guid: 6ee510ec7da74403b85f4e0411052373, type: 2}
+  - {fileID: 8574412962073106934, guid: 4e77f4dfc0a274968b932b4515cde8de, type: 2}
+  - {fileID: 8574412962073106934, guid: 6dd2d0a8b7b2b44078f06a2f656801c8, type: 2}
+  heightTransition: 0.15
+  basemapDistance: 300
+--- !u!4 &1415107850
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415107848}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1703,6 +1962,51 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1522150698}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1640163285
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1640163287}
+  - component: {fileID: 1640163286}
+  m_Layer: 0
+  m_Name: RenderSetup
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1640163286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640163285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25dbf6447f4f54471a3ef5c4514d7df3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Settings::TenTides.Settings.RenderSetup
+  decalLibrary: {fileID: 11400000, guid: 8992991394a6c4aa3a63b890e4de3303, type: 2}
+--- !u!4 &1640163287
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640163285}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -2171,3 +2475,6 @@ SceneRoots:
   - {fileID: 1202006804}
   - {fileID: 874097872}
   - {fileID: 1660192350}
+  - {fileID: 1415107850}
+  - {fileID: 1188274457}
+  - {fileID: 1640163287}
