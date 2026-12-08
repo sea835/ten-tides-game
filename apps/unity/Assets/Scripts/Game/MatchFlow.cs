@@ -217,7 +217,8 @@ namespace TenTides.Game
             SetShown(_hudRoot, screen == MatchScreen.Playing || screen == MatchScreen.Deploy || screen == MatchScreen.Dead);
             SetShown(_deployPanel, screen == MatchScreen.Deploy);
             SetShown(_deadPanel, screen == MatchScreen.Dead);
-            SetShown(_lobbyPanel, screen == MatchScreen.Lobby);
+            // Sảnh cũ tắt hẳn: sảnh mới (TenTides.Lobby.LobbyView) lo màn vào game, chọn chế độ, lớp, bắt đầu.
+            SetShown(_lobbyPanel, false);
             SetShown(_summaryPanel, screen == MatchScreen.Summary);
             SetShown(_statusPanel, screen == MatchScreen.Connecting || screen == MatchScreen.Disconnected);
             if (screen != MatchScreen.Playing && screen != MatchScreen.Deploy && screen != MatchScreen.Dead)

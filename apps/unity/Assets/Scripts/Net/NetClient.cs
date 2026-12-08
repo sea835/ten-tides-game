@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Colyseus;
 using TenTides.Core.Protocol;
+using TenTides.Core.Rooms;
 using TenTides.Net.Schema;
 using UnityEngine;
 
@@ -136,6 +137,9 @@ namespace TenTides.Net
         public MoveSample LastSentMove => _lastSentMove;
         public bool HasMapInfo { get; private set; }
         public MapInfo CurrentMapInfo { get; private set; }
+        public bool HasSavedSession => _savedReconnectToken != null;
+        /// <summary>Đang tự nối lại sau khi rớt mạng (sảnh nhường màn hình cho trạng thái kết nối).</summary>
+        public bool IsResuming => _reconnecting;
 
         public event Action<MapInfo> OnMapInfo;
         public event Action<Room<IslandState>> OnRoomReady;
@@ -241,23 +245,112 @@ namespace TenTides.Net
                     joined = await _client.JoinOrCreate<IslandState>(BattleRoomName, options);
                 }
 
-                if (_quitting)
-                {
-                    await joined.Leave(true);
-                    return;
-                }
-
-                AttachRoom(joined);
-                await joined.WaitForFirstState();
-                ResolveMyPlayerId(joined.State);
-                PublishMapInfoIfChanged(joined.State, !HasMapInfo);
-                Debug.Log($"[Net] joined room {joined.RoomId} session {joined.SessionId} playerId '{MyPlayerId}' token {GuestToken[..8]}...");
-                OnRoomReady?.Invoke(joined);
+                await FinishJoinAsync(joined);
             }
             catch (Exception e)
             {
                 Debug.LogError($"[Net] join failed: {e.Message}");
             }
+        }
+
+        /// <summary>Tạo phòng battle mới, máy này làm chủ phòng. Ném lỗi để sảnh hiện thông báo.</summary>
+        public Task Create()
+        {
+            return JoinFreshAsync(() => _client.Create<IslandState>(BattleRoomName, BuildJoinOptions()));
+        }
+
+        /// <summary>Vào phòng theo mã 4 ký tự. Ném lỗi nếu mã sai hoặc không vào được.</summary>
+        public Task JoinById(string code)
+        {
+            if (!RoomCode.TryNormalize(code, out string id))
+            {
+                throw new ArgumentException("room code invalid");
+            }
+
+            return JoinFreshAsync(() => _client.JoinById<IslandState>(id, BuildJoinOptions()));
+        }
+
+        /// <summary>Vào lại phòng cũ bằng ReconnectionToken đã lưu. False nếu phòng đã đóng hoặc không còn phiên.</summary>
+        public async Task<bool> ResumeSavedSession()
+        {
+            if (_room != null || _quitting || _savedReconnectToken == null)
+            {
+                return false;
+            }
+
+            EnsureClient();
+            Room<IslandState> joined = await TryReconnectAsync(_savedReconnectToken);
+            if (joined == null)
+            {
+                ClearSavedReconnectToken();
+                return false;
+            }
+
+            await FinishJoinAsync(joined);
+            return true;
+        }
+
+        /// <summary>Rời phòng và xoá phiên đã lưu (nút Rời phòng ở sảnh).</summary>
+        public Task Leave()
+        {
+            return LeaveCleanlyAsync();
+        }
+
+        public void SetPlayerName(string name)
+        {
+            playerName = name ?? "";
+        }
+
+        private async Task JoinFreshAsync(Func<Task<Room<IslandState>>> join)
+        {
+            if (_room != null)
+            {
+                throw new InvalidOperationException("already in a room");
+            }
+
+            if (_quitting)
+            {
+                return;
+            }
+
+            EnsureClient();
+            Room<IslandState> joined = await join();
+            await FinishJoinAsync(joined);
+        }
+
+        private async Task FinishJoinAsync(Room<IslandState> joined)
+        {
+            if (_quitting)
+            {
+                await joined.Leave(true);
+                return;
+            }
+
+            AttachRoom(joined);
+            await joined.WaitForFirstState();
+            ResolveMyPlayerId(joined.State);
+            PublishMapInfoIfChanged(joined.State, !HasMapInfo);
+            Debug.Log($"[Net] joined room {joined.RoomId} session {joined.SessionId} playerId '{MyPlayerId}' token {GuestToken[..8]}...");
+            OnRoomReady?.Invoke(joined);
+        }
+
+        private void EnsureClient()
+        {
+            if (string.IsNullOrEmpty(GuestToken))
+            {
+                GuestToken = GetOrCreateGuestToken();
+            }
+
+            _client ??= new Client(serverUrl);
+        }
+
+        private Dictionary<string, object> BuildJoinOptions()
+        {
+            return new Dictionary<string, object>
+            {
+                ["name"] = SanitizePlayerName(playerName),
+                ["token"] = GuestToken,
+            };
         }
 
         public async Task LeaveCleanlyAsync()

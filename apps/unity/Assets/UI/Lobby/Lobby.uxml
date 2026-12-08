@@ -1,0 +1,97 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Lobby.uss" />
+    <ui:VisualElement name="lobby-root" class="lb-root" picking-mode="Position">
+
+        <!-- Màn vào game: tên, tạo phòng, vào bằng mã, vào lại phòng cũ -->
+        <ui:VisualElement name="entry-panel" class="lb-screen">
+            <ui:VisualElement class="lb-card">
+                <ui:Label text="TEN TIDES" class="lb-title" />
+                <ui:Label text="Bắn súng nhiều người chơi" class="lb-sub" />
+
+                <ui:Label text="Tên chiến sĩ" class="lb-label" />
+                <ui:TextField name="name-input" max-length="20" class="lb-input" />
+
+                <ui:Button name="create-btn" text="Tạo phòng mới" class="lb-btn primary" />
+
+                <ui:VisualElement class="lb-sep" />
+
+                <ui:Label text="Vào phòng bằng mã" class="lb-label" />
+                <ui:VisualElement class="lb-row">
+                    <ui:TextField name="code-input" max-length="8" class="lb-input lb-code" />
+                    <ui:Button name="join-btn" text="Vào" class="lb-btn" />
+                </ui:VisualElement>
+
+                <ui:Button name="resume-btn" text="Vào lại phòng cũ" class="lb-btn" />
+
+                <ui:Label name="entry-status" class="lb-status" />
+                <ui:Label name="entry-error" class="lb-error" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Sảnh trong phòng (phase lobby) -->
+        <ui:VisualElement name="room-panel" class="lb-screen">
+            <ui:VisualElement class="lb-top">
+                <ui:Button name="room-code" class="lb-code-btn" tooltip="Bấm để chép mã phòng" />
+                <ui:Label name="room-note" class="lb-note" />
+                <ui:VisualElement class="lb-grow" />
+                <ui:Button name="leave-btn" text="Rời phòng" class="lb-btn danger" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="lb-body">
+                <ui:VisualElement class="lb-col lb-players">
+                    <ui:Label name="player-title" text="Người chơi" class="lb-head" />
+                    <ui:VisualElement name="player-list" class="lb-list" />
+                    <ui:Label name="host-note" class="lb-note" />
+                </ui:VisualElement>
+
+                <ui:ScrollView class="lb-col lb-settings">
+                    <ui:Label text="Chế độ" class="lb-head" />
+                    <ui:VisualElement name="mode-row" class="lb-row wrap" />
+
+                    <ui:VisualElement name="map-section" class="lb-block">
+                        <ui:Label text="Bản đồ chiến trường" class="lb-head" />
+                        <ui:VisualElement name="map-row" class="lb-row wrap" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="lb-block">
+                        <ui:VisualElement name="bots-section" class="lb-row">
+                            <ui:Label name="bots-label" text="Số máy" class="lb-head lb-grow" />
+                            <ui:Button name="bots-minus" text="−" class="lb-step" />
+                            <ui:Label name="bots-value" text="0" class="lb-value" />
+                            <ui:Button name="bots-plus" text="+" class="lb-step" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="tickets-section" class="lb-row">
+                            <ui:Label text="Vé quân" class="lb-head lb-grow" />
+                            <ui:Button name="tickets-minus" text="−" class="lb-step" />
+                            <ui:Label name="tickets-value" text="0" class="lb-value" />
+                            <ui:Button name="tickets-plus" text="+" class="lb-step" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="Thời tiết" class="lb-head" />
+                    <ui:VisualElement name="weather-row" class="lb-row wrap" />
+
+                    <ui:Label text="Giờ trong ngày" class="lb-head" />
+                    <ui:VisualElement name="time-row" class="lb-row wrap" />
+
+                    <ui:Toggle name="vehicles-toggle" label="Xe cơ giới (xe tăng, jeep, thuyền, trực thăng)" class="lb-toggle" />
+
+                    <ui:VisualElement name="side-section" class="lb-block">
+                        <ui:Label text="Chọn phe" class="lb-head" />
+                        <ui:VisualElement name="side-row" class="lb-row wrap" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="class-section" class="lb-block">
+                        <ui:Label text="Lớp lính (hồi sinh tới)" class="lb-head" />
+                        <ui:VisualElement name="class-row" class="lb-row wrap" />
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="lb-bottom">
+                <ui:Label name="room-error" class="lb-error" />
+                <ui:Button name="start-btn" text="Bắt đầu trận" class="lb-btn primary big" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -408,5 +408,23 @@ namespace TenTides.Tests.EditMode.Naval
             Assert.IsTrue(root.Q<Label>("nv-tel-4").ClassListContains("on"), "Throttle 0.5 should highlight telegraph step 4");
             Assert.AreEqual("▼ 842 m", root.Q<Label>("nv-enemy").text);
         }
+
+        [Test]
+        public void NavalHudController_HiddenOutsideNaval_ShownWhenActive()
+        {
+            // Trận war: NavalController gửi snapshot mặc định (Active = false); HUD tàu không được hiện.
+            VisualElement root = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/Hud/NavalHud.uxml").CloneTree();
+            var hud = Track(new GameObject("NavalHudHiddenTest")).AddComponent<NavalHudController>();
+            hud.BindRoot(root);
+            VisualElement hudRoot = root.Q<VisualElement>("naval-hud-root") ?? root;
+
+            hud.SetSnapshot(default);
+            hud.Refresh();
+            Assert.AreEqual(DisplayStyle.None, hudRoot.style.display.value);
+
+            hud.SetSnapshot(new NavalHudSnapshot { Active = true });
+            hud.Refresh();
+            Assert.AreEqual(DisplayStyle.Flex, hudRoot.style.display.value);
+        }
     }
 }

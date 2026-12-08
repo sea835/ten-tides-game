@@ -93,11 +93,13 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
       0 lỗi console; chưa thử lái bằng tay.
 - [~] P3.2 Trực thăng, phòng không, pháo sáng (Assets/Scripts/Air, đã gắn cảnh; Core/Air có vector TS air.json). AirStreakController
       trùng chức năng với Destruction/StreakController nên KHÔNG gắn cảnh; cần gộp/xoá.
-- [~] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng (Assets/Scripts/Naval, đã gắn cảnh; chưa chạy phòng naval thật).
+- [~] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng (Assets/Scripts/Naval, đã gắn cảnh; phòng naval thật chạy được, 0 lỗi console;
+      thanh đội của BattleHud chồng lên thẻ tàu ở trên cùng).
 - [~] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối (Assets/Scripts/Destruction, đã gắn cảnh).
 - [~] P3.5 Comms (ping, radio), killcam, spectator, replay, bảng điểm Tab (Assets/Scripts/Comms, đã gắn cảnh).
 - [x] P3.6 Đủ map (nạp được cả 9 map): Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
-- [ ] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (bản URP của grade "war-drab" hiện tại).
+- [~] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (Assets/Scripts/Atmosphere, đã gắn cảnh; đọc clock/weather từ state). Thiếu: mây,
+      chớp, tuyết; vòm trời Procedural xanh đậm hơn web; chưa đo ngân sách mưa bằng Profiler (60 FPS vsync vẫn giữ).
 
 ### ~~P4 — Chế độ Island~~ — BỎ (chủ dự án quyết 08/12/2026)
 Bản Unity chỉ giữ các chế độ bắn súng (phòng `battle`: solo, squad, war, naval). Không port phòng `island`/`story`
@@ -105,7 +107,9 @@ Bản Unity chỉ giữ các chế độ bắn súng (phòng `battle`: solo, squ
 liên quan chế độ Island.
 
 ### P5 — Meta (3–4 tuần)
-- [ ] P5.1 Tài khoản qua API server hiện có (token lưu an toàn trên máy), sảnh, mã phòng, chat.
+- [~] P5.1 Tài khoản qua API server hiện có (token lưu an toàn trên máy), sảnh, mã phòng, chat. Đã có: màn vào game, tạo/vào phòng
+      bằng mã, sảnh trong phòng (chủ phòng chỉnh chế độ/bản đồ/bot/thời tiết/giờ/vé/xe, phe, lớp lính, Bắt đầu) — Assets/Scripts/Lobby.
+      Thiếu: tài khoản, chat; chưa thử vào phòng bằng mã với client thứ hai.
 - [ ] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận.
 
 ### P6 — Phát hành (3–4 tuần)

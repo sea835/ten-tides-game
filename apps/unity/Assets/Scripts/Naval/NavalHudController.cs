@@ -426,6 +426,9 @@ namespace TenTides.NavalView
             _gunLead = _root.Q<VisualElement>("nv-gunlead");
             _enemyMarker = _root.Q<Label>("nv-enemy");
 
+            // UXML để hiện sẵn; ẩn ngay khi bind để snapshot đầu tiên (Active = false, ngoài chế độ naval) khớp _lastActive.
+            _root.style.display = DisplayStyle.None;
+            _lastActive = false;
             _bound = _cardBlue != null && _stationPanel != null;
         }
     }

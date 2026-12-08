@@ -343,6 +343,8 @@ namespace TenTides.Map
                     worldBounds = bounds,
                     shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
                     receiveShadows = true,
+                    // Mặc định Off: shader không nhận ambient probe, SampleSH = 0 nên cây đen kịt khi trời tối/bão.
+                    lightProbeUsage = LightProbeUsage.BlendProbes,
                 };
                 _batches.Add(new Batch
                 {
