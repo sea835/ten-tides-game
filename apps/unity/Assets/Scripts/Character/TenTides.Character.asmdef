@@ -1,0 +1,17 @@
+{
+    "name": "TenTides.Character",
+    "rootNamespace": "TenTides.Character",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

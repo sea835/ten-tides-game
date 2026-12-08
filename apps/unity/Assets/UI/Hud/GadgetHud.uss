@@ -1,0 +1,289 @@
+/* Gadget HUD stylesheet matching apps/client/src/game/battle/gadgets.css and BattleHud.uss */
+
+.gadget-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(243, 241, 234);
+}
+
+.gadget-hud Label {
+    margin: 0;
+    padding: 0;
+    color: rgb(243, 241, 234);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+/* Bottom-right gadget slots column */
+.g-slots {
+    position: absolute;
+    right: 18px;
+    bottom: 206px;
+    flex-direction: column;
+    align-items: flex-end;
+    display: none;
+}
+
+.g-class {
+    font-size: 11.5px;
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background-color: rgba(0, 0, 0, 0.45);
+    color: rgb(216, 216, 200);
+}
+
+.g-class.c-assault {
+    color: rgb(255, 154, 74);
+}
+
+.g-class.c-recon {
+    color: rgb(143, 209, 79);
+}
+
+.g-class.c-support {
+    color: rgb(111, 195, 255);
+}
+
+.g-class.c-engineer {
+    color: rgb(255, 210, 58);
+}
+
+.g-slot {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    min-width: 190px;
+    padding: 4px 10px 6px 10px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.42);
+    opacity: 0.74;
+    margin-bottom: 4px;
+    overflow: hidden;
+}
+
+.g-slot.on {
+    opacity: 1;
+    background-color: rgba(230, 150, 30, 0.58);
+}
+
+.g-slot.empty {
+    opacity: 0.45;
+}
+
+.g-kbd {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    text-shadow: none;
+    margin-right: 8px;
+}
+
+.g-slot-name {
+    font-size: 12.5px;
+    flex-grow: 1;
+}
+
+.g-slot-count {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(255, 217, 122);
+    margin-left: 6px;
+}
+
+.g-wait {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 0%;
+    background-color: rgb(255, 176, 46);
+    display: none;
+}
+
+.g-hint {
+    font-size: 11px;
+    opacity: 0.78;
+    max-width: 280px;
+    -unity-text-align: middle-right;
+    margin-top: 2px;
+}
+
+/* Binoculars overlay */
+.g-binoc {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.g-binoc-mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-width: 80px;
+    border-color: rgba(0, 0, 0, 0.88);
+}
+
+.g-binoc-ring {
+    position: absolute;
+    width: 440px;
+    height: 440px;
+    border-radius: 220px;
+    border-width: 10px;
+    border-color: rgba(0, 0, 0, 0.92);
+}
+
+.g-binoc-ring.left {
+    margin-right: 170px;
+}
+
+.g-binoc-ring.right {
+    margin-left: 170px;
+}
+
+.g-binoc-mil-h {
+    position: absolute;
+    width: 260px;
+    height: 2px;
+    background-color: rgba(0, 0, 0, 0.78);
+}
+
+.g-binoc-mil-v {
+    position: absolute;
+    width: 2px;
+    height: 36px;
+    background-color: rgba(0, 0, 0, 0.78);
+}
+
+.g-binoc-text {
+    position: absolute;
+    bottom: 13%;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.58);
+    font-size: 13px;
+}
+
+/* Adrenaline boost bar */
+.g-boost {
+    position: absolute;
+    left: 50%;
+    bottom: 118px;
+    width: 220px;
+    margin-left: -110px;
+    align-items: center;
+    display: none;
+}
+
+.g-boost-label {
+    font-size: 12px;
+    color: rgb(255, 138, 138);
+    -unity-font-style: bold;
+    margin-bottom: 2px;
+}
+
+.g-boost-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.g-boost-fill {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(255, 86, 56);
+}
+
+/* Supply notice */
+.g-supply {
+    position: absolute;
+    left: 50%;
+    bottom: 142px;
+    width: 240px;
+    margin-left: -120px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background-color: rgba(40, 70, 30, 0.74);
+    align-items: center;
+    display: none;
+}
+
+.g-supply-text {
+    font-size: 12px;
+    -unity-text-align: middle-center;
+}
+
+/* Repair progress bar */
+.g-repair {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    width: 280px;
+    margin-left: -140px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.62);
+    align-items: center;
+    display: none;
+}
+
+.g-repair.muted {
+    opacity: 0.75;
+}
+
+.g-repair-text {
+    font-size: 12.5px;
+    -unity-text-align: middle-center;
+}
+
+.g-repair-track {
+    width: 100%;
+    height: 4px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+}
+
+.g-repair-fill {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(111, 227, 111);
+}
+
+/* Placement preview hint */
+.g-deploy-hint {
+    position: absolute;
+    left: 50%;
+    top: 63%;
+    width: 220px;
+    margin-left: -110px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background-color: rgba(30, 80, 40, 0.72);
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    display: none;
+}
+
+.g-deploy-hint.invalid {
+    background-color: rgba(140, 35, 30, 0.78);
+}

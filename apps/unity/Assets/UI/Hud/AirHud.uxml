@@ -1,0 +1,75 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="AirHud.uss" />
+    <ui:VisualElement name="air-hud-root" class="air-hud" picking-mode="Ignore">
+        <!-- Enter prompt -->
+        <ui:VisualElement class="air-center-row air-prompt-row" picking-mode="Ignore">
+            <ui:VisualElement name="air-prompt" class="air-prompt" picking-mode="Ignore">
+                <ui:Label name="air-prompt-label" text="[E / F] Lên trực thăng · Phi công" class="air-prompt-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Helicopter HUD -->
+        <ui:VisualElement name="heli-hud" class="heli-hud" picking-mode="Ignore">
+            <ui:VisualElement class="heli-zoom-vignette" picking-mode="Ignore" />
+            <ui:VisualElement name="heli-crosshair" class="heli-crosshair" picking-mode="Ignore" />
+            <ui:VisualElement name="heli-gun-ring" class="heli-gun-ring" picking-mode="Ignore" />
+            <ui:VisualElement name="heli-rocket-reticle" class="heli-rocket-reticle" picking-mode="Ignore" />
+
+            <ui:VisualElement name="heli-alert-banner" class="heli-alert" picking-mode="Ignore">
+                <ui:Label name="heli-alert-label" text="" class="heli-alert-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="heli-panel" class="heli-panel" picking-mode="Ignore">
+                <ui:VisualElement class="heli-header" picking-mode="Ignore">
+                    <ui:Label name="heli-title" text="Trực thăng" class="heli-title" picking-mode="Ignore" />
+                    <ui:VisualElement class="heli-gauges-top" picking-mode="Ignore">
+                        <ui:Label name="heli-alt" text="Độ cao 0 m" class="heli-gauge" picking-mode="Ignore" />
+                        <ui:Label name="heli-speed" text="0 km/h" class="heli-gauge" picking-mode="Ignore" />
+                        <ui:Label name="heli-climb" text="▲ 0.0 m/s" class="heli-gauge" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="heli-bar-row" picking-mode="Ignore">
+                    <ui:Label text="Thân máy bay" class="heli-bar-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="heli-bar-track" picking-mode="Ignore">
+                        <ui:VisualElement name="heli-hp-fill" class="heli-bar-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="heli-hp-text" text="1000/1000" class="heli-bar-val" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="heli-ordnance-row" picking-mode="Ignore">
+                    <ui:Label name="heli-rockets" text="Rocket 32/32" class="heli-ordnance" picking-mode="Ignore" />
+                    <ui:Label name="heli-flares" text="Pháo sáng 6/6" class="heli-ordnance" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="heli-seats-label" text="" class="heli-seats" picking-mode="Ignore" />
+                <ui:Label name="heli-hint-label" text="" class="heli-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- AA / IGLA Target Lock HUD -->
+        <ui:VisualElement name="aa-hud" class="aa-hud" picking-mode="Ignore">
+            <ui:VisualElement name="aa-lock-box" class="aa-lock-box" picking-mode="Ignore">
+                <ui:VisualElement name="aa-lock-ring" class="aa-lock-ring" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="aa-lock-label" text="Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá" class="aa-lock-label" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Air Killstreak HUD -->
+        <ui:VisualElement name="air-streak-hud" class="streak-hud" picking-mode="Ignore">
+            <ui:VisualElement name="streak-points-box" class="streak-points-box" picking-mode="Ignore">
+                <ui:Label name="streak-tp-label" text="⚡ 0 · [K] chi viện" class="streak-tp-label" picking-mode="Ignore" />
+                <ui:Label name="streak-uav-label" text="" class="streak-uav-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="streak-alert-banner" class="streak-alert-banner" picking-mode="Ignore">
+                <ui:Label name="streak-alert-label" text="" class="streak-alert-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="streak-menu" class="streak-menu" picking-mode="Ignore">
+                <ui:Label name="streak-menu-title" text="Chi viện trên không" class="streak-menu-title" picking-mode="Ignore" />
+                <ui:Label name="streak-opt-1" text="[1] UAV Trinh Sát · 500" class="streak-menu-item" picking-mode="Ignore" />
+                <ui:Label name="streak-opt-2" text="[2] Mưa Pháo Kích · 1200" class="streak-menu-item" picking-mode="Ignore" />
+                <ui:Label name="streak-opt-3" text="[3] Hòm Tiếp Tế · 2000" class="streak-menu-item" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

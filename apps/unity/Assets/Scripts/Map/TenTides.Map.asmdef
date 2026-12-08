@@ -2,7 +2,8 @@
     "name": "TenTides.Map",
     "rootNamespace": "TenTides.Map",
     "references": [
-        "TenTides.Net"
+        "TenTides.Net",
+        "TenTides.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

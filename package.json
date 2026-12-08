@@ -15,7 +15,9 @@
     "export:unity": "tsx scripts/unity/export.ts",
     "export:unity-tables": "tsx scripts/unity/tables.ts",
     "sfx": "python3 scripts/assets/sfx.py",
-    "schema:unity": "bash scripts/unity/schema.sh"
+    "schema:unity": "bash scripts/unity/schema.sh",
+    "messages:unity": "tsx scripts/unity/messages.ts",
+    "messages:unity:server": "tsx scripts/unity/serverMessages.ts"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

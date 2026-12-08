@@ -1,8 +1,14 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RES, MAPS_DIR, buildExport, renderedHeight, type MapMeta } from "./export.ts";
-import { WAR_MAP_LIST, warMapById } from "../../packages/content/src/index.ts";
+import { DEFAULT_RES, EXPORT_MAP_IDS, MAPS_DIR, buildExport, renderedHeight, type MapMeta } from "./export.ts";
+import { battleMap, navalMap, warMapById } from "../../packages/content/src/index.ts";
+
+function sourceMap(mapId: string, seed: number) {
+  if (mapId === "island") return battleMap(seed);
+  if (mapId === "naval") return navalMap(seed);
+  return warMapById(mapId, seed);
+}
 
 /** Đọc lại độ cao (m) từ lưới đã lượng tử hoá, nội suy song tuyến như Unity Terrain. */
 function decodeAt(meta: MapMeta, heights: Uint16Array, x: number, z: number): number {
@@ -58,12 +64,12 @@ describe("export:unity", () => {
     expect(() => buildExport({ mapId: "frontier", seed: 1, res: 1000 })).toThrow();
   });
 
-  describe.each(WAR_MAP_LIST.map((m) => [m.id]))("mọi bản đồ (%s)", (mapId) => {
+  describe.each(EXPORT_MAP_IDS.map((id) => [id]))("mọi bản đồ (%s)", (mapId) => {
     const fastRes = 129;
     const d1 = buildExport({ mapId, seed: 1, res: fastRes });
 
     it("mẫu nút lưới (res 129) khớp độ cao gốc trong một bậc lượng tử", () => {
-      const { at } = renderedHeight(warMapById(mapId, 1));
+      const { at } = renderedHeight(sourceMap(mapId, 1));
       for (let k = 0; k < 100; k++) {
         const i = (k * 37) % fastRes;
         const j = (k * 73) % fastRes;

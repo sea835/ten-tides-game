@@ -1,0 +1,24 @@
+{
+    "name": "TenTides.Weapons",
+    "rootNamespace": "TenTides.Weapons",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Input",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,411 @@
+// Đổ dữ liệu thật vào HudModel mỗi khung: máu/giáp/mũ/đạn/la bàn từ nhân vật và súng; điểm, vé, cờ, vòng bo, kill feed từ
+// state phòng; hitmarker từ message "hit". Phần số học là static (EditMode test), MonoBehaviour chỉ nối tham chiếu.
+using System;
+using System.Collections.Generic;
+using TenTides.Core.Protocol;
+using TenTides.Core.Weapons;
+using TenTides.Net;
+using TenTides.Net.Schema;
+using TenTides.Player;
+using TenTides.Settings;
+using TenTides.UI;
+using TenTides.Map;
+using TenTides.Weapons;
+using UnityEngine;
+
+namespace TenTides.Game
+{
+    [DefaultExecutionOrder(-100)]
+    public sealed class HudBinder : MonoBehaviour
+    {
+        /// <summary>Độ bền giáp / mũ theo cấp (battleItems.ts ARMOR, HELMETS). Đổi ở đây nếu bảng web đổi.</summary>
+        public static readonly int[] ArmorDurability = { 200, 220, 250 };
+        public static readonly int[] HelmetDurability = { 80, 150, 230 };
+
+        private const float RebuildInterval = 0.1f;
+        private const float KillerBannerSeconds = 5f;
+        private const string LobbyPhase = MatchRules.PhaseLobby;
+
+        [SerializeField] private HudView hudView;
+        [SerializeField] private NetClient netClient;
+        [SerializeField] private PlayerMotor playerMotor;
+        [SerializeField] private WeaponController weapon;
+        [SerializeField] private RoomMapLoader mapLoader;
+
+        private uint _lastKillN;
+        private float _nextRebuild;
+        private float _bannerUntil;
+
+        private void Awake()
+        {
+            if (hudView == null) hudView = GetComponent<HudView>();
+            if (netClient == null) netClient = FindFirstObjectByType<NetClient>();
+            if (playerMotor == null) playerMotor = FindFirstObjectByType<PlayerMotor>();
+            if (weapon == null) weapon = FindFirstObjectByType<WeaponController>();
+            if (mapLoader == null) mapLoader = FindFirstObjectByType<RoomMapLoader>();
+        }
+
+        private void OnEnable()
+        {
+            if (netClient != null) netClient.OnHitReceived += HandleHit;
+        }
+
+        private void OnDisable()
+        {
+            if (netClient != null) netClient.OnHitReceived -= HandleHit;
+        }
+
+        private void Update()
+        {
+            if (hudView == null || netClient == null) return;
+            HudModel m = hudView.Model;
+            IslandState s = netClient.Room?.State;
+            bool hasMe = netClient.TryGetMyServerPlayer(out PlayerState me);
+            if (s == null || !hasMe || me == null)
+            {
+                return;
+            }
+
+            string myId = netClient.MyPlayerId;
+            if (Time.unscaledTime >= _nextRebuild)
+            {
+                _nextRebuild = Time.unscaledTime + RebuildInterval;
+                RebuildRoom(m, s, myId, me);
+            }
+
+            PushFrame(m, s, me);
+        }
+
+        private void HandleHit(HitMessage h)
+        {
+            if (h == null || hudView == null) return;
+            HitmarkerKind kind = h.kind == HitMessage.KindValues.Kill ? HitmarkerKind.Kill
+                : h.kind == HitMessage.KindValues.Head ? HitmarkerKind.Headshot
+                : HitmarkerKind.Normal;
+            hudView.Model.TriggerHitmarker(kind, Mathf.RoundToInt((float)h.amount), h.armor);
+        }
+
+        /// <summary>Phần đổi theo state (vài lần mỗi giây): cờ, đội, vòng bo, kill feed, tiếp cận cờ.</summary>
+        private void RebuildRoom(HudModel m, IslandState s, string myId, PlayerState me)
+        {
+            m.IsWarMode = s.battleMode == MatchRules.ModeWar;
+            m.Phase = PhaseOfState(s.phase);
+            m.MySide = SideOf(me.team);
+            m.TicketsBlue = s.ticketsBlue;
+            m.TicketsRed = s.ticketsRed;
+            m.MaxTickets = s.settings != null && s.settings.warTickets > 0 ? s.settings.warTickets : 300;
+            m.TimeLeftSeconds = s.timeLeft;
+            m.AliveCount = s.aliveCount;
+            m.Kills = me.kills;
+            FillZone(m, s);
+            FillFlags(m, s, me);
+            FillTeam(m, s, myId, me);
+            m.MarkMinimapDirty();
+            m.MapHalfSize = mapLoader != null && mapLoader.CurrentMap != null && mapLoader.CurrentMap.Meta != null && mapLoader.CurrentMap.Meta.half > 0f
+                ? mapLoader.CurrentMap.Meta.half
+                : 512f;
+
+            if (s.phase == LobbyPhase)
+            {
+                m.ClearKillfeed();
+                _lastKillN = 0;
+                return;
+            }
+
+            if (FillKillfeed(m, s, myId, ref _lastKillN, weapon != null ? weapon.Tables : null, out KillState myDeath) && myDeath != null)
+            {
+                m.KillerBanner = new KillerBannerState
+                {
+                    Active = true,
+                    KillerName = NameOf(s, myDeath.killer),
+                    WeaponLabel = WeaponLabel(myDeath.weapon, weapon != null ? weapon.Tables : null),
+                    IsHeadshot = myDeath.headshot,
+                    RankName = "",
+                };
+                _bannerUntil = Time.unscaledTime + KillerBannerSeconds;
+            }
+        }
+
+        /// <summary>Phần đổi theo từng khung: máu, giáp, đạn, la bàn, tâm ngắm, thời gian còn lại của banner.</summary>
+        private void PushFrame(HudModel m, IslandState s, PlayerState me)
+        {
+            FillVitals(m, me);
+
+            if (weapon != null)
+            {
+                FillWeapons(m, me.kit, weapon.Tables, weapon.ActiveWeaponId, weapon.ActiveMag);
+                m.SpreadRad = (float)weapon.FireState.Spread;
+                m.IsScoped = playerMotor != null && playerMotor.IsAiming && weapon.Stance.Scoped;
+            }
+
+            float yawDeg = playerMotor != null && playerMotor.LookController != null ? playerMotor.LookController.SmoothedYawDeg : 0f;
+            m.CompassYawRad = CompassYawRad(yawDeg);
+            m.PlayerYawRad = m.CompassYawRad;
+            m.IsAiming = playerMotor != null && playerMotor.IsAiming;
+            m.IsFirstPerson = playerMotor == null || playerMotor.EffectiveFirstPerson;
+            m.FovDeg = GameSettings.Current.fov;
+
+            m.PlayerX = (float)me.x;
+            m.PlayerZ = (float)me.z;
+            FillOutsideZone(m, s, me);
+            m.KillerBanner.Active = m.KillerBanner.Active && Time.unscaledTime < _bannerUntil;
+        }
+
+        // ---------------------------------------------------------------- phần số học (static, kiểm được trong EditMode)
+
+        public static MatchPhase PhaseOfState(string phase)
+        {
+            switch (phase)
+            {
+                case MatchRules.PhaseBattle: return MatchPhase.Battle;
+                case MatchRules.PhaseEnded: return MatchPhase.Ended;
+                default: return MatchPhase.Prep;
+            }
+        }
+
+        public static TeamSide SideOf(string team)
+        {
+            if (team == MatchRules.TeamBlue) return TeamSide.Blue;
+            if (team == MatchRules.TeamRed) return TeamSide.Red;
+            return TeamSide.None;
+        }
+
+        /// <summary>Góc la bàn (rad) theo yaw camera của Unity: web look.yaw = −yaw (NetClient.UnityToWebPose).</summary>
+        public static float CompassYawRad(float unityYawDeg) => -unityYawDeg * Mathf.Deg2Rad;
+
+        public static void FillVitals(HudModel m, PlayerState me)
+        {
+            m.IsAlive = me.alive;
+            m.InVehicle = !string.IsNullOrEmpty(me.vehicle);
+            m.Hp = me.hp;
+            m.MaxHp = me.maxHp > 0 ? me.maxHp : 100f;
+
+            KitState k = me.kit;
+            if (k == null) return;
+
+            m.ArmorLevel = k.armor;
+            m.ArmorRatio = DurabilityRatio(k.armorHp, ArmorDurability, k.armor);
+            m.HelmetLevel = k.helmet;
+            m.HelmetRatio = DurabilityRatio(k.helmetHp, HelmetDurability, k.helmet);
+            m.FragCount = k.frag;
+            m.SmokeCount = k.smoke;
+            m.FlashCount = k.flash;
+            m.MineCount = k.mine;
+            m.BandageCount = k.bandage;
+            m.MedkitCount = k.medkit;
+            m.Money = (int)Math.Min(int.MaxValue, k.money);
+            m.ActiveItemSlot = ActiveItemSlot(k.active);
+            m.ActionProgressText = string.IsNullOrEmpty(k.healing) ? string.Empty : "Đang hồi máu…";
+        }
+
+        public static float DurabilityRatio(int current, int[] table, int level)
+        {
+            if (level < 1 || level > table.Length) return 0f;
+            return Mathf.Clamp01(current / (float)table[level - 1]);
+        }
+
+        /// <summary>Ô đang cầm trong HudModel: 0 là súng, 4–7 là lựu, khói, choáng, mìn.</summary>
+        public static int ActiveItemSlot(string active)
+        {
+            switch (active)
+            {
+                case "frag": return 4;
+                case "smoke": return 5;
+                case "flash": return 6;
+                case "mine": return 7;
+                default: return 0;
+            }
+        }
+
+        public static void FillWeapons(HudModel m, KitState kit, WeaponTables tables, string activeWeaponId, int activeMag)
+        {
+            if (kit == null) return;
+            m.WeaponSlots[0] = SlotData(kit.primary1, kit.mag1, tables, kit.active == "primary1");
+            m.WeaponSlots[1] = SlotData(kit.primary2, kit.mag2, tables, kit.active == "primary2");
+            m.WeaponSlots[2] = SlotData(kit.pistol, kit.magP, tables, kit.active == "pistol");
+            m.ActiveWeaponIndex = kit.active == "primary2" ? 1 : kit.active == "pistol" ? 2 : 0;
+
+            WeaponDef def = FindWeapon(tables, activeWeaponId);
+            m.WeaponName = def != null ? def.Name : string.Empty;
+            m.FireMode = def == null ? FireMode.Semi
+                : def.Class == "launcher" ? FireMode.SingleShot
+                : def.Auto ? FireMode.Auto
+                : FireMode.Semi;
+            m.AmmoTypeName = def != null && tables != null && tables.Ammo.TryGetValue(def.Ammo ?? "", out AmmoDef ammo) ? ammo.Name : (def?.Ammo ?? string.Empty);
+            m.MagAmmo = def != null ? activeMag : 0;
+            m.ReserveAmmo = def != null && kit.ammo != null && kit.ammo.TryGetValue(def.Ammo ?? "", out ushort reserve) ? reserve : 0;
+        }
+
+        private static WeaponSlotData SlotData(string weaponId, int mag, WeaponTables tables, bool active)
+        {
+            WeaponDef def = FindWeapon(tables, weaponId);
+            return new WeaponSlotData
+            {
+                Label = def != null ? def.Name : string.Empty,
+                Mag = def != null ? mag : 0,
+                IsActive = active,
+            };
+        }
+
+        private static WeaponDef FindWeapon(WeaponTables tables, string id)
+        {
+            if (tables == null || string.IsNullOrEmpty(id)) return null;
+            return tables.Catalog.Weapons.TryGetValue(id, out WeaponDef def) ? def : null;
+        }
+
+        public static string WeaponLabel(string weaponId, WeaponTables tables)
+        {
+            if (string.IsNullOrEmpty(weaponId)) return string.Empty;
+            return MatchRules.SpecialWeaponLabel(weaponId) ?? (FindWeapon(tables, weaponId)?.Name ?? weaponId);
+        }
+
+        public static void FillZone(HudModel m, IslandState s)
+        {
+            ZoneState z = s.zone;
+            if (z == null) return;
+            m.ZoneX = (float)z.x;
+            m.ZoneZ = (float)z.z;
+            m.ZoneRadius = (float)z.r;
+            m.NextZoneX = (float)z.nx;
+            m.NextZoneZ = (float)z.nz;
+            m.NextZoneRadius = (float)z.nr;
+            m.ZoneShrinking = z.shrinking;
+            m.ZoneTimeLeftSeconds = z.timeLeft;
+        }
+
+        /// <summary>Khoảng cách tới mép vòng bo khi đang ở ngoài (m); 0 khi trong vòng, hải chiến hay chiến trường không có vòng.</summary>
+        public static void FillOutsideZone(HudModel m, IslandState s, PlayerState me)
+        {
+            ZoneState z = s.zone;
+            bool applies = z != null && z.r > 0 && s.battleMode != MatchRules.ModeWar && me.alive;
+            if (!applies)
+            {
+                m.OutsideZoneDistanceMeters = 0f;
+                return;
+            }
+
+            double dx = me.x - z.x;
+            double dz = me.z - z.z;
+            m.OutsideZoneDistanceMeters = (float)Math.Max(0.0, Math.Sqrt(dx * dx + dz * dz) - z.r);
+        }
+
+        public static void FillFlags(HudModel m, IslandState s, PlayerState me)
+        {
+            m.Flags.Clear();
+            m.Capture = default;
+            if (s.flags == null) return;
+            foreach (KeyValuePair<string, TenTides.Net.Schema.FlagState> kv in s.flags)
+            {
+                TenTides.Net.Schema.FlagState f = kv.Value;
+                if (f == null || m.Flags.Count >= HudModel.MaxFlags) continue;
+                m.Flags.Add(new TenTides.UI.FlagState
+                {
+                    Id = kv.Key,
+                    Name = f.name ?? string.Empty,
+                    Owner = SideOf(f.owner),
+                    Progress = (float)f.progress,
+                    WorldX = (float)f.x,
+                    WorldZ = (float)f.z,
+                    Radius = (float)f.r,
+                });
+
+                if (me != null && me.alive && Hypot(me.x - f.x, me.z - f.z) <= f.r)
+                {
+                    m.Capture = new CaptureState
+                    {
+                        Active = true,
+                        FlagId = kv.Key,
+                        FlagName = f.name ?? string.Empty,
+                        Owner = SideOf(f.owner),
+                        Progress = (float)f.progress,
+                        BlueCount = f.blue,
+                        RedCount = f.red,
+                        IsSupplyNearby = false,
+                    };
+                }
+            }
+        }
+
+        /// <summary>Đồng đội (chấm trên bản đồ, đội hình khi chơi theo đội) lấy từ cùng phe, còn sống, không tính mình.</summary>
+        public static void FillTeam(HudModel m, IslandState s, string myId, PlayerState me)
+        {
+            m.Teammates.Clear();
+            m.SquadMembers.Clear();
+            if (s.players == null || me == null || string.IsNullOrEmpty(me.team)) return;
+
+            bool squadVisible = s.battleMode == MatchRules.ModeWar || s.battleMode == "squad";
+            m.SquadTitle = squadVisible ? "Đội của bạn" : string.Empty;
+            foreach (KeyValuePair<string, PlayerState> kv in s.players)
+            {
+                PlayerState p = kv.Value;
+                if (p == null || kv.Key == myId || p.team != me.team) continue;
+                if (p.alive) m.Teammates.Add(new MinimapMate { WorldX = (float)p.x, WorldZ = (float)p.z });
+                if (squadVisible && m.SquadMembers.Count < HudModel.MaxSquadMembers)
+                {
+                    m.SquadMembers.Add(new SquadMemberState
+                    {
+                        Name = p.name ?? string.Empty,
+                        RoleTag = MatchRules.RoleTag(p.gear != null ? p.gear.cls : ""),
+                        Hp = p.maxHp > 0 ? 100f * p.hp / p.maxHp : 0f,
+                        Alive = p.alive,
+                        InVehicle = !string.IsNullOrEmpty(p.vehicle),
+                    });
+                }
+            }
+        }
+
+        /// <summary>Thêm các mục kill feed mới (theo số thứ tự n); trả true kèm mục mình là nạn nhân nếu có mục mới như vậy.</summary>
+        public static bool FillKillfeed(HudModel m, IslandState s, string myId, ref uint lastN, WeaponTables tables, out KillState myDeath)
+        {
+            myDeath = null;
+            if (s.feed == null) return false;
+
+            uint newest = 0;
+            foreach (KillState k in s.feed)
+            {
+                if (k != null && k.n > newest) newest = k.n;
+            }
+
+            // Trận mới: số thứ tự về thấp hơn, bỏ feed cũ.
+            if (newest < lastN)
+            {
+                lastN = 0;
+                m.ClearKillfeed();
+            }
+
+            foreach (KillState k in s.feed)
+            {
+                if (k == null || k.n <= lastN) continue;
+                bool local = !string.IsNullOrEmpty(myId) && (k.killer == myId || k.victim == myId);
+                m.PushKill(new KillfeedEntry
+                {
+                    SequenceId = k.n,
+                    KillerName = NameOf(s, k.killer),
+                    VictimName = NameOf(s, k.victim),
+                    WeaponLabel = WeaponLabel(k.weapon, tables),
+                    IsHeadshot = k.headshot,
+                    IsLocalInvolved = local,
+                    KillerRank = RankOf(s, k.killer),
+                    VictimRank = RankOf(s, k.victim),
+                });
+                if (!string.IsNullOrEmpty(myId) && k.victim == myId) myDeath = k;
+            }
+
+            lastN = Math.Max(lastN, newest);
+            return myDeath != null;
+        }
+
+        public static string NameOf(IslandState s, string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "—";
+            return s.players != null && s.players.TryGetValue(id, out PlayerState p) && p != null ? p.name ?? id : id;
+        }
+
+        private static int RankOf(IslandState s, string id)
+        {
+            return s.players != null && !string.IsNullOrEmpty(id) && s.players.TryGetValue(id, out PlayerState p) && p?.badge != null ? p.badge.rank : 0;
+        }
+
+        private static float Hypot(double dx, double dz) => (float)Math.Sqrt(dx * dx + dz * dz);
+    }
+}

@@ -1,0 +1,2293 @@
+{
+ "generator": "scripts/unity/vectors/serverMessages.ts",
+ "note": "Mô tả và một mẫu cho mỗi payload server → client. sample là đúng thứ server gửi (JSON, khớp msgpack). root array: sample là mảng và class là lớp phần tử. Sinh từ kiểu TS, mẫu đã kiểm với mô tả.",
+ "names": {
+  "AirFx": "airFx",
+  "Boom": "boom",
+  "Chat": "chat",
+  "Collapse": "collapse",
+  "Correct": "correct",
+  "Encounter": "encounter",
+  "Flag": "flag",
+  "Fx": "fx",
+  "Hit": "hit",
+  "Hurt": "hurt",
+  "Knock": "knock",
+  "MatchSummary": "matchSummary",
+  "MineClick": "mineClick",
+  "MortarFx": "mortarFx",
+  "MyMines": "myMines",
+  "NavalFx": "navalFx",
+  "Ping": "ping",
+  "Points": "points",
+  "Private": "private",
+  "Radio": "radio",
+  "Rejected": "rejected",
+  "Rtt": "rtt",
+  "Shot": "shot",
+  "Starred": "starred",
+  "StreakFx": "streakFx",
+  "VehicleFx": "vehicleFx",
+  "Xp": "xp",
+  "Volcano": "volcano",
+  "Signal": "voiceSignal",
+  "Talk": "voiceTalk"
+ },
+ "messages": {
+  "airFx": {
+   "class": "AirFxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "flare",
+      "missile",
+      "end"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "px",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "py",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "pz",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "speed",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "flare",
+    "id": "b1",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "px": 12,
+    "py": 1.5,
+    "pz": -3,
+    "speed": 3.2
+   }
+  },
+  "boom": {
+   "class": "BoomMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "smoke",
+      "frag",
+      "flash",
+      "mine",
+      "shell"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "smoke",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25
+   }
+  },
+  "chat": {
+   "class": "ChatBroadcast",
+   "root": "object",
+   "fields": [
+    {
+     "name": "from",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "name",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "text",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "channel",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "room",
+      "camp",
+      "ghost"
+     ],
+     "valuesClass": "ChannelValues",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "from": "p1",
+    "name": "An",
+    "text": "Chào cả nhà.",
+    "channel": "room"
+   }
+  },
+  "collapse": {
+   "class": "CollapseMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "building",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "r",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "h",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "building": 1.5,
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "r": 6,
+    "h": 3
+   }
+  },
+  "correct": {
+   "class": "CorrectMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "deck",
+     "kind": "object",
+     "csharp": "CorrectMessage.Deck",
+     "fields": [
+      {
+       "name": "ship",
+       "kind": "string",
+       "csharp": "string",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "x",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "y",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "z",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false
+      }
+     ],
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "deck": {
+     "ship": "s1",
+     "x": 12.5,
+     "y": 1.75,
+     "z": -3.25
+    }
+   }
+  },
+  "encounter": {
+   "class": "EncounterMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "title",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "text",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "tone",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "bad",
+      "good",
+      "neutral"
+     ],
+     "valuesClass": "ToneValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "effects",
+     "kind": "object",
+     "csharp": "EncounterMessage.EncounterEffects",
+     "fields": [
+      {
+       "name": "hp",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "morale",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "hunger",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "stamina",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "food",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "treasure",
+       "kind": "number",
+       "csharp": "double",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "gainItem",
+       "kind": "string",
+       "csharp": "string",
+       "optional": true,
+       "nullable": false
+      }
+     ],
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "gained",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": true
+    }
+   ],
+   "sample": {
+    "title": "Có gì đó dưới cát",
+    "text": "Chào cả nhà.",
+    "tone": "bad",
+    "effects": {
+     "hp": 1.5,
+     "morale": 1.5,
+     "hunger": 1.5,
+     "stamina": 1.5,
+     "food": 1.5,
+     "treasure": 1.5,
+     "gainItem": "mẫu"
+    },
+    "gained": "mẫu"
+   }
+  },
+  "flag": {
+   "class": "FlagPayload",
+   "root": "object",
+   "fields": [
+    {
+     "name": "name",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "side",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "blue",
+      "red"
+     ],
+     "valuesClass": "SideValues",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "name": "An",
+    "side": "blue"
+   }
+  },
+  "fx": {
+   "class": "FxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "give",
+      "craft",
+      "build",
+      "hit",
+      "repair",
+      "chop",
+      "eat",
+      "plant",
+      "cook",
+      "fell",
+      "miss",
+      "poof",
+      "kill",
+      "splash",
+      "shoot",
+      "page",
+      "lava",
+      "burn",
+      "drown"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "word",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "dir",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "treeId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "give",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "word": "mẫu",
+    "amount": 8,
+    "dir": 1.5,
+    "treeId": "mẫu"
+   }
+  },
+  "hit": {
+   "class": "HitMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "kill",
+      "head",
+      "body"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "armor",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "head",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "crew",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "kill",
+    "armor": true,
+    "amount": 8,
+    "head": 1,
+    "crew": 1
+   }
+  },
+  "hurt": {
+   "class": "HurtMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "armor",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "x": 12.5,
+    "z": -3.25,
+    "amount": 8,
+    "armor": true
+   }
+  },
+  "knock": {
+   "class": "KnockMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "dx",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "dz",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "force",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "dx": 0.6,
+    "dz": -0.8,
+    "force": 10
+   }
+  },
+  "matchSummary": {
+   "class": "MatchSummaryMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "mode",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "winner",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "mvp",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "MatchSummaryMessage.MvpEntry",
+      "fields": [
+       {
+        "name": "kind",
+        "kind": "enum",
+        "csharp": "string",
+        "values": [
+         "kills",
+         "captures",
+         "support"
+        ],
+        "valuesClass": "KindValues",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "id",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "value",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "rows",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "MatchSummaryMessage.MatchSummaryRow",
+      "fields": [
+       {
+        "name": "id",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "name",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "team",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "bot",
+        "kind": "boolean",
+        "csharp": "bool",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "rank",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "card",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "emblem",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "kills",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "deaths",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "assists",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "captures",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "support",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "score",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "mode": "mẫu",
+    "winner": "mẫu",
+    "mvp": [
+     {
+      "kind": "kills",
+      "id": "b1",
+      "value": 1.5
+     }
+    ],
+    "rows": [
+     {
+      "id": "b1",
+      "name": "An",
+      "team": "blue",
+      "bot": true,
+      "rank": 1,
+      "card": "mẫu",
+      "emblem": "mẫu",
+      "kills": 1.5,
+      "deaths": 1.5,
+      "assists": 1.5,
+      "captures": 1.5,
+      "support": 1.5,
+      "score": 1.5
+     }
+    ]
+   }
+  },
+  "mineClick": {
+   "class": "MineClickPayload",
+   "root": "object",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25
+   }
+  },
+  "mortarFx": {
+   "class": "MortarFxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "fire",
+      "whistle"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "vid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "vx",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "vy",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "vz",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "t",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "fire",
+    "vid": "v1",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "vx": 4,
+    "vy": 1,
+    "vz": -2,
+    "t": 1.5
+   }
+  },
+  "myMines": {
+   "class": "MyMinesPayload",
+   "root": "array",
+   "fields": [
+    {
+     "name": "at",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": [
+    {
+     "at": true,
+     "x": 12.5,
+     "y": 1.75,
+     "z": -3.25
+    }
+   ]
+  },
+  "navalFx": {
+   "class": "NavalFxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "k",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "v",
+     "kind": "array",
+     "item": {
+      "kind": "number",
+      "csharp": "double"
+     },
+     "tuple": 3,
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "ship",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "part",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "weapon",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "team",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "dmg",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "k": "mẫu",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "v": [
+     1.5,
+     2,
+     -3.25
+    ],
+    "ship": "s1",
+    "part": "hull",
+    "weapon": "ak47",
+    "team": "blue",
+    "dmg": 12
+   }
+  },
+  "ping": {
+   "class": "PingBroadcast",
+   "root": "object",
+   "fields": [
+    {
+     "name": "from",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "name",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "armor",
+      "loot",
+      "attack",
+      "spot",
+      "enemy",
+      "danger",
+      "defend",
+      "coming",
+      "seen",
+      "careful",
+      "spotted"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "ttl",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "item",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "from": "p1",
+    "name": "An",
+    "kind": "armor",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "target": "p2",
+    "ttl": 6000,
+    "item": "armor:3"
+   }
+  },
+  "points": {
+   "class": "PointsMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "total",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "mẫu",
+    "amount": 8,
+    "total": 5
+   }
+  },
+  "private": {
+   "class": "PrivateMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "role",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "villager",
+      "nurse",
+      "pirate",
+      "con"
+     ],
+     "valuesClass": "RoleValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "nightActions",
+     "kind": "array",
+     "item": {
+      "kind": "enum",
+      "csharp": "string",
+      "values": [
+       "repair",
+       "sleep",
+       "guard",
+       "search",
+       "protect",
+       "sabotage",
+       "signal",
+       "forge",
+       "pocket"
+      ],
+      "valuesClass": "NightActionsValues"
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "nightChoice",
+     "kind": "object",
+     "csharp": "PrivateMessage.NightChoice",
+     "fields": [
+      {
+       "name": "action",
+       "kind": "enum",
+       "csharp": "string",
+       "values": [
+        "repair",
+        "sleep",
+        "guard",
+        "search",
+        "protect",
+        "sabotage",
+        "signal",
+        "forge",
+        "pocket"
+       ],
+       "valuesClass": "ActionValues",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "target",
+       "kind": "string",
+       "csharp": "string",
+       "optional": true,
+       "nullable": false
+      }
+     ],
+     "optional": false,
+     "nullable": true
+    },
+    {
+     "name": "clues",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "PrivateMessage.Clue",
+      "fields": [
+       {
+        "name": "day",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "text",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "goal",
+     "kind": "object",
+     "csharp": "PrivateMessage.Goal",
+     "fields": [
+      {
+       "name": "current",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "needed",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false
+      }
+     ],
+     "optional": false,
+     "nullable": true
+    },
+    {
+     "name": "loot",
+     "kind": "array",
+     "item": {
+      "kind": "string",
+      "csharp": "string"
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "bag",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "PrivateMessage.Placement",
+      "fields": [
+       {
+        "name": "uid",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "itemId",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "x",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "y",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "rot",
+        "kind": "enum",
+        "csharp": "int",
+        "values": [
+         0,
+         1
+        ],
+        "valuesClass": "RotValues",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "tray",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "PrivateMessage.TrayItem",
+      "fields": [
+       {
+        "name": "uid",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "itemId",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "weightKg",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "capacityKg",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "pairs",
+     "kind": "array",
+     "item": {
+      "kind": "enum",
+      "csharp": "string",
+      "values": [
+       "night_reading",
+       "powder_keg",
+       "repair_kit",
+       "true_north"
+      ],
+      "valuesClass": "PairsValues"
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "canAssassinate",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "statLog",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "PrivateMessage.StatChange",
+      "fields": [
+       {
+        "name": "day",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "reason",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "hp",
+        "kind": "number",
+        "csharp": "double",
+        "optional": true,
+        "nullable": false
+       },
+       {
+        "name": "hunger",
+        "kind": "number",
+        "csharp": "double",
+        "optional": true,
+        "nullable": false
+       },
+       {
+        "name": "morale",
+        "kind": "number",
+        "csharp": "double",
+        "optional": true,
+        "nullable": false
+       },
+       {
+        "name": "stamina",
+        "kind": "number",
+        "csharp": "double",
+        "optional": true,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "failStreak",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "ghostChoice",
+     "kind": "object",
+     "csharp": "PrivateMessage.GhostChoice",
+     "fields": [
+      {
+       "name": "action",
+       "kind": "enum",
+       "csharp": "string",
+       "values": [
+        "guide",
+        "whisper",
+        "chill"
+       ],
+       "valuesClass": "ActionValues",
+       "optional": false,
+       "nullable": false
+      },
+      {
+       "name": "target",
+       "kind": "string",
+       "csharp": "string",
+       "optional": true,
+       "nullable": false
+      },
+      {
+       "name": "text",
+       "kind": "string",
+       "csharp": "string",
+       "optional": true,
+       "nullable": false
+      }
+     ],
+     "optional": false,
+     "nullable": true
+    },
+    {
+     "name": "suspicion",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": true
+    },
+    {
+     "name": "stars",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "story",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "PrivateMessage.StoryItem",
+      "fields": [
+       {
+        "name": "day",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "text",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "role": "villager",
+    "nightActions": [],
+    "nightChoice": null,
+    "clues": [],
+    "goal": null,
+    "loot": [],
+    "bag": [],
+    "tray": [],
+    "budget": 60,
+    "weightKg": 0,
+    "capacityKg": 20,
+    "pairs": [],
+    "canAssassinate": false,
+    "statLog": [],
+    "failStreak": 0,
+    "ghostChoice": null,
+    "suspicion": "",
+    "stars": 0,
+    "story": [
+     {
+      "day": 1,
+      "text": "Đêm đầu tiên trên đảo, tiếng sóng rất gần."
+     }
+    ]
+   }
+  },
+  "radio": {
+   "class": "RadioBroadcast",
+   "root": "object",
+   "fields": [
+    {
+     "name": "from",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "name",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "line",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "ammo",
+      "attack",
+      "defend",
+      "help",
+      "medic",
+      "ack",
+      "retreat",
+      "thanks"
+     ],
+     "valuesClass": "LineValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "flag",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "from": "p1",
+    "name": "An",
+    "line": "ammo",
+    "flag": "mẫu"
+   }
+  },
+  "rejected": {
+   "class": "RejectedMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "reason",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "reason": "Đứng quá xa điểm này."
+   }
+  },
+  "rtt": {
+   "class": "RttPayload",
+   "root": "object",
+   "fields": [
+    {
+     "name": "t",
+     "kind": "int",
+     "csharp": "long",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "t": 1717000000000
+   }
+  },
+  "shot": {
+   "class": "ShotMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "w",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "o",
+     "kind": "array",
+     "item": {
+      "kind": "number",
+      "csharp": "double"
+     },
+     "tuple": 3,
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "e",
+     "kind": "array",
+     "item": {
+      "kind": "array",
+      "item": {
+       "kind": "number",
+       "csharp": "double"
+      },
+      "tuple": 3
+     },
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "s",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "id": "b1",
+    "w": "ak47",
+    "o": [
+     1.5,
+     2,
+     -3.25
+    ],
+    "e": [
+     [
+      1.5,
+      2,
+      -3.25
+     ]
+    ],
+    "s": 1
+   }
+  },
+  "starred": {
+   "class": "StarredPayload",
+   "root": "object",
+   "fields": [
+    {
+     "name": "count",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "count": 3
+   }
+  },
+  "streakFx": {
+   "class": "StreakFxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "uav",
+      "artillery",
+      "salvo",
+      "airdrop"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "team",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "name",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "t",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "pts",
+     "kind": "array",
+     "item": {
+      "kind": "array",
+      "item": {
+       "kind": "number",
+       "csharp": "double"
+      },
+      "tuple": 3
+     },
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "uav",
+    "team": "blue",
+    "name": "An",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25,
+    "t": 1.5,
+    "pts": [
+     [
+      1.5,
+      2,
+      -3.25
+     ]
+    ]
+   }
+  },
+  "vehicleFx": {
+   "class": "VehicleFxMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "tracks",
+      "ricochet"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "vid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "tracks",
+    "vid": "v1",
+    "x": 12.5,
+    "y": 1.75,
+    "z": -3.25
+   }
+  },
+  "voiceSignal": {
+   "class": "VoiceSignalRelay",
+   "root": "object",
+   "variants": {
+    "field": "kind",
+    "values": [
+     "offer",
+     "answer",
+     "ice",
+     "hello",
+     "bye"
+    ],
+    "members": {
+     "offer": [
+      "sdp",
+      "from"
+     ],
+     "answer": [
+      "sdp",
+      "from"
+     ],
+     "ice": [
+      "candidate",
+      "sdpMid",
+      "sdpMLineIndex",
+      "from"
+     ],
+     "hello": [
+      "from"
+     ],
+     "bye": [
+      "from"
+     ]
+    }
+   },
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "offer",
+      "answer",
+      "ice",
+      "hello",
+      "bye"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "sdp",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "from",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "candidate",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "sdpMid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": true
+    },
+    {
+     "name": "sdpMLineIndex",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": true
+    }
+   ],
+   "sample": {
+    "kind": "offer",
+    "sdp": "mẫu",
+    "from": "p1"
+   }
+  },
+  "voiceTalk": {
+   "class": "VoiceTalkBroadcast",
+   "root": "object",
+   "fields": [
+    {
+     "name": "from",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "on",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "radio",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "from": "p1",
+    "on": true,
+    "radio": true
+   }
+  },
+  "volcano": {
+   "class": "VolcanoMessage",
+   "root": "object",
+   "variants": {
+    "field": "kind",
+    "values": [
+     "quake",
+     "bomb",
+     "land"
+    ],
+    "members": {
+     "quake": [
+      "duration",
+      "strength"
+     ],
+     "bomb": [
+      "id",
+      "x",
+      "y",
+      "z",
+      "flight"
+     ],
+     "land": [
+      "id",
+      "x",
+      "y",
+      "z",
+      "seconds"
+     ]
+    }
+   },
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "quake",
+      "bomb",
+      "land"
+     ],
+     "valuesClass": "KindValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "duration",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "strength",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "flight",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "seconds",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "bomb",
+    "id": "b1",
+    "x": -8.181777688121615,
+    "y": 3.2081709312345,
+    "z": -19.63824242947917,
+    "flight": 3.2
+   }
+  },
+  "xp": {
+   "class": "XpMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "match",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "rank",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "kind": "mẫu",
+    "amount": 8,
+    "match": 120,
+    "rank": 1
+   }
+  }
+ }
+}

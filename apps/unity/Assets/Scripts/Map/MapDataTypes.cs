@@ -85,9 +85,14 @@ namespace TenTides.Map
         public float d;
         public float rot;
         public float pitch;
+        public float roll;
         public string mat;
         public string tint;
         public bool solid;
+        public int building;
+        public string part;
+        public bool deck;
+        public string prop;
     }
 
     [Serializable]
@@ -130,6 +135,34 @@ namespace TenTides.Map
     }
 
     [Serializable]
+    public class GrassPlacement
+    {
+        public float x;
+        public float z;
+        public float radius;
+    }
+
+    [Serializable]
+    public class ClutterPlacement
+    {
+        public string prop;
+        public float x;
+        public float y;
+        public float z;
+        public float yaw;
+        public float tilt;
+        public float scale;
+    }
+
+    [Serializable]
+    public class PointPlacement
+    {
+        public float x;
+        public float y;
+        public float z;
+    }
+
+    [Serializable]
     public class MapPlacements
     {
         public string mapId;
@@ -138,5 +171,9 @@ namespace TenTides.Map
         public FlagPlacement[] flags;
         public BasesPlacement bases;
         public TreePlacement[] trees;
+        public GrassPlacement[] tallGrass;
+        public ClutterPlacement[] clutter;
+        public PointPlacement[] loot;
+        public PointPlacement[] supplies;
     }
 }

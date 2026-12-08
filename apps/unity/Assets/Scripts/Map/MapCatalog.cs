@@ -6,7 +6,7 @@ using UnityEngine;
 namespace TenTides.Map
 {
     /// <summary>
-    /// Danh mục 7 bản đồ chiến trường đã xuất và logic ánh xạ trạng thái phòng Colyseus sang mapId
+    /// Danh mục các bản đồ đã xuất (7 war map + island + naval) và logic ánh xạ trạng thái phòng Colyseus sang mapId
     /// khớp với client web (apps/client/src/game/world.ts + packages/content/src/warMaps.ts).
     /// </summary>
     public static class MapCatalog
@@ -22,10 +22,31 @@ namespace TenTides.Map
             "phadin",
         };
 
-        private static readonly HashSet<string> SupportedSet =
+        public static readonly string[] SupportedMaps =
+        {
+            "frontier",
+            "dienbien",
+            "normandy",
+            "verdun",
+            "stalingrad",
+            "alamein",
+            "phadin",
+            "island",
+            "naval",
+        };
+
+        private static readonly HashSet<string> SupportedWarSet =
             new HashSet<string>(SupportedWarMaps, StringComparer.OrdinalIgnoreCase);
 
+        private static readonly HashSet<string> SupportedSet =
+            new HashSet<string>(SupportedMaps, StringComparer.OrdinalIgnoreCase);
+
         public static bool IsSupportedWarMap(string mapId)
+        {
+            return !string.IsNullOrWhiteSpace(mapId) && SupportedWarSet.Contains(mapId.Trim());
+        }
+
+        public static bool IsSupportedMap(string mapId)
         {
             return !string.IsNullOrWhiteSpace(mapId) && SupportedSet.Contains(mapId.Trim());
         }
@@ -51,7 +72,7 @@ namespace TenTides.Map
 
         /// <summary>
         /// Quy đổi trạng thái phòng (mode, battleMode, warMap, worldSeed) sang bản đồ được hỗ trợ.
-        /// Nếu phòng đang ở solo/squad/naval/story (chưa xuất dữ liệu địa hình), trả về false kèm lý do rõ ràng.
+        /// Trả về island cho solo/squad, naval cho naval, warMap cho war; story (chưa xuất) trả false kèm cảnh báo rõ.
         /// </summary>
         public static bool TryResolveFromState(
             string mode,
@@ -67,11 +88,15 @@ namespace TenTides.Map
             if (!string.Equals(mode, "battle", StringComparison.Ordinal))
             {
                 mapId = null;
-                unsupportedReason = $"Unsupported room mode '{mode}' (seed={seed}); only Battleground 'war' maps are exported.";
+                unsupportedReason = $"Unsupported room mode '{mode}' (seed={seed}): story mode terrain is not exported yet; only 'battle' mode maps (war, solo, squad, naval) are supported.";
                 return false;
             }
 
-            if (string.Equals(battleMode, "war", StringComparison.Ordinal))
+            string effectiveBattleMode = string.IsNullOrWhiteSpace(battleMode)
+                ? "solo"
+                : battleMode.Trim().ToLowerInvariant();
+
+            if (string.Equals(effectiveBattleMode, "war", StringComparison.Ordinal))
             {
                 string candidate = string.IsNullOrWhiteSpace(warMap) ? "frontier" : warMap.Trim().ToLowerInvariant();
                 if (!IsSupportedWarMap(candidate))
@@ -86,11 +111,25 @@ namespace TenTides.Map
                 return true;
             }
 
+            if (string.Equals(effectiveBattleMode, "solo", StringComparison.Ordinal) ||
+                string.Equals(effectiveBattleMode, "squad", StringComparison.Ordinal))
+            {
+                mapId = "island";
+                unsupportedReason = null;
+                return true;
+            }
+
+            if (string.Equals(effectiveBattleMode, "naval", StringComparison.Ordinal))
+            {
+                mapId = "naval";
+                unsupportedReason = null;
+                return true;
+            }
+
             mapId = null;
-            string effectiveBattleMode = string.IsNullOrWhiteSpace(battleMode) ? "solo" : battleMode;
             unsupportedReason =
-                $"Unsupported battleMode '{effectiveBattleMode}' (warMap='{warMap}', seed={seed}): " +
-                "web client uses battleMap/navalMap here, while only the 7 'war' maps are exported.";
+                $"Unsupported battleMode '{effectiveBattleMode}' (warMap='{warMap}', seed={seed}). " +
+                "Supported battleModes: war, solo, squad, naval.";
             return false;
         }
     }

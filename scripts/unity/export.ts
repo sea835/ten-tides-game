@@ -11,7 +11,9 @@ import {
   WAR_FORDS,
   WAR_MAP_LIST,
   WATER_LEVEL,
+  battleMap,
   emplacementSpots,
+  navalMap,
   riverX,
   scatterClutter,
   warMapById,
@@ -76,6 +78,21 @@ export interface MapExport {
   placements: Record<string, unknown>;
 }
 
+export const EXTRA_MAPS = [
+  { id: "island", name: "Đảo Sinh Tồn" },
+  { id: "naval", name: "Hải Chiến" },
+] as const;
+
+export const EXPORT_MAP_IDS: readonly string[] = [...WAR_MAP_LIST.map((m) => m.id), ...EXTRA_MAPS.map((m) => m.id)];
+
+function resolveExportTarget(mapId: string): { id: string; name: string; build: (seed: number) => BattleMap } {
+  const warInfo = WAR_MAP_LIST.find((m) => m.id === mapId);
+  if (warInfo) return { id: warInfo.id, name: warInfo.name, build: (seed) => warMapById(warInfo.id, seed) };
+  if (mapId === "island") return { id: "island", name: "Đảo Sinh Tồn", build: (seed) => battleMap(seed) };
+  if (mapId === "naval") return { id: "naval", name: "Hải Chiến", build: (seed) => navalMap(seed) };
+  throw new Error(`Không có bản đồ "${mapId}". Có: ${EXPORT_MAP_IDS.join(", ")}`);
+}
+
 /** Độ cao đúng như client vẽ (và như va chạm Rapier): lưới terrainGrids → heightfield → nội suy tam giác. */
 export function renderedHeight(map: BattleMap): { field: TerrainField; half: number; at: (x: number, z: number) => number } {
   const half = map.world.half ?? map.half ?? MAP_HALF_SIZE;
@@ -100,13 +117,12 @@ function frontierRiver(half: number): [number, number][] {
 }
 
 export function buildExport(opts: ExportOptions): MapExport {
-  const info = WAR_MAP_LIST.find((m) => m.id === opts.mapId);
-  if (!info) throw new Error(`Không có bản đồ "${opts.mapId}". Có: ${WAR_MAP_LIST.map((m) => m.id).join(", ")}`);
+  const target = resolveExportTarget(opts.mapId);
   const res = opts.res ?? DEFAULT_RES;
   if (res < 33 || res > 4097 || ((res - 1) & (res - 2)) !== 0) throw new Error(`--res phải là 2^n+1 trong [33, 4097], nhận ${res}`);
   if (!Number.isInteger(opts.seed) || opts.seed <= 0) throw new Error(`--seed phải là số nguyên dương, nhận ${opts.seed}`);
 
-  const map = warMapById(info.id, opts.seed);
+  const map = target.build(opts.seed);
   const { world } = map;
   const { half, at } = renderedHeight(map);
   const size = half * 2;
@@ -128,7 +144,7 @@ export function buildExport(opts: ExportOptions): MapExport {
   const heights = new Uint16Array(res * res);
   for (let k = 0; k < raw.length; k++) heights[k] = Math.round(((raw[k]! - min) / range) * U16_MAX);
 
-  const war = map.war!;
+  const war = map.war;
   const boxes = map.boxes.map((b) => ({
     x: r3(b.x),
     y: r3(b.y),
@@ -152,25 +168,31 @@ export function buildExport(opts: ExportOptions): MapExport {
   const emplacements = emplacementSpots(map).map((e) => ({ kind: e.kind, x: r3(e.x), y: r3(world.heightAt(e.x, e.z)), z: r3(e.z), rotY: r5(e.rotY) }));
   const flags = (map.flags ?? []).map((f) => ({ id: f.id, name: f.name, x: r3(f.x), y: r3(f.y), z: r3(f.z), r: f.r }));
   const sites = map.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, x: r3(s.x), z: r3(s.z), rx: s.rx, rz: s.rz, rot: r5(s.rot), h: s.h, ground: s.ground }));
-  const bases = Object.fromEntries((["blue", "red"] as const).map((side) => {
-    const b = war.bases[side];
-    return [side, { x: r3(b.x), y: r3(world.heightAt(b.x, b.z)), z: r3(b.z), face: r5(b.face) }];
-  }));
-  const helipads = Object.fromEntries((["blue", "red"] as const).map((side) => {
-    const p = war.helipads[side];
-    return [side, { x: r3(p.x), y: r3(p.y), z: r3(p.z), rotY: r5(p.rotY) }];
-  }));
+  const bases = war
+    ? Object.fromEntries((["blue", "red"] as const).map((side) => {
+        const b = war.bases[side];
+        return [side, { x: r3(b.x), y: r3(world.heightAt(b.x, b.z)), z: r3(b.z), face: r5(b.face) }];
+      }))
+    : undefined;
+  const helipads = war
+    ? Object.fromEntries((["blue", "red"] as const).map((side) => {
+        const p = war.helipads[side];
+        return [side, { x: r3(p.x), y: r3(p.y), z: r3(p.z), rotY: r5(p.rotY) }];
+      }))
+    : undefined;
   // Hồi sinh do server bốc ngẫu nhiên lúc chạy (apps/server/src/battle/war.ts, spawnPoint): xuất vùng hình vành khuyên.
   const spawnZones = [
-    ...(["blue", "red"] as const).map((side) => {
-      const b = war.bases[side];
-      const s = Math.sin(b.face);
-      const c = Math.cos(b.face);
-      return { kind: "base", side, x: r3(b.x + s * 38), z: r3(b.z + c * 38), r0: 2, r1: 16, face: r5(b.face) };
-    }),
+    ...(war
+      ? (["blue", "red"] as const).map((side) => {
+          const b = war.bases[side];
+          const s = Math.sin(b.face);
+          const c = Math.cos(b.face);
+          return { kind: "base", side, x: r3(b.x + s * 38), z: r3(b.z + c * 38), r0: 2, r1: 16, face: r5(b.face) };
+        })
+      : []),
     ...(map.flags ?? []).map((f) => ({ kind: "flag", flag: f.id, x: r3(f.x), z: r3(f.z), r0: r3(f.r * 0.4), r1: r3(f.r + 6) })),
   ];
-  const river = info.id === "frontier"
+  const river = target.id === "frontier"
     ? {
         rivers: [{ id: "song-xanh", centerline: frontierRiver(half), note: "Lòng sông đã khoét sẵn trong height.r16; mặt nước là mặt biển chung ở seaLevel." }],
         fords: WAR_FORDS.map((f) => ({ x: r3(f.x), z: r3(f.z) })),
@@ -179,15 +201,15 @@ export function buildExport(opts: ExportOptions): MapExport {
     : { rivers: [], fords: [], bridges: [], note: "Sông/cầu của bản đồ này chưa xuất riêng: lòng sông có trong height.r16, mặt cầu có trong boxes (deck: true)." };
 
   const placements = {
-    mapId: info.id,
+    mapId: target.id,
     seed: opts.seed,
     boxes,
     sites,
     flags,
-    bases,
+    ...(bases ? { bases } : {}),
     spawnZones,
-    helipads,
-    harbors: war.harbors.map((h) => ({ x: r3(h.x), z: r3(h.z) })),
+    ...(helipads ? { helipads } : {}),
+    harbors: war ? war.harbors.map((h) => ({ x: r3(h.x), z: r3(h.z) })) : [],
     emplacements,
     supplies: (map.supplies ?? []).map((s) => ({ x: r3(s.x), y: r3(s.y), z: r3(s.z) })),
     loot: map.loot.map((l) => ({ x: r3(l.x), y: r3(l.y), z: r3(l.z), tier: l.tier, ...(l.kind ? { kind: l.kind } : {}) })),
@@ -200,8 +222,8 @@ export function buildExport(opts: ExportOptions): MapExport {
   const meta: MapMeta = {
     format: "tentides-unity-map",
     version: 1,
-    mapId: info.id,
-    mapName: info.name,
+    mapId: target.id,
+    mapName: target.name,
     seed: opts.seed,
     biome: world.biome ?? "temperate",
     generatedBy: "scripts/unity/export.ts (pnpm export:unity)",
@@ -284,7 +306,7 @@ function main() {
   });
   const seed = Number(values.seed);
   const res = Number(values.res);
-  const targets = values.all ? WAR_MAP_LIST.map((m) => m.id) : [values.map];
+  const targets = values.all ? [...EXPORT_MAP_IDS] : [values.map];
   for (const mapId of targets) {
     const t0 = performance.now();
     const data = buildExport({ mapId, seed, res });

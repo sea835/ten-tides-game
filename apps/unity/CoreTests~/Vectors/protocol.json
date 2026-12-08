@@ -1,0 +1,8236 @@
+{
+ "generator": "scripts/unity/vectors/protocol.ts",
+ "note": "valid/invalid do zod safeParse phân loại. Số NaN/Infinity không ghi được vào JSON: zod từ chối chúng (kiểm ở generator, C# kiểm trong ProtocolTests).",
+ "names": {
+  "MessageNames": {
+   "Move": "move",
+   "Correct": "correct",
+   "Settings": "settings",
+   "CreateCharacter": "createCharacter",
+   "Buy": "buy",
+   "Sell": "sell",
+   "Place": "place",
+   "Unplace": "unplace",
+   "Kick": "kick",
+   "Start": "start",
+   "Pause": "pause",
+   "Ready": "ready",
+   "Trigger": "trigger",
+   "Choose": "choose",
+   "Ration": "ration",
+   "Nominate": "nominate",
+   "Ballot": "ballot",
+   "NightAction": "nightAction",
+   "Dig": "dig",
+   "Interact": "interact",
+   "Encounter": "encounter",
+   "Hold": "hold",
+   "Attack": "attack",
+   "Throw": "throw",
+   "Drop": "drop",
+   "Use": "use",
+   "Pickup": "pickup",
+   "Climb": "climb",
+   "PackCamp": "packCamp",
+   "Campfire": "campfire",
+   "Give": "give",
+   "Craft": "craft",
+   "GhostAction": "ghostAction",
+   "Suspect": "suspect",
+   "Star": "star",
+   "Starred": "starred",
+   "Build": "build",
+   "Assassinate": "assassinate",
+   "Fx": "fx",
+   "Knock": "knock",
+   "Private": "private",
+   "Chat": "chat",
+   "Rejected": "rejected",
+   "Fire": "fire",
+   "Reload": "reload",
+   "SwitchSlot": "switchSlot",
+   "BattleBuy": "battleBuy",
+   "BattleThrow": "battleThrow",
+   "PlaceMine": "placeMine",
+   "Melee": "melee",
+   "Heal": "heal",
+   "BattleSettings": "battleSettings",
+   "Shot": "shot",
+   "Hit": "hit",
+   "Hurt": "hurt",
+   "Boom": "boom",
+   "Collapse": "collapse",
+   "MyMines": "myMines",
+   "MineClick": "mineClick",
+   "VehicleEnter": "vehicleEnter",
+   "VehicleExit": "vehicleExit",
+   "VehicleMove": "vehicleMove",
+   "TankFire": "tankFire",
+   "VehicleSeat": "vehicleSeat",
+   "VehicleAim": "vehicleAim",
+   "VehicleGun": "vehicleGun",
+   "VehicleFx": "vehicleFx",
+   "HeliFlare": "heliFlare",
+   "AaLock": "aaLock",
+   "AirFx": "airFx",
+   "MortarFire": "mortarFire",
+   "MortarFx": "mortarFx",
+   "SquadOrder": "squadOrder",
+   "WarCommand": "warCommand",
+   "Possess": "possess",
+   "SquadBoard": "squadBoard",
+   "Ping": "ping",
+   "Rtt": "rtt",
+   "Radio": "radio",
+   "Respawn": "respawn",
+   "PickSide": "pickSide",
+   "Flag": "flag",
+   "Xp": "xp",
+   "MatchSummary": "matchSummary",
+   "Gadget": "gadget",
+   "PickClass": "pickClass",
+   "Streak": "streak",
+   "TowSteer": "towSteer",
+   "StreakFx": "streakFx",
+   "Points": "points",
+   "NavalPick": "navalPick",
+   "NavalStation": "navalStation",
+   "NavalHelm": "navalHelm",
+   "NavalAim": "navalAim",
+   "NavalFire": "navalFire",
+   "NavalUnit": "navalUnit",
+   "NavalAct": "navalAct",
+   "NavalFx": "navalFx"
+  },
+  "VoiceMessageNames": {
+   "Signal": "voiceSignal",
+   "Talk": "voiceTalk"
+  },
+  "SurvivalMessageNames": {
+   "Volcano": "volcano"
+  }
+ },
+ "messages": {
+  "AaLockMessage": {
+   "wire": "aaLock",
+   "fields": [
+    {
+     "name": "vid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "vid": "ăa#0#😀aa#-_0"
+    },
+    {
+     "vid": " ệ  ệệ#ăệ😀#"
+    },
+    {
+     "vid": "ệ-#_"
+    },
+    {
+     "vid": ""
+    },
+    {
+     "vid": "## ệZ"
+    },
+    {
+     "vid": " 0"
+    }
+   ],
+   "invalid": [
+    {
+     "vid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "vid": null
+    }
+   ]
+  },
+  "AssassinateMessage": {
+   "wire": "assassinate",
+   "fields": [
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "target": "_"
+    },
+    {
+     "target": "Z Z#0😀-_a😀ệ"
+    },
+    {
+     "target": ""
+    },
+    {
+     "target": "0#ă😀-ă0😀-😀-  ZaZ_-ă_aệ ă_😀a00 😀ă-_-Zệăă #0a0Z0aăa0#0Z0Za -ZZệaệ_"
+    },
+    {
+     "target": "Z😀Ză😀 Z0"
+    },
+    {
+     "target": " _😀 ệ😀ăaăZ--"
+    }
+   ],
+   "invalid": [
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "target": null
+    }
+   ]
+  },
+  "AttackMessage": {
+   "wire": "attack",
+   "fields": [
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -100",
+      "<= 100"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -100",
+      "<= 100"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "yaw": -33.893847384835965,
+     "pitch": -63.66090568618159
+    },
+    {
+     "yaw": -97.35963872759575,
+     "pitch": -55.30676867755232
+    },
+    {
+     "yaw": 64.39680825791388,
+     "pitch": -74.74406518789121
+    },
+    {
+     "yaw": -24.73549091334594,
+     "pitch": 100
+    },
+    {
+     "yaw": 100,
+     "pitch": -100
+    },
+    {
+     "yaw": 6.603316282348629,
+     "pitch": 32.41183790002847
+    }
+   ],
+   "invalid": [
+    {
+     "yaw": 86.48524989743589,
+     "pitch": -101
+    },
+    {
+     "yaw": -101,
+     "pitch": -101
+    },
+    {
+     "yaw": 101,
+     "pitch": 39.7783365813101
+    },
+    {
+     "yaw": -101,
+     "pitch": 101
+    },
+    {
+     "yaw": 100,
+     "pitch": -101
+    },
+    {
+     "yaw": 101,
+     "pitch": -5.158812433027194
+    },
+    {
+     "yaw": -101,
+     "pitch": -12.536982425471209
+    },
+    {
+     "yaw": 3.608361353247915,
+     "pitch": -101
+    },
+    {
+     "yaw": -101,
+     "pitch": -16.687410058442595
+    },
+    {
+     "yaw": 93.87127124944405,
+     "pitch": -101
+    }
+   ]
+  },
+  "BallotMessage": {
+   "wire": "ballot",
+   "fields": [
+    {
+     "name": "tie",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "tie": true
+    },
+    {
+     "tie": false
+    }
+   ],
+   "invalid": []
+  },
+  "BattleBuyMessage": {
+   "wire": "battleBuy",
+   "fields": [
+    {
+     "name": "item",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 40"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "item": ""
+    },
+    {
+     "item": "#0_#a a   😀ệ😀#😀#aaệ#😀ZZ- 😀#_Z0😀_ #_00😀 ă"
+    },
+    {
+     "item": "#ă"
+    },
+    {
+     "item": "ă0_ệ#-ệ_Z"
+    },
+    {
+     "item": "  😀0-0😀#😀aa"
+    },
+    {
+     "item": "a"
+    }
+   ],
+   "invalid": [
+    {
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "item": null
+    }
+   ]
+  },
+  "BattleSettingsMessage": {
+   "wire": "battleSettings",
+   "fields": [
+    {
+     "name": "bots",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 255"
+     ]
+    },
+    {
+     "name": "weather",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "BattleSettingsMessage.WeatherValues",
+     "values": [
+      "random",
+      "sunny",
+      "cloudy",
+      "rain",
+      "fog",
+      "storm",
+      "snow"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"random\", \"sunny\", \"cloudy\", \"rain\", \"fog\", \"storm\", \"snow\""
+     ]
+    },
+    {
+     "name": "time",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "BattleSettingsMessage.TimeValues",
+     "values": [
+      "random",
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"random\", \"dawn\", \"day\", \"dusk\", \"night\""
+     ]
+    },
+    {
+     "name": "mode",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "BattleSettingsMessage.ModeValues",
+     "values": [
+      "solo",
+      "squad",
+      "war",
+      "naval"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"solo\", \"squad\", \"war\", \"naval\""
+     ]
+    },
+    {
+     "name": "tickets",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 5000"
+     ]
+    },
+    {
+     "name": "vehicles",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "map",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 32"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "bots": 242,
+     "time": "dusk",
+     "mode": "solo",
+     "tickets": 3911,
+     "vehicles": true,
+     "map": "  #"
+    },
+    {
+     "time": "night",
+     "tickets": 1342,
+     "vehicles": false,
+     "map": "ệ0ăaZ"
+    },
+    {
+     "bots": 180,
+     "tickets": 2340,
+     "vehicles": false,
+     "map": "0ăăa😀😀_ă😀"
+    },
+    {
+     "weather": "sunny",
+     "mode": "solo",
+     "tickets": 1033,
+     "vehicles": false,
+     "map": "😀0#😀# aa_ #ă#0😀ệ😀 😀ăă0Z#😀a0 😀 #_"
+    },
+    {
+     "time": "dawn",
+     "tickets": 2706,
+     "map": "_- -😀Z0Z0Z"
+    },
+    {
+     "weather": "random",
+     "time": "night",
+     "mode": "war",
+     "tickets": 2015,
+     "vehicles": false
+    }
+   ],
+   "invalid": [
+    {
+     "bots": 166,
+     "weather": "cloudy",
+     "time": "random",
+     "mode": "naval",
+     "tickets": 5001,
+     "vehicles": true
+    },
+    {
+     "bots": -1,
+     "time": "night",
+     "mode": "squad",
+     "tickets": 5001,
+     "vehicles": false
+    },
+    {
+     "bots": -1,
+     "weather": "zz_17",
+     "mode": "solo",
+     "tickets": 5001,
+     "map": "#-0😀-Z_0a a"
+    },
+    {
+     "bots": 116,
+     "time": "dusk",
+     "mode": "zz_10",
+     "tickets": -1,
+     "vehicles": false,
+     "map": "-_ệZ   #😀aă-"
+    },
+    {
+     "bots": -1,
+     "weather": "snow",
+     "mode": "squad",
+     "tickets": 335,
+     "vehicles": false,
+     "map": "😀0_😀Z _ #😀Z"
+    },
+    {
+     "bots": 256,
+     "weather": "cloudy",
+     "time": "night",
+     "mode": "war",
+     "vehicles": true
+    },
+    {
+     "bots": -1,
+     "weather": "fog",
+     "time": "zz_70",
+     "mode": "war",
+     "tickets": 5001,
+     "map": "😀ệệăZ00#  a0ă 😀😀_ă0Za 😀0😀aệ-#aaa"
+    },
+    {
+     "bots": 256,
+     "time": "day",
+     "mode": "squad",
+     "vehicles": false,
+     "map": " _"
+    },
+    {
+     "bots": 145,
+     "weather": "sunny",
+     "time": "day",
+     "mode": "solo",
+     "tickets": -1,
+     "vehicles": true
+    },
+    {
+     "bots": 256,
+     "weather": "storm",
+     "mode": "war",
+     "tickets": -1,
+     "vehicles": false,
+     "map": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "BattleThrowMessage": {
+   "wire": "battleThrow",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "BattleThrowMessage.KindValues",
+     "values": [
+      "frag",
+      "smoke",
+      "flash"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"frag\", \"smoke\", \"flash\""
+     ]
+    },
+    {
+     "name": "o",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "v",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "smoke",
+     "o": [
+      -240.46661271231244,
+      -807.7901846489772,
+      -563.0716213997952
+     ],
+     "v": [
+      -337.246861784162,
+      -982.5081546507362,
+      -241.68270079724994
+     ]
+    },
+    {
+     "kind": "smoke",
+     "o": [
+      -647.0929844021699,
+      -751.4566706957589,
+      0
+     ],
+     "v": [
+      -894.0579292973019,
+      -436.2256882754764,
+      -218.6379302029054
+     ]
+    },
+    {
+     "kind": "smoke",
+     "o": [
+      -363.3939659779993,
+      -626.3050874800864,
+      -598.03168566724
+     ],
+     "v": [
+      -748.6408339317953,
+      -648.5313137814351,
+      -830.9426643463023
+     ]
+    },
+    {
+     "kind": "frag",
+     "o": [
+      -538.8085859911791,
+      -224.99964601355077,
+      -549.3602212513983
+     ],
+     "v": [
+      -186.53968549542674,
+      -1000,
+      -984.0500154610984
+     ]
+    },
+    {
+     "kind": "frag",
+     "o": [
+      -271.43645364554595,
+      -56.86341401233835,
+      -821.0207273828411
+     ],
+     "v": [
+      -579.3171861835747,
+      -91.5120462635117,
+      -303.0587722816615
+     ]
+    },
+    {
+     "kind": "frag",
+     "o": [
+      0,
+      -409.4277704160389,
+      -445.31668530009586
+     ],
+     "v": [
+      -128.93501795602492,
+      -450.08633652607955,
+      -452.32714631304
+     ]
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "zz_6",
+     "o": null,
+     "v": [
+      -176.3578367118197,
+      -648.9854564941754
+     ]
+    },
+    {
+     "kind": "zz_76",
+     "o": [
+      -984.8287469578082,
+      -406.09145040388955,
+      -218.64516679766768
+     ],
+     "v": [
+      -283.03249965895986,
+      -623.7381519971514,
+      -360.2304029311281
+     ]
+    },
+    {
+     "kind": "zz_68",
+     "o": [
+      -262.47252532037714,
+      -776.9828158735693,
+      -370.03609570294384,
+      -456.5854284281553
+     ],
+     "v": [
+      -281.4714783219299,
+      -767.8972833732273,
+      -499.7367060886886
+     ]
+    },
+    {
+     "kind": "zz_45",
+     "o": [
+      -981.5611546889194,
+      -822.4682358590434,
+      0
+     ],
+     "v": [
+      0,
+      -841.9732424585009,
+      -791.9472966312435
+     ]
+    },
+    {
+     "kind": "smoke",
+     "o": [
+      -96.07998390064051,
+      -625.4053944194945,
+      -689.8982214702843
+     ],
+     "v": [
+      -895.0466265828651,
+      -820.9430573309344,
+      -387.00356884717337,
+      -487.1477732434887
+     ]
+    },
+    {
+     "kind": "zz_91",
+     "o": [
+      -273.8462569307876,
+      -11.226087702515883,
+      -388.59982553918985
+     ],
+     "v": [
+      -849.6129770859582,
+      0,
+      -964.7503611205174
+     ]
+    },
+    {
+     "kind": "frag",
+     "o": null,
+     "v": [
+      -383.2865945441937,
+      -558.689987951851
+     ]
+    },
+    {
+     "kind": "zz_82",
+     "o": [
+      -40.34131659332695,
+      -435.85027196516046,
+      -616.5370894484273
+     ],
+     "v": [
+      -871.3577359577077,
+      -288.37636249066327
+     ]
+    },
+    {
+     "kind": "smoke",
+     "o": [
+      -101.6433385350997,
+      -574.4793413267587,
+      -34.824196677123155
+     ],
+     "v": [
+      -295.5112579624242,
+      -777.9898310733861
+     ]
+    },
+    {
+     "kind": "zz_16",
+     "o": [
+      0,
+      -75.47418089963298,
+      -626.3066600151085
+     ],
+     "v": [
+      -726.8399611245081,
+      -263.5290236850925,
+      -778.735659009342
+     ]
+    }
+   ]
+  },
+  "BuildMessage": {
+   "wire": "build",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "rot",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -100",
+      "<= 100"
+     ]
+    },
+    {
+     "name": "level",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 3"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "_",
+     "x": -130.25328100344245,
+     "z": -713.1568915193393,
+     "rot": 40.308406099848355,
+     "level": 1
+    },
+    {
+     "kind": "ă#",
+     "x": -1000,
+     "z": -715.8251549285669,
+     "rot": -44.757132683505496,
+     "level": 2
+    },
+    {
+     "kind": "Z _#ệ#_ă0_Z-#-#_Z😀_-0ệ-a#-# ệ-#a0a-😀 0a --😀ệ-__0Zệ😀#_ZZ😀a_😀ă--ệệ",
+     "x": -316.22284130121807,
+     "z": -368.780916362442,
+     "rot": -71.3633313757426
+    },
+    {
+     "kind": "aZ0",
+     "x": 0,
+     "z": -795.7980265163858,
+     "rot": -25.0319461284182,
+     "level": 0
+    },
+    {
+     "kind": "Z# -0 a",
+     "x": -596.6644893998043,
+     "z": -534.0361505819271,
+     "rot": -63.801699398662706,
+     "level": 3
+    },
+    {
+     "kind": "--aZ#aa 0ệ",
+     "x": -707.6819546106333,
+     "z": -807.1193881005207,
+     "rot": -35.79022781077521,
+     "level": 3
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "#_ăệZ a😀0",
+     "x": -564.0084180447218,
+     "z": -36.72536427778607,
+     "rot": -16.468689435802403,
+     "level": -1
+    },
+    {
+     "kind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -842.4142242126,
+     "z": -355.3050723677617,
+     "rot": 101
+    },
+    {
+     "kind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -72.6200193570512,
+     "z": -768.3791761835618,
+     "rot": 67.49397158390826,
+     "level": 3
+    },
+    {
+     "kind": "ệ😀Z#",
+     "x": -740.6147541782973,
+     "z": -193.1642430611779,
+     "rot": -72.5736206388331,
+     "level": -1
+    },
+    {
+     "kind": "ệ 0😀",
+     "x": -996.814336485418,
+     "z": -961.5512400160329,
+     "rot": 101,
+     "level": 4
+    },
+    {
+     "kind": "",
+     "x": -654.5025726850964,
+     "z": -657.8635359089449,
+     "rot": 101,
+     "level": 4
+    },
+    {
+     "kind": "😀0😀😀#0ăăZZa0 😀ă# _Z#aăệệ😀ă_#ệZ_ aa_--__  ệa ăZ_0_ệ ệ😀--😀 😀ăa Ză-",
+     "x": -162.07223753053268,
+     "z": -44.67717306714587,
+     "rot": -100,
+     "level": -1
+    },
+    {
+     "kind": null,
+     "x": -595.1415523278188,
+     "z": -156.76341028552315,
+     "rot": 51.2554359432024,
+     "level": 1
+    },
+    {
+     "kind": null,
+     "x": -313.9238984754163,
+     "z": -573.9323831918636,
+     "rot": -86.53678927876837
+    },
+    {
+     "kind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -442.4674113286104,
+     "z": -627.4838002678714,
+     "rot": -1.422837278315896
+    }
+   ]
+  },
+  "BuyMessage": {
+   "wire": "buy",
+   "fields": [
+    {
+     "name": "itemId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "itemId": ""
+    },
+    {
+     "itemId": "ă__"
+    },
+    {
+     "itemId": "#"
+    },
+    {
+     "itemId": "ă 😀0😀ăaZZă_#00aệăa-ă#  -_a #ăZZăệăệZ😀ăa_#-#ệ0ệệệ00_aệZ_a00#ệ😀ệ0#"
+    },
+    {
+     "itemId": "0_ệăZ#"
+    },
+    {
+     "itemId": "#ăệ"
+    }
+   ],
+   "invalid": [
+    {
+     "itemId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "itemId": null
+    }
+   ]
+  },
+  "ChatMessage": {
+   "wire": "chat",
+   "fields": [
+    {
+     "name": "text",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "trimmed",
+      "length >= 1",
+      "length <= 200"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "text": "QbôQbQ7😀7ôQô"
+    },
+    {
+     "text": "aQa7bôô7"
+    },
+    {
+     "text": "bôbabô7aôabôôQa7a77😀aôaôôb7ô😀😀a7aQôôQôôaôaô😀7Qô😀😀QQb7baQbaaôQbQQôb7bbô😀😀Q😀ôabôaQaaQôQ😀Qa😀ô😀😀7ôbbaôôôQabQa😀aô😀😀7bb😀ababQaQabQbôaaô😀bQaaôô77😀😀7ba😀7Qaab😀Qô77😀Qa7bbôôQôQ7bôaôQ7😀ababbô😀aQQ😀a😀Q7Q😀ôôQô7QôQ7ô"
+    },
+    {
+     "text": "77b😀ô7b😀abQ7"
+    },
+    {
+     "text": "😀b7😀baQbQb😀Q "
+    },
+    {
+     "text": "ôôô777Q😀ôaab7ô7😀Q😀😀ô😀ôbô7a7😀ô7😀Q😀b7777😀abôa7😀a77😀aa😀ôQQaa😀abQQ7QQQQ77😀Q😀😀bô7a7ôQ😀QQQbbabôb😀Qôôôôa😀ôQbb7b7Qaabbbaôb😀bb7aa😀Q😀😀😀bbaôôQabQa77ô😀ô77b😀aa7ababôQbôQôQa7bQ7b7QQôaôabbQôbabb7b😀aQ7ôb😀bô😀77bbbô7bb "
+    }
+   ],
+   "invalid": [
+    {
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "text": null
+    },
+    {
+     "text": ""
+    },
+    {
+     "text": " \t"
+    }
+   ]
+  },
+  "ChooseMessage": {
+   "wire": "choose",
+   "fields": [
+    {
+     "name": "anchorId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "choiceId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "anchorId": "😀Z-_",
+     "choiceId": "#Za#"
+    },
+    {
+     "anchorId": "Z",
+     "choiceId": "0-ệZ_Z Z"
+    },
+    {
+     "anchorId": "aaăZăZệệ_ ",
+     "choiceId": "#ă#"
+    },
+    {
+     "anchorId": "_-ăă",
+     "choiceId": "😀ệ😀😀Z"
+    },
+    {
+     "anchorId": "a0aZ_ệ😀ệ 0ệ#ệệ#😀ă😀Z_a 😀😀ăa😀 --0#😀ă-ệ  aa😀ZZă😀Z😀😀Z_a Zệ-0😀__-# 00",
+     "choiceId": "ệ#a_Za_ă#"
+    },
+    {
+     "anchorId": " 😀ệệ",
+     "choiceId": "-Z-#😀aệ_-ă"
+    }
+   ],
+   "invalid": [
+    {
+     "anchorId": "",
+     "choiceId": null
+    },
+    {
+     "anchorId": null,
+     "choiceId": "_😀ệZăZ"
+    },
+    {
+     "anchorId": "😀ă-aZ",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "choiceId": "_aă -##ệa Z#"
+    },
+    {
+     "anchorId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": "#ệệZệ😀Zệ",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "choiceId": "a# 😀a"
+    },
+    {
+     "anchorId": "Zệ😀 _a# Z",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": "😀ăệaa😀0a😀 0ă😀#ă###-😀aaa # ăa- aZa0# 0_ệă😀- Zăă0_Z -0ă0_ă 0-ă##ă ",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": "ệ",
+     "choiceId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "ClimbMessage": {
+   "wire": "climb",
+   "fields": [
+    {
+     "name": "treeId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "treeId": "_ă😀a# "
+    },
+    {
+     "treeId": " - ZZệa😀"
+    },
+    {
+     "treeId": "_ệaZă_ă 😀😀_a_😀_ệệ_ệaệaăa_😀_Z__ _#-ệZ#ệa-a_-ă-Z0-Z😀ệ#ệ-_ZZ-0a_ZZệ"
+    },
+    {
+     "treeId": "#😀😀0"
+    },
+    {
+     "treeId": "_---"
+    },
+    {
+     "treeId": "Z0ệ  #ệ ă0#aa_aZa - -ệ_aệ0 Z___ZZ_-_--ệ -_#ệ -#ă_- #😀_ZaZ Z_0#Z#"
+    }
+   ],
+   "invalid": [
+    {
+     "treeId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "treeId": null
+    }
+   ]
+  },
+  "CraftMessage": {
+   "wire": "craft",
+   "fields": [
+    {
+     "name": "itemId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "itemId": "aă-0"
+    },
+    {
+     "itemId": "_  _0😀ăệệ😀 ệa-Z0_Zệ_ZZệăăệ- _ệ0-_   _#_Z-ệ0-ă😀0-a 0#-0_##ệ#Z😀ă0a"
+    },
+    {
+     "itemId": ""
+    },
+    {
+     "itemId": "ă_ăZ0ă"
+    },
+    {
+     "itemId": "Z_😀"
+    },
+    {
+     "itemId": "_0"
+    }
+   ],
+   "invalid": [
+    {
+     "itemId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "itemId": null
+    }
+   ]
+  },
+  "CreateCharacterMessage": {
+   "wire": "createCharacter",
+   "fields": [
+    {
+     "name": "stats",
+     "kind": "object",
+     "csharp": "CreateCharacterMessage.Stats",
+     "fields": [
+      {
+       "name": "strength",
+       "kind": "int",
+       "csharp": "int",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "integer",
+        ">= 1",
+        "<= 5"
+       ]
+      },
+      {
+       "name": "dexterity",
+       "kind": "int",
+       "csharp": "int",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "integer",
+        ">= 1",
+        "<= 5"
+       ]
+      },
+      {
+       "name": "intellect",
+       "kind": "int",
+       "csharp": "int",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "integer",
+        ">= 1",
+        "<= 5"
+       ]
+      },
+      {
+       "name": "charisma",
+       "kind": "int",
+       "csharp": "int",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "integer",
+        ">= 1",
+        "<= 5"
+       ]
+      },
+      {
+       "name": "nerve",
+       "kind": "int",
+       "csharp": "int",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "integer",
+        ">= 1",
+        "<= 5"
+       ]
+      }
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "object"
+     ]
+    },
+    {
+     "name": "background",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "CreateCharacterMessage.BackgroundValues",
+     "values": [
+      "old_sailor",
+      "ex_medic",
+      "hunter",
+      "archaeologist",
+      "rich_kid",
+      "gambler",
+      "carpenter",
+      "guide"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"old_sailor\", \"ex_medic\", \"hunter\", \"archaeologist\", \"rich_kid\", \"gambler\", \"carpenter\", \"guide\""
+     ]
+    },
+    {
+     "name": "flaw",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "CreateCharacterMessage.FlawValues",
+     "values": [
+      "fear_heights",
+      "fear_dark",
+      "greedy",
+      "alcoholic",
+      "liar",
+      "clumsy"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"fear_heights\", \"fear_dark\", \"greedy\", \"alcoholic\", \"liar\", \"clumsy\""
+     ]
+    },
+    {
+     "name": "bio",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 280"
+     ]
+    },
+    {
+     "name": "color",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "CreateCharacterMessage.ColorValues",
+     "values": [
+      "#e4572e",
+      "#29335c",
+      "#f3a712",
+      "#669bbc",
+      "#8a4fff",
+      "#2a9d8f",
+      "#d1495b",
+      "#6a994e"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"#e4572e\", \"#29335c\", \"#f3a712\", \"#669bbc\", \"#8a4fff\", \"#2a9d8f\", \"#d1495b\", \"#6a994e\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "stats": {
+      "strength": 2,
+      "dexterity": 5,
+      "intellect": 4,
+      "charisma": 4,
+      "nerve": 4
+     },
+     "background": "rich_kid",
+     "flaw": "alcoholic",
+     "bio": " _#0-😀a",
+     "color": "#2a9d8f"
+    },
+    {
+     "stats": {
+      "strength": 3,
+      "dexterity": 5,
+      "intellect": 1,
+      "charisma": 5,
+      "nerve": 1
+     },
+     "background": "hunter",
+     "flaw": "greedy",
+     "bio": "ZăZệệZệ#",
+     "color": "#f3a712"
+    },
+    {
+     "stats": {
+      "strength": 5,
+      "dexterity": 3,
+      "intellect": 1,
+      "charisma": 5,
+      "nerve": 2
+     },
+     "background": "carpenter",
+     "flaw": "fear_heights",
+     "bio": "_0ệ-#😀",
+     "color": "#f3a712"
+    },
+    {
+     "stats": {
+      "strength": 3,
+      "dexterity": 5,
+      "intellect": 5,
+      "charisma": 1,
+      "nerve": 3
+     },
+     "background": "old_sailor",
+     "flaw": "alcoholic",
+     "bio": "0_ă_ 0a ệ",
+     "color": "#2a9d8f"
+    },
+    {
+     "stats": {
+      "strength": 5,
+      "dexterity": 1,
+      "intellect": 5,
+      "charisma": 5,
+      "nerve": 1
+     },
+     "background": "ex_medic",
+     "flaw": "clumsy",
+     "bio": "😀",
+     "color": "#669bbc"
+    },
+    {
+     "stats": {
+      "strength": 1,
+      "dexterity": 4,
+      "intellect": 3,
+      "charisma": 3,
+      "nerve": 1
+     },
+     "background": "ex_medic",
+     "flaw": "clumsy",
+     "bio": "aă a",
+     "color": "#669bbc"
+    }
+   ],
+   "invalid": [
+    {
+     "stats": {
+      "strength": 6,
+      "dexterity": 0,
+      "intellect": 5,
+      "charisma": 6,
+      "nerve": 0
+     },
+     "background": "hunter",
+     "flaw": "liar",
+     "bio": " a😀ệ-",
+     "color": "zz_93"
+    },
+    {
+     "stats": {
+      "strength": 5,
+      "dexterity": 4,
+      "intellect": 0,
+      "charisma": 1,
+      "nerve": 6
+     },
+     "background": "archaeologist",
+     "flaw": "zz_25",
+     "bio": null,
+     "color": "#e4572e"
+    },
+    {
+     "stats": {
+      "strength": 1,
+      "dexterity": 0,
+      "intellect": 0,
+      "charisma": 1,
+      "nerve": 0
+     },
+     "background": "carpenter",
+     "flaw": "zz_93",
+     "bio": "",
+     "color": "zz_66"
+    },
+    {
+     "stats": {
+      "strength": 0,
+      "dexterity": 0,
+      "intellect": 5,
+      "charisma": 1,
+      "nerve": 3
+     },
+     "background": "rich_kid",
+     "flaw": "liar",
+     "bio": " 😀_##0Za😀_ệ",
+     "color": "#f3a712"
+    },
+    {
+     "stats": {
+      "strength": 2,
+      "dexterity": 0,
+      "intellect": 6,
+      "charisma": 4,
+      "nerve": 2
+     },
+     "background": "gambler",
+     "flaw": "alcoholic",
+     "bio": "-ệZ_Z-#😀😀_-ệ",
+     "color": "#f3a712"
+    },
+    {
+     "stats": {
+      "strength": 6,
+      "dexterity": 1,
+      "intellect": 3,
+      "charisma": 0,
+      "nerve": 5
+     },
+     "background": "guide",
+     "flaw": "alcoholic",
+     "bio": null,
+     "color": "zz_93"
+    },
+    {
+     "stats": {
+      "strength": 4,
+      "dexterity": 0,
+      "intellect": 6,
+      "charisma": 4,
+      "nerve": 0
+     },
+     "background": "archaeologist",
+     "flaw": "clumsy",
+     "bio": "_ệ ệệệ_#Z#-Z#ă-_Ză_Zệ-ệ###a#a#ệaă😀-Zaệaệ#ệ0_ă😀#-#0 ệ😀ệệ#-aa😀#😀0--Zaă_#Z_ệaệ_0__Z_ệ_a-ă😀 a😀#aăệ aệZ _aaă😀a😀--Z# Z 0#ăZ-_#__ệ😀0Zệ #Z 😀Z a_-__aăaệ😀ă##ệZệ😀ệệ#0-ăa0a#Z#ệaă-0a_ #-ệ--Z0 _-😀ệệ_ăệă0 😀ă---a _ ệ0Z ă-0aệ_000Za##__ăệệă#_# ZZ00😀0  --0Zệ0ZZ#ă ăZ😀 ă0ệaa aaă-##  0Zệ_😀#Z0 aZ😀ZZZ 😀",
+     "color": "zz_17"
+    },
+    {
+     "stats": {
+      "strength": 2,
+      "dexterity": 1,
+      "intellect": 5,
+      "charisma": 3,
+      "nerve": 1
+     },
+     "background": "archaeologist",
+     "flaw": "liar",
+     "bio": null,
+     "color": "#2a9d8f"
+    },
+    {
+     "stats": {
+      "strength": 2,
+      "dexterity": 4,
+      "intellect": 6,
+      "charisma": 6,
+      "nerve": 5
+     },
+     "background": "gambler",
+     "flaw": "fear_dark",
+     "bio": "ă",
+     "color": "zz_39"
+    },
+    {
+     "stats": {
+      "strength": 5,
+      "dexterity": 0,
+      "intellect": 0,
+      "charisma": 4,
+      "nerve": 0
+     },
+     "background": "rich_kid",
+     "flaw": "greedy",
+     "bio": " _Ză0ă#aa😀",
+     "color": "#d1495b"
+    }
+   ]
+  },
+  "FireMessage": {
+   "wire": "fire",
+   "fields": [
+    {
+     "name": "weapon",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "o",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "rays",
+     "kind": "array",
+     "csharp": "double[][]",
+     "item": {
+      "kind": "tuple",
+      "csharp": "double[]",
+      "length": 3
+     },
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "array",
+      "length >= 1",
+      "length <= 12"
+     ]
+    },
+    {
+     "name": "hits",
+     "kind": "array",
+     "csharp": "FireMessage.HitsItem[]",
+     "item": {
+      "kind": "object",
+      "csharp": "FireMessage.HitsItem",
+      "fields": [
+       {
+        "name": "target",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "length <= 64"
+        ]
+       },
+       {
+        "name": "part",
+        "kind": "enum",
+        "csharp": "string",
+        "valuesClass": "FireMessage.HitsItem.PartValues",
+        "values": [
+         "head",
+         "body"
+        ],
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "one of \"head\", \"body\""
+        ]
+       },
+       {
+        "name": "d",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "finite",
+         ">= 0",
+         "<= 1000"
+        ]
+       },
+       {
+        "name": "ray",
+        "kind": "int",
+        "csharp": "int",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "integer",
+         ">= 0",
+         "<= 11"
+        ]
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "array",
+      "length <= 12"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "weapon": "",
+     "o": [
+      -863.0196402498516,
+      -1000,
+      -30.415581471172118
+     ],
+     "rays": [
+      [
+       -179.72435945465827,
+       -980.2510751565978,
+       -267.731117126183
+      ],
+      [
+       -1000,
+       -542.4058643951244,
+       -526.9731232668673
+      ],
+      [
+       -774.7441520823594,
+       -389.51342810744507,
+       -168.06930472810382
+      ],
+      [
+       -946.6535549768023,
+       -748.2600846462525,
+       -411.4775586415784
+      ],
+      [
+       -221.35132634515583,
+       -341.6210747015033,
+       -1000
+      ]
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "body",
+       "d": 0,
+       "ray": 10
+      },
+      {
+       "target": "-a😀-😀",
+       "part": "body",
+       "d": 105.7632231327938,
+       "ray": 11
+      }
+     ]
+    },
+    {
+     "weapon": "#",
+     "o": [
+      -932.1179658005746,
+      -461.06517930706775,
+      -58.284120708261526
+     ],
+     "rays": [
+      [
+       -201.18676097861294,
+       -988.7299500017659,
+       -672.1564485189529
+      ]
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "head",
+       "d": 630.9471282107951,
+       "ray": 6
+      }
+     ]
+    },
+    {
+     "weapon": "-ă_#😀0ă#_#0😀#Z 😀ăZ0_ăệệăăệZ_-_ệ0😀-😀😀aệ00 0 -#0Z  _ ZăZ#ZZaa_0_ệ-",
+     "o": [
+      -664.2841074633039,
+      0,
+      -635.2470024104165
+     ],
+     "rays": [
+      [
+       -555.0676716890549,
+       -930.74727871028,
+       -362.6769479826079
+      ],
+      [
+       -591.1011834268523,
+       -482.3491369886468,
+       -515.1784749742671
+      ]
+     ],
+     "hits": [
+      {
+       "target": "--0😀 ",
+       "part": "head",
+       "d": 302.93204514408205,
+       "ray": 6
+      }
+     ]
+    },
+    {
+     "weapon": "__ #😀0__",
+     "o": [
+      -906.487690119619,
+      -784.5902406572266,
+      -702.7671309747091
+     ],
+     "rays": [
+      [
+       0,
+       -351.66483050956197,
+       -481.8752998696407
+      ],
+      [
+       -165.5115371662573,
+       -216.1305990127064,
+       -974.1849377225744
+      ],
+      [
+       -752.0634484913046,
+       -207.2437323541892,
+       -1000
+      ],
+      [
+       0,
+       -558.7349616618621,
+       -876.0213181364843
+      ],
+      [
+       -431.01591024780726,
+       -405.94410219593567,
+       -607.1521990391841
+      ]
+     ],
+     "hits": [
+      {
+       "target": "_0-ăZ-😀😀-",
+       "part": "body",
+       "d": 217.75588357433398,
+       "ray": 1
+      }
+     ]
+    },
+    {
+     "weapon": "a00a00Z#",
+     "o": [
+      -774.863092214636,
+      -187.84874080779537,
+      -795.948098604592
+     ],
+     "rays": [
+      [
+       -530.8168223791248,
+       -303.80250428035527,
+       -299.21082238884446
+      ]
+     ],
+     "hits": [
+      {
+       "target": "0#aZ",
+       "part": "body",
+       "d": 646.6199889642573,
+       "ray": 5
+      }
+     ]
+    },
+    {
+     "weapon": "",
+     "o": [
+      -853.3659541521911,
+      -878.2001042923293,
+      -336.5387113589294
+     ],
+     "rays": [
+      [
+       -603.9629143112293,
+       -591.2863737564655,
+       -251.85220841727266
+      ]
+     ],
+     "hits": [
+      {
+       "target": "😀",
+       "part": "head",
+       "d": 1000,
+       "ray": 6
+      },
+      {
+       "target": "_Z-Z aă_ệ0-#😀-0ă#aăăệ_😀 #0_0 -_ệZ##😀ă😀ệ #😀_Z-a_-ă0😀a😀Zệ#a😀##ệ-0ă",
+       "part": "body",
+       "d": 395.45456227852685,
+       "ray": 5
+      }
+     ]
+    }
+   ],
+   "invalid": [
+    {
+     "weapon": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "o": [
+      -34.816859499724046,
+      -539.5448017660668,
+      -629.0100211766875
+     ],
+     "rays": [
+      [
+       -146.30942376912378,
+       0,
+       -451.6143704834915
+      ],
+      [
+       -976.7459865601193,
+       -819.4129621279566,
+       -540.7240714836377,
+       -975.7489113462614
+      ],
+      [
+       -848.4197403516699,
+       -1000
+      ]
+     ],
+     "hits": [
+      {
+       "target": "ệ#ăă- ệ_##",
+       "part": "zz_88",
+       "d": 1001,
+       "ray": 10
+      },
+      {
+       "target": "#ZZ0Zệệ#ă",
+       "part": "head",
+       "d": 412.6633904448859,
+       "ray": -1
+      },
+      {
+       "target": "😀ă-Z😀 ệ#",
+       "part": "head",
+       "d": 1001,
+       "ray": -1
+      },
+      {
+       "target": "😀a0_",
+       "part": "head",
+       "d": 817.1572232699833,
+       "ray": 10
+      },
+      {
+       "target": "0aa-#Z_-ăệ",
+       "part": "body",
+       "d": 261.9449500649697,
+       "ray": 12
+      },
+      {
+       "target": "",
+       "part": "head",
+       "d": 1001,
+       "ray": -1
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "head",
+       "d": 34.55323799635238,
+       "ray": -1
+      },
+      {
+       "target": "-😀0ă_",
+       "part": "zz_57",
+       "d": 979.2155259199776,
+       "ray": 2
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "body",
+       "d": 106.85553869511048,
+       "ray": 3
+      },
+      {
+       "target": "",
+       "part": "head",
+       "d": 1001,
+       "ray": -1
+      },
+      {
+       "target": "ệăa_0😀",
+       "part": "head",
+       "d": 253.83372198707792,
+       "ray": -1
+      },
+      {
+       "target": "😀#😀😀ă#_Z0",
+       "part": "zz_46",
+       "d": 916.6021417844329,
+       "ray": -1
+      },
+      {
+       "target": "",
+       "part": "zz_77",
+       "d": 628.2862145517962,
+       "ray": 3
+      }
+     ]
+    },
+    {
+     "weapon": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "o": null,
+     "rays": [
+      [
+       -164.32442200300875,
+       -582.8424551029004,
+       -742.1106436013356
+      ],
+      [
+       -224.04516312264366,
+       -416.19491877071687,
+       -538.0376796839214
+      ],
+      [
+       -300.80837152117897,
+       -491.52156334122685,
+       -736.991457933282
+      ],
+      [
+       -53.08590968383521,
+       0,
+       0
+      ],
+      [
+       -409.5193089974979,
+       -254.47244967096844,
+       -23.947613143139392,
+       -743.9158751569679
+      ]
+     ],
+     "hits": []
+    },
+    {
+     "weapon": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "o": [
+      -313.3024072096025,
+      -659.4593781632445,
+      -253.8558608773825
+     ],
+     "rays": [
+      [
+       -446.71520910081074,
+       -1000,
+       -386.35992309143296
+      ],
+      [
+       -508.87876021021,
+       0
+      ],
+      [
+       -338.0084141390188,
+       -556.7829842299465,
+       0
+      ],
+      [
+       -567.5064658566178,
+       -282.29039234924824
+      ],
+      [
+       -647.3264348397568,
+       -760.3953972496315
+      ]
+     ],
+     "hits": [
+      {
+       "target": "a0ă ",
+       "part": "body",
+       "d": 149.99529917805924,
+       "ray": 11
+      },
+      {
+       "target": " ",
+       "part": "body",
+       "d": -1,
+       "ray": -1
+      },
+      {
+       "target": "",
+       "part": "zz_67",
+       "d": 824.4451168067973,
+       "ray": 12
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "head",
+       "d": 0,
+       "ray": 2
+      }
+     ]
+    },
+    {
+     "weapon": "ă 😀0_😀ệ",
+     "o": [
+      -621.7188996822857,
+      -454.1387392547954,
+      -252.38994042353465
+     ],
+     "rays": [
+      [
+       -818.8497522138073,
+       -415.4697314628703,
+       -568.3765920457365,
+       -1000
+      ],
+      [
+       -31.05692686475379,
+       -764.6760946244727,
+       -272.17676397194384
+      ],
+      [
+       -961.958137061885,
+       -486.52512481169015,
+       -220.95349361096316,
+       -332.83402397010286
+      ],
+      [
+       -112.36362177361593,
+       -653.3007810715782,
+       -772.7427413112032
+      ],
+      [
+       -105.19591377770053,
+       -708.090151547369,
+       -58.07951490293567
+      ],
+      [
+       -279.10556329240967,
+       -505.33527465775796
+      ],
+      [
+       -473.541975317792,
+       -786.5582205072758,
+       -921.0099900477776
+      ],
+      [
+       -568.9116164698587,
+       -1000,
+       -1000
+      ],
+      [
+       -953.0889422138775,
+       -996.0183003513893,
+       -9.546379086782622
+      ],
+      [
+       -555.7845904987905,
+       -776.7001029940927,
+       -456.48043901448364
+      ],
+      [
+       -910.8449769815109,
+       -602.598657990451
+      ],
+      [
+       -143.9257274989103,
+       -56.55566467099209,
+       -493.1685998294032
+      ],
+      [
+       -925.9669941300675,
+       -628.5393421662156
+      ]
+     ],
+     "hits": [
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "body",
+       "d": -1,
+       "ray": 1
+      },
+      {
+       "target": "ệ-😀- #Z_ă  a",
+       "part": "body",
+       "d": -1,
+       "ray": 12
+      }
+     ]
+    },
+    {
+     "weapon": "",
+     "o": [
+      -962.6859928364017,
+      -895.7730031872611,
+      -116.78530899708016
+     ],
+     "rays": [
+      [
+       -182.80687920600406,
+       -862.7449157737819
+      ],
+      [
+       -212.84035329881954,
+       -412.5429313285281,
+       -534.9329500290668
+      ]
+     ],
+     "hits": [
+      {
+       "target": "Zệ_ệệ ",
+       "part": "zz_68",
+       "d": 1000,
+       "ray": -1
+      },
+      {
+       "target": " 0_Z  _",
+       "part": "zz_83",
+       "d": 1001,
+       "ray": 12
+      }
+     ]
+    },
+    {
+     "weapon": "😀 ệ0#a#😀#",
+     "o": [
+      -585.8137409352008,
+      -87.21407568342556,
+      -219.39043896798876
+     ],
+     "rays": [
+      [
+       -702.4172421651082,
+       -406.86729084827937,
+       -250.15148850778667
+      ]
+     ],
+     "hits": [
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "zz_81",
+       "d": 470.5289383779741,
+       "ray": -1
+      },
+      {
+       "target": null,
+       "part": "body",
+       "d": 1001,
+       "ray": 4
+      },
+      {
+       "target": "",
+       "part": "zz_19",
+       "d": 1001,
+       "ray": -1
+      }
+     ]
+    },
+    {
+     "weapon": "ệ0",
+     "o": null,
+     "rays": [
+      [
+       -495.1002255754605,
+       -768.5446029563462,
+       -330.99624601520964
+      ],
+      [
+       -339.04692776946536,
+       -1000,
+       -825.9502907988433,
+       -29.815423503247075
+      ],
+      [
+       -969.1792018183703,
+       -1000,
+       -149.57600648636082
+      ]
+     ],
+     "hits": null
+    },
+    {
+     "weapon": "_aZăệ-#😀ệ-",
+     "o": [
+      -54.57733505387091,
+      -1000,
+      -42.301635632029615,
+      -269.3551579089998
+     ],
+     "rays": [
+      [
+       -264.3438548024096,
+       -1000,
+       -1000
+      ],
+      [
+       -295.35401097945305,
+       -731.6557895596931,
+       -444.2149266114202
+      ],
+      [
+       -427.2531631616456,
+       -712.3407216284988,
+       -807.8210749271819
+      ]
+     ],
+     "hits": [
+      {
+       "target": "😀 a0-aă",
+       "part": "body",
+       "d": -1,
+       "ray": -1
+      },
+      {
+       "target": null,
+       "part": "body",
+       "d": 1001,
+       "ray": 12
+      },
+      {
+       "target": "aệZ",
+       "part": "zz_37",
+       "d": 783.6243188196747,
+       "ray": 3
+      },
+      {
+       "target": "a#-a _0-",
+       "part": "body",
+       "d": 718.3515132337418,
+       "ray": -1
+      }
+     ]
+    },
+    {
+     "weapon": "Zăă-",
+     "o": [
+      -287.3890335480561,
+      -449.56584000657347,
+      -306.63592228388916
+     ],
+     "rays": [
+      [
+       -651.7631715074358,
+       -557.87339896669,
+       -74.42939528985175
+      ],
+      [
+       -323.34633298369124,
+       -671.1724562656265,
+       -315.5753748022569
+      ],
+      [
+       -991.0263221495725,
+       -184.08931970072626,
+       -428.3732518717442
+      ],
+      [
+       -85.1757149958521,
+       -400.71304069603593,
+       0
+      ]
+     ],
+     "hits": [
+      {
+       "target": "ệ😀0ă0_😀",
+       "part": "zz_64",
+       "d": 537.2868745372506,
+       "ray": 5
+      }
+     ]
+    },
+    {
+     "weapon": "_Zệaệ-a_-_😀",
+     "o": [
+      -706.2599026219416,
+      -374.2447440120353,
+      -71.72821248741809
+     ],
+     "rays": [
+      [
+       -459.1627176362755,
+       -183.43248458106302,
+       0
+      ]
+     ],
+     "hits": [
+      {
+       "target": "##ă0-😀#_Z0Z0😀 _0-ệ# Z😀##😀ệ_ă-_aa_ăaệ-ăă 0a Z#Zăaệa-a0#ệZ0ă😀#- 00",
+       "part": "zz_69",
+       "d": -1,
+       "ray": 12
+      },
+      {
+       "target": null,
+       "part": "zz_44",
+       "d": -1,
+       "ray": 7
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "head",
+       "d": 133.3356605910212,
+       "ray": -1
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "zz_13",
+       "d": 783.1435331168366,
+       "ray": 4
+      },
+      {
+       "target": "-😀  ệ😀---ă😀",
+       "part": "head",
+       "d": 1001,
+       "ray": -1
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "body",
+       "d": 306.0788949422864,
+       "ray": -1
+      },
+      {
+       "target": "",
+       "part": "head",
+       "d": 1000,
+       "ray": 12
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "zz_42",
+       "d": 1001,
+       "ray": 0
+      },
+      {
+       "target": "0 __#Zệ-a_",
+       "part": "head",
+       "d": 908.2977300840873,
+       "ray": -1
+      },
+      {
+       "target": "",
+       "part": "body",
+       "d": 738.9420812248826,
+       "ray": 9
+      },
+      {
+       "target": "",
+       "part": "body",
+       "d": 104.73495309885824,
+       "ray": 6
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "head",
+       "d": -1,
+       "ray": 3
+      },
+      {
+       "target": "#😀ăă-ệ",
+       "part": "head",
+       "d": 945.9568262687815,
+       "ray": 12
+      }
+     ]
+    }
+   ]
+  },
+  "GadgetMessage": {
+   "wire": "gadget",
+   "fields": [
+    {
+     "name": "use",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "GadgetMessage.UseValues",
+     "values": [
+      "syringe",
+      "m203",
+      "binoculars",
+      "ammobox",
+      "sandbag",
+      "repair",
+      "atmine"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"syringe\", \"m203\", \"binoculars\", \"ammobox\", \"sandbag\", \"repair\", \"atmine\""
+     ]
+    },
+    {
+     "name": "o",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "d",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "use": "m203",
+     "o": [
+      -573.4279771002982,
+      -771.5184380462654,
+      -340.3428274782867
+     ],
+     "d": [
+      -375.62820952098855,
+      -995.5672016603961,
+      -172.41117334277874
+     ],
+     "target": ""
+    },
+    {
+     "use": "binoculars",
+     "d": [
+      -850.0275423937226,
+      -555.0111984965527,
+      -557.1457844042377
+     ]
+    },
+    {
+     "use": "binoculars",
+     "o": [
+      -334.0019162081959,
+      -98.14943090942859,
+      -593.0393011767627
+     ],
+     "d": [
+      0,
+      -398.03821426975117,
+      -213.6274650521259
+     ],
+     "target": "😀aZă "
+    },
+    {
+     "use": "repair",
+     "target": "ệ#Zăă"
+    },
+    {
+     "use": "ammobox",
+     "o": [
+      -688.4943672554745,
+      -800.1133182647335,
+      -782.4264492305047
+     ],
+     "d": [
+      -407.6657388701219,
+      -309.70050177153007,
+      -383.64807294156446
+     ]
+    },
+    {
+     "use": "syringe",
+     "o": [
+      -339.82337264099715,
+      -764.164472427201,
+      -78.233589872979
+     ],
+     "d": [
+      -70.75641308485297,
+      -116.00067525535815,
+      -351.31381480189964
+     ],
+     "target": "#_ZZ##a"
+    }
+   ],
+   "invalid": [
+    {
+     "use": "zz_15",
+     "o": [
+      -1000,
+      -408.1841094172727,
+      -589.3839074290697
+     ],
+     "d": [
+      -415.8059261327222,
+      -91.7116671747267,
+      0
+     ],
+     "target": " a#"
+    },
+    {
+     "use": "zz_5",
+     "o": [
+      -729.5387664979944,
+      -328.31021091132607
+     ],
+     "d": [
+      -387.6845931596886,
+      -323.5448265311843,
+      -39.82301263560714
+     ],
+     "target": "0😀 0😀Z_ệaệ#_ệ ZZ😀😀a0a0#😀Za0😀-0a😀-a0_Zệ_ Z_ăệa--ă  ệZ0-##0 😀_#0-#"
+    },
+    {
+     "use": "m203",
+     "d": [
+      -655.5365326229218,
+      -621.5154082021918
+     ],
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "use": "zz_55",
+     "d": [
+      -954.7216773412009,
+      -199.36850210886155,
+      -561.6031977887037
+     ],
+     "target": " 😀 0😀ệ😀- #"
+    },
+    {
+     "use": "atmine",
+     "o": [
+      -1000,
+      -742.821436183428,
+      -977.5761022801311,
+      -480.5989609225629
+     ],
+     "d": [
+      -900.2924909598213,
+      -702.7050312081254,
+      -474.12455553859934
+     ],
+     "target": "0-0ă_0Z-#Z"
+    },
+    {
+     "use": "zz_7",
+     "d": [
+      -83.73784568901863,
+      -149.8382501007393,
+      -63.73522372296725
+     ]
+    },
+    {
+     "use": "syringe",
+     "o": [
+      -299.47139870631827,
+      -686.624044996792,
+      -721.2979276807686
+     ],
+     "d": [
+      -251.29646490127118,
+      -241.35411455195435
+     ]
+    },
+    {
+     "use": "zz_68",
+     "o": [
+      0,
+      0,
+      -991.0024284182163
+     ]
+    },
+    {
+     "use": "zz_62",
+     "o": [
+      -628.2935743137225,
+      -335.9514708092795,
+      -960.3888753991956
+     ],
+     "d": [
+      -324.0339189162827,
+      -978.9659021669067,
+      -195.36753924986022
+     ],
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "use": "zz_89",
+     "o": [
+      -7.828602969777762,
+      -170.66222149777082,
+      0
+     ],
+     "d": [
+      -826.5366363492892,
+      -114.20635807997962,
+      -277.26571733987555
+     ]
+    }
+   ]
+  },
+  "GhostActionMessage": {
+   "wire": "ghostAction",
+   "fields": [
+    {
+     "name": "action",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "GhostActionMessage.ActionValues",
+     "values": [
+      "whisper",
+      "chill",
+      "guide"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"whisper\", \"chill\", \"guide\""
+     ]
+    },
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "text",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 200"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "action": "guide",
+     "target": "😀-Z",
+     "text": "😀ă _a_"
+    },
+    {
+     "action": "whisper"
+    },
+    {
+     "action": "chill",
+     "text": "a0ệệệệ _-ZZ-"
+    },
+    {
+     "action": "chill",
+     "target": "a _ệ😀-😀-a",
+     "text": "ă###ệZ"
+    },
+    {
+     "action": "chill",
+     "target": "",
+     "text": "😀#0Z"
+    },
+    {
+     "action": "guide",
+     "text": "ệă0"
+    }
+   ],
+   "invalid": [
+    {
+     "action": "guide",
+     "target": " 😀a#😀a-0",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "guide",
+     "target": "ệZ_-_",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_3",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_33",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "text": "Z00-a😀0😀ệ😀"
+    },
+    {
+     "action": "guide",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "text": "ệa0a#"
+    },
+    {
+     "action": "zz_24",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "text": ""
+    },
+    {
+     "action": "zz_19",
+     "target": "😀ệ_aệ_-Zaa_ệệă-ệZ 😀__-ệ-a_aZệệ-_a#Z--Zệệ😀#ăZệ Z#0  _ệă_-Z_😀ệ😀ệ😀0",
+     "text": "ệăZă-__😀#ăă# Z_-aệZ0a_Z0aă ăZ00-# _Z 0ăệ _-_Za0Z😀_ệệệăaa0😀ăệ0ệ _😀_0-_ệ_ệệa#0😀ệaă0_ ệ0a#😀- ă😀ệăệă-Z😀#ZZ😀a😀Z##Za_ăZZ0ệZệ0  0a_ệệ-😀😀Zaă#a😀ă -0a  😀Z0ă-#_#_ă ă_-_  ệ_ă_0__😀-ệ ệ😀#Z_ ZZăăaa Z a_😀ệệaăZ-# -_0-"
+    },
+    {
+     "action": "whisper",
+     "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_1",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "text": "# _Z#0Ză0 _ệ😀😀#_a😀ă0ăệa_0ăaZă_ăaăăa 😀0😀😀0#ệ-😀ệ_#aă😀0ZZ_ệăăZ-😀 -#ă#Z__ 0#_0-😀-_Zaa😀ă--#_ăă0😀_ ăăaaaệ 😀0- #_##a😀a#_ă-Z-_ăZ😀ăaă-_aệ# aệăaZ😀ă#Z___Z ăă0😀0ệ_-aă 😀#ăZ_0 Zaă😀00_0Z# 0ă#ệ-ệa#😀ă😀aă0#ệ -Z-Za😀 -😀-"
+    },
+    {
+     "action": "zz_28",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "text": "#a"
+    }
+   ]
+  },
+  "GiveMessage": {
+   "wire": "give",
+   "fields": [
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "target": "ă😀 #ệZ-a"
+    },
+    {
+     "target": "_#_Z#a"
+    },
+    {
+     "target": "ZăZ "
+    },
+    {
+     "target": "ă😀_#_"
+    },
+    {
+     "target": "😀ăZăệ00ZZ_0😀"
+    },
+    {
+     "target": ""
+    }
+   ],
+   "invalid": [
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "target": null
+    }
+   ]
+  },
+  "HealMessage": {
+   "wire": "heal",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "HealMessage.KindValues",
+     "values": [
+      "bandage",
+      "medkit"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"bandage\", \"medkit\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "bandage"
+    },
+    {
+     "kind": "medkit"
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "zz_43"
+    },
+    {
+     "kind": "zz_30"
+    },
+    {
+     "kind": "zz_13"
+    },
+    {
+     "kind": "zz_37"
+    },
+    {
+     "kind": "zz_93"
+    },
+    {
+     "kind": "zz_74"
+    },
+    {
+     "kind": "zz_72"
+    },
+    {
+     "kind": "zz_45"
+    },
+    {
+     "kind": "zz_9"
+    },
+    {
+     "kind": "zz_47"
+    }
+   ]
+  },
+  "HoldMessage": {
+   "wire": "hold",
+   "fields": [
+    {
+     "name": "uid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "uid": "ă#a😀aa_ă a😀 "
+    },
+    {
+     "uid": "aệ😀_-0"
+    },
+    {
+     "uid": "-_ a -ăă#"
+    },
+    {
+     "uid": "_a😀_aă-Z😀ệ"
+    },
+    {
+     "uid": "ă0ệ"
+    },
+    {
+     "uid": ""
+    }
+   ],
+   "invalid": [
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "uid": null
+    }
+   ]
+  },
+  "InteractMessage": {
+   "wire": "interact",
+   "fields": [
+    {
+     "name": "targetId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "targetId": "aăaệ_0#ệa#"
+    },
+    {
+     "targetId": "_#"
+    },
+    {
+     "targetId": "aă_0Zệ"
+    },
+    {
+     "targetId": " -😀a _-Z"
+    },
+    {
+     "targetId": ""
+    },
+    {
+     "targetId": "ệ-ệ"
+    }
+   ],
+   "invalid": [
+    {
+     "targetId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "targetId": null
+    }
+   ]
+  },
+  "KickMessage": {
+   "wire": "kick",
+   "fields": [
+    {
+     "name": "playerId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "playerId": "0😀-ệ--ệă"
+    },
+    {
+     "playerId": "a0"
+    },
+    {
+     "playerId": " _"
+    },
+    {
+     "playerId": "Z-0Z  -a0ă#"
+    },
+    {
+     "playerId": "#0😀ệ-_Z Z-"
+    },
+    {
+     "playerId": "#Ză😀a_😀-ăă0😀"
+    }
+   ],
+   "invalid": [
+    {
+     "playerId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "playerId": null
+    }
+   ]
+  },
+  "MeleeMessage": {
+   "wire": "melee",
+   "fields": [
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "target": "",
+     "yaw": -196.54278589478542
+    },
+    {
+     "yaw": -888.2100659642033
+    },
+    {
+     "yaw": -382.5216803543967
+    },
+    {
+     "yaw": -73.37265850703409
+    },
+    {
+     "target": "Z-ă#a0 😀0#",
+     "yaw": -1000
+    },
+    {
+     "target": "-0 ệ_ệệ",
+     "yaw": -200.15486461465514
+    }
+   ],
+   "invalid": [
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -911.8527416616706
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -993.8362266334309
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -52.33111312942299
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -238.25184148830772
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -766.2061756248097
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -240.10732990352017
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -643.870980282132
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -941.5665827608551
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -1000
+    },
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "yaw": -26.673389331613976
+    }
+   ]
+  },
+  "MortarFireMessage": {
+   "wire": "mortarFire",
+   "fields": [
+    {
+     "name": "turret",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "elev",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= 0",
+      "<= 1.6"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "turret": -603.0403540675361,
+     "elev": 0.9510347098622302
+    },
+    {
+     "turret": -930.5637447345532,
+     "elev": 0.6616295605421536
+    },
+    {
+     "turret": -943.3376814123936,
+     "elev": 0.560068403603705
+    },
+    {
+     "turret": -1000,
+     "elev": 1.352477327325941
+    },
+    {
+     "turret": -896.4017117229323,
+     "elev": 0.6397587434539259
+    },
+    {
+     "turret": -1000,
+     "elev": 1.4425757129456889
+    }
+   ],
+   "invalid": [
+    {
+     "turret": -972.630559496183,
+     "elev": -1
+    },
+    {
+     "turret": -451.98843893990704,
+     "elev": -1
+    },
+    {
+     "turret": -299.95322306458036,
+     "elev": -1
+    },
+    {
+     "turret": -356.9703930098158,
+     "elev": -1
+    },
+    {
+     "turret": -690.9099538095072,
+     "elev": 2.6
+    },
+    {
+     "turret": -291.29481217067166,
+     "elev": 2.6
+    },
+    {
+     "turret": -680.8853338481174,
+     "elev": -1
+    },
+    {
+     "turret": -619.4760842961721,
+     "elev": 2.6
+    },
+    {
+     "turret": -494.5600253364816,
+     "elev": 2.6
+    },
+    {
+     "turret": 0,
+     "elev": -1
+    }
+   ]
+  },
+  "MoveMessage": {
+   "wire": "move",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "rotY",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "moving",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "sitting",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "swimming",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "crouching",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "prone",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "aiming",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "aimPitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -2",
+      "<= 2"
+     ]
+    },
+    {
+     "name": "lean",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "gait",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 7"
+     ]
+    },
+    {
+     "name": "deck",
+     "kind": "object",
+     "csharp": "MoveMessage.Deck",
+     "fields": [
+      {
+       "name": "ship",
+       "kind": "string",
+       "csharp": "string",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "length <= 8"
+       ]
+      },
+      {
+       "name": "x",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "finite"
+       ]
+      },
+      {
+       "name": "y",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "finite"
+       ]
+      },
+      {
+       "name": "z",
+       "kind": "number",
+       "csharp": "double",
+       "optional": false,
+       "nullable": false,
+       "constraints": [
+        "finite"
+       ]
+      }
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "object"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "x": -631.8689378099943,
+     "y": -950.6119941977556,
+     "z": -421.8892790301064,
+     "rotY": -1000,
+     "moving": true,
+     "sitting": true,
+     "swimming": false,
+     "aimPitch": -2,
+     "gait": 7,
+     "deck": {
+      "ship": "_ă#",
+      "x": -126.41110692885093,
+      "y": 0,
+      "z": -42.99258572786289
+     }
+    },
+    {
+     "x": -793.4361869463012,
+     "y": -356.18189591695034,
+     "z": -873.7063051389674,
+     "rotY": -285.80392243666006,
+     "moving": false,
+     "sitting": false,
+     "swimming": true,
+     "crouching": true,
+     "prone": true,
+     "aiming": false,
+     "aimPitch": -1.0057017274831104,
+     "gait": 5,
+     "deck": {
+      "ship": "a",
+      "x": -748.8917980882009,
+      "y": -666.03691567455,
+      "z": -932.8193189815906
+     }
+    },
+    {
+     "x": -696.7356354115484,
+     "y": -912.6305460286117,
+     "z": -102.93584218294495,
+     "rotY": -475.7592005718727,
+     "moving": true,
+     "sitting": true,
+     "swimming": false,
+     "crouching": false,
+     "aimPitch": 1.361847418778658,
+     "lean": -0.08429742834743947,
+     "gait": 7
+    },
+    {
+     "x": -138.80306777177088,
+     "y": 0,
+     "z": -265.2840943071782,
+     "rotY": -94.81199005280234,
+     "moving": true,
+     "sitting": false,
+     "swimming": false,
+     "crouching": false,
+     "prone": true,
+     "aimPitch": -1.4412320563304573,
+     "lean": 0.5291323263148862,
+     "gait": 0,
+     "deck": {
+      "ship": "ệ0",
+      "x": -562.0660737285903,
+      "y": -422.28984053398517,
+      "z": -998.2444956209073
+     }
+    },
+    {
+     "x": -483.8628483976596,
+     "y": -920.0295624244762,
+     "z": -181.74552167547392,
+     "rotY": -539.6851401558519,
+     "moving": false,
+     "sitting": true,
+     "swimming": false,
+     "crouching": true,
+     "prone": true,
+     "aiming": false,
+     "aimPitch": 1.1094479229990042,
+     "lean": 0.9813538664527277,
+     "gait": 1
+    },
+    {
+     "x": -520.0442934456482,
+     "y": -914.1651886377958,
+     "z": -192.13110221991872,
+     "rotY": -356.7545270714219,
+     "moving": false,
+     "sitting": false,
+     "crouching": true,
+     "aimPitch": -0.5712693112027292,
+     "gait": 3,
+     "deck": {
+      "ship": "_-",
+      "x": -880.6049299011956,
+      "y": 0,
+      "z": -999.9252193762167
+     }
+    }
+   ],
+   "invalid": [
+    {
+     "x": -437.40900178757863,
+     "y": -896.6144726380725,
+     "z": -476.34694193923565,
+     "rotY": -752.0407093648012,
+     "moving": true,
+     "sitting": false,
+     "swimming": false,
+     "prone": false,
+     "aiming": false,
+     "gait": -1,
+     "deck": {
+      "ship": "0Z😀aă-ệ",
+      "x": -362.87914958351564,
+      "y": -681.4102469232697,
+      "z": -253.85535749853773
+     }
+    },
+    {
+     "x": -91.61222214608358,
+     "y": -403.10030718419875,
+     "z": -283.4924514846409,
+     "rotY": -362.8052427657759,
+     "moving": true,
+     "sitting": true,
+     "swimming": true,
+     "prone": false,
+     "aiming": false,
+     "aimPitch": -1.594578868393885,
+     "lean": -2,
+     "gait": 2,
+     "deck": {
+      "ship": "0-ăệ",
+      "x": -873.3356171439061,
+      "y": -148.50234783903693,
+      "z": 0
+     }
+    },
+    {
+     "x": 0,
+     "y": -468.0404336031372,
+     "z": -707.7130011178874,
+     "rotY": -723.3809566051597,
+     "moving": false,
+     "sitting": true,
+     "swimming": true,
+     "prone": false,
+     "aiming": true,
+     "aimPitch": -2,
+     "lean": 2,
+     "gait": 4,
+     "deck": {
+      "ship": null,
+      "x": -546.0350249338327,
+      "y": -301.76430587541586,
+      "z": -184.64843157091263
+     }
+    },
+    {
+     "x": -505.81714139111244,
+     "y": -209.33916623763355,
+     "z": -27.723543539639422,
+     "rotY": -444.56334998788077,
+     "moving": true,
+     "sitting": false,
+     "swimming": true,
+     "prone": false,
+     "lean": -0.608990607969474,
+     "gait": -1
+    },
+    {
+     "x": -1000,
+     "y": -997.2347979846098,
+     "z": -829.2014443258452,
+     "rotY": -932.5010222003511,
+     "moving": false,
+     "sitting": true,
+     "swimming": true,
+     "crouching": false,
+     "prone": false,
+     "aiming": false,
+     "aimPitch": 1.020917645275282,
+     "gait": -1,
+     "deck": {
+      "ship": "ệa#aệ#ZZ",
+      "x": -704.7351797424909,
+      "y": -882.9748219029862,
+      "z": 0
+     }
+    },
+    {
+     "x": -1000,
+     "y": -619.6978277995792,
+     "z": -105.93499382943799,
+     "rotY": -272.77114169787,
+     "moving": true,
+     "sitting": true,
+     "swimming": false,
+     "prone": true,
+     "aiming": false,
+     "lean": 2
+    },
+    {
+     "x": -880.596906573262,
+     "y": -489.78175822976135,
+     "z": -531.2935959523357,
+     "rotY": -74.81510641931777,
+     "moving": true,
+     "sitting": false,
+     "swimming": false,
+     "prone": false,
+     "aiming": true,
+     "aimPitch": -3,
+     "lean": 0.44232854489682527,
+     "deck": {
+      "ship": "xxxxxxxxx",
+      "x": -1000,
+      "y": -297.94446766545946,
+      "z": -821.8033836978614
+     }
+    },
+    {
+     "x": -465.73628958398933,
+     "y": -565.8495201160661,
+     "z": -947.6773523430186,
+     "rotY": -1000,
+     "moving": true,
+     "sitting": true,
+     "crouching": false,
+     "aimPitch": 1.2334827325406525,
+     "lean": -2,
+     "gait": 8,
+     "deck": {
+      "ship": "",
+      "x": -957.8099223866235,
+      "y": -148.0901888311621,
+      "z": -692.8993961781939
+     }
+    },
+    {
+     "x": -157.70350101180782,
+     "y": -545.9831210335735,
+     "z": -541.7693758390556,
+     "rotY": -960.2177708296906,
+     "moving": true,
+     "sitting": false,
+     "aimPitch": -3,
+     "lean": 2,
+     "deck": {
+      "ship": "xxxxxxxxx",
+      "x": -187.21973564647726,
+      "y": -307.26291230001664,
+      "z": 0
+     }
+    },
+    {
+     "x": -313.22516416824226,
+     "y": -706.5401884796429,
+     "z": -117.32691553033419,
+     "rotY": -783.3009279469708,
+     "moving": false,
+     "sitting": true,
+     "swimming": true,
+     "crouching": true,
+     "prone": false,
+     "aiming": true,
+     "lean": 2,
+     "gait": 7,
+     "deck": {
+      "ship": "xxxxxxxxx",
+      "x": -81.21858078804655,
+      "y": -125.32396345610823,
+      "z": -577.6830172880152
+     }
+    }
+   ]
+  },
+  "NavalActMessage": {
+   "wire": "navalAct",
+   "fields": [
+    {
+     "name": "act",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "NavalActMessage.ActValues",
+     "values": [
+      "extinguish",
+      "board",
+      "bomb",
+      "cluster",
+      "airTorpedo",
+      "rocket",
+      "eject",
+      "land",
+      "release"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"extinguish\", \"board\", \"bomb\", \"cluster\", \"airTorpedo\", \"rocket\", \"eject\", \"land\", \"release\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "act": "rocket"
+    },
+    {
+     "act": "extinguish"
+    },
+    {
+     "act": "board"
+    },
+    {
+     "act": "bomb"
+    },
+    {
+     "act": "eject"
+    },
+    {
+     "act": "release"
+    }
+   ],
+   "invalid": [
+    {
+     "act": "zz_60"
+    },
+    {
+     "act": "zz_25"
+    },
+    {
+     "act": "zz_30"
+    },
+    {
+     "act": "zz_78"
+    },
+    {
+     "act": "zz_31"
+    },
+    {
+     "act": "zz_22"
+    },
+    {
+     "act": "zz_21"
+    },
+    {
+     "act": "zz_86"
+    },
+    {
+     "act": "zz_17"
+    },
+    {
+     "act": "zz_72"
+    }
+   ]
+  },
+  "NavalAimMessage": {
+   "wire": "navalAim",
+   "fields": [
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1.6",
+      "<= 1.6"
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "yaw": -806.2952051262744,
+     "pitch": 0.30042389821568594,
+     "x": -114.49046794052424,
+     "z": -904.6622030369919
+    },
+    {
+     "yaw": -160.61307823222364,
+     "pitch": 0.15716761954541525,
+     "x": -938.6189240693571,
+     "z": -1000
+    },
+    {
+     "yaw": -295.53897988756694,
+     "pitch": 0.4916845270557393,
+     "x": -985.3495622218279,
+     "z": 0
+    },
+    {
+     "yaw": -909.0473664232646,
+     "pitch": 1.434402716567238
+    },
+    {
+     "yaw": -364.1869182763206,
+     "pitch": 0.5915409498596031,
+     "x": -160.7210755789647
+    },
+    {
+     "yaw": -590.4003468960011,
+     "pitch": -0.8289143621142969,
+     "x": -927.4234204677474
+    }
+   ],
+   "invalid": [
+    {
+     "yaw": -541.7874800152057,
+     "pitch": 2.6,
+     "x": -205.5362028604876
+    },
+    {
+     "yaw": -554.4230433899635,
+     "pitch": 2.6,
+     "x": -33.650046662336194,
+     "z": -154.1656341172112
+    },
+    {
+     "yaw": -521.2824067997635,
+     "pitch": 2.6,
+     "x": -675.8823330000141,
+     "z": -1000
+    },
+    {
+     "yaw": -97.33356695744203,
+     "pitch": -2.6,
+     "z": -471.06252437725664
+    },
+    {
+     "yaw": -423.101073959392,
+     "pitch": 2.6
+    },
+    {
+     "yaw": -404.7155642157205,
+     "pitch": 2.6,
+     "x": -665.1298465539194,
+     "z": -701.4977054541064
+    },
+    {
+     "yaw": -833.748230039794,
+     "pitch": -2.6,
+     "x": -900.261482403886,
+     "z": -293.05816339803755
+    },
+    {
+     "yaw": -977.6071778911576,
+     "pitch": -2.6,
+     "x": -929.8000095967776
+    },
+    {
+     "yaw": -505.54698248200305,
+     "pitch": -2.6,
+     "x": -852.4879236113596,
+     "z": -500.9780129415253
+    },
+    {
+     "yaw": -783.583989606054,
+     "pitch": -2.6,
+     "x": -567.5969161898247,
+     "z": -631.8475130098458
+    }
+   ]
+  },
+  "NavalFireMessage": {
+   "wire": "navalFire",
+   "fields": [
+    {
+     "name": "weapon",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 16"
+     ]
+    },
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1.6",
+      "<= 1.6"
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "weapon": "0##--_#_",
+     "yaw": -793.8320399254906,
+     "pitch": 0.15424214449418194
+    },
+    {
+     "weapon": "Z ",
+     "yaw": -13.274536223211271,
+     "pitch": 0.6058931526278704,
+     "x": -127.27861587393886
+    },
+    {
+     "weapon": "#--#  #ăă",
+     "yaw": -89.70184564622059,
+     "pitch": -0.16097135163467668,
+     "x": -673.4181815633048,
+     "z": -367.3856114389379
+    },
+    {
+     "weapon": "#-_ăă 😀😀_-ăệ",
+     "yaw": -145.15163659358575,
+     "pitch": -0.12888240146133745,
+     "x": -43.54561747078128,
+     "z": -641.5130366594158
+    },
+    {
+     "weapon": " ##ă#😀0a_Z- ă#a ",
+     "yaw": -441.94463470317135,
+     "pitch": -0.9476201916086152,
+     "x": -229.2262331893662,
+     "z": -88.01293139090978
+    },
+    {
+     "weapon": "",
+     "yaw": -389.1739104852927,
+     "pitch": -1.378663423784934,
+     "x": -389.43615223702966,
+     "z": -202.01329064822323
+    }
+   ],
+   "invalid": [
+    {
+     "weapon": "ệ#ệ ệ#_ ",
+     "yaw": -40.63719601936907,
+     "pitch": -2.6,
+     "z": -732.5212777716662
+    },
+    {
+     "weapon": "_ệă0Z😀😀Zệ_ a_ệ0 ",
+     "yaw": -63.720895120983414,
+     "pitch": -2.6,
+     "x": -71.32053639179037,
+     "z": -609.9391909380564
+    },
+    {
+     "weapon": "#0 Z😀#-Z_ăệ",
+     "yaw": -523.5902074168566,
+     "pitch": 2.6,
+     "x": -772.5502382513596
+    },
+    {
+     "weapon": "00-😀Z😀0 ă😀#0😀a-a",
+     "yaw": -952.0700850383779,
+     "pitch": 2.6,
+     "z": -450.0783586000307
+    },
+    {
+     "weapon": null,
+     "yaw": -519.1187976790709,
+     "pitch": 1.0671805205221285,
+     "x": -311.22006047763296
+    },
+    {
+     "weapon": "",
+     "yaw": -628.8835389764552,
+     "pitch": -2.6,
+     "x": -276.51376946269113,
+     "z": -308.95852205275594
+    },
+    {
+     "weapon": "",
+     "yaw": -700.8055220568203,
+     "pitch": -2.6,
+     "x": -194.93465649350264,
+     "z": -998.4037179351086
+    },
+    {
+     "weapon": "xxxxxxxxxxxxxxxxx",
+     "yaw": -881.7359928289037,
+     "pitch": 0.044430504540007076,
+     "x": -522.942906460152
+    },
+    {
+     "weapon": "xxxxxxxxxxxxxxxxx",
+     "yaw": -190.73505177418463,
+     "pitch": -1.4427637607624935
+    },
+    {
+     "weapon": null,
+     "yaw": -751.6635784930545,
+     "pitch": -2.6,
+     "z": -958.7587544891107
+    }
+   ]
+  },
+  "NavalHelmMessage": {
+   "wire": "navalHelm",
+   "fields": [
+    {
+     "name": "throttle",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "rudder",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "dive",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "depth",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -60",
+      "<= 0"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "throttle": 0.6528936707588975,
+     "rudder": 0.46406128344497555,
+     "depth": -10.558146625892917
+    },
+    {
+     "throttle": 0.7906880648871084,
+     "rudder": 1,
+     "depth": -25.370794107358748
+    },
+    {
+     "throttle": 0.6995500249087403,
+     "rudder": 0.616792708584196,
+     "depth": -57.03340527237218
+    },
+    {
+     "throttle": -0.7380015613981942,
+     "rudder": -0.642582591680467,
+     "dive": false,
+     "depth": -51.95057895164598
+    },
+    {
+     "throttle": 1,
+     "rudder": -0.7362611362599647,
+     "dive": true,
+     "depth": -47.94194370498156
+    },
+    {
+     "throttle": 0.4553816128275143,
+     "rudder": 0.3582690932056327
+    }
+   ],
+   "invalid": [
+    {
+     "throttle": -0.9274106844297955,
+     "rudder": -2,
+     "depth": -51.7994235185914
+    },
+    {
+     "throttle": -2,
+     "rudder": -2,
+     "dive": false,
+     "depth": 1
+    },
+    {
+     "throttle": 0.9859321594448529,
+     "rudder": -2,
+     "dive": true,
+     "depth": -61
+    },
+    {
+     "throttle": 0.5200902504031157,
+     "rudder": 0.7435088719461693,
+     "dive": false,
+     "depth": 1
+    },
+    {
+     "throttle": -2,
+     "rudder": 2,
+     "dive": true,
+     "depth": -15.377417897636775
+    },
+    {
+     "throttle": -2,
+     "rudder": -2,
+     "dive": true,
+     "depth": -61
+    },
+    {
+     "throttle": 2,
+     "rudder": -2,
+     "dive": true,
+     "depth": -3.5052498822625964
+    },
+    {
+     "throttle": -0.09282336725195683,
+     "rudder": -0.8542580478742179,
+     "depth": -61
+    },
+    {
+     "throttle": -0.7683838325599059,
+     "rudder": -0.11075329795351996,
+     "depth": 1
+    },
+    {
+     "throttle": -2,
+     "rudder": -2,
+     "dive": true,
+     "depth": -47.27833559269331
+    }
+   ]
+  },
+  "NavalPickMessage": {
+   "wire": "navalPick",
+   "fields": [
+    {
+     "name": "ship",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 16"
+     ]
+    },
+    {
+     "name": "side",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "NavalPickMessage.SideValues",
+     "values": [
+      "blue",
+      "red"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"blue\", \"red\""
+     ]
+    },
+    {
+     "name": "station",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 2"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "ship": " --a_ă_#",
+     "side": "red",
+     "station": 0
+    },
+    {
+     "ship": "ệ-a0_ệ__-_0_",
+     "station": 0
+    },
+    {
+     "ship": "_ _ 00#😀a😀0ệ",
+     "side": "blue",
+     "station": 2
+    },
+    {
+     "ship": "ZệZ-0a0-ă-Z-_😀ệ#",
+     "station": 1
+    },
+    {
+     "ship": "Za a 0ệ😀00Z0Z#Zệ",
+     "side": "red",
+     "station": 0
+    },
+    {
+     "ship": "aaa",
+     "side": "blue",
+     "station": 0
+    }
+   ],
+   "invalid": [
+    {
+     "station": -1
+    },
+    {
+     "ship": "xxxxxxxxxxxxxxxxx",
+     "side": "red",
+     "station": 2
+    },
+    {
+     "ship": "xxxxxxxxxxxxxxxxx",
+     "side": "zz_62"
+    },
+    {
+     "ship": "-#ăZ😀-😀__#-ăă😀_Z",
+     "side": "zz_5",
+     "station": -1
+    },
+    {
+     "ship": "😀 ",
+     "station": 3
+    },
+    {
+     "ship": "0_😀#- ZệZ",
+     "side": "blue",
+     "station": -1
+    },
+    {
+     "ship": "ă#0#😀😀",
+     "side": "zz_39",
+     "station": -1
+    },
+    {
+     "ship": "0 ă",
+     "station": 3
+    },
+    {
+     "ship": "",
+     "side": "blue",
+     "station": 3
+    },
+    {
+     "ship": "xxxxxxxxxxxxxxxxx",
+     "side": "blue"
+    }
+   ]
+  },
+  "NavalStationMessage": {
+   "wire": "navalStation",
+   "fields": [
+    {
+     "name": "station",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= -1",
+      "<= 2"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "station": -1
+    },
+    {
+     "station": 2
+    },
+    {
+     "station": 1
+    },
+    {
+     "station": 0
+    }
+   ],
+   "invalid": [
+    {
+     "station": 3
+    },
+    {
+     "station": -2
+    }
+   ]
+  },
+  "NavalUnitMessage": {
+   "wire": "navalUnit",
+   "fields": [
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1.6",
+      "<= 1.6"
+     ]
+    },
+    {
+     "name": "roll",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -3.2",
+      "<= 3.2"
+     ]
+    },
+    {
+     "name": "speed",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= 0",
+      "<= 400"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "id": "ă0#0 aaệ0",
+     "x": -639.8234318297971,
+     "y": -714.6978317191778,
+     "z": -250.06395809784203,
+     "yaw": -266.38940528587943,
+     "pitch": -1.6,
+     "roll": 3.2,
+     "speed": 373.3229002833007
+    },
+    {
+     "id": "-ăệ 😀  a",
+     "x": -138.85690625797906,
+     "y": -396.62087290122076,
+     "z": -954.1131768351681,
+     "yaw": -480.7538023041351,
+     "pitch": -0.8558517922354817,
+     "roll": -0.14270123909302956,
+     "speed": 310.1583042520749
+    },
+    {
+     "id": "ệ_ 😀a-ệ0ăăa😀_# 😀😀ă-Z ă😀#😀 0ă_# 😀0ZZă-a-Z-_ă#ệ_-0😀ệệ#😀ăăă aa😀😀-##",
+     "x": -443.87818991291374,
+     "y": -601.1278273809794,
+     "z": -109.98943638334322,
+     "yaw": -295.1569879873641,
+     "pitch": 1.543858836387995,
+     "roll": -1.5661838768413365,
+     "speed": 84.99695422840696
+    },
+    {
+     "id": "ăZa__ăZ_Z Ză",
+     "x": -313.77703595121386,
+     "y": -115.42741219978348,
+     "z": -691.6570516012539,
+     "yaw": -1000,
+     "pitch": 0.21899699727686972,
+     "roll": 0.42455071684201684,
+     "speed": 204.06885478848912
+    },
+    {
+     "id": "",
+     "x": 0,
+     "y": -1000,
+     "z": -438.7336129497992,
+     "yaw": -351.15500832239616,
+     "pitch": -0.5453356944938854,
+     "roll": -2.015933926781824,
+     "speed": 107.055286315877
+    },
+    {
+     "id": "-_😀",
+     "x": -325.7216655282508,
+     "y": -331.5785806001792,
+     "z": -439.51876590281813,
+     "yaw": -178.31869079427133,
+     "pitch": 0.6720192954378819,
+     "roll": -1.0964615797269883,
+     "speed": 182.54155394789055
+    }
+   ],
+   "invalid": [
+    {
+     "id": null,
+     "x": -995.9638609304917,
+     "y": -116.50094628296222,
+     "z": -489.9255120054273,
+     "yaw": -965.4080064892,
+     "pitch": 2.6,
+     "roll": 0.9612270457451313,
+     "speed": -1
+    },
+    {
+     "id": null,
+     "x": -947.7777282267134,
+     "y": -329.6179823980931,
+     "z": 0,
+     "yaw": -783.5604178788341,
+     "pitch": -2.6,
+     "roll": -3.2,
+     "speed": 401
+    },
+    {
+     "id": null,
+     "x": -127.37251814736464,
+     "y": -818.6331011720532,
+     "z": -318.98122069951694,
+     "yaw": -697.8801966688256,
+     "pitch": -2.6,
+     "roll": 0.48781182955017144,
+     "speed": 401
+    },
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -823.3981200088156,
+     "y": -373.1566664246185,
+     "z": -146.35481284817251,
+     "yaw": -743.3139078657297,
+     "pitch": 2.6,
+     "roll": 2.9832062885169544,
+     "speed": 68.51261711453031
+    },
+    {
+     "id": null,
+     "x": -15.844185341870798,
+     "y": -1000,
+     "z": -933.3423233149438,
+     "yaw": -921.286018372844,
+     "pitch": 2.6,
+     "roll": -4.2,
+     "speed": -1
+    },
+    {
+     "id": "aăăZ-a#😀Z😀_-a#-😀_ă-a😀😀_a😀ZZ 0-__ệă_a_ă😀 ##Z😀a000ệ ăă-😀0aZ -# #-😀",
+     "x": -807.4712899598405,
+     "y": -559.4520895530977,
+     "z": -687.0473628566074,
+     "yaw": -454.73852143481315,
+     "pitch": -0.15625335764866177,
+     "roll": 0.3078112644879347,
+     "speed": -1
+    },
+    {
+     "id": "ă",
+     "x": -844.0799169172784,
+     "y": -624.4863568963945,
+     "z": -300.4335419429116,
+     "yaw": -97.53645494171462,
+     "pitch": -2.6,
+     "roll": -4.2,
+     "speed": -1
+    },
+    {
+     "id": "#_aă😀 ệ -#Z ",
+     "x": -851.3593244925952,
+     "y": -825.1343951819525,
+     "z": -443.1025974326635,
+     "yaw": -649.5557840268659,
+     "pitch": 1.6,
+     "roll": -4.2,
+     "speed": 365.9654877065832
+    },
+    {
+     "id": "ăă😀aă #0aZ😀ệă# -_ZZ-aa ă_ăZZ Zaệ0 Z😀ệZă😀_#0ệệệZaăệệa0😀- 0Zăa0ệăa",
+     "x": -649.6942574469251,
+     "y": -355.23744055614895,
+     "z": -942.9228867669041,
+     "yaw": -702.3280337480708,
+     "pitch": 2.6,
+     "roll": 4.2,
+     "speed": -1
+    },
+    {
+     "id": "#-_Z",
+     "x": -93.03931397680788,
+     "y": -394.7123355269339,
+     "z": -411.0245684382194,
+     "yaw": -795.4888499260484,
+     "pitch": -2.6,
+     "roll": -0.3833458147658826,
+     "speed": 286.49638048379296
+    }
+   ]
+  },
+  "NightActionMessage": {
+   "wire": "nightAction",
+   "fields": [
+    {
+     "name": "action",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "NightActionMessage.ActionValues",
+     "values": [
+      "repair",
+      "sleep",
+      "guard",
+      "search",
+      "protect",
+      "sabotage",
+      "signal",
+      "forge",
+      "pocket"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"repair\", \"sleep\", \"guard\", \"search\", \"protect\", \"sabotage\", \"signal\", \"forge\", \"pocket\""
+     ]
+    },
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "action": "sleep",
+     "target": ""
+    },
+    {
+     "action": "pocket"
+    },
+    {
+     "action": "pocket",
+     "target": ""
+    },
+    {
+     "action": "repair",
+     "target": "ệ-_ă0😀😀Zăệ"
+    },
+    {
+     "action": "protect",
+     "target": ""
+    },
+    {
+     "action": "sleep",
+     "target": "a_0ăăăă-ă _"
+    }
+   ],
+   "invalid": [
+    {
+     "action": "zz_64",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_12",
+     "target": " #-a😀# aă#0"
+    },
+    {
+     "action": "sabotage",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_60",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_24",
+     "target": "ệZă-😀 ệ"
+    },
+    {
+     "action": "zz_85"
+    },
+    {
+     "action": "zz_75",
+     "target": " #_#"
+    },
+    {
+     "action": "guard",
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "action": "zz_25",
+     "target": "Z -0😀"
+    },
+    {
+     "action": "zz_77",
+     "target": "#_#😀_-0__ă😀"
+    }
+   ]
+  },
+  "NominateMessage": {
+   "wire": "nominate",
+   "fields": [
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "target": "ZZệ__Z"
+    },
+    {
+     "target": "_Z"
+    },
+    {
+     "target": "ă"
+    },
+    {
+     "target": ""
+    },
+    {
+     "target": "-"
+    },
+    {
+     "target": "ă_-ă#😀ệệă0_ă0__Ză#a_a0ệệ😀# 0###😀😀 _a- aệệ##00Z0_-ă0a_😀Z#Ză00 #ăZ"
+    }
+   ],
+   "invalid": [
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "target": null
+    }
+   ]
+  },
+  "PickClassMessage": {
+   "wire": "pickClass",
+   "fields": [
+    {
+     "name": "cls",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "PickClassMessage.ClsValues",
+     "values": [
+      "assault",
+      "recon",
+      "support",
+      "engineer"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"assault\", \"recon\", \"support\", \"engineer\""
+     ]
+    },
+    {
+     "name": "aa",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "cls": "assault"
+    },
+    {
+     "cls": "recon",
+     "aa": true
+    },
+    {
+     "cls": "engineer",
+     "aa": false
+    },
+    {
+     "cls": "recon"
+    },
+    {
+     "cls": "assault",
+     "aa": true
+    },
+    {
+     "cls": "recon",
+     "aa": false
+    }
+   ],
+   "invalid": [
+    {
+     "cls": "zz_79",
+     "aa": false
+    },
+    {
+     "cls": "zz_80",
+     "aa": true
+    },
+    {
+     "cls": "zz_30",
+     "aa": true
+    },
+    {
+     "cls": "zz_79",
+     "aa": true
+    },
+    {
+     "cls": "zz_1",
+     "aa": true
+    },
+    {
+     "cls": "zz_81",
+     "aa": true
+    },
+    {
+     "cls": "zz_57",
+     "aa": true
+    },
+    {
+     "cls": "zz_35",
+     "aa": false
+    },
+    {
+     "cls": "zz_26",
+     "aa": true
+    },
+    {
+     "cls": "zz_61",
+     "aa": true
+    }
+   ]
+  },
+  "PickSideMessage": {
+   "wire": "pickSide",
+   "fields": [
+    {
+     "name": "side",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "PickSideMessage.SideValues",
+     "values": [
+      "blue",
+      "red"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"blue\", \"red\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "side": "blue"
+    },
+    {
+     "side": "red"
+    }
+   ],
+   "invalid": [
+    {
+     "side": "zz_78"
+    },
+    {
+     "side": "zz_74"
+    },
+    {
+     "side": "zz_13"
+    },
+    {
+     "side": "zz_1"
+    },
+    {
+     "side": "zz_93"
+    },
+    {
+     "side": "zz_54"
+    },
+    {
+     "side": "zz_20"
+    },
+    {
+     "side": "zz_81"
+    },
+    {
+     "side": "zz_43"
+    },
+    {
+     "side": "zz_28"
+    }
+   ]
+  },
+  "PickupMessage": {
+   "wire": "pickup",
+   "fields": [
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "id": "😀a__#ệệ"
+    },
+    {
+     "id": ""
+    },
+    {
+     "id": "aăă0😀-Zệ ă#ệ"
+    },
+    {
+     "id": "-ă _ệ "
+    },
+    {
+     "id": "_ệ-a😀-ZZ-a"
+    },
+    {
+     "id": "0ăă-😀_ă"
+    }
+   ],
+   "invalid": [
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": null
+    }
+   ]
+  },
+  "PingMessage": {
+   "wire": "ping",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "PingMessage.KindValues",
+     "values": [
+      "spot",
+      "enemy",
+      "danger",
+      "loot",
+      "attack",
+      "defend",
+      "coming",
+      "armor",
+      "seen",
+      "careful"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"spot\", \"enemy\", \"danger\", \"loot\", \"attack\", \"defend\", \"coming\", \"armor\", \"seen\", \"careful\""
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "item",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "spot",
+     "x": -924.3774450426488,
+     "y": -794.9534536721319,
+     "z": -790.3860673768646
+    },
+    {
+     "kind": "enemy",
+     "x": -287.3767268433379,
+     "y": -370.96476890296015,
+     "z": -993.7847918859804,
+     "item": "-ệa_"
+    },
+    {
+     "kind": "attack",
+     "x": -318.3029447144228,
+     "y": -840.8226755796126,
+     "z": -361.1054350849273,
+     "target": "😀😀ệ"
+    },
+    {
+     "kind": "armor",
+     "x": -141.90705725948976,
+     "y": -62.668610051169026,
+     "z": -481.3859075992731,
+     "target": "",
+     "item": "-"
+    },
+    {
+     "kind": "spot",
+     "x": -373.9517018545423,
+     "y": -61.23295775329029,
+     "z": -771.1947880335734
+    },
+    {
+     "kind": "careful",
+     "x": -882.4849115854726,
+     "y": -466.82942470853266,
+     "z": -753.4390687874104,
+     "target": "_# ệ#",
+     "item": " _😀#aă😀ệệ😀0_ệ0ăaăa   __ệ-ệ-a_ệăZă-0ăa #Z##ệ😀#a  ệă-ệệ_a aa0---ă_"
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "zz_55",
+     "x": -281.7751498755389,
+     "y": -388.07046307933604,
+     "z": -927.5866765647824,
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "seen",
+     "x": -556.5293415951734,
+     "y": -292.0962616063389,
+     "z": 0,
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "enemy",
+     "x": -801.9939779504887,
+     "y": -118.78069202775828,
+     "z": -715.1155441924581,
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "seen",
+     "x": -358.5062135068704,
+     "y": -923.4085373908943,
+     "z": -1000,
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "zz_60",
+     "x": -647.6569747630758,
+     "y": -526.7174473261498,
+     "z": -858.7587751167416
+    },
+    {
+     "kind": "zz_88",
+     "x": -635.6156040142528,
+     "y": -262.8163340027098,
+     "z": -679.9712565391292,
+     "target": "Z_ệệZ-😀_"
+    },
+    {
+     "kind": "zz_44",
+     "x": -409.96813503312353,
+     "y": -61.82959556175433,
+     "z": -609.7003805169421,
+     "target": "_  ăa00a_0😀",
+     "item": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "zz_73",
+     "x": -605.1114800147377,
+     "y": -254.66883843365258,
+     "z": -935.0560104683628,
+     "target": "-😀_😀0😀 Z0",
+     "item": ""
+    },
+    {
+     "kind": "zz_32",
+     "x": -821.392100364286,
+     "y": -374.26057413583715,
+     "z": -427.01081116069383,
+     "target": "",
+     "item": ""
+    },
+    {
+     "kind": "zz_95",
+     "x": -313.94035328258565,
+     "y": -194.15263580486817,
+     "z": -691.1020652489914,
+     "item": "ăệệ#ệă"
+    }
+   ]
+  },
+  "PlaceMessage": {
+   "wire": "place",
+   "fields": [
+    {
+     "name": "uid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 15"
+     ]
+    },
+    {
+     "name": "y",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 15"
+     ]
+    },
+    {
+     "name": "rot",
+     "kind": "enum",
+     "csharp": "int",
+     "valuesClass": "PlaceMessage.RotValues",
+     "values": [
+      0,
+      1
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of 0, 1"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "uid": "_-0Zaă0a_",
+     "x": 15,
+     "y": 14,
+     "rot": 0
+    },
+    {
+     "uid": "#-_ă",
+     "x": 3,
+     "y": 8,
+     "rot": 1
+    },
+    {
+     "uid": "Z_aZ",
+     "x": 2,
+     "y": 1,
+     "rot": 0
+    },
+    {
+     "uid": "a_ệa0 __ _",
+     "x": 9,
+     "y": 14,
+     "rot": 0
+    },
+    {
+     "uid": "Z",
+     "x": 15,
+     "y": 4,
+     "rot": 0
+    },
+    {
+     "uid": "",
+     "x": 9,
+     "y": 14,
+     "rot": 0
+    }
+   ],
+   "invalid": [
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -1,
+     "y": -1,
+     "rot": 1
+    },
+    {
+     "uid": " _a",
+     "x": -1,
+     "y": -1,
+     "rot": 1
+    },
+    {
+     "uid": "ăă#ă#-a ",
+     "x": 15,
+     "y": 16,
+     "rot": 0
+    },
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": 0,
+     "y": -1,
+     "rot": 0
+    },
+    {
+     "uid": " -#",
+     "x": 1,
+     "y": -1,
+     "rot": 0
+    },
+    {
+     "uid": "-_😀_Z",
+     "x": 16,
+     "y": 0,
+     "rot": 6
+    },
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "x": -1,
+     "y": 4,
+     "rot": 4
+    },
+    {
+     "uid": "__",
+     "x": 7,
+     "y": -1,
+     "rot": 1
+    },
+    {
+     "uid": "_Z😀😀0Z _-",
+     "x": 14,
+     "y": -1,
+     "rot": 0
+    },
+    {
+     "uid": "#a#a-",
+     "x": -1,
+     "y": 7,
+     "rot": 1
+    }
+   ]
+  },
+  "PossessMessage": {
+   "wire": "possess",
+   "fields": [
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "slot",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 1",
+      "<= 5"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "id": "0-😀_ệệ0 #ăa",
+     "slot": 5
+    },
+    {
+     "id": "0-0a"
+    },
+    {
+     "id": "00Z",
+     "slot": 5
+    },
+    {
+     "slot": 1
+    },
+    {
+     "id": "aa😀ệa",
+     "slot": 5
+    },
+    {
+     "id": "_Z😀"
+    }
+   ],
+   "invalid": [
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "slot": 0
+    },
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": "_#ệZ",
+     "slot": 0
+    },
+    {
+     "slot": 0
+    },
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "slot": 1
+    },
+    {
+     "id": " ệ#0#ZZ_a_a_ ệ##0ệ_-ă ăệ-😀0😀-_#Zệ😀a 0aaă0#😀_ ă0Ză_aă-_ aZa😀0ệ😀0_",
+     "slot": 6
+    },
+    {
+     "id": "😀aă0#-_ă#",
+     "slot": 0
+    },
+    {
+     "id": "aăa😀-ă ",
+     "slot": 6
+    },
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "slot": 2
+    },
+    {
+     "id": "ăệ##-ă_",
+     "slot": 6
+    }
+   ]
+  },
+  "RadioMessage": {
+   "wire": "radio",
+   "fields": [
+    {
+     "name": "line",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "RadioMessage.LineValues",
+     "values": [
+      "help",
+      "ammo",
+      "medic",
+      "attack",
+      "defend",
+      "ack",
+      "retreat",
+      "thanks"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"help\", \"ammo\", \"medic\", \"attack\", \"defend\", \"ack\", \"retreat\", \"thanks\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "line": "ammo"
+    },
+    {
+     "line": "help"
+    },
+    {
+     "line": "retreat"
+    },
+    {
+     "line": "thanks"
+    },
+    {
+     "line": "medic"
+    },
+    {
+     "line": "ack"
+    }
+   ],
+   "invalid": [
+    {
+     "line": "zz_11"
+    },
+    {
+     "line": "zz_2"
+    },
+    {
+     "line": "zz_7"
+    },
+    {
+     "line": "zz_49"
+    },
+    {
+     "line": "zz_0"
+    },
+    {
+     "line": "zz_26"
+    },
+    {
+     "line": "zz_20"
+    },
+    {
+     "line": "zz_36"
+    },
+    {
+     "line": "zz_66"
+    },
+    {
+     "line": "zz_62"
+    }
+   ]
+  },
+  "RationMessage": {
+   "wire": "ration",
+   "fields": [
+    {
+     "name": "choice",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "RationMessage.ChoiceValues",
+     "values": [
+      "normal",
+      "half",
+      "skip"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"normal\", \"half\", \"skip\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "choice": "skip"
+    },
+    {
+     "choice": "half"
+    },
+    {
+     "choice": "normal"
+    }
+   ],
+   "invalid": [
+    {
+     "choice": "zz_44"
+    },
+    {
+     "choice": "zz_46"
+    },
+    {
+     "choice": "zz_8"
+    },
+    {
+     "choice": "zz_68"
+    },
+    {
+     "choice": "zz_92"
+    },
+    {
+     "choice": "zz_69"
+    },
+    {
+     "choice": "zz_61"
+    },
+    {
+     "choice": "zz_30"
+    },
+    {
+     "choice": "zz_4"
+    },
+    {
+     "choice": "zz_23"
+    }
+   ]
+  },
+  "RespawnMessage": {
+   "wire": "respawn",
+   "fields": [
+    {
+     "name": "at",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 8"
+     ]
+    },
+    {
+     "name": "role",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "RespawnMessage.RoleValues",
+     "values": [
+      "rifle",
+      "sniper",
+      "support",
+      "antitank",
+      "tanker"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"rifle\", \"sniper\", \"support\", \"antitank\", \"tanker\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "at": "Z0😀--ă__",
+     "role": "tanker"
+    },
+    {
+     "at": "a😀ă😀-ăệ",
+     "role": "antitank"
+    },
+    {
+     "at": "0_",
+     "role": "sniper"
+    },
+    {
+     "at": "00ệ#0",
+     "role": "support"
+    },
+    {
+     "at": " ",
+     "role": "rifle"
+    },
+    {
+     "at": "-Z ",
+     "role": "antitank"
+    }
+   ],
+   "invalid": [
+    {
+     "at": "Z😀ệ_",
+     "role": "zz_61"
+    },
+    {
+     "at": null,
+     "role": "sniper"
+    },
+    {
+     "at": "",
+     "role": "zz_76"
+    },
+    {
+     "at": "xxxxxxxxx",
+     "role": "zz_9"
+    },
+    {
+     "at": "",
+     "role": "zz_26"
+    },
+    {
+     "at": "xxxxxxxxx",
+     "role": "zz_16"
+    },
+    {
+     "at": "#-a# 0ệ",
+     "role": "zz_5"
+    },
+    {
+     "at": null,
+     "role": "support"
+    },
+    {
+     "at": "xxxxxxxxx",
+     "role": "zz_40"
+    },
+    {
+     "at": "xxxxxxxxx",
+     "role": "rifle"
+    }
+   ]
+  },
+  "SellMessage": {
+   "wire": "sell",
+   "fields": [
+    {
+     "name": "uid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "uid": "_ăăZ"
+    },
+    {
+     "uid": "😀a😀ă"
+    },
+    {
+     "uid": " ệZ😀 ă"
+    },
+    {
+     "uid": "Z#a"
+    },
+    {
+     "uid": ""
+    },
+    {
+     "uid": "_😀Ză😀ệ 😀😀"
+    }
+   ],
+   "invalid": [
+    {
+     "uid": null
+    },
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "SettingsMessage": {
+   "wire": "settings",
+   "fields": [
+    {
+     "name": "difficulty",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "SettingsMessage.DifficultyValues",
+     "values": [
+      "easy",
+      "normal",
+      "hard"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"easy\", \"normal\", \"hard\""
+     ]
+    },
+    {
+     "name": "nightSeconds",
+     "kind": "enum",
+     "csharp": "int",
+     "valuesClass": "SettingsMessage.NightSecondsValues",
+     "values": [
+      60,
+      90,
+      120
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of 60, 90, 120"
+     ]
+    },
+    {
+     "name": "worldSeed",
+     "kind": "int",
+     "csharp": "long",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 1",
+      "<= 4294967295"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "difficulty": "normal",
+     "nightSeconds": 60
+    },
+    {
+     "nightSeconds": 60,
+     "worldSeed": 2397417535
+    },
+    {
+     "nightSeconds": 60,
+     "worldSeed": 314045610
+    },
+    {
+     "nightSeconds": 60,
+     "worldSeed": 392635142
+    },
+    {},
+    {
+     "difficulty": "hard",
+     "nightSeconds": 60,
+     "worldSeed": 2241739972
+    }
+   ],
+   "invalid": [
+    {
+     "difficulty": "normal",
+     "nightSeconds": 60,
+     "worldSeed": 0
+    },
+    {
+     "nightSeconds": 60,
+     "worldSeed": 4294967296
+    },
+    {
+     "nightSeconds": 123
+    },
+    {
+     "nightSeconds": 125,
+     "worldSeed": 0
+    },
+    {
+     "difficulty": "hard",
+     "worldSeed": 0
+    },
+    {
+     "difficulty": "normal",
+     "nightSeconds": 90,
+     "worldSeed": 0
+    },
+    {
+     "difficulty": "normal",
+     "nightSeconds": 60,
+     "worldSeed": 4294967296
+    },
+    {
+     "difficulty": "easy",
+     "nightSeconds": 122,
+     "worldSeed": 4294967296
+    },
+    {
+     "difficulty": "zz_53",
+     "nightSeconds": 60
+    },
+    {
+     "difficulty": "zz_50",
+     "nightSeconds": 123,
+     "worldSeed": 0
+    }
+   ]
+  },
+  "SquadBoardMessage": {
+   "wire": "squadBoard",
+   "fields": [
+    {
+     "name": "vid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "vid": "ệ😀0😀-#-0"
+    },
+    {
+     "vid": "_Z_#0ă😀Z __#ệ  0ă-Za😀#a-#ệ#😀  ệệ😀😀Z-a#a-aệ😀😀ZZ_Z-ZZ_-ăệ -ZăZệ# ă"
+    },
+    {
+     "vid": "ệa#aăệ0a0ệ"
+    },
+    {
+     "vid": "Z-#_ệ0_😀😀ă# _#aệăZZ_😀#a0ệ #ệ#0a ă_aZaa-_ăệ#-ZZ###ăa😀_ệa-0😀aZ_ ă😀"
+    },
+    {
+     "vid": "#a-😀 #0Zệăă0"
+    },
+    {
+     "vid": " aă"
+    }
+   ],
+   "invalid": [
+    {
+     "vid": null
+    },
+    {
+     "vid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "SquadOrderMessage": {
+   "wire": "squadOrder",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "SquadOrderMessage.KindValues",
+     "values": [
+      "follow",
+      "hold",
+      "move"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"follow\", \"hold\", \"move\""
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "hold",
+     "x": -413.07876087940576,
+     "z": -775.3098893680908
+    },
+    {
+     "kind": "hold"
+    },
+    {
+     "kind": "hold",
+     "x": -474.1959647870199
+    },
+    {
+     "kind": "move",
+     "x": -532.3169046080084,
+     "z": -758.2573461304074
+    },
+    {
+     "kind": "hold",
+     "x": -316.34230437007454,
+     "z": -219.99276877581417
+    },
+    {
+     "kind": "hold",
+     "x": -648.0515339049659,
+     "z": -822.7323323359783
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "zz_82",
+     "x": -600.4660360053172
+    },
+    {
+     "kind": "zz_77",
+     "x": -743.9290424020239
+    },
+    {
+     "kind": "zz_56",
+     "z": -133.43067672401844
+    },
+    {
+     "kind": "zz_30",
+     "z": -546.5027383863273
+    },
+    {
+     "kind": "zz_54",
+     "x": -963.3156857780656,
+     "z": -450.40126867841695
+    },
+    {
+     "kind": "zz_16",
+     "z": -608.7668174175276
+    },
+    {
+     "kind": "zz_9",
+     "x": -318.38922831876425
+    },
+    {
+     "kind": "zz_78",
+     "x": -875.5198927368577,
+     "z": -215.09230773507977
+    },
+    {
+     "kind": "zz_68",
+     "z": -949.3820482934541
+    },
+    {
+     "kind": "zz_32",
+     "x": -429.8875176494107
+    }
+   ]
+  },
+  "StreakMessage": {
+   "wire": "streak",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "StreakMessage.KindValues",
+     "values": [
+      "uav",
+      "artillery",
+      "airdrop"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"uav\", \"artillery\", \"airdrop\""
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pick",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "StreakMessage.PickValues",
+     "values": [
+      "jugg",
+      "tow"
+     ],
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "one of \"jugg\", \"tow\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "uav",
+     "x": -243.64334370273025,
+     "z": -234.4401721251462,
+     "pick": "tow"
+    },
+    {
+     "kind": "airdrop",
+     "x": -361.07802934316635,
+     "z": -368.9394702212023,
+     "pick": "jugg"
+    },
+    {
+     "kind": "airdrop",
+     "x": -948.6394771860279,
+     "z": -281.75900263703465,
+     "pick": "jugg"
+    },
+    {
+     "kind": "artillery"
+    },
+    {
+     "kind": "artillery",
+     "x": -516.9009672993575,
+     "z": -476.14481251568293
+    },
+    {
+     "kind": "uav",
+     "z": 0,
+     "pick": "jugg"
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "zz_71",
+     "x": -559.6201752465149,
+     "z": -20.880226189212408
+    },
+    {
+     "kind": "uav",
+     "x": -510.8364526916747,
+     "z": -124.3526893184245,
+     "pick": "zz_90"
+    },
+    {
+     "kind": "airdrop",
+     "x": -947.0304988859161,
+     "z": -75.9463614319227,
+     "pick": "zz_69"
+    },
+    {
+     "kind": "airdrop",
+     "x": -501.8907610230274,
+     "pick": "zz_16"
+    },
+    {
+     "kind": "zz_84",
+     "x": -560.8386612494555
+    },
+    {
+     "kind": "zz_18",
+     "z": -82.83013838087015
+    },
+    {
+     "kind": "zz_97",
+     "x": 0,
+     "z": -513.545694212229,
+     "pick": "zz_39"
+    },
+    {
+     "kind": "zz_73",
+     "x": -461.9370112100704
+    },
+    {
+     "kind": "zz_63",
+     "x": -636.29799131463,
+     "pick": "jugg"
+    },
+    {
+     "kind": "zz_70",
+     "x": -306.3054962145271,
+     "z": -275.52720094344534
+    }
+   ]
+  },
+  "SuspectMessage": {
+   "wire": "suspect",
+   "fields": [
+    {
+     "name": "target",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": true,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "target": "Z#-ệ-Ză-_ă😀_ệệ ##ă0# 0ệ---a -# -a-_-Z😀😀-__aZăZ#aă_Z#ZZ-ệ #_00_ Z"
+    },
+    {
+     "target": "ăa-ệZZăaệ"
+    },
+    {
+     "target": "#_#ệ-#a0_- "
+    },
+    {
+     "target": null
+    },
+    {
+     "target": "ệă "
+    },
+    {
+     "target": "#"
+    }
+   ],
+   "invalid": [
+    {
+     "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "SwitchMessage": {
+   "wire": "switchSlot",
+   "fields": [
+    {
+     "name": "slot",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "SwitchMessage.SlotValues",
+     "values": [
+      "primary1",
+      "primary2",
+      "pistol",
+      "frag",
+      "smoke",
+      "flash",
+      "mine",
+      "gadget1",
+      "gadget2",
+      ""
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"primary1\", \"primary2\", \"pistol\", \"frag\", \"smoke\", \"flash\", \"mine\", \"gadget1\", \"gadget2\", \"\""
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "slot": "pistol"
+    },
+    {
+     "slot": "primary1"
+    },
+    {
+     "slot": "gadget2"
+    },
+    {
+     "slot": "gadget1"
+    },
+    {
+     "slot": ""
+    },
+    {
+     "slot": "primary2"
+    }
+   ],
+   "invalid": [
+    {
+     "slot": "zz_97"
+    },
+    {
+     "slot": "zz_18"
+    },
+    {
+     "slot": "zz_13"
+    },
+    {
+     "slot": "zz_57"
+    },
+    {
+     "slot": "zz_90"
+    },
+    {
+     "slot": "zz_20"
+    },
+    {
+     "slot": "zz_24"
+    },
+    {
+     "slot": "zz_83"
+    },
+    {
+     "slot": "zz_51"
+    },
+    {
+     "slot": "zz_63"
+    }
+   ]
+  },
+  "TankFireMessage": {
+   "wire": "tankFire",
+   "fields": [
+    {
+     "name": "turret",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "turret": -797.6074010522053,
+     "pitch": 0.3236882173302176
+    },
+    {
+     "turret": -895.1303392763813,
+     "pitch": 0.7497567324027952
+    },
+    {
+     "turret": 0,
+     "pitch": 0.5377128182614279
+    },
+    {
+     "turret": -73.2386659037503,
+     "pitch": 0.5067888597743904
+    },
+    {
+     "turret": -490.4605948699242,
+     "pitch": 1
+    },
+    {
+     "turret": -997.2477833892968,
+     "pitch": -0.47720485060320894
+    }
+   ],
+   "invalid": [
+    {
+     "turret": -911.3157563417894,
+     "pitch": -2
+    },
+    {
+     "turret": -75.25247837433722,
+     "pitch": -2
+    },
+    {
+     "turret": -753.2438825925956,
+     "pitch": -2
+    },
+    {
+     "turret": -1000,
+     "pitch": -2
+    },
+    {
+     "turret": -683.5446884762445,
+     "pitch": -2
+    },
+    {
+     "turret": -1000,
+     "pitch": 2
+    },
+    {
+     "turret": -87.31057564314722,
+     "pitch": 2
+    },
+    {
+     "turret": -306.9452376410127,
+     "pitch": -2
+    },
+    {
+     "turret": -890.2405148494984,
+     "pitch": -2
+    },
+    {
+     "turret": -112.70135102717109,
+     "pitch": 2
+    }
+   ]
+  },
+  "ThrowMessage": {
+   "wire": "throw",
+   "fields": [
+    {
+     "name": "yaw",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -100",
+      "<= 100"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -100",
+      "<= 100"
+     ]
+    },
+    {
+     "name": "power",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= 0",
+      "<= 1"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "yaw": -54.997874510220804,
+     "pitch": 39.95808562309753,
+     "power": 0.5015672101959913
+    },
+    {
+     "yaw": -100,
+     "pitch": 39.4110233199807,
+     "power": 0.28784747779833475
+    },
+    {
+     "yaw": 0.9414303379968914,
+     "pitch": 67.86663975306732,
+     "power": 0.2645187947834367
+    },
+    {
+     "yaw": -10.296809894707891,
+     "pitch": -16.055925814521416,
+     "power": 0.8215938514387995
+    },
+    {
+     "yaw": 98.65487840942865,
+     "pitch": 62.93417415546236,
+     "power": 0.6135713116796478
+    },
+    {
+     "yaw": 85.60360615820431,
+     "pitch": -50.16883347466122,
+     "power": 0.6381474524550248
+    }
+   ],
+   "invalid": [
+    {
+     "yaw": 101,
+     "pitch": -89.47882563369423,
+     "power": 0.5477584162162403
+    },
+    {
+     "yaw": -101,
+     "pitch": 101,
+     "power": 0.6847194366317587
+    },
+    {
+     "yaw": 101,
+     "pitch": -101,
+     "power": 2
+    },
+    {
+     "yaw": 78.9292605131536,
+     "pitch": -101,
+     "power": 2
+    },
+    {
+     "yaw": 64.8515818473044,
+     "pitch": 28.83955451418126,
+     "power": -1
+    },
+    {
+     "yaw": 101,
+     "pitch": -100,
+     "power": 0.3181532374711055
+    },
+    {
+     "yaw": -101,
+     "pitch": -101,
+     "power": 0.9498169841463213
+    },
+    {
+     "yaw": 81.04875166787116,
+     "pitch": 101,
+     "power": 0.7252684351883377
+    },
+    {
+     "yaw": -101,
+     "pitch": -101,
+     "power": 0.966191016706091
+    },
+    {
+     "yaw": 100,
+     "pitch": -101,
+     "power": -1
+    }
+   ]
+  },
+  "TowSteerMessage": {
+   "wire": "towSteer",
+   "fields": [
+    {
+     "name": "o",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "d",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "o": [
+      -529.5590132217626,
+      -218.34227126704195,
+      -1000
+     ],
+     "d": [
+      -404.20321186301055,
+      0,
+      -183.60013581336796
+     ]
+    },
+    {
+     "o": [
+      -365.6369832278773,
+      -254.0085304190544,
+      -519.2019913941203
+     ],
+     "d": [
+      -222.4018814867478,
+      -1000,
+      -621.7501680766995
+     ]
+    },
+    {
+     "o": [
+      -236.08878231249548,
+      -755.4578938588993,
+      -249.32851112820197
+     ],
+     "d": [
+      -823.3144461979391,
+      -766.9382798515842,
+      -184.71444078901504
+     ]
+    },
+    {
+     "o": [
+      -317.8141147289349,
+      -614.1330896882023,
+      -936.906355199283
+     ],
+     "d": [
+      -486.04948256031423,
+      -363.9716136914859,
+      -1000
+     ]
+    },
+    {
+     "o": [
+      -956.3389644190446,
+      -507.5081834814199,
+      -41.21086373379296
+     ],
+     "d": [
+      -596.4769700699208,
+      0,
+      -728.9380369319822
+     ]
+    },
+    {
+     "o": [
+      -504.37279591287813,
+      -31.521181159294088,
+      -653.5884895553538
+     ],
+     "d": [
+      -295.1782854294055,
+      -386.4554642564817,
+      -1000
+     ]
+    }
+   ],
+   "invalid": [
+    {
+     "o": [
+      -292.04266083974244,
+      0
+     ],
+     "d": [
+      -717.3471858254998,
+      -507.7490395484781,
+      -487.0040886183855
+     ]
+    },
+    {
+     "o": [
+      -140.57049958083633,
+      0,
+      -137.28623993082567,
+      -160.83469624016482
+     ],
+     "d": [
+      -809.064650477273,
+      -454.4155680500138,
+      -725.4881889250437
+     ]
+    },
+    {
+     "o": [
+      -834.7298045845521,
+      -885.2495906698973,
+      -208.40105759465405
+     ],
+     "d": [
+      -727.3918487399319,
+      -872.0593771496541
+     ]
+    },
+    {
+     "o": [
+      -532.4116669561117,
+      -978.5291984344982,
+      0
+     ],
+     "d": [
+      -664.7731989170816,
+      -284.64633898752777
+     ]
+    },
+    {
+     "o": null,
+     "d": [
+      -562.7676995537449,
+      -677.5791003843983,
+      -76.40685016399425
+     ]
+    },
+    {
+     "o": null,
+     "d": [
+      -860.4076644674744,
+      -820.1217134878784
+     ]
+    },
+    {
+     "o": [
+      -631.3251983194798,
+      -772.4468369723321,
+      -142.71753841059126,
+      -644.1601597869721
+     ],
+     "d": [
+      -890.9298360654064,
+      -639.8106701749111,
+      -691.8246772222394
+     ]
+    },
+    {
+     "o": [
+      0,
+      -183.30164589537026,
+      -61.028898633222525
+     ],
+     "d": null
+    },
+    {
+     "o": [
+      -501.72498593629666,
+      -1000
+     ],
+     "d": [
+      -882.2739367106277,
+      -429.69396685376614,
+      -790.9652068333016
+     ]
+    },
+    {
+     "o": [
+      -284.2750647260783,
+      -468.541950737854,
+      -650.1079554622764
+     ],
+     "d": [
+      -683.1166888672099,
+      -256.14386161613925
+     ]
+    }
+   ]
+  },
+  "TriggerMessage": {
+   "wire": "trigger",
+   "fields": [
+    {
+     "name": "anchorId",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "anchorId": "_0ăZệ-😀-Z"
+    },
+    {
+     "anchorId": "😀"
+    },
+    {
+     "anchorId": "0😀--a -Z_"
+    },
+    {
+     "anchorId": "a#aệ-"
+    },
+    {
+     "anchorId": "ăệ"
+    },
+    {
+     "anchorId": ""
+    }
+   ],
+   "invalid": [
+    {
+     "anchorId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "anchorId": null
+    }
+   ]
+  },
+  "UnplaceMessage": {
+   "wire": "unplace",
+   "fields": [
+    {
+     "name": "uid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length <= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "uid": " 😀Zaệ#ệ 😀_"
+    },
+    {
+     "uid": "😀"
+    },
+    {
+     "uid": "  ệ "
+    },
+    {
+     "uid": "_ệ-a-😀_😀"
+    },
+    {
+     "uid": "_ă0aZăăZZ#ă "
+    },
+    {
+     "uid": "ệZZ_"
+    }
+   ],
+   "invalid": [
+    {
+     "uid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "uid": null
+    }
+   ]
+  },
+  "UseMessage": {
+   "wire": "use",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "x": 0,
+     "z": -698.4213920239853
+    },
+    {
+     "x": -519.4569541760027,
+     "z": -12.488201657038985
+    },
+    {
+     "x": -795.3403641098448,
+     "z": -863.2542380745555
+    },
+    {
+     "x": -453.1420912843141,
+     "z": -94.21217434523896
+    },
+    {
+     "x": -911.8862733982447,
+     "z": -549.7798988113809
+    },
+    {
+     "x": -139.03256964236914,
+     "z": -372.5287008500452
+    }
+   ],
+   "invalid": []
+  },
+  "VehicleAimMessage": {
+   "wire": "vehicleAim",
+   "fields": [
+    {
+     "name": "turret",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1.6"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "turret": -811.553036508719,
+     "pitch": 0.06391373359822716
+    },
+    {
+     "turret": -369.2922917597251,
+     "pitch": 0.16377601743616177
+    },
+    {
+     "turret": -536.7772614315846,
+     "pitch": 0.9365114205976939
+    },
+    {
+     "turret": -679.665863206354,
+     "pitch": -0.93788337997195
+    },
+    {
+     "turret": -26.948227428810696,
+     "pitch": 1.6
+    },
+    {
+     "turret": -510.5516592417276,
+     "pitch": 0.1409212952662262
+    }
+   ],
+   "invalid": [
+    {
+     "turret": -1000,
+     "pitch": -2
+    },
+    {
+     "turret": 0,
+     "pitch": -2
+    },
+    {
+     "turret": -975.3295455458872,
+     "pitch": 2.6
+    },
+    {
+     "turret": -748.3018641590518,
+     "pitch": -2
+    },
+    {
+     "turret": -192.71647477305066,
+     "pitch": 2.6
+    },
+    {
+     "turret": -144.3006900232093,
+     "pitch": -2
+    },
+    {
+     "turret": -586.7551788168955,
+     "pitch": 2.6
+    },
+    {
+     "turret": -521.5298663963298,
+     "pitch": -2
+    },
+    {
+     "turret": -914.0292654066761,
+     "pitch": 2.6
+    },
+    {
+     "turret": -21.86227896715593,
+     "pitch": 2.6
+    }
+   ]
+  },
+  "VehicleGunMessage": {
+   "wire": "vehicleGun",
+   "fields": [
+    {
+     "name": "o",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "d",
+     "kind": "tuple",
+     "csharp": "double[]",
+     "length": 3,
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "exactly 3 items"
+     ]
+    },
+    {
+     "name": "hits",
+     "kind": "array",
+     "csharp": "VehicleGunMessage.HitsItem[]",
+     "item": {
+      "kind": "object",
+      "csharp": "VehicleGunMessage.HitsItem",
+      "fields": [
+       {
+        "name": "target",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "length <= 64"
+        ]
+       },
+       {
+        "name": "part",
+        "kind": "enum",
+        "csharp": "string",
+        "valuesClass": "VehicleGunMessage.HitsItem.PartValues",
+        "values": [
+         "head",
+         "body"
+        ],
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "one of \"head\", \"body\""
+        ]
+       },
+       {
+        "name": "d",
+        "kind": "number",
+        "csharp": "double",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "finite",
+         ">= 0",
+         "<= 1000"
+        ]
+       },
+       {
+        "name": "ray",
+        "kind": "int",
+        "csharp": "int",
+        "optional": false,
+        "nullable": false,
+        "constraints": [
+         "integer",
+         ">= 0",
+         "<= 0"
+        ]
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "array",
+      "length <= 1"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "o": [
+      -408.99525366872126,
+      -388.4235384027529,
+      -547.1428644482671
+     ],
+     "d": [
+      -318.4125490550523,
+      -670.345115415676,
+      -848.934023565046
+     ],
+     "hits": []
+    },
+    {
+     "o": [
+      -85.48160937917032,
+      -665.1310595991467,
+      0
+     ],
+     "d": [
+      -224.423349180757,
+      -318.8607252616514,
+      -138.31326013236583
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "body",
+       "d": 232.72546308007605,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -416.819426817147,
+      -608.9591016170039,
+      -815.3727843805664
+     ],
+     "d": [
+      0,
+      0,
+      -614.6380552706853
+     ],
+     "hits": [
+      {
+       "target": "aệăệă😀 😀0Z#😀0ệ_-😀a-# -0#Ză😀#Z-😀# 😀#-#😀0#_😀ệăăZệ-ZăZệZ😀ă-Z😀-0Zệ--",
+       "part": "body",
+       "d": 792.332979355428,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -523.914992011006,
+      0,
+      -443.40546502366794
+     ],
+     "d": [
+      -357.7506879611708,
+      -520.1060530473417,
+      -938.1881875415803
+     ],
+     "hits": []
+    },
+    {
+     "o": [
+      -371.93974247934204,
+      -224.44417723715947,
+      -336.53268874071534
+     ],
+     "d": [
+      -833.4246799112484,
+      -466.48143905280654,
+      -830.8469120042822
+     ],
+     "hits": [
+      {
+       "target": "ă- ",
+       "part": "head",
+       "d": 66.97702399605886,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -681.457662789018,
+      -723.8107788088275,
+      -723.1468758962811
+     ],
+     "d": [
+      -386.340325309691,
+      -1000,
+      -73.17121150873322
+     ],
+     "hits": [
+      {
+       "target": "😀- -0_#ệ_0 Z Z#Z  Z😀Za00ệZ-_-a 😀Ză_ăZ_0Z😀ă😀#ă😀ă0-ệ##  Z 0#-ệZa-😀",
+       "part": "head",
+       "d": 728.3698160467424,
+       "ray": 0
+      }
+     ]
+    }
+   ],
+   "invalid": [
+    {
+     "o": [
+      -947.9414001584463,
+      -701.4189061758365,
+      -283.4450465619111
+     ],
+     "d": [
+      -87.28924956299397,
+      -114.8705636717574
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "zz_28",
+       "d": 1001,
+       "ray": -1
+      }
+     ]
+    },
+    {
+     "o": [
+      -357.0267765626995,
+      -870.6624896794301
+     ],
+     "d": [
+      -689.4937793858289,
+      -221.38156260339065,
+      -213.11576369259353,
+      -936.9873426155657
+     ],
+     "hits": []
+    },
+    {
+     "o": [
+      -586.814799640574,
+      -485.62549088996366,
+      -878.6475692027346
+     ],
+     "d": [
+      -84.16070138093085,
+      -433.8061517574739
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "zz_40",
+       "d": 830.3152496479304,
+       "ray": 0
+      },
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "body",
+       "d": 906.5680495929118,
+       "ray": -1
+      }
+     ]
+    },
+    {
+     "o": null,
+     "d": [
+      -565.5690971213901,
+      -875.4625708783567,
+      -1000,
+      -247.84934752666015
+     ],
+     "hits": []
+    },
+    {
+     "o": [
+      0,
+      -630.6127829110469,
+      -478.19741286411227
+     ],
+     "d": [
+      -396.6220773317315,
+      -1000,
+      0
+     ],
+     "hits": [
+      {
+       "target": "",
+       "part": "zz_4",
+       "d": -1,
+       "ray": 1
+      }
+     ]
+    },
+    {
+     "o": null,
+     "d": [
+      -308.3408377931826,
+      -807.5711752703502,
+      -125.88370489909585
+     ],
+     "hits": [
+      {
+       "target": "#",
+       "part": "body",
+       "d": 871.6338886140893,
+       "ray": -1
+      }
+     ]
+    },
+    {
+     "o": [
+      -376.93408460595595,
+      -113.73172584591566,
+      -895.5094177725668,
+      -402.36753124236077
+     ],
+     "d": [
+      -578.0919327386804,
+      -534.6972865406382,
+      -604.5891739390884
+     ],
+     "hits": [
+      {
+       "target": "ZZ_😀ă",
+       "part": "zz_23",
+       "d": 481.17145517288986,
+       "ray": -1
+      },
+      {
+       "target": "ă_#-__ệ0aa-ăa😀ệ_😀😀_0#ệaa#0  #Z_-ZZ😀😀_-#😀 aaệ#-ă0--_-a___ă ệệ -ệ😀",
+       "part": "zz_65",
+       "d": 1001,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -616.3863826651559,
+      -745.1191745787189,
+      -189.27719865317408
+     ],
+     "d": [
+      -914.7201952462839,
+      -278.32137844727094
+     ],
+     "hits": [
+      {
+       "target": "ệ_0#😀Z",
+       "part": "zz_5",
+       "d": -1,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -609.2539188717739,
+      -283.634439243407,
+      0
+     ],
+     "d": [
+      -856.8275402925531,
+      -1000
+     ],
+     "hits": [
+      {
+       "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "part": "body",
+       "d": -1,
+       "ray": 0
+      }
+     ]
+    },
+    {
+     "o": [
+      -315.1778822329542,
+      0,
+      -818.2614057208118
+     ],
+     "d": [
+      -590.5661091770721,
+      -1000,
+      -193.56826511999213
+     ],
+     "hits": [
+      {
+       "target": "- ##ệ-ệ",
+       "part": "head",
+       "d": 286.1030144534982,
+       "ray": -1
+      },
+      {
+       "target": null,
+       "part": "head",
+       "d": 999.9793151397715,
+       "ray": 1
+      }
+     ]
+    }
+   ]
+  },
+  "VehicleMoveMessage": {
+   "wire": "vehicleMove",
+   "fields": [
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "rotY",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "turret",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "moving",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "tilt",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "roll",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= -1",
+      "<= 1"
+     ]
+    },
+    {
+     "name": "impact",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite",
+      ">= 0",
+      "<= 200"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "x": -252.54030564493496,
+     "y": -978.5363321183216,
+     "z": -1000,
+     "rotY": 0,
+     "turret": -953.5357286571441,
+     "pitch": -1,
+     "moving": true,
+     "roll": -0.5227542141374462,
+     "impact": 0
+    },
+    {
+     "x": -436.8342195150926,
+     "y": -618.4089546726993,
+     "z": -660.8596663510482,
+     "rotY": 0,
+     "turret": -840.7424585983888,
+     "pitch": 0.7858277065162316,
+     "moving": false,
+     "tilt": 0.8522060982861361,
+     "impact": 11.799831743163896
+    },
+    {
+     "x": -422.91731483688284,
+     "y": -1000,
+     "z": -614.7243630893654,
+     "rotY": -849.4588947307664,
+     "turret": -104.32371400301668,
+     "pitch": 0.30427828251017,
+     "moving": false,
+     "tilt": -0.792558484235975,
+     "roll": 0.16983953842114574,
+     "impact": 135.4141189238118
+    },
+    {
+     "x": -255.82741816311648,
+     "y": -806.0408185990825,
+     "z": -403.24448540927926,
+     "rotY": -571.8659331731266,
+     "turret": -806.6482681096918,
+     "pitch": 0.18166438432217125,
+     "moving": true,
+     "tilt": 0.4294996691445254,
+     "impact": 139.92584004042664
+    },
+    {
+     "x": -224.26615737853797,
+     "y": -260.9373548851794,
+     "z": -609.4293077493841,
+     "rotY": -627.2010333717935,
+     "turret": -101.79881088645425,
+     "pitch": -0.833658606957824,
+     "moving": true,
+     "roll": 0.24909866793417756,
+     "impact": 131.06779296164328
+    },
+    {
+     "x": -629.4925095666172,
+     "y": -143.33937216959703,
+     "z": -965.852321207297,
+     "rotY": -916.585134238421,
+     "turret": -986.7874485252644,
+     "pitch": 0.3019033183029518,
+     "moving": false,
+     "tilt": -0.5273156204224219,
+     "roll": 0.2974849270234874
+    }
+   ],
+   "invalid": [
+    {
+     "x": -1000,
+     "y": -113.6897204878436,
+     "z": -658.5003995544305,
+     "rotY": -972.1335082771103,
+     "turret": -663.7881172513523,
+     "pitch": -2,
+     "moving": false,
+     "tilt": 0.575642905955948,
+     "roll": 2
+    },
+    {
+     "x": -907.7240979926805,
+     "y": -284.0816289485417,
+     "z": -561.1117221539034,
+     "rotY": -855.5982570229382,
+     "turret": -679.0688246971536,
+     "pitch": -0.6071722098672763,
+     "moving": false,
+     "tilt": 0.49859818421901303,
+     "roll": -2,
+     "impact": 75.61246200645697
+    },
+    {
+     "x": -510.59464108956604,
+     "y": -390.766487296346,
+     "z": -145.43161604677266,
+     "rotY": -796.9755888902614,
+     "turret": -863.326111819181,
+     "pitch": 0.8757218661698059,
+     "moving": false,
+     "tilt": 2,
+     "roll": -2,
+     "impact": -1
+    },
+    {
+     "x": 0,
+     "y": -112.31365036383397,
+     "z": -486.78172695085584,
+     "rotY": 0,
+     "turret": -314.3940885425144,
+     "pitch": 2,
+     "moving": false,
+     "roll": 1,
+     "impact": -1
+    },
+    {
+     "x": -432.3097140193664,
+     "y": -785.9112494709333,
+     "z": -536.0581724117599,
+     "rotY": -241.80812152470094,
+     "turret": -326.6716673695523,
+     "pitch": 2,
+     "moving": false,
+     "tilt": -1
+    },
+    {
+     "x": -56.41754864525603,
+     "y": -207.9016850587069,
+     "z": -875.5223358239155,
+     "rotY": -308.2472165457815,
+     "turret": -378.73671335302845,
+     "pitch": -0.6685046883246322,
+     "moving": true,
+     "tilt": 2,
+     "impact": 151.10943242265853
+    },
+    {
+     "x": -664.7859552168734,
+     "y": -174.47312252134498,
+     "z": -484.3623366502052,
+     "rotY": -430.68481525734387,
+     "turret": -526.606576622182,
+     "pitch": -2,
+     "moving": true,
+     "tilt": -0.8089577469723225,
+     "roll": 1,
+     "impact": 201
+    },
+    {
+     "x": -910.69092210028,
+     "y": 0,
+     "z": -87.9681120473067,
+     "rotY": -527.79025078823,
+     "turret": -373.802928493069,
+     "pitch": -0.721397179000318,
+     "moving": true,
+     "tilt": 0.02716241513289619,
+     "impact": -1
+    },
+    {
+     "x": -164.971632155944,
+     "y": -1000,
+     "z": -436.71205654749224,
+     "rotY": -771.9229390367558,
+     "turret": -906.9205188593753,
+     "pitch": -2,
+     "moving": true,
+     "tilt": -2,
+     "roll": 2
+    },
+    {
+     "x": -989.5185241614203,
+     "y": -173.25452452708862,
+     "z": -710.571566410456,
+     "rotY": -556.3350639037131,
+     "turret": -628.4287806607242,
+     "pitch": -0.7509297839248021,
+     "moving": false,
+     "tilt": -0.6440549268385488,
+     "roll": -2
+    }
+   ]
+  },
+  "VehicleSeatMessage": {
+   "wire": "vehicleSeat",
+   "fields": [
+    {
+     "name": "seat",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 4"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "seat": 4
+    },
+    {
+     "seat": 2
+    },
+    {
+     "seat": 0
+    },
+    {
+     "seat": 3
+    },
+    {
+     "seat": 1
+    }
+   ],
+   "invalid": [
+    {
+     "seat": 5
+    },
+    {
+     "seat": -1
+    }
+   ]
+  },
+  "VoiceSignalMessage": {
+   "wire": "voiceSignal",
+   "fields": [
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "VoiceSignalMessage.KindValues",
+     "values": [
+      "offer",
+      "answer",
+      "ice",
+      "hello",
+      "bye"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"offer\", \"answer\", \"ice\", \"hello\", \"bye\""
+     ]
+    },
+    {
+     "name": "to",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "length >= 1",
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "sdp",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length >= 1",
+      "length <= 16000"
+     ]
+    },
+    {
+     "name": "candidate",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "length <= 1024"
+     ]
+    },
+    {
+     "name": "sdpMid",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": true,
+     "constraints": [
+      "length <= 64"
+     ]
+    },
+    {
+     "name": "sdpMLineIndex",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": true,
+     "constraints": [
+      "integer",
+      ">= 0",
+      "<= 64"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "kind": "offer",
+     "to": "😀 __😀😀#-aệ",
+     "sdp": "😀"
+    },
+    {
+     "kind": "ice",
+     "to": "ă Z a_ệă ệ0",
+     "candidate": "Z",
+     "sdpMLineIndex": 16
+    },
+    {
+     "kind": "answer",
+     "to": "a 0##",
+     "sdp": "-- 0#-#__aZ_"
+    },
+    {
+     "kind": "ice",
+     "to": "ă",
+     "candidate": "ZệZ_ệ-0 ",
+     "sdpMid": "0-a0#",
+     "sdpMLineIndex": 41
+    },
+    {
+     "kind": "offer",
+     "to": "a-#ZZ#ăệ",
+     "sdp": "_Zệ😀ệa😀-a"
+    },
+    {
+     "kind": "ice",
+     "to": "ệ😀😀_ăZZ0a",
+     "candidate": "",
+     "sdpMLineIndex": 34
+    }
+   ],
+   "invalid": [
+    {
+     "kind": "ice",
+     "to": "_#a😀#00",
+     "candidate": "",
+     "sdpMid": "##00Z Zệ😀_Z",
+     "sdpMLineIndex": 65
+    },
+    {
+     "kind": null,
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "sdp": ""
+    },
+    {
+     "kind": "offer",
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "sdp": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "ice",
+     "to": "😀-#00- _ăa",
+     "candidate": " ZZ0_Z",
+     "sdpMid": "0ệ",
+     "sdpMLineIndex": -1
+    },
+    {
+     "kind": "bye",
+     "to": ""
+    },
+    {
+     "kind": "offer",
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "sdp": "0"
+    },
+    {
+     "kind": "bye",
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "kind": "offer",
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "sdp": " aa"
+    },
+    {
+     "kind": "answer",
+     "to": "",
+     "sdp": ""
+    },
+    {
+     "kind": "hello",
+     "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ],
+   "union": {
+    "discriminator": "kind",
+    "options": [
+     {
+      "value": "offer",
+      "fields": [
+       "to",
+       "sdp"
+      ]
+     },
+     {
+      "value": "answer",
+      "fields": [
+       "to",
+       "sdp"
+      ]
+     },
+     {
+      "value": "ice",
+      "fields": [
+       "to",
+       "candidate",
+       "sdpMid",
+       "sdpMLineIndex"
+      ]
+     },
+     {
+      "value": "hello",
+      "fields": [
+       "to"
+      ]
+     },
+     {
+      "value": "bye",
+      "fields": [
+       "to"
+      ]
+     }
+    ]
+   }
+  },
+  "VoiceTalkMessage": {
+   "wire": "voiceTalk",
+   "fields": [
+    {
+     "name": "on",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    },
+    {
+     "name": "radio",
+     "kind": "boolean",
+     "csharp": "bool",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "boolean"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "on": true,
+     "radio": false
+    },
+    {
+     "on": false,
+     "radio": true
+    },
+    {
+     "on": false,
+     "radio": false
+    },
+    {
+     "on": true,
+     "radio": true
+    }
+   ],
+   "invalid": []
+  },
+  "WarCommandMessage": {
+   "wire": "warCommand",
+   "fields": [
+    {
+     "name": "ids",
+     "kind": "array",
+     "csharp": "string[]",
+     "item": {
+      "kind": "string",
+      "csharp": "string"
+     },
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "array",
+      "length <= 60"
+     ]
+    },
+    {
+     "name": "kind",
+     "kind": "enum",
+     "csharp": "string",
+     "valuesClass": "WarCommandMessage.KindValues",
+     "values": [
+      "attack",
+      "hold",
+      "free"
+     ],
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "one of \"attack\", \"hold\", \"free\""
+     ]
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "csharp": "double",
+     "optional": false,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    },
+    {
+     "name": "r",
+     "kind": "number",
+     "csharp": "double",
+     "optional": true,
+     "nullable": false,
+     "constraints": [
+      "finite"
+     ]
+    }
+   ],
+   "valid": [
+    {
+     "ids": [
+      "-0  ă ệ0a😀",
+      "_-Zaaaaệă-😀#",
+      "-ệ0a# ",
+      "ă😀Z_"
+     ],
+     "kind": "free",
+     "x": -449.48374036053053,
+     "z": -95.39111530659852,
+     "r": -60.216872188229445
+    },
+    {
+     "ids": [
+      "ệ😀__0a ệZ#😀#ệaệ0-#ệa  ZZ#😀a_Z-#0😀 a-__ă- 0a😀Z #Z0 #ệ😀--a_a#ệ-ệ#ă",
+      "ệaZ#Z00😀ă_",
+      "",
+      "ZZệ"
+     ],
+     "kind": "hold",
+     "x": -190.18755556874817,
+     "z": -203.09734586148522
+    },
+    {
+     "ids": [],
+     "kind": "hold",
+     "x": -683.6555067934222,
+     "z": -757.4066365811523,
+     "r": -78.89828836624372
+    },
+    {
+     "ids": [
+      "0",
+      "ăệ#a-",
+      "😀😀#ệ",
+      "0#Za😀ă0Ză 😀ăZZăaZ_ệa-ệ😀_ệ😀0😀 ă0😀_ 0-ă _ệ #ă😀ă 0_#_-ệZ 😀ệ#Z😀#ăăa-"
+     ],
+     "kind": "free",
+     "x": -865.3976142527806,
+     "z": -361.82432014551614,
+     "r": -169.17401710041747
+    },
+    {
+     "ids": [
+      " 😀",
+      "00😀0ă___",
+      "ệệ😀"
+     ],
+     "kind": "free",
+     "x": -925.2523861598485,
+     "z": -886.1694663816384,
+     "r": -458.2214581024973
+    },
+    {
+     "ids": [
+      " _",
+      "_ ệZZZ"
+     ],
+     "kind": "hold",
+     "x": -142.32354807282604,
+     "z": -526.1757930627093
+    }
+   ],
+   "invalid": [
+    {
+     "ids": [
+      " -_0Z_0😀",
+      "#Za#ă_0ă",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ệ_😀a-ệ "
+     ],
+     "kind": "zz_22",
+     "x": -99.86244262250136,
+     "z": -456.42591950000485,
+     "r": -415.7813343764924
+    },
+    {
+     "ids": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ăZ😀😀-a#ăa",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "-",
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "a_Z-ă",
+      "  _😀0ă0a",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "_-aZZ-ệ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "-ệệa😀-ă-a",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "#😀#😀 ă#😀Z😀aệ",
+      "__ 😀-ệ--a0😀-",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "_",
+      "#😀_",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      " 😀aăZ😀😀a #ệ",
+      "ă😀a aZZệệ#-",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "Za😀- Z",
+      "ệa-😀 00😀Z",
+      "_ăZă_#ăa 0",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "ệ",
+      "Z ",
+      "",
+      " a😀ă0ệZ_Z",
+      "ệ",
+      "a_",
+      "",
+      "-#_ệ# _ệZa-#",
+      "ệ_😀 _",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "##-",
+      "0-#ă _",
+      "ă#-😀😀-",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "a😀 aă-",
+      "0-ệệ_a-#ệ-ệ😀ăệ#ệ😀ệ-ệ-Z_0😀 -#ệ a#   ă-😀0#0 Z😀_ăă 0ăaệ0a😀_😀ệa_-Z_😀",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "Z0-#Z😀0## ăệ",
+      "😀 ZZă-😀0ệ -_😀_# --ệ_-😀00a_ă -😀ệ😀a#😀ệaệ😀##-0ă#Zăă 0ă  ệ😀 ă-aă😀 -0",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "",
+      "ă-ệ😀ệ--Z"
+     ],
+     "kind": "zz_44",
+     "x": -134.81994063572438,
+     "z": -520.1832474271948,
+     "r": -501.34978685653675
+    },
+    {
+     "ids": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "#"
+     ],
+     "kind": "zz_25",
+     "x": -663.3276264238092,
+     "z": -845.2472736459621,
+     "r": -883.0023782858723
+    },
+    {
+     "ids": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "aaZ _😀#"
+     ],
+     "kind": "zz_1",
+     "x": -165.04803607734289,
+     "z": -824.2633351109898,
+     "r": -95.35016443640268
+    },
+    {
+     "ids": [
+      "0-",
+      "  aa😀Ză 0Zệ",
+      "ă--😀ă_ệZă#0ệ Z-0--Z##aăăa-_ZZ#a-# 😀_aa0__ _a0a0ệệ😀😀_0_ZZ_ăăaZăaa"
+     ],
+     "kind": "zz_67",
+     "x": -706.1072058391389,
+     "z": -150.83889483405596,
+     "r": -420.24500553765233
+    },
+    {
+     "ids": [
+      "-😀😀😀-ZăZ#-ZZ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "kind": "attack",
+     "x": -619.4079227959044,
+     "z": -1000,
+     "r": -198.4999500845763
+    },
+    {
+     "ids": [
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "kind": "hold",
+     "x": -542.4635601788914,
+     "z": -886.5772472508461
+    },
+    {
+     "ids": [
+      "",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "kind": "hold",
+     "x": -662.5000757938684,
+     "z": -908.0530160209797
+    },
+    {
+     "ids": [],
+     "kind": "zz_26",
+     "x": -355.72412175192403,
+     "z": -323.03529608023166,
+     "r": -1000
+    },
+    {
+     "ids": null,
+     "kind": "attack",
+     "x": -727.8959819545285,
+     "z": -412.7775559287023,
+     "r": -622.9509242944164
+    }
+   ]
+  }
+ }
+}

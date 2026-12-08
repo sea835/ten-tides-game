@@ -7,12 +7,62 @@ using UnityEngine;
 
 namespace TenTides.Net
 {
+    public struct RemoteSoldierMotion
+    {
+        public bool Moving;
+        public bool Running;
+        public bool Sitting;
+        public bool Sliding;
+        public bool Swimming;
+        public bool Climbing;
+        public bool Crouching;
+        public bool Prone;
+        public bool Aiming;
+        public float AimPitch;
+        public float Lean;
+        public byte Gait;
+        public bool Airborne;
+        public float Vy;
+        public int Jumps;
+        public bool Diving;
+        public float Speed; // < 0: tự đo từ dịch chuyển Transform
+        public float Hp;    // < 0: không rõ
+        public bool Dead;
+        public bool InstantRagdoll;
+        public string Weapon;
+        public string Sight;
+        public string Atts;
+        public float Wall;
+        public float Reload; // < 0: không nạp đạn
+        public float Swap;
+        public int Firing;
+        public string Act;
+        public int ActN;
+        public float Dizzy;
+        public float Stun;
+    }
+
+    public interface IRemoteSoldierAnimator
+    {
+        void ApplyMotion(in RemoteSoldierMotion motion);
+        void ResetAnimatorState();
+    }
+
     /// <summary>
     /// Tạo / huỷ instance Soldier.prefab cho mọi người chơi khác (gồm cả bot),
-    /// đặt vị trí và hướng rotY theo sampleTrack (quy ước Ux = -x, Euler(0, -rotY*Rad2Deg, 0)).
+    /// đặt vị trí và hướng rotY theo sampleTrack (quy ước Ux = -x, Euler(0, -rotY*Rad2Deg, 0)),
+    /// và truyền trạng thái hoạt ảnh + vận tốc nội suy cho SoldierAnimator.
     /// </summary>
     public class RemotePlayers : MonoBehaviour
     {
+        private const double CorpseDurationSeconds = 6.5;
+        private const int GaitSlideKind = 1;
+        private const int GaitKindMask = 3;
+        private const int GaitAirBit = 4;
+
+        private static readonly System.Type s_fallbackAnimatorType =
+            System.Type.GetType("TenTides.Character.SoldierAnimator, TenTides.Character");
+
         [Header("References")]
         [SerializeField] private NetClient netClient;
         [SerializeField] private GameObject soldierPrefab;
@@ -20,7 +70,28 @@ namespace TenTides.Net
         [SerializeField] private Material redSuitMaterial;
         [SerializeField] private int suitMaterialIndex = 4;
 
-        private readonly Dictionary<string, GameObject> _soldiers = new Dictionary<string, GameObject>();
+        private sealed class SoldierEntry
+        {
+            public GameObject Go;
+            public IRemoteSoldierAnimator Animator;
+            public bool WasAlive;
+            public bool CorpseActive;
+            public double CorpseHideAt;
+            public bool WasAir;
+            public int Jumps;
+            public float JumpPending;
+            public float SmoothedSpeed;
+            public float SmoothedVy;
+            public bool HasPrevPos;
+            public Vector3 PrevPos;
+            public bool WasReloading;
+            public double ReloadStartedAt;
+            public string LastActiveSlot = "";
+            public string LastWeaponId = "";
+            public double SwapStartedAt;
+        }
+
+        private readonly Dictionary<string, SoldierEntry> _soldiers = new Dictionary<string, SoldierEntry>();
         private readonly List<string> _removeBuffer = new List<string>();
         private Room<IslandState> _boundRoom;
         private Action _offAdd;
@@ -71,10 +142,14 @@ namespace TenTides.Net
                 return;
             }
 
-            foreach (KeyValuePair<string, GameObject> kv in _soldiers)
+            float dt = Time.deltaTime;
+            double now = Time.realtimeSinceStartupAsDouble;
+
+            foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
             {
                 string id = kv.Key;
-                GameObject go = kv.Value;
+                SoldierEntry entry = kv.Value;
+                GameObject go = entry.Go;
                 if (go == null)
                 {
                     continue;
@@ -85,7 +160,26 @@ namespace TenTides.Net
                     continue;
                 }
 
-                bool visible = player.alive && string.IsNullOrEmpty(player.vehicle);
+                bool inVehicle = !string.IsNullOrEmpty(player.vehicle);
+                bool alive = player.alive && (player.maxHp <= 0 || player.hp > 0);
+
+                if (entry.WasAlive && !alive && !inVehicle)
+                {
+                    entry.CorpseActive = true;
+                    entry.CorpseHideAt = now + CorpseDurationSeconds;
+                }
+                else if (alive)
+                {
+                    entry.CorpseActive = false;
+                }
+                else if (entry.CorpseActive && now >= entry.CorpseHideAt)
+                {
+                    entry.CorpseActive = false;
+                }
+
+                entry.WasAlive = alive;
+
+                bool visible = !inVehicle && (alive || entry.CorpseActive);
                 if (go.activeSelf != visible)
                 {
                     go.SetActive(visible);
@@ -93,21 +187,184 @@ namespace TenTides.Net
 
                 if (!visible)
                 {
+                    entry.HasPrevPos = false;
                     continue;
                 }
 
-                if (netClient != null && netClient.TrySamplePlayer(id, out NetPose pose))
+                Vector3 pos;
+                if (alive)
                 {
-                    go.transform.SetPositionAndRotation(
-                        NetClient.WebToUnityPosition(pose.x, pose.y, pose.z),
-                        NetClient.WebToUnityRotation(pose.rotY));
+                    Quaternion rot;
+                    if (netClient != null && netClient.TrySamplePlayer(id, out NetPose pose))
+                    {
+                        pos = NetClient.WebToUnityPosition(pose.x, pose.y, pose.z);
+                        rot = NetClient.WebToUnityRotation(pose.rotY);
+                    }
+                    else
+                    {
+                        pos = NetClient.WebToUnityPosition(player.x, player.y, player.z);
+                        rot = NetClient.WebToUnityRotation(player.rotY);
+                    }
+
+                    go.transform.SetPositionAndRotation(pos, rot);
                 }
                 else
                 {
-                    go.transform.SetPositionAndRotation(
-                        NetClient.WebToUnityPosition(player.x, player.y, player.z),
-                        NetClient.WebToUnityRotation(player.rotY));
+                    pos = go.transform.position;
                 }
+
+                if (entry.HasPrevPos && dt > 1e-5f)
+                {
+                    float dx = pos.x - entry.PrevPos.x;
+                    float dy = pos.y - entry.PrevPos.y;
+                    float dz = pos.z - entry.PrevPos.z;
+                    float horizSq = dx * dx + dz * dz;
+                    if (horizSq <= 900f * dt * dt)
+                    {
+                        float instSpeed = Mathf.Min(15f, Mathf.Sqrt(horizSq) / dt);
+                        entry.SmoothedSpeed += (instSpeed - entry.SmoothedSpeed) * Mathf.Min(1f, dt * 8f);
+                        float instVy = dy / dt;
+                        entry.SmoothedVy += (instVy - entry.SmoothedVy) * Mathf.Min(1f, dt * 12f);
+                    }
+                    else
+                    {
+                        entry.SmoothedSpeed = 0f;
+                        entry.SmoothedVy = 0f;
+                    }
+                }
+                entry.PrevPos = pos;
+                entry.HasPrevPos = true;
+
+                bool air = alive && (player.gait & GaitAirBit) != 0;
+                if (air && !entry.WasAir)
+                {
+                    entry.JumpPending = 0.25f;
+                }
+                if (entry.JumpPending > 0f && dt > 0f)
+                {
+                    entry.JumpPending -= dt;
+                    if (entry.SmoothedVy > 1.2f)
+                    {
+                        entry.Jumps++;
+                        entry.JumpPending = 0f;
+                    }
+                }
+                entry.WasAir = air;
+
+                ResolveKitState(player, entry, now, out string weapon, out string sight, out string atts, out float reload, out float swap);
+
+                bool sliding = (player.gait & GaitKindMask) == GaitSlideKind;
+                bool running = (entry.SmoothedSpeed > 6.9f && !player.crouching && !player.prone && !player.aiming) || sliding;
+
+                var motion = new RemoteSoldierMotion
+                {
+                    Moving = player.moving,
+                    Running = running,
+                    Sitting = player.sitting,
+                    Sliding = sliding,
+                    Swimming = player.swimming,
+                    Climbing = !string.IsNullOrEmpty(player.climbing),
+                    Crouching = player.crouching,
+                    Prone = player.prone,
+                    Aiming = player.aiming,
+                    AimPitch = (float)player.aimPitch,
+                    Lean = (float)player.lean,
+                    Gait = player.gait,
+                    Airborne = air,
+                    Vy = entry.SmoothedVy,
+                    Jumps = entry.Jumps,
+                    Speed = dt > 1e-5f ? entry.SmoothedSpeed : -1f,
+                    Hp = player.maxHp > 0 ? player.hp : -1f,
+                    Dead = !alive,
+                    Weapon = weapon,
+                    Sight = sight,
+                    Atts = atts,
+                    Reload = reload,
+                    Swap = swap,
+                    Firing = player.shots,
+                    Act = player.act ?? "",
+                    ActN = player.actN,
+                    Dizzy = (float)player.dizzy,
+                    Stun = (float)player.stun,
+                };
+
+                entry.Animator?.ApplyMotion(in motion);
+            }
+        }
+
+        private static void ResolveKitState(
+            PlayerState player,
+            SoldierEntry entry,
+            double now,
+            out string weapon,
+            out string sight,
+            out string atts,
+            out float reload,
+            out float swap)
+        {
+            KitState kit = player.kit;
+            if (kit == null)
+            {
+                weapon = "";
+                sight = "";
+                atts = "";
+                reload = -1f;
+                swap = 0f;
+                return;
+            }
+
+            string slot = kit.active ?? "";
+            switch (slot)
+            {
+                case "primary1":
+                    weapon = kit.primary1 ?? "";
+                    sight = kit.sight1 ?? "";
+                    atts = kit.att1 ?? "";
+                    break;
+                case "primary2":
+                    weapon = kit.primary2 ?? "";
+                    sight = kit.sight2 ?? "";
+                    atts = kit.att2 ?? "";
+                    break;
+                case "pistol":
+                    weapon = kit.pistol ?? "";
+                    sight = kit.sightP ?? "";
+                    atts = kit.attP ?? "";
+                    break;
+                default:
+                    weapon = "";
+                    sight = "";
+                    atts = "";
+                    break;
+            }
+
+            if (kit.reloading && !entry.WasReloading)
+            {
+                entry.ReloadStartedAt = now;
+            }
+            entry.WasReloading = kit.reloading;
+            reload = kit.reloading ? Mathf.Clamp((float)((now - entry.ReloadStartedAt) / 2.0), 0f, 0.99f) : -1f;
+
+            if (!string.Equals(slot, entry.LastActiveSlot, StringComparison.Ordinal) ||
+                !string.Equals(weapon, entry.LastWeaponId, StringComparison.Ordinal))
+            {
+                if (!string.IsNullOrEmpty(entry.LastWeaponId) || !string.IsNullOrEmpty(entry.LastActiveSlot))
+                {
+                    entry.SwapStartedAt = now;
+                }
+                entry.LastActiveSlot = slot;
+                entry.LastWeaponId = weapon;
+            }
+
+            double swapElapsed = now - entry.SwapStartedAt;
+            if (swapElapsed >= 0.0 && swapElapsed < 0.5)
+            {
+                float sk = Mathf.Clamp01((float)(swapElapsed / 0.5));
+                swap = 1f - sk * sk * (3f - 2f * sk);
+            }
+            else
+            {
+                swap = 0f;
             }
         }
 
@@ -231,9 +488,24 @@ namespace TenTides.Net
             string tag = player.bot ? "Bot" : "Player";
             go.name = $"{tag}_{id}_{player.name}";
 
+            IRemoteSoldierAnimator anim = go.GetComponent<IRemoteSoldierAnimator>();
+            if (anim == null && s_fallbackAnimatorType != null)
+            {
+                anim = go.AddComponent(s_fallbackAnimatorType) as IRemoteSoldierAnimator;
+            }
+
             ApplyTeamSuit(go, player.team);
-            go.SetActive(player.alive && string.IsNullOrEmpty(player.vehicle));
-            _soldiers[id] = go;
+            bool alive = player.alive && (player.maxHp <= 0 || player.hp > 0);
+            go.SetActive(alive && string.IsNullOrEmpty(player.vehicle));
+
+            _soldiers[id] = new SoldierEntry
+            {
+                Go = go,
+                Animator = anim,
+                WasAlive = alive,
+                HasPrevPos = true,
+                PrevPos = pos,
+            };
         }
 
         private void ApplyTeamSuit(GameObject go, string team)
@@ -260,23 +532,25 @@ namespace TenTides.Net
 
         private void RemoveSoldier(string id)
         {
-            if (_soldiers.TryGetValue(id, out GameObject go))
+            if (_soldiers.TryGetValue(id, out SoldierEntry entry))
             {
                 _soldiers.Remove(id);
-                if (go != null)
+                entry.Animator?.ResetAnimatorState();
+                if (entry.Go != null)
                 {
-                    Destroy(go);
+                    Destroy(entry.Go);
                 }
             }
         }
 
         private void ClearAllSoldiers()
         {
-            foreach (GameObject go in _soldiers.Values)
+            foreach (SoldierEntry entry in _soldiers.Values)
             {
-                if (go != null)
+                entry.Animator?.ResetAnimatorState();
+                if (entry.Go != null)
                 {
-                    Destroy(go);
+                    Destroy(entry.Go);
                 }
             }
 

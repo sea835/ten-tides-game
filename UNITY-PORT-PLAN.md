@@ -78,27 +78,29 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
       MovementStep chưa có vector (LocalPlayer.tsx không chạy ngoài trình duyệt) → cần ghi gói `move` từ web để đối chiếu.
 - [x] P2.0b Dựng map lúc chạy theo state phòng (Assets/Scripts/Map, cảnh P2_Battle, dữ liệu ở StreamingAssets/Maps): 7 war map,
       độ cao ≤ 1 cm, đủ hộp. Thiếu: battleMap (solo/squad) và naval chưa xuất; cây/cỏ/mìn chỉ có seed 1; hộp chưa gộp mesh.
-- [ ] P2.1 Người chơi: di chuyển + dự đoán + sửa lệch theo server, nhảy, nằm, ngồi.
-- [ ] P2.2 Góc nhìn thứ nhất: tay, súng, ngắm, giật, nạp đạn, kiểm tra súng (F), bỏ súng (G).
-- [ ] P2.3 Bắn: đạn đạo hiển thị, vệt đạn, lỗ đạn, máu, xác nhận trúng từ server.
-- [ ] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
+- [x] P2.1 Người chơi: di chuyển + dự đoán + sửa lệch theo server, nhảy, nằm, ngồi (0 lần sửa lệch khi chạy thật).
+- [x] P2.2 Góc nhìn thứ nhất: tay, súng, ngắm, giật, nạp đạn, kiểm tra súng (F), bỏ súng (G).
+- [x] P2.3 Bắn: đạn đạo hiển thị, vệt đạn, lỗ đạn, máu, xác nhận trúng từ server (server bỏ sát thương trong giai đoạn prep; client Unity
+      không gửi hit/không hiện dấu trúng khi chưa vào `battle`).
+- [x] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
 - [~] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình. Đã có HudModel/HudView (Assets/UI/Hud,
       Assets/Scripts/UI) + HudDemo, chưa nối mạng/súng, chưa xem trong Play mode; thiếu bảng điểm Tab, HUD xe/tàu, ống ngắm.
 - [ ] P2.6 Lớp lính + gadget: assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
 - **Xong khi:** chơi được trận 50v50 đủ vòng đời với bot trên 1 map, cả người chơi web và Unity trong cùng phòng.
 
 ### P3 — Battle đầy đủ (8–10 tuần)
-- [ ] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements).
+- [~] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements). Assets/Scripts/Vehicles đã gắn vào P2_Battle; chưa thử lái thật trong Play mode.
 - [ ] P3.2 Trực thăng, máy bay, phòng không, pháo sáng.
 - [ ] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng.
 - [ ] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối.
 - [ ] P3.5 Comms (ping, radio), killcam, spectator, replay.
-- [ ] P3.6 Đủ map: Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
+- [x] P3.6 Đủ map (nạp được cả 9 map): Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
 - [ ] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (bản URP của grade "war-drab" hiện tại).
 
-### P4 — Chế độ Island (5–6 tuần)
-- [ ] P4.1 Phòng `island`: pha ngày/đêm, vai trò, bỏ phiếu, sự kiện, câu chuyện.
-- [ ] P4.2 Sinh tồn: chế tạo, xây (snap build), trồng cây, bẫy, thú hoang, hiểm hoạ, núi lửa, thuỷ triều.
+### ~~P4 — Chế độ Island~~ — BỎ (chủ dự án quyết 08/12/2026)
+Bản Unity chỉ giữ các chế độ bắn súng (phòng `battle`: solo, squad, war, naval). Không port phòng `island`/`story`
+(IslandRoom, packages/rules, packages/story, sinh tồn). Map "island" trong Unity là đảo `battleMap` của chế độ solo/squad, không
+liên quan chế độ Island.
 
 ### P5 — Meta (3–4 tuần)
 - [ ] P5.1 Tài khoản qua API server hiện có (token lưu an toàn trên máy), sảnh, mã phòng, chat.

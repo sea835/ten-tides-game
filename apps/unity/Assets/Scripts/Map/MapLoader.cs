@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using TenTides.Core.MapGen;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,8 +12,8 @@ namespace TenTides.Map
         public Material TerrainMaterial;
         public TerrainLayer GroundLayer;
         public Material WaterMaterial;
-        public GameObject TreePrefab;
         public Shader BoxShader;
+        public Dictionary<string, Material> BoxMaterials;
         public Material FlagPoleMaterial;
         public Material FlagBannerMaterial;
     }
@@ -20,6 +21,8 @@ namespace TenTides.Map
     public sealed class LoadedMap : IDisposable
     {
         private readonly List<UnityEngine.Object> _ownedAssets = new List<UnityEngine.Object>();
+        private Dictionary<Collider, int> _colliderToBoxIndex;
+        private BoxCollider[] _boxColliders;
         private bool _disposed;
 
         public string MapId { get; internal set; }
@@ -31,12 +34,54 @@ namespace TenTides.Map
         public Terrain Terrain { get; internal set; }
         public TerrainData TerrainData { get; internal set; }
         public Transform BoxesRoot { get; internal set; }
+        public Transform CollidersRoot { get; internal set; }
         public Transform FlagsRoot { get; internal set; }
         public GameObject WaterObject { get; internal set; }
         public int BoxCount { get; internal set; }
+        public int BoxRendererCount { get; internal set; }
+        public int BoxColliderCount { get; internal set; }
         public int FlagCount { get; internal set; }
-        public int TreeCount { get; internal set; }
+        public int TreeCount => Vegetation != null ? Vegetation.TreeCount : 0;
+        public int TreeColliderCount => Vegetation != null ? Vegetation.TreeColliderCount : 0;
+        public int TallGrassCount => Vegetation != null ? Vegetation.TallGrassCount : 0;
+        public int ClutterCount => Vegetation != null ? Vegetation.ClutterCount : 0;
+        /// <summary>Mìn rải theo seed (Core); không vẽ vì web không vẽ mìn nằm đất.</summary>
+        public int MineCount { get; internal set; }
+        public MapVegetation Vegetation { get; internal set; }
+        /// <summary>True khi seed không rải được (naval khác seed đã xuất): không có cây, cỏ, đồ vặt.</summary>
         public bool SeedDependentSkipped { get; internal set; }
+
+        internal void SetBoxColliders(Dictionary<Collider, int> colliderMap, BoxCollider[] colliders)
+        {
+            _colliderToBoxIndex = colliderMap;
+            _boxColliders = colliders;
+        }
+
+        public bool TryGetBoxIndex(Collider collider, out int boxIndex)
+        {
+            if (collider != null && _colliderToBoxIndex != null && _colliderToBoxIndex.TryGetValue(collider, out boxIndex))
+            {
+                return true;
+            }
+
+            if (collider != null && collider.TryGetComponent(out BoxColliderRef refComp))
+            {
+                boxIndex = refComp.BoxIndex;
+                return true;
+            }
+
+            boxIndex = -1;
+            return false;
+        }
+
+        public BoxCollider GetBoxCollider(int boxIndex)
+        {
+            if (_boxColliders == null || boxIndex < 0 || boxIndex >= _boxColliders.Length)
+            {
+                return null;
+            }
+            return _boxColliders[boxIndex];
+        }
 
         internal void TrackAsset(UnityEngine.Object asset)
         {
@@ -68,10 +113,15 @@ namespace TenTides.Map
                     DestroyObject(obj);
                 }
             }
+            Vegetation?.Dispose();
+            Vegetation = null;
             _ownedAssets.Clear();
+            _colliderToBoxIndex = null;
+            _boxColliders = null;
             Terrain = null;
             TerrainData = null;
             BoxesRoot = null;
+            CollidersRoot = null;
             FlagsRoot = null;
             WaterObject = null;
         }
@@ -94,6 +144,8 @@ namespace TenTides.Map
     /// </summary>
     public static class MapLoader
     {
+        public const float ChunkSize = 48f;
+
         private readonly struct MatStyle
         {
             public readonly Color DefaultColor;
@@ -108,22 +160,49 @@ namespace TenTides.Map
             }
         }
 
+        // Bảng màu & độ nhám/kim loại khớp với MAT trong apps/client/src/game/battle/Structures.tsx (smoothness = 1 - roughness).
         private static readonly Dictionary<string, MatStyle> MaterialStyles = new Dictionary<string, MatStyle>
         {
-            { "concrete",  new MatStyle("#A19D95", 0.08f, 0.00f) },
+            { "concrete",  new MatStyle("#A19D95", 0.05f, 0.00f) },
             { "plaster",   new MatStyle("#D8D2C4", 0.10f, 0.00f) },
             { "brick",     new MatStyle("#9A4A36", 0.08f, 0.00f) },
             { "metal",     new MatStyle("#8A8F94", 0.45f, 0.35f) },
             { "container", new MatStyle("#3F6878", 0.40f, 0.30f) },
-            { "wood",      new MatStyle("#8A6A44", 0.12f, 0.00f) },
-            { "stone",     new MatStyle("#9A948A", 0.05f, 0.00f) },
-            { "sandbag",   new MatStyle("#A8966B", 0.05f, 0.00f) },
-            { "road",      new MatStyle("#E8E0C0", 0.25f, 0.00f) },
+            { "wood",      new MatStyle("#8A6A44", 0.10f, 0.00f) },
+            { "stone",     new MatStyle("#9A948A", 0.00f, 0.00f) },
+            { "sandbag",   new MatStyle("#A8966B", 0.00f, 0.00f) },
+            { "road",      new MatStyle("#E8E0C0", 0.30f, 0.00f) },
             { "hull",      new MatStyle("#6E1F1A", 0.40f, 0.30f) },
-            { "rust",      new MatStyle("#6E4A32", 0.12f, 0.20f) },
-            { "sign",      new MatStyle("#FFFFFF", 0.35f, 0.00f) },
+            { "rust",      new MatStyle("#6E4A32", 0.10f, 0.20f) },
+            { "sign",      new MatStyle("#FFFFFF", 0.40f, 0.00f) },
             { "fence",     new MatStyle("#8A8A8A", 0.50f, 0.60f) },
-            { "roof",      new MatStyle("#8C4A3A", 0.18f, 0.00f) },
+            { "roof",      new MatStyle("#8C4A3A", 0.20f, 0.00f) },
+        };
+
+        private static readonly Vector3[] CubeFaceNormals =
+        {
+            Vector3.up,
+            Vector3.down,
+            Vector3.forward,
+            Vector3.back,
+            Vector3.right,
+            Vector3.left,
+        };
+
+        private static readonly Vector3[,] CubeFaceCorners =
+        {
+            // +Y (top)
+            { new Vector3(-0.5f,  0.5f, -0.5f), new Vector3(-0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f, -0.5f) },
+            // -Y (bottom)
+            { new Vector3(-0.5f, -0.5f,  0.5f), new Vector3(-0.5f, -0.5f, -0.5f), new Vector3( 0.5f, -0.5f, -0.5f), new Vector3( 0.5f, -0.5f,  0.5f) },
+            // +Z (front)
+            { new Vector3( 0.5f, -0.5f,  0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3(-0.5f,  0.5f,  0.5f), new Vector3(-0.5f, -0.5f,  0.5f) },
+            // -Z (back)
+            { new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(-0.5f,  0.5f, -0.5f), new Vector3( 0.5f,  0.5f, -0.5f), new Vector3( 0.5f, -0.5f, -0.5f) },
+            // +X (right)
+            { new Vector3( 0.5f, -0.5f, -0.5f), new Vector3( 0.5f,  0.5f, -0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3( 0.5f, -0.5f,  0.5f) },
+            // -X (left)
+            { new Vector3(-0.5f, -0.5f,  0.5f), new Vector3(-0.5f,  0.5f,  0.5f), new Vector3(-0.5f,  0.5f, -0.5f), new Vector3(-0.5f, -0.5f, -0.5f) },
         };
 
         private static readonly Dictionary<string, Color> BiomeGroundColors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase)
@@ -141,7 +220,7 @@ namespace TenTides.Map
 
         public static LoadedMap Load(string mapId, uint seed, MapVisualOptions options)
         {
-            if (!MapCatalog.IsSupportedWarMap(mapId))
+            if (!MapCatalog.IsSupportedMap(mapId))
             {
                 throw new ArgumentException($"Unsupported mapId '{mapId}'.", nameof(mapId));
             }
@@ -172,37 +251,41 @@ namespace TenTides.Map
                 loaded.TerrainData = terrainData;
                 loaded.TrackAsset(terrainData);
 
-                bool seedMatches = effectiveSeed == placements.seed;
-                int treeCount = 0;
-                if (seedMatches && options?.TreePrefab != null && placements.trees != null && placements.trees.Length > 0)
+                Terrain terrain = CreateTerrainObject(root.transform, terrainData, meta, options, loaded);
+                loaded.Terrain = terrain;
+
+                if (MapScatter.TryGenerate(normalizedId, effectiveSeed, placements, out ScatterResult scatter))
                 {
-                    treeCount = ApplyTrees(terrainData, meta, placements.trees, options.TreePrefab);
+                    loaded.MineCount = scatter.Mines.Count;
+                    loaded.Vegetation = MapVegetation.Build(root.transform, scatter, meta, terrain, effectiveSeed, loaded, Shader.Find(MapVegetation.ShaderName));
                 }
-                else if (!seedMatches)
+                else
                 {
                     loaded.SeedDependentSkipped = true;
                 }
-                loaded.TreeCount = treeCount;
-
-                Terrain terrain = CreateTerrainObject(root.transform, terrainData, meta, options, loaded);
-                loaded.Terrain = terrain;
 
                 loaded.WaterObject = CreateWater(root.transform, meta, options, loaded);
 
                 Transform boxesRoot = new GameObject("Boxes").transform;
                 boxesRoot.SetParent(root.transform, false);
                 loaded.BoxesRoot = boxesRoot;
-                loaded.BoxCount = CreateBoxes(boxesRoot, placements.boxes, options, loaded);
+                loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
+                loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, options, loaded);
+
+                Transform collidersRoot = new GameObject("Colliders").transform;
+                collidersRoot.SetParent(root.transform, false);
+                loaded.CollidersRoot = collidersRoot;
+                loaded.BoxColliderCount = CreateBoxColliders(collidersRoot, placements.boxes, loaded);
 
                 Transform flagsRoot = new GameObject("Flags").transform;
                 flagsRoot.SetParent(root.transform, false);
                 loaded.FlagsRoot = flagsRoot;
                 loaded.FlagCount = CreateFlags(flagsRoot, placements.flags, options, loaded);
 
-                Debug.Log($"[Map] loaded {normalizedId} seed={effectiveSeed} boxes={loaded.BoxCount}");
+                Debug.Log($"[Map] loaded {normalizedId} seed={effectiveSeed} boxes={loaded.BoxCount} renderers={loaded.BoxRendererCount} trees={loaded.TreeCount} grass={loaded.TallGrassCount} clutter={loaded.ClutterCount}");
                 if (loaded.SeedDependentSkipped)
                 {
-                    Debug.Log($"[Map] seed={effectiveSeed} != placements seed={placements.seed}; skipped seed-dependent trees/tallGrass/clutter/mines.");
+                    Debug.Log($"[Map] seed={effectiveSeed}: no generator for this map at this seed (placements seed={placements.seed}); trees/grass/clutter skipped.");
                 }
 
                 return loaded;
@@ -328,42 +411,6 @@ namespace TenTides.Map
             return layer;
         }
 
-        private static int ApplyTrees(TerrainData terrainData, MapMeta meta, TreePlacement[] trees, GameObject treePrefab)
-        {
-            terrainData.treePrototypes = new[]
-            {
-                new TreePrototype { prefab = treePrefab, bendFactor = 0f }
-            };
-            terrainData.RefreshPrototypes();
-
-            Vector3 tPos = meta.unity.terrainPosition.ToVector3();
-            Vector3 tSize = meta.unity.terrainSize.ToVector3();
-            TreeInstance[] instances = new TreeInstance[trees.Length];
-
-            for (int k = 0; k < trees.Length; k++)
-            {
-                TreePlacement t = trees[k];
-                float nx = Mathf.Clamp01((-t.x - tPos.x) / tSize.x);
-                float nz = Mathf.Clamp01((t.z - tPos.z) / tSize.z);
-                float ny = Mathf.Clamp01((t.y - tPos.y) / tSize.y);
-                float h = Mathf.Max(0.5f, t.height);
-
-                instances[k] = new TreeInstance
-                {
-                    position = new Vector3(nx, ny, nz),
-                    prototypeIndex = 0,
-                    widthScale = h,
-                    heightScale = h,
-                    rotation = (k * 1.6180339f) % (Mathf.PI * 2f),
-                    color = Color.white,
-                    lightmapColor = Color.white,
-                };
-            }
-
-            terrainData.SetTreeInstances(instances, snapToHeightmap: true);
-            return trees.Length;
-        }
-
         private static Terrain CreateTerrainObject(
             Transform parent,
             TerrainData terrainData,
@@ -380,9 +427,6 @@ namespace TenTides.Map
             terrain.drawInstanced = true;
             terrain.heightmapPixelError = 5f;
             terrain.basemapDistance = 500f;
-            terrain.treeDistance = 700f;
-            terrain.treeBillboardDistance = 600f;
-            terrain.treeMaximumFullLODCount = 2000;
 
             Material terrainMat = options?.TerrainMaterial;
             if (terrainMat == null)
@@ -464,81 +508,122 @@ namespace TenTides.Map
             return waterGo;
         }
 
-        private static int CreateBoxes(Transform boxesRoot, BoxPlacement[] boxes, MapVisualOptions options, LoadedMap loaded)
+        public static Quaternion BoxRotation(BoxPlacement b)
+        {
+            return Quaternion.Euler(b.pitch * Mathf.Rad2Deg, -b.rot * Mathf.Rad2Deg, -b.roll * Mathf.Rad2Deg);
+        }
+
+        private static int CreateMergedBoxes(
+            Transform boxesRoot,
+            MapMeta meta,
+            BoxPlacement[] boxes,
+            MapVisualOptions options,
+            LoadedMap loaded)
         {
             if (boxes == null || boxes.Length == 0)
             {
                 return 0;
             }
 
-            Mesh cubeMesh = GetSharedCubeMesh(loaded);
-            Shader boxShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
-            var matCache = new Dictionary<(string mat, uint colorKey), Material>();
+            float half = meta != null && meta.half > 0f ? meta.half : 240f;
+
+            var colorList = new List<Color32>();
+            var colorToIdx = new Dictionary<uint, int>();
+
+            int GetColorIndex(string matKey, string tintHex)
+            {
+                Color32 c32 = ResolveBoxColor(matKey, tintHex);
+                uint key = ((uint)c32.r << 16) | ((uint)c32.g << 8) | c32.b;
+                if (!colorToIdx.TryGetValue(key, out int idx))
+                {
+                    idx = colorList.Count;
+                    colorList.Add(c32);
+                    colorToIdx[key] = idx;
+                }
+                return idx;
+            }
+
+            var chunks = new Dictionary<(int cx, int cz, string mat), List<(BoxPlacement box, int colorIdx)>>();
+            var uniqueMats = new HashSet<string>(StringComparer.Ordinal);
 
             for (int i = 0; i < boxes.Length; i++)
             {
                 BoxPlacement b = boxes[i];
                 string matKey = string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
+                uniqueMats.Add(matKey);
 
-                GameObject go = new GameObject($"Box_{i}_{matKey}");
+                float ux = -b.x;
+                float uz = b.z;
+                int cx = Mathf.FloorToInt((ux + half) / ChunkSize);
+                int cz = Mathf.FloorToInt((uz + half) / ChunkSize);
+
+                int cIdx = GetColorIndex(matKey, b.tint);
+                var key = (cx, cz, matKey);
+                if (!chunks.TryGetValue(key, out var list))
+                {
+                    list = new List<(BoxPlacement, int)>();
+                    chunks[key] = list;
+                }
+                list.Add((b, cIdx));
+            }
+
+            Texture2D paletteTex = CreateBoxPaletteTexture(colorList, out int texSize);
+            loaded.TrackAsset(paletteTex);
+
+            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+            mpb.SetTexture("_BaseMap", paletteTex);
+            mpb.SetColor("_BaseColor", Color.white);
+
+            Shader boxShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
+            var matCache = new Dictionary<string, Material>(StringComparer.Ordinal);
+            foreach (string matKey in uniqueMats)
+            {
+                matCache[matKey] = GetSharedBoxMaterial(matKey, boxShader, options, loaded);
+            }
+
+            int rendererCount = 0;
+            foreach (var kvp in chunks)
+            {
+                (int cx, int cz, string matKey) = kvp.Key;
+                List<(BoxPlacement box, int colorIdx)> items = kvp.Value;
+
+                float cellOriginX = -half + (cx + 0.5f) * ChunkSize;
+                float cellOriginZ = -half + (cz + 0.5f) * ChunkSize;
+                Vector3 chunkOrigin = new Vector3(cellOriginX, 0f, cellOriginZ);
+
+                Mesh chunkMesh = BuildBoxChunkMesh(
+                    $"Boxes_{cx}_{cz}_{matKey}",
+                    chunkOrigin,
+                    items,
+                    colorList,
+                    texSize);
+                loaded.TrackAsset(chunkMesh);
+
+                GameObject go = new GameObject($"Cell_{cx}_{cz}_{matKey}");
                 go.transform.SetParent(boxesRoot, false);
-                go.transform.localPosition = new Vector3(-b.x, b.y, b.z);
-                go.transform.localRotation = Quaternion.Euler(b.pitch * Mathf.Rad2Deg, -b.rot * Mathf.Rad2Deg, 0f);
-                go.transform.localScale = new Vector3(b.w, b.h, b.d);
+                go.transform.localPosition = chunkOrigin;
 
                 MeshFilter mf = go.AddComponent<MeshFilter>();
-                mf.sharedMesh = cubeMesh;
+                mf.sharedMesh = chunkMesh;
 
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
-                Material mat = GetOrCreateBoxMaterial(matKey, b.tint, boxShader, matCache, loaded);
-                if (mat != null)
+                if (matCache.TryGetValue(matKey, out Material mat) && mat != null)
                 {
                     mr.sharedMaterial = mat;
                 }
+                mr.SetPropertyBlock(mpb);
+                mr.shadowCastingMode = (matKey == "road" || matKey == "sign" || matKey == "fence")
+                    ? ShadowCastingMode.Off
+                    : ShadowCastingMode.On;
 
-                BoxCollider bc = go.AddComponent<BoxCollider>();
-                bc.enabled = b.solid;
+                rendererCount++;
             }
 
-            return boxes.Length;
+            return rendererCount;
         }
 
-        private static Mesh GetSharedCubeMesh(LoadedMap loaded)
+        private static Color32 ResolveBoxColor(string matKey, string tintHex)
         {
-            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            MeshFilter mf = temp.GetComponent<MeshFilter>();
-            Mesh source = mf != null ? mf.sharedMesh : null;
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(temp);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(temp);
-            }
-
-            if (source != null)
-            {
-                return source;
-            }
-
-            Mesh fallback = new Mesh { name = "FallbackCube" };
-            loaded.TrackAsset(fallback);
-            return fallback;
-        }
-
-        private static Material GetOrCreateBoxMaterial(
-            string matKey,
-            string tintHex,
-            Shader shader,
-            Dictionary<(string mat, uint colorKey), Material> cache,
-            LoadedMap loaded)
-        {
-            if (shader == null)
-            {
-                return null;
-            }
-
             MatStyle style = MaterialStyles.TryGetValue(matKey, out MatStyle s)
                 ? s
                 : new MatStyle("#A19D95", 0.1f, 0f);
@@ -553,24 +638,187 @@ namespace TenTides.Map
                 }
             }
 
-            Color32 c32 = resolved;
-            uint colorKey = ((uint)c32.r << 16) | ((uint)c32.g << 8) | c32.b;
-            var cacheKey = (matKey, colorKey);
-            if (cache.TryGetValue(cacheKey, out Material cached))
+            return resolved;
+        }
+
+        private static Texture2D CreateBoxPaletteTexture(List<Color32> colors, out int texSize)
+        {
+            texSize = 16;
+            while (texSize * texSize < colors.Count)
             {
-                return cached;
+                texSize *= 2;
             }
+
+            Texture2D tex = new Texture2D(texSize, texSize, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "BoxTintPalette",
+            };
+
+            Color32[] pixels = new Color32[texSize * texSize];
+            Color32 white = new Color32(255, 255, 255, 255);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = i < colors.Count ? colors[i] : white;
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        private static Mesh BuildBoxChunkMesh(
+            string meshName,
+            Vector3 chunkOrigin,
+            List<(BoxPlacement box, int colorIdx)> items,
+            List<Color32> colorList,
+            int texSize)
+        {
+            int boxCount = items.Count;
+            int vertCount = boxCount * 24;
+            Vector3[] verts = new Vector3[vertCount];
+            Vector3[] norms = new Vector3[vertCount];
+            Vector2[] uvs = new Vector2[vertCount];
+            Color32[] colors = new Color32[vertCount];
+            int[] tris = new int[boxCount * 36];
+
+            int vBase = 0;
+            int tBase = 0;
+
+            for (int bIdx = 0; bIdx < boxCount; bIdx++)
+            {
+                (BoxPlacement b, int colorIdx) = items[bIdx];
+                Vector3 localCenter = new Vector3(-b.x, b.y, b.z) - chunkOrigin;
+                Quaternion rot = BoxRotation(b);
+                Vector3 size = new Vector3(b.w, b.h, b.d);
+
+                int px = colorIdx % texSize;
+                int py = colorIdx / texSize;
+                Vector2 uv = new Vector2((px + 0.5f) / texSize, (py + 0.5f) / texSize);
+                Color32 vertColor = colorList[colorIdx];
+
+                for (int f = 0; f < 6; f++)
+                {
+                    Vector3 worldNorm = rot * CubeFaceNormals[f];
+                    for (int c = 0; c < 4; c++)
+                    {
+                        Vector3 corner = Vector3.Scale(CubeFaceCorners[f, c], size);
+                        verts[vBase + c] = localCenter + rot * corner;
+                        norms[vBase + c] = worldNorm;
+                        uvs[vBase + c] = uv;
+                        colors[vBase + c] = vertColor;
+                    }
+
+                    tris[tBase + 0] = vBase + 0;
+                    tris[tBase + 1] = vBase + 1;
+                    tris[tBase + 2] = vBase + 2;
+                    tris[tBase + 3] = vBase + 0;
+                    tris[tBase + 4] = vBase + 2;
+                    tris[tBase + 5] = vBase + 3;
+
+                    vBase += 4;
+                    tBase += 6;
+                }
+            }
+
+            Mesh mesh = new Mesh { name = meshName };
+            if (vertCount > 65535)
+            {
+                mesh.indexFormat = IndexFormat.UInt32;
+            }
+            mesh.vertices = verts;
+            mesh.normals = norms;
+            mesh.uv = uvs;
+            mesh.colors32 = colors;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Material GetSharedBoxMaterial(
+            string matKey,
+            Shader shader,
+            MapVisualOptions options,
+            LoadedMap loaded)
+        {
+            if (options?.BoxMaterials != null && options.BoxMaterials.TryGetValue(matKey, out Material optMat) && optMat != null)
+            {
+                return optMat;
+            }
+
+#if UNITY_EDITOR
+            Material assetMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Map/Box_{matKey}.mat");
+            if (assetMat != null)
+            {
+                return assetMat;
+            }
+#endif
+
+            if (shader == null)
+            {
+                return null;
+            }
+
+            MatStyle style = MaterialStyles.TryGetValue(matKey, out MatStyle s)
+                ? s
+                : new MatStyle("#A19D95", 0.1f, 0f);
 
             Material mat = new Material(shader)
             {
+                name = $"RuntimeBox_{matKey}",
                 enableInstancing = true,
             };
-            mat.SetColor("_BaseColor", resolved);
+            mat.SetColor("_BaseColor", style.DefaultColor);
             mat.SetFloat("_Smoothness", style.Smoothness);
             mat.SetFloat("_Metallic", style.Metallic);
-            cache[cacheKey] = mat;
             loaded.TrackAsset(mat);
             return mat;
+        }
+
+        private static int CreateBoxColliders(Transform collidersRoot, BoxPlacement[] boxes, LoadedMap loaded)
+        {
+            int worldLayer = LayerMask.NameToLayer("World");
+            if (worldLayer >= 0)
+            {
+                collidersRoot.gameObject.layer = worldLayer;
+            }
+
+            if (boxes == null || boxes.Length == 0)
+            {
+                loaded.SetBoxColliders(new Dictionary<Collider, int>(), Array.Empty<BoxCollider>());
+                return 0;
+            }
+
+            var colliderMap = new Dictionary<Collider, int>(boxes.Length);
+            var colliderArray = new BoxCollider[boxes.Length];
+
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                BoxPlacement b = boxes[i];
+                GameObject go = new GameObject($"Col_{i}");
+                if (worldLayer >= 0)
+                {
+                    go.layer = worldLayer;
+                }
+                go.transform.SetParent(collidersRoot, false);
+                go.transform.localPosition = new Vector3(-b.x, b.y, b.z);
+                go.transform.localRotation = BoxRotation(b);
+                go.transform.localScale = Vector3.one;
+
+                BoxCollider bc = go.AddComponent<BoxCollider>();
+                bc.size = new Vector3(b.w, b.h, b.d);
+                bc.enabled = b.solid;
+
+                BoxColliderRef colRef = go.AddComponent<BoxColliderRef>();
+                colRef.Initialize(i);
+
+                colliderMap[bc] = i;
+                colliderArray[i] = bc;
+            }
+
+            loaded.SetBoxColliders(colliderMap, colliderArray);
+            return boxes.Length;
         }
 
         private static int CreateFlags(Transform flagsRoot, FlagPlacement[] flags, MapVisualOptions options, LoadedMap loaded)

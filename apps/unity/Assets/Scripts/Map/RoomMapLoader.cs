@@ -19,7 +19,6 @@ namespace TenTides.Map
         [SerializeField] private Material boxTemplateMaterial;
         [SerializeField] private Material flagPoleMaterial;
         [SerializeField] private Material flagBannerMaterial;
-        [SerializeField] private GameObject treePrefab;
 
         private LoadedMap _currentMap;
         private string _loadedMapId;
@@ -114,7 +113,6 @@ namespace TenTides.Map
                 BoxShader = boxTemplateMaterial != null ? boxTemplateMaterial.shader : null,
                 FlagPoleMaterial = flagPoleMaterial,
                 FlagBannerMaterial = flagBannerMaterial,
-                TreePrefab = treePrefab,
             };
         }
     }

@@ -119,6 +119,99 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &5908734
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5908739}
+  - component: {fileID: 5908738}
+  - component: {fileID: 5908737}
+  - component: {fileID: 5908736}
+  - component: {fileID: 5908735}
+  m_Layer: 0
+  m_Name: Vehicles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &5908735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5908734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2e66cc58d7aa4f4f9d203ca3c5d0359, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.VehiclesView::TenTides.VehiclesView.VehicleController
+  netClient: {fileID: 0}
+  playerMotor: {fileID: 0}
+  lookController: {fileID: 0}
+  vehicleWorld: {fileID: 0}
+  hudController: {fileID: 0}
+  mainCamera: {fileID: 0}
+--- !u!114 &5908736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5908734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6987c78fdbc784855ae451ff90122869, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.VehiclesView::TenTides.VehiclesView.VehicleHudController
+  uiDocument: {fileID: 0}
+--- !u!114 &5908737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5908734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68d5b4fe3835f4f98981fe2f69570656, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.VehiclesView::TenTides.VehiclesView.VehicleWorld
+  netClient: {fileID: 0}
+  roomMapLoader: {fileID: 0}
+  fxPool: {fileID: 0}
+--- !u!114 &5908738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5908734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fbeda3cfb9f34e5186c6814ff8b0f3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.VehiclesView::TenTides.VehiclesView.VehicleFxPool
+--- !u!4 &5908739
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5908734}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &257809496
 GameObject:
   m_ObjectHideFlags: 0
@@ -340,7 +433,6 @@ MonoBehaviour:
   boxTemplateMaterial: {fileID: 2100000, guid: eb190b75a3112442795c85a6a51950dd, type: 2}
   flagPoleMaterial: {fileID: 2100000, guid: 8b92aa7c582b441a5b0558525e5a7597, type: 2}
   flagBannerMaterial: {fileID: 2100000, guid: a6185c9605581456d852de64854cb680, type: 2}
-  treePrefab: {fileID: 670015887237481630, guid: aed8ae00c352e42ff9720fdba4d430e0, type: 3}
 --- !u!4 &574353238
 Transform:
   m_ObjectHideFlags: 0
@@ -356,6 +448,121 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &639983779
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 639983781}
+  - component: {fileID: 639983780}
+  m_Layer: 0
+  m_Name: WeaponViewModel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &639983780
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639983779}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a455fa859df024e23bd3a987a88a8733, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Weapons::TenTides.Weapons.WeaponViewModel
+  mainCamera: {fileID: 425334609}
+  viewCamera: {fileID: 0}
+  viewLayer: 7
+--- !u!4 &639983781
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639983779}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1084452637}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &848688545
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 456203995067900844, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_Name
+      value: WeaponFxPool
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5974353522851731821, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+--- !u!114 &848688546 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+  m_PrefabInstance: {fileID: 848688545}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a53542d86af64f7fb31fc42a6842b2b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Weapons::TenTides.Weapons.WeaponFxPool
 --- !u!1 &1084452635
 GameObject:
   m_ObjectHideFlags: 0
@@ -367,6 +574,7 @@ GameObject:
   - component: {fileID: 1084452637}
   - component: {fileID: 1084452636}
   - component: {fileID: 1084452638}
+  - component: {fileID: 1084452639}
   m_Layer: 0
   m_Name: LocalPlayer
   m_TagString: Untagged
@@ -383,18 +591,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 1084452635}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ebf2b797ee1841ad89c5deff752f295, type: 3}
+  m_Script: {fileID: 11500000, guid: 7c1b890309a8a4e0e9bcc758c8571147, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: TenTides.Net::TenTides.Net.LocalPlayerController
+  m_EditorClassIdentifier: TenTides.Player::TenTides.Player.PlayerMotor
   netClient: {fileID: 1735064955}
-  terrain: {fileID: 0}
+  roomMapLoader: {fileID: 574353237}
+  lookController: {fileID: 1084452638}
   followCamera: {fileID: 425334610}
-  walkSpeed: 5.6
-  sprintSpeed: 8.6
-  turnSpeedDeg: 140
-  mouseLookSensitivity: 0.2
-  cameraOffset: {x: 0, y: 3.2, z: -6.5}
-  cameraLookHeight: 1.5
+  visualRoot: {fileID: 1670661026}
+  firstPersonDefault: 1
+  defaultBattleMode: 1
+  offlineWaterLevel: -1000
 --- !u!4 &1084452637
 Transform:
   m_ObjectHideFlags: 0
@@ -409,6 +616,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1670661027}
+  - {fileID: 639983781}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1084452638
@@ -433,6 +641,138 @@ MonoBehaviour:
   gamepadSpeedDegPerSec: 180
   gamepadDeadzone: 0.08
   requireCursorLockOrRightDrag: 1
+--- !u!114 &1084452639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1084452635}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cbf5f631bd7644f483529e0d5f980ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Weapons::TenTides.Weapons.WeaponController
+  netClient: {fileID: 1735064955}
+  playerMotor: {fileID: 1084452636}
+  roomMapLoader: {fileID: 574353237}
+  remotePlayers: {fileID: 1735064956}
+  database: {fileID: 11400000, guid: c1a45bdeffd7c4056954891d5ad6efff, type: 2}
+  viewModel: {fileID: 639983780}
+  fxPool: {fileID: 848688546}
+  mainCamera: {fileID: 425334609}
+  enableOfflineFallback: 0
+  offlineWeaponId: m416
+  offlineSightId: 
+  offlineAtts: 
+--- !u!1 &1161829255
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1161829260}
+  - component: {fileID: 1161829259}
+  - component: {fileID: 1161829258}
+  - component: {fileID: 1161829257}
+  - component: {fileID: 1161829256}
+  m_Layer: 0
+  m_Name: BattleHud
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1161829256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161829255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97eeb8e36080746458a07d2a0d9af6a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Game::TenTides.Game.MatchFlow
+  hudView: {fileID: 1161829258}
+  uiDocument: {fileID: 1161829259}
+  netClient: {fileID: 1735064955}
+  playerMotor: {fileID: 1084452636}
+  weapon: {fileID: 1084452639}
+--- !u!114 &1161829257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161829255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9973fb7610b694c958e1d989995ad00d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Game::TenTides.Game.HudBinder
+  hudView: {fileID: 1161829258}
+  netClient: {fileID: 1735064955}
+  playerMotor: {fileID: 1084452636}
+  weapon: {fileID: 1084452639}
+  mapLoader: {fileID: 574353237}
+--- !u!114 &1161829258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161829255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f56bd9263b6bc4cc792e74e3535fcd80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.UI::TenTides.UI.HudView
+  uiDocument: {fileID: 1161829259}
+  hudLayout: {fileID: 9197481963319205126, guid: bb97bd6c3e2a24c708cf1a563adba067, type: 3}
+  panelSettings: {fileID: 11400000, guid: 45b9b0e3d3ef940c3bd30c184109df30, type: 2}
+  tickModelTimers: 1
+--- !u!114 &1161829259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161829255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 45b9b0e3d3ef940c3bd30c184109df30, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: bb97bd6c3e2a24c708cf1a563adba067, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1161829260
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161829255}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1394401032
 GameObject:
   m_ObjectHideFlags: 0
@@ -824,3 +1164,6 @@ SceneRoots:
   - {fileID: 1084452637}
   - {fileID: 1495460100}
   - {fileID: 574353238}
+  - {fileID: 848688545}
+  - {fileID: 1161829260}
+  - {fileID: 5908739}

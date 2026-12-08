@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31692963e8d234a02af72d2b5c54e3dc, type: 3}
+  m_Name: WeaponDatabase
+  m_EditorClassIdentifier: TenTides.Weapons::TenTides.Weapons.WeaponDatabase
+  weaponsJson: {fileID: 4900000, guid: 1d1149d8d0f2840d3b4c80dd01cf7bdb, type: 3}
+  attachmentsJson: {fileID: 4900000, guid: a542ee82aceda460aad1f3c15e819755, type: 3}
+  sightsJson: {fileID: 4900000, guid: a05b799482c3c44959bda923f7a5d15c, type: 3}
+  ammoJson: {fileID: 4900000, guid: 4819fbd38b935454487bc14234ea5bbf, type: 3}
+  manifestJson: {fileID: 4900000, guid: 01b2771e2a6d54baf84eb4949b304bb2, type: 3}
+  soldierArmsPrefab: {fileID: 8234266877881165237, guid: 92db0b4ec95c84a5387aab2bf5655eea, type: 3}
+  gunPrefabs:
+  - id: awm
+    prefab: {fileID: 8771091787928289351, guid: 21e8da50675564878bc8a080c088a28a, type: 3}
+  - id: deagle
+    prefab: {fileID: 8771091787928289351, guid: 550f7e268f8844852a86604124028d35, type: 3}
+  - id: m416
+    prefab: {fileID: 8771091787928289351, guid: 061e671aebeee461f8a6a49e45fc7ce8, type: 3}
+  - id: minigun
+    prefab: {fileID: -6082046697548276244, guid: 558de14a9475e4f2ea6e1b0618dc0009, type: 3}
+  - id: scar
+    prefab: {fileID: 8771091787928289351, guid: d96c14c3dd9904f36a9c7f422d9f4687, type: 3}
+  - id: sks
+    prefab: {fileID: 8771091787928289351, guid: 27c235f02fdc94169a68bfef4959072e, type: 3}
+  - id: ump45
+    prefab: {fileID: 8771091787928289351, guid: 1ed2eeeb8a06346e7a5495bd1afcc9ae, type: 3}
+  - id: vector
+    prefab: {fileID: 8771091787928289351, guid: 6aa712d26225a4beea79e5174378d2e8, type: 3}
+  sightPrefabs:
+  - id: reddot
+    prefab: {fileID: 8771091787928289351, guid: e69743c2c0d1b4e20bed0cd7d9809dfa, type: 3}
+  - id: holo
+    prefab: {fileID: 8771091787928289351, guid: 3d98e212cfb6343b5ac1d6c07d51386b, type: 3}
+  - id: x2
+    prefab: {fileID: -6082046697548276244, guid: 49a025bacf3ef4bbd9e9645e607836c3, type: 3}
+  - id: x8
+    prefab: {fileID: -6082046697548276244, guid: b92ea20a9c12340949d1e66fe6c10898, type: 3}
+  - id: x15
+    prefab: {fileID: -6082046697548276244, guid: 64d8c43112967440286186a7159e8d9e, type: 3}
+  - id: x20
+    prefab: {fileID: -6082046697548276244, guid: c70a4dab23a01406abd32c08d65f7454, type: 3}
+  muzzlePrefabs:
+  - id: comp
+    prefab: {fileID: -6082046697548276244, guid: 3e6e8de5714c24372a8d36fffc68348d, type: 3}
+  - id: flashhider
+    prefab: {fileID: -6082046697548276244, guid: e734a2a4949904156a2d0cb79b3690e5, type: 3}
+  muzzleFlashMaterial: {fileID: 2100000, guid: 371ccaf5cb9f74210975b52f68c165b0, type: 2}
+  tracerMaterial: {fileID: 2100000, guid: f38aaff0cbaf5477ebd136db2eeb5915, type: 2}
+  bulletHoleMaterial: {fileID: 2100000, guid: 88b771012232042d2a252cb505c83321, type: 2}
+  bloodMaterial: {fileID: 2100000, guid: 3920f05f3f364466c8356117d710b0cc, type: 2}
+  casingMaterial: {fileID: 2100000, guid: 5e13fd8e63742481e97dbf6fcd296a2f, type: 2}
+  reticleMaterial: {fileID: 2100000, guid: 6874879f194474b6d899a1f8b9ae6b0c, type: 2}
+  proceduralGunMaterial: {fileID: 2100000, guid: edc437a00b64f49258e945afbaa2e294, type: 2}

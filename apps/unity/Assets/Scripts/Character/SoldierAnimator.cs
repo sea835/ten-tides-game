@@ -1,0 +1,1482 @@
+using System;
+using System.Collections.Generic;
+using TenTides.Core;
+using TenTides.Core.Character;
+using TenTides.Core.Movement;
+using TenTides.Net;
+using UnityEngine;
+
+namespace TenTides.Character
+{
+    /// <summary>
+    /// Hoạt ảnh thủ tục + ragdoll cho lính (port trực tiếp từ apps/client/src/game/Character.tsx),
+    /// dùng lõi toán TenTides.Core.Character (Gait, Locomotion, Ragdoll, MotionFx.GroundProbe).
+    /// Mọi tính toán chạy ở toạ độ web (mặt nhìn +Z, trái +X, trên +Y) rồi đổi sang Unity (Ux = -x).
+    /// Không cấp phát bộ nhớ trên mỗi khung hình trong LateUpdate/Step.
+    /// </summary>
+    [RequireComponent(typeof(SoldierRig))]
+    public sealed class SoldierAnimator : MonoBehaviour, IRemoteSoldierAnimator
+    {
+        // Tỉ lệ cơ thể (khớp Character.tsx và scripts/assets/soldier_rig.py).
+        public const float HIP_Y = 0.93f;
+        public const float HIP_X = 0.095f;
+        public const float THIGH = (float)Locomotion.THIGH; // 0.43
+        public const float SHIN = (float)Locomotion.SHIN;   // 0.41
+        public const float WAIST_Y = 1.0f;
+        public const float SHOULDER_Y = 0.44f;
+        public const float SHOULDER_X = 0.195f;
+        public const float UPPER = 0.29f;
+        public const float FORE = 0.26f;
+        public const float NECK_Y = 0.55f;
+        public const float ANKLE_Y = HIP_Y - THIGH - SHIN; // 0.09
+        public const float LEG = THIGH + SHIN;             // 0.84
+
+        private const float SIT_DROP = 0.74f;
+        private const float CROUCH_DROP = 0.45f;
+        private const float PRONE_TILT = 1.42f;
+        private const float PRONE_BACK = 0.93f;
+        private const float PRONE_LIFT = 0.12f;
+        private const float SLIDE_DROP = 0.54f;
+        private const float SLIDE_BACK = 0.5f;
+        private const float BANK_PER_TURN = 0.09f;
+        private const float BANK_MAX = 0.19f;
+        private const float IK_RANGE_SQ = 26f * 26f;
+
+        [Header("Grounding & Performance")]
+        [SerializeField] private LayerMask groundMask = Physics.DefaultRaycastLayers;
+        [SerializeField] private bool enableGroundIK = true;
+        [SerializeField] private bool useCameraDistanceCulling = true;
+
+        [Header("Weapons (Assets/Models/Guns)")]
+        [SerializeField] private WeaponPrefabEntry[] weaponPrefabs = Array.Empty<WeaponPrefabEntry>();
+
+        private struct FootState
+        {
+            public double x, z, lift, toe;
+            public float thigh, knee, foot, splay;
+        }
+
+        private SoldierRig _rig;
+        private RemoteSoldierMotion _motion = new RemoteSoldierMotion { Speed = -1f, Hp = -1f, Reload = -1f };
+
+        // Trạng thái dùng lại, không cấp phát mỗi khung hình.
+        private readonly FootPath _fp = new FootPath();
+        private readonly TurnState _turn = Gait.NewTurnState(0);
+        private readonly TurnOut _turnOut = new TurnOut();
+        private readonly Spring _hit = new Spring();
+        private readonly Spring _hitZ = new Spring();
+        private readonly GroundPlane _ragGround = new GroundPlane();
+        private readonly double[] _ragPts = new double[Ragdoll.POINTS * 3];
+        private readonly RaycastHit[] _rayHits = new RaycastHit[8];
+        private readonly Dictionary<string, GameObject> _pooledGuns = new Dictionary<string, GameObject>(StringComparer.Ordinal);
+
+        private FootState _ftL;
+        private FootState _ftR;
+        private RayCast _rayCastDelegate;
+        private HeightAt _heightAtDelegate;
+        private bool _initialized;
+
+        // Trạng thái hoạt ảnh.
+        private double _phase;
+        private float _amount;
+        private float _spdS;
+        private float _sit;
+        private float _slide;
+        private float _swim;
+        private float _lie;
+        private float _climb;
+        private float _crouch;
+        private float _prone;
+        private float _aim;
+        private float _run;
+        private float _pitch;
+        private float _kick;
+        private float _wall;
+        private float _lean;
+        private int _fireN = -1;
+        private int _actN = -1;
+        private string _act = "";
+        private float _actT = 99f;
+        private float _climbPhase;
+        private float _proneLin;
+        private float _crouchLin;
+        private float _dive;
+        private float _air;
+        private bool _wasAir;
+        private int _jumpN = -1;
+        private float _jumpT = 99f;
+        private float _landT = 99f;
+        private float _landAmt;
+        private float _fallV;
+        private float _yaw;
+        private float _yawRate;
+        private float _bank;
+        private float _ikW;
+        private float _ikL;
+        private float _ikR;
+        private float _pitchL;
+        private float _pitchR;
+        private float _rollL;
+        private float _rollR;
+        private float _px;
+        private float _pz;
+        private bool _hasPos;
+        private float _vx;
+        private float _vz;
+        private float _mAng;
+        private float _spdPrev;
+        private float _acc;
+        private float _hipYaw;
+        private float _hipY;
+        private float _hp = -1f;
+        private float _seed;
+        private uint _rngState;
+        private int _frames;
+        private Ragdoll _rag;
+        private double _ragGroundProbeAt;
+
+        // Bộ đệm vũ khí đang cầm.
+        private string _activeWeaponId = "";
+        private WeaponSpec _activeWeaponSpec;
+        private GameObject _activeGunGo;
+        private Transform _activeMagTransform;
+        private bool _hasGunSpec;
+
+        public SoldierRig Rig
+        {
+            get
+            {
+                EnsureInitialized();
+                return _rig;
+            }
+        }
+
+        public bool IsRagdollActive => _rag != null;
+        public bool IsRagdollSleeping => _rag != null && _rag.Sleeping;
+        public Ragdoll CurrentRagdoll => _rag;
+        public float SmoothedSpeed => _spdS;
+        public float GroundIkWeight => _ikW;
+
+        private void Awake()
+        {
+            EnsureInitialized();
+        }
+
+        private void OnDisable()
+        {
+            ReleaseRagdoll();
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseRagdoll();
+        }
+
+        private void LateUpdate()
+        {
+            Step(Time.deltaTime, Time.realtimeSinceStartupAsDouble);
+        }
+
+        public void ApplyMotion(in RemoteSoldierMotion motion)
+        {
+            _motion = motion;
+        }
+
+        public void ResetAnimatorState()
+        {
+            EnsureInitialized();
+            ReleaseRagdoll();
+            _rig.ResetToRestPose();
+            _phase = 0;
+            _amount = 0;
+            _spdS = 0;
+            _sit = 0;
+            _slide = 0;
+            _swim = 0;
+            _lie = 0;
+            _climb = 0;
+            _crouch = 0;
+            _prone = 0;
+            _aim = 0;
+            _run = 0;
+            _pitch = 0;
+            _kick = 0;
+            _wall = 0;
+            _lean = 0;
+            _fireN = -1;
+            _actN = -1;
+            _act = "";
+            _actT = 99f;
+            _climbPhase = 0;
+            _proneLin = 0;
+            _crouchLin = 0;
+            _dive = 0;
+            _air = 0;
+            _wasAir = false;
+            _jumpN = -1;
+            _jumpT = 99f;
+            _landT = 99f;
+            _landAmt = 0;
+            _fallV = 0;
+            _yaw = 0;
+            _yawRate = 0;
+            _bank = 0;
+            _ikW = 0;
+            _ikL = 0;
+            _ikR = 0;
+            _pitchL = 0;
+            _pitchR = 0;
+            _rollL = 0;
+            _rollR = 0;
+            _hasPos = false;
+            _vx = 0;
+            _vz = 0;
+            _mAng = 0;
+            _spdPrev = 0;
+            _acc = 0;
+            _hipYaw = 0;
+            _hipY = 0;
+            _hp = -1f;
+            _frames = 0;
+            _hit.X = 0;
+            _hit.V = 0;
+            _hitZ.X = 0;
+            _hitZ.V = 0;
+            _turn.T = -1;
+            HideActiveGun();
+        }
+
+        public void SetGroundProbeSettings(LayerMask mask, bool ikEnabled, bool cameraCull)
+        {
+            groundMask = mask;
+            enableGroundIK = ikEnabled;
+            useCameraDistanceCulling = cameraCull;
+        }
+
+        public void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _rig = GetComponent<SoldierRig>();
+            if (_rig == null)
+            {
+                _rig = gameObject.AddComponent<SoldierRig>();
+            }
+            _rig.EnsureBound();
+
+            int id = GetInstanceID();
+            uint h = (uint)id * 2654435761u;
+            if (h == 0) h = 123456789u;
+            _rngState = h;
+            _seed = (h & 0xFFFFu) / 655.36f;
+
+            _rayCastDelegate = PerformPhysicsRayCast;
+            _heightAtDelegate = SampleTerrainHeightAt;
+            _initialized = true;
+        }
+
+        /// <summary>
+        /// Bước mô phỏng 1 khung hình (dt giây, thời gian hiện tại nowSeconds).
+        /// </summary>
+        public void Step(float rawDt, double nowSeconds)
+        {
+            EnsureInitialized();
+            if (!_rig.AllBonesValid) return;
+
+            float span = rawDt > 0f ? rawDt : 1f / 60f;
+            float dt = Mathf.Min(rawDt > 0f ? rawDt : 1f / 60f, 0.05f);
+            _frames++;
+
+            // 1. Chết -> Ragdoll (Verlet 13 điểm từ Core.Character.Ragdoll).
+            if (_motion.Dead)
+            {
+                if (_rag == null)
+                {
+                    bool instant = _motion.InstantRagdoll || _frames < 3;
+                    _rag = StartRagdoll(_vx, _vz, instant);
+                    _ragGroundProbeAt = nowSeconds;
+                }
+
+                if (!_rag.Sleeping)
+                {
+                    if (nowSeconds - _ragGroundProbeAt > 0.25)
+                    {
+                        _ragGroundProbeAt = nowSeconds;
+                        ProbeGroundAt(_rag.P[Ragdoll.PELVIS * 3], _rag.Ground.Y, _rag.P[Ragdoll.PELVIS * 3 + 2], _rag.Ground);
+                    }
+                    Ragdoll.Step(_rag, Math.Min(span, 1.0 / 20.0));
+                }
+
+                PoseRagdoll(_rag);
+                HideActiveGun();
+                return;
+            }
+            else if (_rag != null)
+            {
+                ReleaseRagdoll();
+                _hasPos = false;
+                _rig.ResetToRestPose();
+            }
+
+            // 2. Hành động một lần, bắn, trúng đạn.
+            if (_motion.ActN != _actN)
+            {
+                if (_actN != -1)
+                {
+                    _act = _motion.Act ?? "";
+                    _actT = 0f;
+                }
+                _actN = _motion.ActN;
+            }
+
+            if (_motion.Firing != _fireN)
+            {
+                if (_fireN != -1)
+                {
+                    _kick = 1f;
+                }
+                _fireN = _motion.Firing;
+            }
+            _kick *= Mathf.Exp(-dt * 16f);
+
+            if (_motion.Hp >= 0f)
+            {
+                if (_hp >= 0f && _motion.Hp < _hp && _motion.Hp > 0f)
+                {
+                    float k = 0.5f + Mathf.Min(1f, (_hp - _motion.Hp) / 40f);
+                    _hit.V += 5.0 * k;
+                    _hitZ.V += (NextRand01() < 0.5f ? -4.0 : 4.0) * k;
+                }
+                _hp = _motion.Hp;
+            }
+            Gait.SpringStep(_hit, dt);
+            Gait.SpringStep(_hitZ, dt);
+            _actT += dt;
+
+            float Ease(float k) => Mathf.Min(1f, dt * k);
+
+            // 3. Chuyển tư thế mượt (ngồi, nằm, trượt, bơi, leo, ngắm, chạy, nghiêng).
+            int sanitizedGait = MoveProtocol.SanitizeGait(_motion.Gait, _motion.Prone);
+            int gaitKind = sanitizedGait & MoveProtocol.GAIT_KIND;
+            bool sliding = _motion.Sliding || gaitKind == MoveProtocol.GAIT_SLIDE;
+            bool diving = _motion.Diving || gaitKind == MoveProtocol.GAIT_DIVE;
+            bool airborne = _motion.Airborne || (sanitizedGait & MoveProtocol.GAIT_AIR) != 0;
+
+            _climb += ((_motion.Climbing ? 1f : 0f) - _climb) * Ease(8f);
+            if (_motion.Climbing && _motion.Moving) _climbPhase += dt * 9f;
+
+            bool proning = _motion.Prone && !_motion.Swimming && !_motion.Climbing && !_motion.Sitting && !sliding;
+            _proneLin = (float)Locomotion.Approach(_proneLin, proning ? 1.0 : 0.0, dt / (diving ? 0.2 : 0.55));
+            _prone = (float)Locomotion.Smooth01(_proneLin);
+            float prone = _prone;
+
+            bool crouching = _motion.Crouching && !proning && !_motion.Swimming && !_motion.Climbing && !_motion.Sitting && !sliding;
+            _crouchLin = (float)Locomotion.Approach(_crouchLin, crouching ? 1.0 : 0.0, dt / 0.28);
+            _crouch = (float)Locomotion.Smooth01(_crouchLin);
+            float crouch = _crouch;
+
+            _dive += ((diving ? 1f : 0f) - _dive) * Ease(diving ? 14f : 4f);
+            float mid = Mathf.Sin(Mathf.PI * _proneLin) * (1f - _dive);
+
+            _amount += ((_motion.Moving ? 1f : 0f) - _amount) * Ease(7f);
+            _sit += ((_motion.Sitting && !_motion.Moving ? 1f : 0f) - _sit) * Ease(8f);
+            _slide += ((sliding ? 1f : 0f) - _slide) * Ease(12f);
+            _swim += ((_motion.Swimming ? 1f : 0f) - _swim) * Ease(5f);
+            _aim += ((_motion.Aiming ? 1f : 0f) - _aim) * Ease(12f);
+            _run += (((_motion.Running || sliding) && _motion.Moving && !_motion.Aiming && !crouching ? 1f : 0f) - _run) * Ease(8f);
+            _pitch += (_motion.AimPitch - _pitch) * Ease(20f);
+            _wall += (_motion.Wall - _wall) * Ease(10f);
+            _lean += ((proning || _motion.Swimming || _motion.Climbing || _motion.Sitting || sliding ? 0f : _motion.Lean) - _lean) * Ease(10f);
+            _lie += ((_motion.Swimming ? (_motion.Moving ? 1.3f : 0.12f) : 0f) - _lie) * Ease(4f);
+
+            // 4. Nhảy, rơi, tiếp đất.
+            bool airNow = airborne && !_motion.Swimming && !_motion.Climbing && !diving && !proning;
+            if (_motion.Jumps != _jumpN)
+            {
+                if (_jumpN != -1) _jumpT = 0f;
+                _jumpN = _motion.Jumps;
+            }
+            if (airNow)
+            {
+                _fallV = _motion.Vy;
+            }
+            else if (_wasAir)
+            {
+                float k = (float)Locomotion.LandImpact(-_fallV);
+                if (k > 0.04f)
+                {
+                    _landAmt = k;
+                    _landT = 0f;
+                }
+            }
+            _wasAir = airNow;
+            _jumpT += dt;
+            _landT += dt;
+            _air += ((airNow ? 1f : 0f) - _air) * Ease(airNow ? 9f : 22f);
+            float air = _air * (1f - _swim) * (1f - _climb);
+            JumpCurveResult jc = Locomotion.JumpCurve(_jumpT);
+            float wind = (float)jc.Wind * (1f - prone);
+            float ext = (float)jc.Ext * (1f - prone);
+            float landSq = _landAmt * (float)Locomotion.LandCurve(_landT) * (1f - prone) * (1f - _slide) * (1f - _swim);
+            float reachDown = Mathf.Clamp(-_motion.Vy / 9f, 0f, 1f);
+
+            // 5. Quay người & nghiêng vào cua.
+            Vector3 rootPosUnity = transform.position;
+            float rootWx = -rootPosUnity.x;
+            float rootWy = rootPosUnity.y;
+            float rootWz = rootPosUnity.z;
+            float yaw = -transform.eulerAngles.y * Mathf.Deg2Rad;
+            if (dt > 0f)
+            {
+                float dYaw = Mathf.Atan2(Mathf.Sin(yaw - _yaw), Mathf.Cos(yaw - _yaw));
+                _yawRate += (dYaw / dt - _yawRate) * Ease(8f);
+            }
+            _yaw = yaw;
+            float speedHint = _motion.Speed >= 0f ? _motion.Speed : 8f;
+            float sprintK = _run * Mathf.Clamp(speedHint / 6f, 0f, 1f) * (1f - air);
+            _bank += (Mathf.Clamp(-_yawRate * BANK_PER_TURN, -BANK_MAX, BANK_MAX) * sprintK - _bank) * Ease(6f);
+
+            // 6. Nhịp chân & vận tốc từ vị trí gốc (hoặc từ Speed truyền vào).
+            if (_hasPos && span > 0f)
+            {
+                float vx = (rootWx - _px) / span;
+                float vz = (rootWz - _pz) / span;
+                if (vx * vx + vz * vz > 900f)
+                {
+                    vx = 0f;
+                    vz = 0f;
+                }
+                float k = Mathf.Min(1f, span * 10f);
+                _vx += (vx - _vx) * k;
+                _vz += (vz - _vz) * k;
+            }
+            else
+            {
+                _turn.Feet = yaw;
+            }
+            _px = rootWx;
+            _pz = rootWz;
+            _hasPos = true;
+
+            float measuredSpd = Mathf.Sqrt(_vx * _vx + _vz * _vz);
+            float targetSpd = _motion.Swimming ? 0f : (_motion.Speed >= 0f ? _motion.Speed : measuredSpd);
+            _spdS += (targetSpd - _spdS) * Ease(5f);
+            float spd = _spdS;
+            if (dt > 0f)
+            {
+                _acc += (Mathf.Clamp((spd - _spdPrev) / dt, -30f, 30f) - _acc) * Ease(6f);
+            }
+            _spdPrev = spd;
+
+            float cosYaw = Mathf.Cos(yaw);
+            float sinYaw = Mathf.Sin(yaw);
+            float lx = _vx * cosYaw - _vz * sinYaw;
+            float lz = _vx * sinYaw + _vz * cosYaw;
+            if (lx * lx + lz * lz > 0.16f)
+            {
+                float want = (float)Gait.MoveAngle(lx, lz);
+                _mAng += Mathf.Atan2(Mathf.Sin(want - _mAng), Mathf.Cos(want - _mAng)) * Ease(10f);
+            }
+            else
+            {
+                _mAng += Mathf.Atan2(Mathf.Sin(-_mAng), Mathf.Cos(-_mAng)) * Ease(2f);
+            }
+
+            GaitMode gm = proning ? GaitMode.Prone : crouching ? GaitMode.Crouch : GaitMode.Stand;
+            bool upright = !proning && !_motion.Swimming && !_motion.Climbing && !_motion.Sitting && !sliding && !diving;
+            float targetHipYaw = (upright && _amount > 0.1f) ? Mathf.Clamp((float)Gait.FoldAngle(_mAng) * 0.55f, -0.5f, 0.5f) : 0f;
+            _hipYaw += (targetHipYaw - _hipYaw) * Ease(6f);
+            float rel = _mAng - _hipYaw;
+            float cosR = Mathf.Cos(rel);
+            float sinR = Mathf.Sin(rel);
+            float strideK = upright ? 1f - 0.35f * Mathf.Abs(sinR) : 1f;
+            bool moving = _amount > 0.05f || _motion.Swimming;
+            double rate = _motion.Swimming ? 7.0 : Gait.PhaseRate(spd, gm) / strideK;
+            if (moving && !(diving && _dive > 0.5f))
+            {
+                _phase += dt * rate;
+            }
+
+            Gait.UpdateTurn(_turn, yaw, !(upright && !airNow && _amount < 0.1f), dt, _turnOut);
+
+            float swim = _swim;
+            float climb = _climb;
+            float sit = _sit * (1f - swim);
+            float slide = _slide * (1f - swim);
+            float amount = _amount * (1f - 0.45f * crouch);
+            float go = Mathf.Min(1f, _amount);
+            float runK = (float)Gait.RunBlend(spd) * go;
+            float walkC = Mathf.Min(1f, _amount / 0.5f);
+            float crawl = Mathf.Min(1f, _amount / 0.3f) * (1f - _dive);
+            float gaitW = amount * (1f - crouch) * (1f - prone) * (1f - slide) * (1f - swim) * (1f - climb) * (1f - sit) * (1f - air);
+
+            double dK = Gait.Duty(spd, gm);
+            double shiftP = upright ? Math.PI * dK : 0.0;
+            float sinP = (float)Math.Sin(_phase - shiftP);
+            float cosP = (float)Math.Cos(_phase - shiftP);
+            float runLean = (0.04f + Mathf.Clamp(0.014f * spd, 0f, 0.15f) + Mathf.Clamp(_acc * 0.012f, -0.08f, 0.1f)) * go * Mathf.Cos(_mAng);
+            float pitchBody = runLean * (1f - crouch) * (1f - air) + 0.1f * crouch * walkC + 0.08f * air + 0.12f * landSq + 0.1f * wind;
+
+            double tb = nowSeconds + _seed;
+            float breath = (float)Math.Sin((tb * Math.PI * 2.0) / 3.8);
+            float shift = (float)Gait.WeightShift(tb);
+            float stanceK = upright ? (1f - go) * (1f - crouch) * (1f - air) : 0f;
+
+            // 7. Quỹ đạo cổ chân & giải IK hai khúc chân.
+            double len = upright ? Gait.ContactLen(spd, gm) * strideK * go : 0.0;
+            double lift = upright ? Gait.LiftHeight(spd, gm) * go * Math.Min(1.0, spd / 0.6) : 0.0;
+            double need = 0.0;
+            double comp = 0.0;
+
+            ComputeFootTarget(1, len, dK, lift, runK, cosR, sinR, stanceK, shift, go, ref _ftL, ref need, ref comp);
+            ComputeFootTarget(-1, len, dK, lift, runK, cosR, sinR, stanceK, shift, go, ref _ftR, ref need, ref comp);
+
+            double targetHipY = (Math.Min(0.0, Math.Max(-0.12, need) + CROUCH_DROP * crouch) - comp * (1.0 - crouch) - 0.022 * stanceK) * (upright ? 1.0 : 0.0);
+            _hipY += ((float)targetHipY - _hipY) * Ease(18f);
+            double hipH = HIP_Y + _hipY - CROUCH_DROP * crouch;
+            double cpb = Math.Cos(pitchBody);
+            double spb = Math.Sin(pitchBody);
+
+            SolveFootAngles(1, hipH, cpb, spb, pitchBody, ref _ftL);
+            SolveFootAngles(-1, hipH, cpb, spb, pitchBody, ref _ftR);
+
+            float hipYawAll = _hipYaw + (float)_turnOut.Offset;
+
+            // 8. GroundProbe IK: dò mặt đất dưới hai chân, hạ hông & nghiêng bàn chân theo dốc.
+            float ikTarget = 0f;
+            bool withinRange = !useCameraDistanceCulling || IsWithinIkRange(rootPosUnity);
+            if (enableGroundIK && withinRange && !airborne && air < 0.05f && prone < 0.05f && slide < 0.05f && swim < 0.05f && climb < 0.05f && sit < 0.05f && !diving)
+            {
+                double hc = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, rootWx, rootWy, rootWz, out _);
+                if (!double.IsNaN(hc) && Math.Abs(hc - rootWy) < 0.3)
+                {
+                    double totalYaw = yaw + hipYawAll;
+                    double cyh = Math.Cos(totalYaw);
+                    double syh = Math.Sin(totalYaw);
+                    double lxW = _ftL.x * cyh + _ftL.z * syh + rootWx;
+                    double lzW = -_ftL.x * syh + _ftL.z * cyh + rootWz;
+                    double rxW = _ftR.x * cyh + _ftR.z * syh + rootWx;
+                    double rzW = -_ftR.x * syh + _ftR.z * cyh + rootWz;
+
+                    double hl = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, lxW, rootWy, lzW, out V3 nL);
+                    double hr = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, rxW, rootWy, rzW, out V3 nR);
+                    if (!double.IsNaN(hl) && !double.IsNaN(hr))
+                    {
+                        ikTarget = 1f;
+                        float k = Ease(16f);
+                        _ikL += (Mathf.Clamp((float)(hl - rootWy), -0.4f, 0.4f) - _ikL) * k;
+                        _ikR += (Mathf.Clamp((float)(hr - rootWy), -0.4f, 0.4f) - _ikR) * k;
+                        float kp = Ease(12f);
+                        _pitchL += (Mathf.Clamp((float)Math.Atan2(nL.X * sinYaw + nL.Z * cosYaw, nL.Y), -0.6f, 0.6f) - _pitchL) * kp;
+                        _pitchR += (Mathf.Clamp((float)Math.Atan2(nR.X * sinYaw + nR.Z * cosYaw, nR.Y), -0.6f, 0.6f) - _pitchR) * kp;
+                        _rollL += (Mathf.Clamp(-(float)Math.Atan2(nL.X * cosYaw - nL.Z * sinYaw, nL.Y), -0.5f, 0.5f) - _rollL) * kp;
+                        _rollR += (Mathf.Clamp(-(float)Math.Atan2(nR.X * cosYaw - nR.Z * sinYaw, nR.Y), -0.5f, 0.5f) - _rollR) * kp;
+                    }
+                }
+            }
+            _ikW += (ikTarget - _ikW) * Ease(8f);
+            if (ikTarget == 0f)
+            {
+                float k = Ease(6f);
+                _ikL -= _ikL * k;
+                _ikR -= _ikR * k;
+            }
+            float ikW = _ikW;
+            float drop = Mathf.Clamp(Mathf.Min(0f, Mathf.Min(_ikL, _ikR)), -0.35f, 0f) * ikW;
+
+            // 9. Áp dụng tư thế chân (đùi, gối, cổ chân).
+            ApplyLeg(1, _rig.ThighL, _rig.ShinL, _rig.FootL, _ftL, crouch, amount, upright, air, ext, reachDown, wind, landSq, crawl, prone, mid, sit, slide, swim, climb, stanceK, ikW, _ikL, _pitchL, _rollL, drop);
+            ApplyLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, _ftR, crouch, amount, upright, air, ext, reachDown, wind, landSq, crawl, prone, mid, sit, slide, swim, climb, stanceK, ikW, _ikR, _pitchR, _rollR, drop);
+
+            _rig.Hips.localRotation = WebEulerXYZ(0f, hipYawAll + sinP * 0.08f * gaitW * Mathf.Abs(cosR), 0f);
+
+            // 10. Tay không súng / hành động một lần.
+            float swing = sinP * (0.3f + 0.4f * runK) * go * (0.4f + 0.6f * Mathf.Abs(cosR)) * (1f - swim) * (1f - air);
+            float stroke = swim * (_amount > 0.05f ? 1f : 0.35f);
+            float climbPull = Mathf.Sin(_climbPhase);
+            float elbowWalk = (0.2f + go * (0.15f + 1.1f * runK)) * (1f - sit) * (1f - swim) + 0.45f * sit + 0.15f * swim;
+            float elbowSw = 0.3f * go * (0.5f + 0.5f * runK) * (1f - sit) * (1f - swim) * (1f - climb);
+            float armLx = ((-swing * (1f - sit) - 0.75f * sit) * (1f - swim) + (-Mathf.PI + Mathf.Sin((float)_phase) * 1.6f) * stroke) * (1f - climb) + (-2.6f + climbPull * 0.45f) * climb;
+            float armRx = ((swing * (1f - sit) - 0.75f * sit) * (1f - swim) + (-Mathf.PI - Mathf.Sin((float)_phase) * 1.6f) * stroke) * (1f - climb) + (-2.6f - climbPull * 0.45f) * climb;
+            float elbowL = elbowWalk * (1f - climb) + 0.35f * climb + elbowSw * Mathf.Max(0f, sinP);
+            float elbowR = elbowWalk * (1f - climb) + 0.35f * climb + elbowSw * Mathf.Max(0f, -sinP);
+            float armLz = 0.1f * (1f - climb) + 0.35f * climb;
+            float armRz = -0.1f * (1f - climb) - 0.35f * climb;
+
+            armLx += 0.55f * wind - 1.1f * ext - 0.35f * air - 0.45f * landSq;
+            armRx += 0.55f * wind - 1.1f * ext - 0.35f * air - 0.45f * landSq;
+            armLz += 0.6f * air * (1f - ext);
+            armRz -= 0.6f * air * (1f - ext);
+
+            armLx = Mathf.Lerp(armLx, -0.55f, crouch * 0.8f);
+            armRx = Mathf.Lerp(armRx, -0.35f, crouch * 0.8f);
+            elbowL = Mathf.Lerp(elbowL, 0.9f, crouch * 0.8f);
+            elbowR = Mathf.Lerp(elbowR, 0.8f, crouch * 0.8f);
+
+            float reach = -Mathf.Sin((float)_phase) * 0.35f * crawl;
+            armLx = Mathf.Lerp(armLx, Mathf.Lerp(-2.5f + reach, -2.95f, _dive), prone);
+            armRx = Mathf.Lerp(armRx, Mathf.Lerp(-2.5f - reach, -2.95f, _dive), prone);
+            elbowL = Mathf.Lerp(elbowL, Mathf.Lerp(1.2f, 0.25f, _dive), prone);
+            elbowR = Mathf.Lerp(elbowR, Mathf.Lerp(1.2f, 0.25f, _dive), prone);
+
+            armLx = Mathf.Lerp(armLx, -1.0f, slide);
+            elbowL = Mathf.Lerp(elbowL, 0.5f, slide);
+            armRx = Mathf.Lerp(armRx, 0.4f, slide);
+            armRz = Mathf.Lerp(armRz, -0.55f, slide);
+            elbowR = Mathf.Lerp(elbowR, 0.1f, slide);
+
+            float dur = ActDuration(_act);
+            float lunge = 0f;
+            float twist = 0f;
+            bool acting = false;
+            if (_actT < dur)
+            {
+                float k = _actT / dur;
+                float snap = k < 0.35f ? k / 0.35f : 1f - (k - 0.35f) / 0.65f;
+                acting = _act != "shoot";
+                switch (_act)
+                {
+                    case "swing":
+                        armRx = -2.4f + 2.9f * Mathf.Min(1f, k * 2.2f);
+                        elbowR = 0.5f * (1f - k);
+                        twist = Mathf.Sin(k * Mathf.PI) * 0.5f;
+                        break;
+                    case "chop":
+                        armRx = -3.1f + 3.5f * Mathf.Min(1f, Mathf.Max(0f, k - 0.2f) * 2f);
+                        elbowR = 0.25f;
+                        lunge = Mathf.Sin(k * Mathf.PI) * 0.2f;
+                        break;
+                    case "throw":
+                        armRx = k < 0.45f ? -2.9f * (k / 0.45f) : -2.9f + 2.6f * ((k - 0.45f) / 0.55f);
+                        elbowR = k < 0.45f ? 1.4f * (k / 0.45f) : 1.4f * (1f - (k - 0.45f) / 0.55f);
+                        twist = Mathf.Sin(k * Mathf.PI) * 0.4f;
+                        break;
+                    case "shoot":
+                        armRx = -1.55f + snap * 0.35f;
+                        elbowR = 0.1f;
+                        break;
+                    case "stab":
+                        armRx = -1.5f + (1f - snap) * 0.3f;
+                        elbowR = (1f - snap) * 0.9f;
+                        lunge = snap * 0.45f;
+                        break;
+                    case "eat":
+                        armRx = -0.75f + Mathf.Sin(_actT * 18f) * 0.08f;
+                        elbowR = 2.15f;
+                        break;
+                }
+            }
+
+            // 11. Thân, eo, đầu.
+            string gunId = _motion.Weapon ?? "";
+            if (!string.IsNullOrEmpty(gunId) && (!_hasGunSpec || !string.Equals(_activeWeaponId, gunId, StringComparison.Ordinal)))
+            {
+                _activeWeaponSpec = WeaponMetrics.GetSpec(gunId);
+                _hasGunSpec = true;
+            }
+            bool hasGunId = !string.IsNullOrEmpty(gunId);
+            bool pistol = hasGunId && _activeWeaponSpec.IsPistol;
+            bool shoulder = hasGunId && _activeWeaponSpec.IsShoulder;
+            bool stabbing = _act == "stab" && _actT < dur;
+            bool withGun = hasGunId && climb < 0.3f && swim < 0.3f && !stabbing;
+
+            float aimW = withGun ? Mathf.Max(_aim, prone, shoulder ? 1f : 0f) : 0f;
+            float idle = (1f - go) * (1f - crouch) * (1f - prone) * (1f - sit) * (1f - swim) * (1f - climb) * (1f - air) * (1f - slide) * (1f - 0.6f * aimW);
+
+            float bob = _hipY + breath * 0.004f - Mathf.Abs((float)_hit.X) * 0.05f;
+            float low = bob * (1f - sit) - SIT_DROP * sit - CROUCH_DROP * crouch - SLIDE_DROP * slide - 0.3f * landSq * (1f - crouch) - 0.13f * wind - 0.17f * mid;
+            float bodyY = low * (1f - swim) * (1f - prone) + 0.95f * Mathf.Sin(_lie) + Mathf.Sin((float)_phase * 0.5f) * 0.04f * swim + PRONE_LIFT * prone + drop;
+            float bodyRx = (pitchBody * (1f - slide) - SLIDE_BACK * slide) * (1f - swim) * (1f - climb) * (1f - prone) + _lie + 0.32f * climb + lunge * 0.4f + PRONE_TILT * prone;
+            float bodyZ = lunge * 0.5f - 0.2f * climb - PRONE_BACK * prone;
+            float bodyX = -_lean * (float)Locomotion.LEAN_HIP + cosP * 0.022f * gaitW + shift * 0.032f * idle;
+            float dizzyOff = _motion.Dizzy > 0f ? Mathf.Sin((float)(nowSeconds * (1000.0 / 260.0))) * 0.12f : 0f;
+            float bodyRz = cosP * 0.045f * gaitW + shift * 0.035f * idle + _bank - sinP * 0.07f * crawl * prone * (1f - _dive) + dizzyOff;
+
+            _rig.Body.localPosition = new Vector3(-bodyX, bodyY, bodyZ);
+            _rig.Body.localRotation = WebEulerXYZ(bodyRx, twist, bodyRz);
+
+            // Hông không để đế giày lún dưới đất: đo đế thấp nhất sau khi đặt tư thế chân, nâng thân đúng phần lún
+            // (tư thế ngồi xổm cố định góc đùi/gối nên không tự theo IK).
+            float sink = Mathf.Max(0f, Mathf.Max((float)rootWy + _ikL * ikW - SoleLowY(_rig.FootL), (float)rootWy + _ikR * ikW - SoleLowY(_rig.FootR)));
+            if (sink > 0f)
+            {
+                _rig.Body.localPosition += new Vector3(0f, sink, 0f);
+            }
+
+            float look = Mathf.Clamp(_pitch, -1.2f, 1.2f);
+            float pitch = look + PRONE_TILT * prone;
+
+            float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f;
+            float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle;
+            float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone;
+            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y, 0f);
+            Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
+            _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
+
+            float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle;
+            float headRy = -torsoRy * 0.8f + (float)Gait.IdleNoise(tb + 3.7, 5.3) * 0.1f * idle;
+            float headRz = (withGun && !pistol ? 0.14f * aimW : 0f) - _lean * (float)Locomotion.LEAN_HEAD - _bank * 0.5f;
+            _rig.Head.localPosition = new Vector3(0f, NECK_Y - (pistol ? 0f : 0.045f) * aimW, 0.012f + (pistol ? 0.01f : 0.045f) * aimW);
+            _rig.Head.localRotation = WebEulerXYZ(headRx, headRy, headRz);
+
+            // 12. Vũ khí & IK hai tay cầm súng.
+            UpdateWeaponVisual(withGun ? gunId : "");
+            if (withGun)
+            {
+                Vector3 anchor = new Vector3(0f, WAIST_Y, 0f) + torsoQ_w * new Vector3(0f, SHOULDER_Y, 0f);
+                float sightH = WeaponMetrics.AimLineHeight(_activeWeaponSpec, _motion.Sight);
+                Vector3 eye = anchor + new Vector3(-0.035f, pistol ? 0.22f : 0.14f, pistol ? 0.11f : 0.17f);
+                float runW = _run * (1f - aimW);
+
+                Vector3 gunPos;
+                float rx, ry, rz;
+                Vector3 aimOff;
+                if (pistol)
+                {
+                    gunPos = anchor + new Vector3(-0.06f, -0.24f, 0.3f);
+                    rx = 0.55f - pitch * 0.5f;
+                    ry = 0.05f;
+                    rz = 0f;
+                    aimOff = RotateX(new Vector3(0f, -sightH - 0.015f, 0.44f), -pitch) + eye;
+                }
+                else
+                {
+                    gunPos = anchor + new Vector3(Mathf.Lerp(-0.13f, -0.08f, runW), Mathf.Lerp(-0.22f, -0.18f, runW), Mathf.Lerp(0.24f, 0.18f, runW));
+                    rx = Mathf.Lerp(0.22f - pitch * 0.55f, 0.45f, runW);
+                    ry = Mathf.Lerp(0.14f, 0.75f, runW);
+                    rz = Mathf.Lerp(0f, 0.25f, runW);
+                    aimOff = RotateX(new Vector3(0f, -sightH - 0.008f, Mathf.Max(0.2f, _activeWeaponSpec.StockLength - 0.1f)), -pitch) + eye;
+                }
+
+                gunPos = Vector3.Lerp(gunPos, aimOff, aimW);
+                Quaternion gunQ = WebQuatSlerp(WebEulerXYZ_W(rx, ry, rz), WebEulerXYZ_W(-pitch, 0f, 0f), aimW);
+
+                if (_wall > 0.01f)
+                {
+                    Vector3 wallPos = anchor + (pistol ? new Vector3(-0.05f, -0.3f, 0.17f) : new Vector3(-0.1f, -0.1f, 0.12f));
+                    gunPos = Vector3.Lerp(gunPos, wallPos, _wall);
+                    Quaternion wallQ = pistol ? WebEulerXYZ_W(1.25f, 0.1f, 0f) : WebEulerXYZ_W(-1.15f, 0.3f, 0.35f);
+                    gunQ = WebQuatSlerp(gunQ, wallQ, _wall);
+                }
+
+                float sway = gaitW * (1f - aimW) * (1f - _wall);
+                if (sway > 0.001f)
+                {
+                    gunPos.x += sinP * (0.012f + 0.018f * runK) * sway;
+                    gunPos.y += Mathf.Cos((float)(2.0 * (_phase - shiftP))) * (0.006f + 0.012f * runK) * sway;
+                    gunQ = gunQ * WebAxisAngle(Vector3.up, sinP * (0.03f + 0.05f * runK) * sway);
+                    gunQ = gunQ * WebAxisAngle(Vector3.forward, sinP * (0.03f + 0.04f * runK) * sway);
+                }
+
+                if (idle > 0.001f)
+                {
+                    gunQ = gunQ * WebAxisAngle(Vector3.right, breath * 0.012f * idle);
+                }
+
+                if (_kick > 0.001f)
+                {
+                    Vector3 gunFwd = gunQ * Vector3.forward;
+                    gunPos += gunFwd * (-0.04f * _kick * (pistol ? 0.7f : 1f));
+                    gunQ = gunQ * WebAxisAngle(Vector3.right, -(pistol ? 0.16f : 0.07f) * _kick);
+                }
+
+                float sw = _motion.Swap;
+                if (sw > 0.001f)
+                {
+                    gunPos.y -= 0.28f * sw;
+                    gunQ = gunQ * WebAxisAngle(Vector3.right, 0.9f * sw);
+                }
+
+                float reload = _motion.Reload;
+                if (reload >= 0f && reload < 1f)
+                {
+                    float cant = Mathf.Sin(Mathf.Min(1f, reload / 0.9f) * Mathf.PI);
+                    gunQ = gunQ * WebAxisAngle(Vector3.forward, -0.45f * cant);
+                }
+
+                if (Mathf.Abs(_lean) > 0.001f)
+                {
+                    gunQ = WebAxisAngle(Vector3.forward, _lean * (float)Locomotion.LEAN_TORSO * 0.6f) * gunQ;
+                }
+
+                if (_activeGunGo != null)
+                {
+                    _activeGunGo.transform.localPosition = new Vector3(-gunPos.x, gunPos.y, gunPos.z);
+                    _activeGunGo.transform.localRotation = WebToUnityQuat(gunQ);
+                    if (_activeMagTransform != null)
+                    {
+                        bool magVisible = !(reload > 0.28f && reload < 0.62f);
+                        if (_activeMagTransform.gameObject.activeSelf != magVisible)
+                        {
+                            _activeMagTransform.gameObject.SetActive(magVisible);
+                        }
+                    }
+                }
+
+                Quaternion invTorso = Quaternion.Inverse(torsoQ_w);
+                Vector3 torsoPos = new Vector3(0f, WAIST_Y, 0f);
+                Vector3 grip = invTorso * (gunPos - torsoPos);
+                Vector3 supportWorld = gunPos + gunQ * WeaponMetrics.SupportOffset(_activeWeaponSpec, _motion.Atts);
+                Vector3 support = invTorso * (supportWorld - torsoPos);
+
+                if (reload >= 0f && reload < 1f)
+                {
+                    float away = Mathf.Sin(Mathf.Min(1f, Mathf.Max(0f, (reload - 0.12f) / 0.66f)) * Mathf.PI);
+                    support = Vector3.Lerp(support, new Vector3(0.16f, -0.32f, 0.1f), away * 0.85f);
+                }
+
+                Vector3 shR = new Vector3(-SHOULDER_X, SHOULDER_Y, 0f);
+                Vector3 shL = new Vector3(SHOULDER_X, SHOULDER_Y, 0f);
+                Vector3 gripDir = grip - shR;
+                if (gripDir.sqrMagnitude > 1e-8f) grip -= gripDir.normalized * 0.065f;
+                Vector3 supDir = support - shL;
+                if (supDir.sqrMagnitude > 1e-8f) support -= supDir.normalized * 0.06f;
+
+                Vector3 poleR = new Vector3(-0.8f, Mathf.Lerp(-1f, -0.35f, aimW * (pistol ? 0f : 1f)), -0.2f);
+                Vector3 poleL = new Vector3(0.35f, -1f, -0.1f);
+
+                if (!acting)
+                {
+                    SolveArm(_rig.UpperR, _rig.ForeR, shR, grip, poleR);
+                }
+                SolveArm(_rig.UpperL, _rig.ForeL, shL, support, poleL);
+                _rig.HandR.localRotation = WebEulerXYZ(0.2f, 0f, -0.35f);
+                _rig.HandL.localRotation = WebEulerXYZ(0.1f, 0.4f, pistol ? 0.6f : 0.9f);
+
+                if (slide > 0.5f)
+                {
+                    _rig.UpperL.localRotation = WebEulerXYZ(0.45f, 0f, 0.6f);
+                    _rig.ForeL.localRotation = WebEulerXYZ(-0.15f, 0f, 0f);
+                    _rig.HandL.localRotation = WebEulerXYZ(0.3f, 0f, 0f);
+                }
+            }
+
+            if (!withGun || acting)
+            {
+                _rig.UpperR.localRotation = WebEulerXYZ(armRx, 0f, armRz);
+                _rig.ForeR.localRotation = WebEulerXYZ(-elbowR, 0f, 0f);
+                _rig.HandR.localRotation = Quaternion.identity;
+
+                if (!withGun)
+                {
+                    _rig.UpperL.localRotation = WebEulerXYZ(armLx, 0f, armLz);
+                    _rig.ForeL.localRotation = WebEulerXYZ(-elbowL, 0f, 0f);
+                    _rig.HandL.localRotation = Quaternion.identity;
+                }
+            }
+        }
+
+        private void ComputeFootTarget(
+            int side,
+            double len,
+            double dK,
+            double lift,
+            float runK,
+            float cosR,
+            float sinR,
+            float stanceK,
+            float shift,
+            float go,
+            ref FootState ft,
+            ref double need,
+            ref double comp)
+        {
+            Gait.FootPathAt(_phase / (2.0 * Math.PI) + (side == 1 ? 0.0 : 0.5), len, dK, lift, runK, _fp);
+            ft.z = _fp.Z * cosR;
+            double x = side * HIP_X + _fp.Z * sinR;
+            ft.x = side == 1 ? Math.Max(0.03, x) : Math.Min(-0.03, x);
+            double turnLift = side == 1 ? Math.Max(0.0, _turnOut.Step) : Math.Max(0.0, -_turnOut.Step);
+            ft.lift = _fp.Lift + turnLift * 0.09;
+            ft.toe = _fp.Toe;
+
+            if (stanceK > 0.001f)
+            {
+                ft.x += side * 0.04 * stanceK;
+                ft.z += (side == 1 ? 0.07 : -0.05) * stanceK;
+                double rest = (side == 1 ? Math.Max(0.0, -shift) : Math.Max(0.0, shift)) * stanceK;
+                double heel = 0.28 * rest;
+                ft.toe += heel;
+                ft.lift += Gait.FootToe * Math.Sin(heel);
+            }
+
+            if (_fp.Stance && go > 0.01f)
+            {
+                if (_fp.K > 0.1 && _fp.K < 0.5)
+                {
+                    double reachSq = (LEG - 0.01) * (LEG - 0.01);
+                    need = Math.Min(need, Math.Sqrt(Math.Max(0.0, reachSq - _fp.Z * _fp.Z)) - LEG);
+                }
+                comp = Math.Max(comp, Math.Sin(Math.PI * _fp.K) * 0.06 * runK);
+            }
+        }
+
+        /// <summary>Điểm đế giày thấp nhất (gót, giữa, mũi), cùng hình học với đo trong SoldierAnimatorTests.</summary>
+        private static float SoleLowY(Transform foot)
+        {
+            return Mathf.Min(
+                foot.TransformPoint(new Vector3(0f, -0.085f, -0.05f)).y,
+                Mathf.Min(foot.TransformPoint(new Vector3(0f, -0.085f, 0.04f)).y, foot.TransformPoint(new Vector3(0f, -0.085f, 0.15f)).y));
+        }
+
+        private static void SolveFootAngles(int side, double hipH, double cpb, double spb, float pitchBody, ref FootState ft)
+        {
+            double wy = ANKLE_Y + ft.lift - hipH;
+            double by = wy * cpb + ft.z * spb;
+            double bz = -wy * spb + ft.z * cpb;
+            double dx = ft.x - side * HIP_X;
+            ft.splay = (float)Math.Atan2(dx, -by);
+            double ys = -JsMath.Hypot(dx, by);
+            double rMax = LEG - 0.002;
+            double toe = ft.toe;
+            if (bz * bz + ys * ys > rMax * rMax && Math.Abs(bz) < rMax)
+            {
+                double ny = -Math.Sqrt(rMax * rMax - bz * bz);
+                if (bz < 0.0)
+                {
+                    toe = Math.Max(toe, Math.Asin(Math.Min(0.9, (ny - ys) / 0.15)));
+                }
+                ys = ny;
+            }
+            ThighKnee ik = Locomotion.SolveLeg(bz, ys);
+            ft.thigh = (float)ik.Thigh;
+            ft.knee = (float)ik.Knee;
+            ft.foot = -(ft.thigh + ft.knee) - pitchBody + (float)toe;
+        }
+
+        private void ApplyLeg(
+            int side,
+            Transform legT,
+            Transform shinT,
+            Transform footT,
+            in FootState ft,
+            float crouch,
+            float amount,
+            bool upright,
+            float air,
+            float ext,
+            float reachDown,
+            float wind,
+            float landSq,
+            float crawl,
+            float prone,
+            float mid,
+            float sit,
+            float slide,
+            float swim,
+            float climb,
+            float stanceK,
+            float ikW,
+            float ikOffset,
+            float footPitch,
+            float footRoll,
+            float drop)
+        {
+            double ph = _phase + (side == 1 ? 0.0 : Math.PI);
+            float thigh = ft.thigh;
+            float knee = ft.knee;
+
+            float idleCrouch = 1f - Mathf.Min(1f, amount / 0.3f);
+            thigh = Mathf.Lerp(thigh, side == 1 ? -1.3f : -0.4f, crouch * idleCrouch);
+            knee = Mathf.Lerp(knee, side == 1 ? 2.05f : 1.95f, crouch * idleCrouch);
+
+            float tuck = air * (1f - ext) * (1f - 0.55f * reachDown);
+            thigh = Mathf.Lerp(thigh, side == 1 ? -0.75f : -0.3f, tuck);
+            knee = Mathf.Lerp(knee, side == 1 ? 1.3f : 0.75f, tuck);
+            thigh = Mathf.Lerp(thigh - 0.55f * wind, 0.12f, ext * 0.75f);
+            knee = Mathf.Lerp(knee + 1.1f * wind, 0.05f, ext * 0.75f);
+            thigh -= 0.9f * landSq * (1f - crouch);
+            knee += 1.8f * landSq * (1f - crouch);
+
+            float draw = Mathf.Max(0f, (float)Math.Sin(ph)) * crawl;
+            thigh = Mathf.Lerp(thigh, Mathf.Lerp(0.05f - draw * 0.15f, 0.22f, _dive), prone);
+            knee = Mathf.Lerp(knee, Mathf.Lerp(0.12f + draw * 1.25f, 0.2f, _dive), prone);
+
+            thigh -= 0.7f * mid;
+            knee += 1.3f * mid;
+
+            thigh = Mathf.Lerp(thigh, -1.42f, sit);
+            knee = Mathf.Lerp(knee, 0.25f, sit);
+
+            thigh = Mathf.Lerp(thigh, side == 1 ? -0.92f : -0.45f, slide);
+            knee = Mathf.Lerp(knee, side == 1 ? 0.12f : 2.2f, slide);
+
+            thigh = Mathf.Lerp(thigh, (float)Math.Sin(_phase * 2.0 + (side == 1 ? 0.0 : Math.PI)) * 0.35f, swim);
+            knee = Mathf.Lerp(knee, 0.25f + 0.2f * (float)Math.Sin(_phase * 2.0 + (side == 1 ? 0.8 : 0.8 + Math.PI)), swim);
+
+            float pull = Mathf.Sin(_climbPhase) * side;
+            thigh = Mathf.Lerp(thigh, -1.1f - pull * 0.4f, climb);
+            knee = Mathf.Lerp(knee, 1.35f + pull * 0.3f, climb);
+
+            float flat = -(thigh + knee);
+            float kneelFoot = side == -1 ? (1.25f + flat) * crouch * idleCrouch : 0f;
+            float stepFoot = upright ? (ft.foot - flat) * (1f - air) * (1f - crouch * idleCrouch) : 0f;
+            float foot = Mathf.Lerp(flat * (1f - swim * 0.6f) * (1f - climb * 0.5f) + kneelFoot + stepFoot + 0.5f * ext, 1.1f, prone);
+
+            float twist = side * 1.4f * draw * prone + side * (0.05f + 0.1f * stanceK) * (upright ? 1f : 0f) * (1f - air);
+            float splay = side * (0.04f + 0.1f * sit + 0.12f * crouch + 0.14f * prone + 0.55f * draw * prone + 0.18f * tuck)
+                        + (side == -1 ? -0.4f * slide : 0f)
+                        + (upright ? ft.splay * (1f - air) : 0f);
+
+            if (ikW > 0.01f)
+            {
+                ZY ank = Locomotion.AnkleAt(thigh, knee);
+                double ay = ank.Y + (ikOffset - drop) * ikW;
+                double before = thigh + knee;
+                ThighKnee ik = Locomotion.SolveLeg(ank.Z, ay);
+                thigh = (float)ik.Thigh;
+                knee = (float)ik.Knee;
+                foot += (float)(before - (ik.Thigh + ik.Knee)) + footPitch * ikW;
+            }
+
+            thigh = Mathf.Clamp(thigh, -2f, 1f);
+            knee = Mathf.Clamp(knee, 0f, 2.6f);
+
+            legT.localRotation = WebEulerZYX(thigh, twist, splay);
+            shinT.localRotation = WebEulerXYZ(knee, 0f, 0f);
+            footT.localRotation = WebEulerXYZ(foot, 0f, footRoll * ikW);
+        }
+
+        private Ragdoll StartRagdoll(float vx, float vz, bool instant)
+        {
+            ReadRagdollPoint(_rig.Head, 0f, 0.1f, 0f, Ragdoll.HEAD);
+            ReadRagdollPoint(_rig.Head, 0f, 0f, 0f, Ragdoll.NECK);
+            ReadRagdollPoint(_rig.Hips, 0f, HIP_Y, 0f, Ragdoll.PELVIS);
+            ReadRagdollPoint(_rig.ThighL, 0f, 0f, 0f, Ragdoll.HIP_L);
+            ReadRagdollPoint(_rig.ShinL, 0f, 0f, 0f, Ragdoll.KNEE_L);
+            ReadRagdollPoint(_rig.FootL, 0f, 0f, 0f, Ragdoll.FOOT_L);
+            ReadRagdollPoint(_rig.ThighR, 0f, 0f, 0f, Ragdoll.HIP_R);
+            ReadRagdollPoint(_rig.ShinR, 0f, 0f, 0f, Ragdoll.KNEE_R);
+            ReadRagdollPoint(_rig.FootR, 0f, 0f, 0f, Ragdoll.FOOT_R);
+            ReadRagdollPoint(_rig.UpperL, 0f, 0f, 0f, Ragdoll.SH_L);
+            ReadRagdollPoint(_rig.HandL, 0f, 0f, 0f, Ragdoll.HAND_L);
+            ReadRagdollPoint(_rig.UpperR, 0f, 0f, 0f, Ragdoll.SH_R);
+            ReadRagdollPoint(_rig.HandR, 0f, 0f, 0f, Ragdoll.HAND_R);
+
+            ProbeGroundAt(_ragPts[Ragdoll.PELVIS * 3], transform.position.y, _ragPts[Ragdoll.PELVIS * 3 + 2], _ragGround);
+            Ragdoll r = Ragdoll.Make(_ragPts, vx, 0.0, vz, new RagdollBuild(THIGH, SHIN, UPPER + FORE), _ragGround);
+
+            Vector3 fwdUnity = transform.forward;
+            double fx = -fwdUnity.x;
+            double fz = fwdUnity.z;
+            double back = 0.8 + NextRand01() * 1.2;
+            double side = (NextRand01() - 0.5) * 1.6;
+            const double dt = 1.0 / 60.0;
+            double px = (-fx * back + fz * side) * dt;
+            double pz = (-fz * back - fx * side) * dt;
+
+            PushRagdollPoint(r, Ragdoll.HEAD, px, pz, 1.0);
+            PushRagdollPoint(r, Ragdoll.NECK, px, pz, 1.0);
+            PushRagdollPoint(r, Ragdoll.SH_L, px, pz, 1.0);
+            PushRagdollPoint(r, Ragdoll.SH_R, px, pz, 1.0);
+            PushRagdollPoint(r, Ragdoll.KNEE_L, px, pz, -0.7);
+            PushRagdollPoint(r, Ragdoll.KNEE_R, px, pz, -0.7);
+
+            if (instant || !Ragdoll.AcquireSim(r))
+            {
+                Ragdoll.Settle(r);
+            }
+            return r;
+        }
+
+        private static void PushRagdollPoint(Ragdoll r, int idx, double px, double pz, double k)
+        {
+            int o = idx * 3;
+            r.Q[o] -= px * k;
+            r.Q[o + 2] -= pz * k;
+        }
+
+        private void ReadRagdollPoint(Transform t, float lx, float ly, float lz, int idx)
+        {
+            Vector3 wp = (lx == 0f && ly == 0f && lz == 0f) ? t.position : t.TransformPoint(new Vector3(lx, ly, lz));
+            int o = idx * 3;
+            _ragPts[o] = -wp.x;
+            _ragPts[o + 1] = wp.y;
+            _ragPts[o + 2] = wp.z;
+        }
+
+        private void PoseRagdoll(Ragdoll r)
+        {
+            double[] p = r.P;
+            Vector3 neck = RagPt(p, Ragdoll.NECK);
+            Vector3 pelvis = RagPt(p, Ragdoll.PELVIS);
+            Vector3 up = neck - pelvis;
+            if (up.sqrMagnitude < 1e-8f) up = Vector3.up;
+            else up.Normalize();
+
+            Vector3 left = RagPt(p, Ragdoll.HIP_L) - RagPt(p, Ragdoll.HIP_R);
+            left -= up * Vector3.Dot(left, up);
+            if (left.sqrMagnitude < 1e-8f) left = Vector3.right;
+            else left.Normalize();
+
+            Vector3 fwd = Vector3.Cross(left, up);
+            if (fwd.sqrMagnitude < 1e-8f) fwd = Vector3.forward;
+            else fwd.Normalize();
+
+            Vector3 pelvisBase = pelvis - up * HIP_Y;
+            Vector3 bodyUnityPos = new Vector3(-pelvisBase.x, pelvisBase.y, pelvisBase.z);
+            Quaternion bodyUnityRot = Quaternion.LookRotation(new Vector3(-fwd.x, fwd.y, fwd.z), new Vector3(-up.x, up.y, up.z));
+            _rig.Body.SetPositionAndRotation(bodyUnityPos, bodyUnityRot);
+
+            _rig.Hips.localRotation = Quaternion.identity;
+            _rig.Torso.localRotation = Quaternion.identity;
+            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y, 0f);
+
+            Vector3 headLocal = RagLocal(p, Ragdoll.HEAD, pelvisBase, left, up, fwd) - RagLocal(p, Ragdoll.NECK, pelvisBase, left, up, fwd);
+            _rig.Head.localRotation = WebEulerXYZ(Mathf.Atan2(headLocal.z, headLocal.y), 0f, Mathf.Atan2(-headLocal.x, headLocal.y));
+
+            PoseRagdollLeg(1, _rig.ThighL, _rig.ShinL, _rig.FootL, RagLocal(p, Ragdoll.KNEE_L, pelvisBase, left, up, fwd), RagLocal(p, Ragdoll.FOOT_L, pelvisBase, left, up, fwd));
+            PoseRagdollLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, RagLocal(p, Ragdoll.KNEE_R, pelvisBase, left, up, fwd), RagLocal(p, Ragdoll.FOOT_R, pelvisBase, left, up, fwd));
+
+            Vector3 handL = RagLocal(p, Ragdoll.HAND_L, pelvisBase, left, up, fwd);
+            handL.y -= WAIST_Y;
+            SolveArm(_rig.UpperL, _rig.ForeL, new Vector3(SHOULDER_X, SHOULDER_Y, 0f), handL, new Vector3(0.3f, -0.4f, -1f));
+            _rig.HandL.localRotation = Quaternion.identity;
+
+            Vector3 handR = RagLocal(p, Ragdoll.HAND_R, pelvisBase, left, up, fwd);
+            handR.y -= WAIST_Y;
+            SolveArm(_rig.UpperR, _rig.ForeR, new Vector3(-SHOULDER_X, SHOULDER_Y, 0f), handR, new Vector3(-0.3f, -0.4f, -1f));
+            _rig.HandR.localRotation = Quaternion.identity;
+        }
+
+        private static void PoseRagdollLeg(int side, Transform thighT, Transform shinT, Transform footT, Vector3 knee, Vector3 foot)
+        {
+            Vector3 hipOrigin = new Vector3(side * HIP_X, HIP_Y, 0f);
+            Vector3 d1 = knee - hipOrigin;
+            if (d1.sqrMagnitude < 1e-8f) d1 = Vector3.down;
+            else d1.Normalize();
+
+            Vector3 ankle = foot - knee;
+            if (ankle.sqrMagnitude < 1e-8f) ankle = Vector3.down;
+            else ankle.Normalize();
+
+            Vector3 z = ankle - d1 * Vector3.Dot(ankle, d1);
+            if (z.sqrMagnitude < 1e-6f)
+            {
+                z = new Vector3(0f, 0f, 1f) - d1 * d1.z;
+                if (z.sqrMagnitude < 1e-6f) z = Vector3.forward;
+            }
+            z = -z.normalized;
+            Vector3 y = -d1;
+
+            thighT.localRotation = Quaternion.LookRotation(new Vector3(-z.x, z.y, z.z), new Vector3(-y.x, y.y, y.z));
+            float kneeAngle = Mathf.Acos(Mathf.Clamp(Vector3.Dot(d1, ankle), -1f, 1f));
+            shinT.localRotation = WebEulerXYZ(kneeAngle, 0f, 0f);
+            footT.localRotation = WebEulerXYZ(0.35f, 0f, 0f);
+        }
+
+        private static Vector3 RagPt(double[] p, int idx)
+        {
+            int o = idx * 3;
+            return new Vector3((float)p[o], (float)p[o + 1], (float)p[o + 2]);
+        }
+
+        private static Vector3 RagLocal(double[] p, int idx, Vector3 origin, Vector3 left, Vector3 up, Vector3 fwd)
+        {
+            int o = idx * 3;
+            Vector3 d = new Vector3((float)p[o] - origin.x, (float)p[o + 1] - origin.y, (float)p[o + 2] - origin.z);
+            return new Vector3(Vector3.Dot(d, left), Vector3.Dot(d, up), Vector3.Dot(d, fwd));
+        }
+
+        private void ProbeGroundAt(double x, double y, double z, GroundPlane outPlane)
+        {
+            double h = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, x, y + 0.5, z, out V3 gn);
+            if (!double.IsNaN(h) && Math.Abs(h - y) < 2.5)
+            {
+                outPlane.X = x;
+                outPlane.Y = h;
+                outPlane.Z = z;
+                outPlane.Nx = gn.X;
+                outPlane.Ny = gn.Y;
+                outPlane.Nz = gn.Z;
+            }
+            else
+            {
+                outPlane.X = x;
+                outPlane.Y = y;
+                outPlane.Z = z;
+                outPlane.Nx = 0.0;
+                outPlane.Ny = 1.0;
+                outPlane.Nz = 0.0;
+            }
+        }
+
+        private RayHit? PerformPhysicsRayCast(double ox, double oy, double oz, double dx, double dy, double dz, double max)
+        {
+            Vector3 origin = new Vector3((float)-ox, (float)oy, (float)oz);
+            Vector3 dir = new Vector3((float)-dx, (float)dy, (float)dz);
+            int count = Physics.RaycastNonAlloc(origin, dir, _rayHits, (float)max, groundMask, QueryTriggerInteraction.Ignore);
+
+            float bestDist = float.PositiveInfinity;
+            RaycastHit bestHit = default;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit h = _rayHits[i];
+                if (h.collider == null || h.collider.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+                if (h.distance < bestDist)
+                {
+                    bestDist = h.distance;
+                    bestHit = h;
+                    found = true;
+                }
+            }
+
+            if (found)
+            {
+                return new RayHit(bestHit.distance, -bestHit.normal.x, bestHit.normal.y, bestHit.normal.z);
+            }
+            return null;
+        }
+
+        private double SampleTerrainHeightAt(double x, double z)
+        {
+            Terrain t = Terrain.activeTerrain;
+            if (t == null || t.terrainData == null) return 0.0;
+            return t.SampleHeight(new Vector3((float)-x, 0f, (float)z)) + t.transform.position.y;
+        }
+
+        private bool IsWithinIkRange(Vector3 rootPos)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return true;
+            return (rootPos - cam.transform.position).sqrMagnitude < IK_RANGE_SQ;
+        }
+
+        private void UpdateWeaponVisual(string weaponId)
+        {
+            if (string.Equals(_activeWeaponId, weaponId, StringComparison.Ordinal))
+            {
+                if (_activeGunGo != null)
+                {
+                    bool want = !string.IsNullOrEmpty(weaponId);
+                    if (_activeGunGo.activeSelf != want) _activeGunGo.SetActive(want);
+                }
+                return;
+            }
+
+            HideActiveGun();
+            _activeWeaponId = weaponId;
+            _activeMagTransform = null;
+
+            if (string.IsNullOrEmpty(weaponId))
+            {
+                _activeGunGo = null;
+                _hasGunSpec = false;
+                return;
+            }
+
+            _activeWeaponSpec = WeaponMetrics.GetSpec(weaponId);
+            _hasGunSpec = true;
+
+            if (!_pooledGuns.TryGetValue(weaponId, out GameObject gunGo))
+            {
+                GameObject prefab = FindWeaponPrefab(weaponId);
+                if (prefab != null)
+                {
+                    gunGo = Instantiate(prefab, _rig.Body, false);
+                    gunGo.name = $"Weapon_{weaponId}";
+                }
+                _pooledGuns[weaponId] = gunGo;
+            }
+
+            _activeGunGo = gunGo;
+            if (_activeGunGo != null)
+            {
+                _activeGunGo.SetActive(true);
+                Transform[] children = _activeGunGo.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (children[i].name == "mag")
+                    {
+                        _activeMagTransform = children[i];
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void HideActiveGun()
+        {
+            if (_activeGunGo != null && _activeGunGo.activeSelf)
+            {
+                _activeGunGo.SetActive(false);
+            }
+        }
+
+        private GameObject FindWeaponPrefab(string weaponId)
+        {
+            GameObject direct = LookupPrefabInArray(weaponId);
+            if (direct != null) return direct;
+
+            string fallback = WeaponMetrics.ResolveFallbackPrefabId(weaponId);
+            if (!string.Equals(fallback, weaponId, StringComparison.Ordinal))
+            {
+                GameObject fb = LookupPrefabInArray(fallback);
+                if (fb != null) return fb;
+            }
+
+            return LookupPrefabInArray("m416");
+        }
+
+        private GameObject LookupPrefabInArray(string weaponId)
+        {
+            if (weaponPrefabs == null) return null;
+            for (int i = 0; i < weaponPrefabs.Length; i++)
+            {
+                if (string.Equals(weaponPrefabs[i].id, weaponId, StringComparison.Ordinal) && weaponPrefabs[i].prefab != null)
+                {
+                    return weaponPrefabs[i].prefab;
+                }
+            }
+            return null;
+        }
+
+        private void ReleaseRagdoll()
+        {
+            if (_rag != null)
+            {
+                Ragdoll.ReleaseSim(_rag);
+                _rag = null;
+            }
+        }
+
+        private float NextRand01()
+        {
+            uint x = _rngState;
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            _rngState = x;
+            return (x & 0xFFFFFFu) / 16777216f;
+        }
+
+        /// <summary>
+        /// Giải IK 2 khúc cho tay (khớp Character.tsx solveArm) trong toạ độ web, xuất quaternion sang Unity.
+        /// </summary>
+        private static void SolveArm(Transform upper, Transform fore, Vector3 shoulder, Vector3 target, Vector3 pole)
+        {
+            Vector3 dir = target - shoulder;
+            float rawLen = dir.magnitude;
+            float dist = Mathf.Clamp(rawLen, 0.08f, UPPER + FORE - 0.004f);
+            dir = rawLen > 1e-6f ? dir / rawLen : Vector3.down;
+
+            float cosA = (UPPER * UPPER + dist * dist - FORE * FORE) / (2f * UPPER * dist);
+            float a = Mathf.Acos(Mathf.Clamp(cosA, -1f, 1f));
+
+            Vector3 bend = pole - dir * Vector3.Dot(pole, dir);
+            if (bend.sqrMagnitude < 1e-6f)
+            {
+                bend = Vector3.down + dir * dir.y;
+                if (bend.sqrMagnitude < 1e-6f) bend = Vector3.back;
+            }
+            bend.Normalize();
+
+            Vector3 elbow = dir * Mathf.Cos(a) + bend * Mathf.Sin(a);
+            Vector3 forearm = (dir * dist - elbow * UPPER).normalized;
+
+            Vector3 y = -elbow;
+            Vector3 z = forearm - y * Vector3.Dot(forearm, y);
+            if (z.sqrMagnitude < 1e-6f)
+            {
+                z = Vector3.forward - y * y.z;
+                if (z.sqrMagnitude < 1e-6f) z = Vector3.forward;
+            }
+            z.Normalize();
+
+            upper.localRotation = Quaternion.LookRotation(new Vector3(-z.x, z.y, z.z), new Vector3(-y.x, y.y, y.z));
+
+            float cosB = (UPPER * UPPER + FORE * FORE - dist * dist) / (2f * UPPER * FORE);
+            float elbowAngle = Mathf.PI - Mathf.Acos(Mathf.Clamp(cosB, -1f, 1f));
+            fore.localRotation = WebEulerXYZ(-elbowAngle, 0f, 0f);
+        }
+
+        private static float ActDuration(string act)
+        {
+            switch (act)
+            {
+                case "swing": return 0.32f;
+                case "chop": return 0.42f;
+                case "throw": return 0.4f;
+                case "shoot": return 0.35f;
+                case "stab": return 0.3f;
+                case "eat": return 0.9f;
+                default: return 0f;
+            }
+        }
+
+        private static Vector3 RotateX(Vector3 v, float rad)
+        {
+            float c = Mathf.Cos(rad);
+            float s = Mathf.Sin(rad);
+            return new Vector3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+        }
+
+        /// <summary>
+        /// Three.js default Euler XYZ trong toạ độ web.
+        /// </summary>
+        private static Quaternion WebEulerXYZ_W(float rx, float ry, float rz)
+        {
+            float hx = rx * 0.5f;
+            float hy = ry * 0.5f;
+            float hz = rz * 0.5f;
+            float sx = Mathf.Sin(hx), cx = Mathf.Cos(hx);
+            float sy = Mathf.Sin(hy), cy = Mathf.Cos(hy);
+            float sz = Mathf.Sin(hz), cz = Mathf.Cos(hz);
+            return new Quaternion(
+                sx * cy * cz + cx * sy * sz,
+                cx * sy * cz - sx * cy * sz,
+                cx * cy * sz + sx * sy * cz,
+                cx * cy * cz - sx * sy * sz);
+        }
+
+        private static Quaternion WebEulerXYZ(float rx, float ry, float rz)
+        {
+            // Phản xạ X -> -X: (qx, -qy, -qz, qw), tương ứng hy = -ry/2, hz = -rz/2.
+            float hx = rx * 0.5f;
+            float hy = -ry * 0.5f;
+            float hz = -rz * 0.5f;
+            float sx = Mathf.Sin(hx), cx = Mathf.Cos(hx);
+            float sy = Mathf.Sin(hy), cy = Mathf.Cos(hy);
+            float sz = Mathf.Sin(hz), cz = Mathf.Cos(hz);
+            return new Quaternion(
+                sx * cy * cz + cx * sy * sz,
+                cx * sy * cz - sx * cy * sz,
+                cx * cy * sz + sx * sy * cz,
+                cx * cy * cz - sx * sy * sz);
+        }
+
+        private static Quaternion WebEulerZYX(float rx, float ry, float rz)
+        {
+            float hx = rx * 0.5f;
+            float hy = -ry * 0.5f;
+            float hz = -rz * 0.5f;
+            float sx = Mathf.Sin(hx), cx = Mathf.Cos(hx);
+            float sy = Mathf.Sin(hy), cy = Mathf.Cos(hy);
+            float sz = Mathf.Sin(hz), cz = Mathf.Cos(hz);
+            return new Quaternion(
+                -sz * sy * cx + cz * cy * sx,
+                cz * sy * cx + sz * cy * sx,
+                sz * cy * cx - cz * sy * sx,
+                cz * cy * cx + sz * sy * sx);
+        }
+
+        private static Quaternion WebToUnityQuat(Quaternion qw)
+        {
+            return new Quaternion(qw.x, -qw.y, -qw.z, qw.w);
+        }
+
+        private static Quaternion WebAxisAngle(Vector3 axisWeb, float rad)
+        {
+            float h = rad * 0.5f;
+            float s = Mathf.Sin(h);
+            return new Quaternion(axisWeb.x * s, axisWeb.y * s, axisWeb.z * s, Mathf.Cos(h));
+        }
+
+        private static Quaternion WebQuatSlerp(Quaternion a, Quaternion b, float t)
+        {
+            return Quaternion.SlerpUnclamped(a, b, Mathf.Clamp01(t));
+        }
+    }
+}

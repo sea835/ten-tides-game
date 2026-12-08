@@ -1,0 +1,31 @@
+{
+    "name": "TenTides.NavalView.Tests.EditMode",
+    "rootNamespace": "TenTides.Tests.EditMode.Naval",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.Player",
+        "TenTides.NavalView",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

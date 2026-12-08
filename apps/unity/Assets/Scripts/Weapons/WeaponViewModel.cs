@@ -1,0 +1,959 @@
+using System;
+using System.Collections.Generic;
+using TenTides.Core.Fire;
+using TenTides.Core.Weapons;
+using TenTides.Settings;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace TenTides.Weapons
+{
+    /// <summary>
+    /// Súng và hai tay ở góc nhìn thứ nhất: dùng Overlay Camera riêng (clearDepth) ở layer ViewModel
+    /// để không bao giờ bị tường cắt; quán tính (ViewInertia), ADS căn theo anchor sight, giật lò xo,
+    /// nạp đạn, kiểm tra súng (F), chớp nòng, cửa thoát vỏ đạn.
+    /// </summary>
+    public sealed class WeaponViewModel : MonoBehaviour
+    {
+        public const int DefaultViewLayer = 7;
+
+        private struct Spring
+        {
+            public float X;
+            public float V;
+
+            public void Step(float dt, float k, float c)
+            {
+                V += (-k * X - c * V) * dt;
+                X += V * dt;
+            }
+        }
+
+        [Header("References")]
+        [SerializeField] private Camera mainCamera;
+        [SerializeField] private Camera viewCamera;
+        [SerializeField] private int viewLayer = DefaultViewLayer;
+
+        private Transform _root;
+        private Transform _gunG;
+        private Transform _gunVisualRoot;
+        private Transform _leftG;
+        private Transform _spareMag;
+        private Transform _ejectRef;
+        private Transform _muzzleRef;
+        private Transform _flashGroup;
+        private Transform _magTransform;
+        private Transform _actionTransform;
+
+        private WeaponDatabase _db;
+        private WeaponTables _tables;
+        private ViewArmsRig _armsRig;
+        private Material _reticleMat;
+        private Material _flashMat;
+        private Material _procGunMat;
+
+        private readonly Inertia _inertia = ViewInertia.NewInertia();
+        private readonly ViewInspect _inspect = new ViewInspect();
+        private ViewInspect.Pose _inspectPose;
+
+        private Spring _back, _rise, _side, _roll;
+        private float _aim;
+        private float _bob;
+        private float _wall;
+        private float _sprint;
+        private float _lastLand;
+        private double _actionAtMs = -1e9;
+        private double _flashUntilMs;
+        private bool _hadPos;
+        private Vector3 _lastFeetPos;
+        private int _lastFiredCount;
+
+        private string _builtKey = "";
+        private string _weaponId = "";
+        private string _weaponClass = "";
+        private string _sightId = "";
+        private string _atts = "";
+        private float _sightHeight;
+        private Vector3 _supportOffset;
+        private Vector3 _magCenter;
+        private float _actionTravel;
+        private bool _hasMag;
+        private bool _flashless;
+
+        private readonly RaycastHit[] _wallHits = new RaycastHit[8];
+        private readonly Dictionary<string, Material> _gearMats = new Dictionary<string, Material>();
+
+        public bool HasValidMuzzle { get; private set; }
+        public Vector3 WorldMuzzlePos { get; private set; }
+        public bool HasValidEject { get; private set; }
+        public Vector3 WorldEjectPos { get; private set; }
+        public Vector3 WorldEjectRight { get; private set; }
+        public bool IsInspecting => _inspect.IsActive;
+        public Camera ViewCamera => viewCamera;
+
+        public void Initialize(WeaponDatabase db, WeaponTables tables, Camera mainCam)
+        {
+            _db = db;
+            _tables = tables;
+            if (mainCam != null) mainCamera = mainCam;
+            if (mainCamera == null) mainCamera = Camera.main;
+
+            EnsureHierarchy();
+            EnsureOverlayCamera();
+            EnsureSharedMaterials();
+        }
+
+        public void RequestOrToggleInspect()
+        {
+            if (_inspect.IsActive)
+            {
+                _inspect.Cancel();
+            }
+            else
+            {
+                _inspect.Request = true;
+            }
+        }
+
+        public void CancelInspect()
+        {
+            _inspect.Cancel();
+        }
+
+        public void TriggerLandKick(float power, float randVal)
+        {
+            ViewInertia.LandKick(_inertia, power, () => randVal);
+        }
+
+        public void UpdateViewModel(
+            double nowMs,
+            float rawDt,
+            bool show,
+            bool firstPerson,
+            WeaponDef def,
+            string sightId,
+            string atts,
+            int magCount,
+            FireState fireState,
+            FireStance stance,
+            Vector3 feetPos,
+            float viewYawDeg,
+            float viewPitchDeg,
+            double swapAtMs,
+            double swapDurSec,
+            float wallFactor,
+            bool flashless)
+        {
+            if (_root == null) EnsureHierarchy();
+            if (viewCamera == null || mainCamera == null) EnsureOverlayCamera();
+
+            _flashless = flashless;
+            float dt = Mathf.Min(rawDt, 0.05f);
+
+            // Vận tốc thế giới của người chơi.
+            Vector3 velWorld = Vector3.zero;
+            if (_hadPos && rawDt > 1e-4f)
+            {
+                velWorld = (feetPos - _lastFeetPos) / rawDt;
+                if (velWorld.sqrMagnitude > 400f) velWorld = Vector3.zero;
+            }
+            _lastFeetPos = feetPos;
+            _hadPos = true;
+
+            string wId = def != null ? def.Id : "";
+            string key = $"{wId}|{sightId}|{atts}";
+            if (key != _builtKey)
+            {
+                RebuildWeaponVisual(def, sightId, atts);
+                _builtKey = key;
+            }
+
+            bool visible = show && firstPerson && def != null && !(stance.Aiming && stance.Scoped && stance.AdsT > 0.85f);
+            if (_root.gameObject.activeSelf != visible)
+            {
+                _root.gameObject.SetActive(visible);
+            }
+            if (viewCamera != null && viewCamera.enabled != visible)
+            {
+                viewCamera.enabled = visible;
+            }
+
+            if (!visible)
+            {
+                HasValidMuzzle = false;
+                HasValidEject = false;
+                _lastFiredCount = fireState.Recoil.Fired;
+                ViewInertia.ResetInertia(_inertia, -viewYawDeg * Mathf.Deg2Rad, viewPitchDeg * Mathf.Deg2Rad);
+                _hadPos = false;
+                if (_inspect.IsActive) _inspect.Cancel();
+                _inspect.Weight = 0f;
+                _inspect.Request = false;
+                return;
+            }
+
+            // Đồng bộ root theo Main Camera + cập nhật FOV gốc cho ViewCamera.
+            Transform camT = mainCamera.transform;
+            _root.SetPositionAndRotation(camT.position, camT.rotation);
+            if (viewCamera != null)
+            {
+                viewCamera.fieldOfView = GameSettings.Current.fov;
+                viewCamera.transform.localPosition = Vector3.zero;
+                viewCamera.transform.localRotation = Quaternion.identity;
+            }
+
+            float ease12 = Mathf.Min(1f, dt * 12f);
+            float ease14 = Mathf.Min(1f, dt * 14f);
+            float ease8 = Mathf.Min(1f, dt * 8f);
+            _wall += (wallFactor - _wall) * ease12;
+            float aimTarget = stance.Aiming ? 1f - _wall : 0f;
+            _aim += (aimTarget - _aim) * ease14;
+            _sprint += ((stance.Sprinting && !stance.Aiming ? 1f : 0f) - _sprint) * ease8;
+
+            if (stance.Moving && !stance.Airborne)
+            {
+                float rate = 12.5f + Mathf.Clamp((float)stance.Speed, 0f, 10f) * 1.1f;
+                _bob += dt * rate;
+            }
+
+            float swapT = swapDurSec > 0.001 ? (float)((nowMs - swapAtMs) / (swapDurSec * 1000.0)) : 1f;
+            float raise = 1f - Ramp(swapT, 0f, 1f);
+
+            bool reloadingNow = fireState.Gun.ReloadUntil > nowMs;
+            float insT = _inspect.HoldSec >= 0f ? _inspect.HoldSec : (float)((nowMs - _inspect.AtMs) / 1000.0);
+
+            if (_inspect.Request)
+            {
+                _inspect.Request = false;
+                if (def != null && !stance.Aiming && !reloadingNow && !stance.Sprinting && raise < 0.05f && !_inspect.IsActive)
+                {
+                    _inspect.Start(nowMs, key);
+                }
+            }
+
+            if (_inspect.IsActive &&
+                (insT >= ViewInspect.Duration ||
+                 fireState.Recoil.Fired != _lastFiredCount ||
+                 stance.Aiming ||
+                 reloadingNow ||
+                 stance.Sprinting ||
+                 swapAtMs > _inspect.AtMs ||
+                 key != _inspect.InspectHeld))
+            {
+                _inspect.Cancel();
+            }
+
+            if (_inspect.IsActive)
+            {
+                ViewInspect.Evaluate(insT, ref _inspectPose);
+            }
+            else
+            {
+                _inspect.Weight *= Mathf.Exp(-dt * 28f);
+                if (_inspect.Weight < 0.002f) _inspect.Weight = 0f;
+            }
+            float insW = _inspect.Weight;
+
+            // Phát bắn mới -> đá lò xo súng & chớp lửa.
+            if (fireState.Recoil.Fired != _lastFiredCount)
+            {
+                int n = fireState.Recoil.Fired - _lastFiredCount;
+                _lastFiredCount = fireState.Recoil.Fired;
+                float p = (float)fireState.Recoil.Power * n * (1f - _aim * 0.3f);
+                _back.V += 2.4f * p;
+                _rise.V += 4.6f * p;
+                _side.V += (UnityEngine.Random.value - 0.5f) * 2.4f * p;
+                _roll.V += (UnityEngine.Random.value - 0.5f) * 6f * p;
+                _actionAtMs = nowMs;
+                _flashUntilMs = nowMs + 45.0;
+
+                if (_flashGroup != null)
+                {
+                    float big = (_weaponClass == "sniper" || _weaponClass == "shotgun" || _weaponClass == "dmr") ? 1.5f
+                        : (_weaponClass == "pistol" || _weaponClass == "smg") ? 0.8f : 1f;
+                    _flashGroup.localScale = Vector3.one * (big * (0.8f + UnityEngine.Random.value * 0.45f));
+                    _flashGroup.localRotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.value * 180f);
+                }
+            }
+
+            _back.Step(dt, 300f, 24f);
+            _rise.Step(dt, 220f, 20f);
+            _side.Step(dt, 200f, 20f);
+            _roll.Step(dt, 170f, 17f);
+
+            // Quán tính súng.
+            Vector3 velCam = Quaternion.Inverse(camT.rotation) * velWorld;
+            ViewInertia.UpdateInertia(
+                _inertia,
+                dt,
+                -viewYawDeg * Mathf.Deg2Rad,
+                viewPitchDeg * Mathf.Deg2Rad,
+                velCam.x,
+                velWorld.y,
+                -velCam.z,
+                _aim,
+                stance.Airborne);
+
+            float bobAmt = (0.008f + Mathf.Min(1f, (float)stance.Speed / 7f) * 0.02f)
+                * (1f - _aim * 0.85f)
+                * (stance.Moving && !stance.Airborne ? 1f : 0.15f);
+            float bobX = Mathf.Sin(_bob) * bobAmt + (float)_inertia.X;
+            float bobY = (Mathf.Abs(Mathf.Cos(_bob)) - 0.5f) * bobAmt + (float)_inertia.Y;
+            float bobRoll = Mathf.Sin(_bob) * bobAmt * 1.6f;
+
+            // Nạp đạn.
+            float rProg = reloadingNow && fireState.Gun.ReloadDur > 0.001
+                ? Mathf.Clamp01(1f - (float)((fireState.Gun.ReloadUntil - nowMs) / (fireState.Gun.ReloadDur * 1000.0)))
+                : 1f;
+            float tiltK = reloadingNow ? Ramp(rProg, 0f, 0.12f) * (1f - Ramp(rProg, 0.86f, 1f)) : 0f;
+
+            float hip = 1f - _aim;
+            float ip = insW * (_weaponClass == "pistol" ? 0.75f : 1f);
+            bool isPistol = _weaponClass == "pistol";
+
+            // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
+            float gx = 0.24f * hip + bobX + _side.X * 0.025f - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
+            float gy = -0.25f * hip - _sightHeight * _aim + bobY - _wall * 0.06f - _sprint * 0.03f + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
+            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _back.X * 0.07f + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            _gunG.localPosition = new Vector3(gx, gy, -gzThree);
+
+            // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
+            float rx = _rise.X * 0.11f + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
+            float ry = _side.X * 0.05f + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
+            float rz = _roll.X * 0.07f + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
+            _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
+                * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
+                * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);
+
+            // Hoạt ảnh băng đạn và tay trái.
+            bool topMag = _magCenter.y > 0.1f;
+            if (_magTransform != null)
+            {
+                float outK = reloadingNow && _hasMag ? Ramp(rProg, 0.12f, 0.30f) : 0f;
+                float backK = reloadingNow && _hasMag ? Ramp(rProg, 0.62f, 0.76f) : 1f;
+                bool gone = reloadingNow && _hasMag && rProg > 0.30f && rProg < 0.62f;
+                bool launcherEmpty = _weaponClass == "launcher" && magCount <= 0 && !(reloadingNow && rProg >= 0.62f);
+                _magTransform.gameObject.SetActive(!gone && !launcherEmpty);
+                float drop = rProg < 0.5f ? outK : 1f - backK;
+                _magTransform.localPosition = new Vector3(
+                    topMag ? -0.06f * drop : 0f,
+                    (topMag ? 0.2f : -0.22f) * drop,
+                    -0.03f * drop);
+                _magTransform.localRotation = Quaternion.Euler(
+                    (topMag ? -0.25f : 0.35f) * drop * Mathf.Rad2Deg,
+                    0f,
+                    (topMag ? 0.4f : 0f) * drop * Mathf.Rad2Deg);
+            }
+
+            if (_leftG != null)
+            {
+                Vector3 lv = _supportOffset;
+                if (reloadingNow && def.Shell > 0)
+                {
+                    double into = fireState.Gun.ReloadDur * rProg - def.Reload;
+                    float ph = into > 0 ? (float)((into % def.Shell) / def.Shell) : 0f;
+                    float away = into > 0 ? Bump(ph, 0f, 0.9f) : 0f;
+                    var w = new Vector3(0f, -0.02f, 0.06f);
+                    lv = Vector3.Lerp(lv, w, Ramp(rProg, 0f, 0.08f) * (1f - Ramp(rProg, 0.94f, 1f)));
+                    lv.y -= away * 0.2f;
+                    lv.x -= away * 0.06f;
+                    lv.z -= away * 0.05f;
+                }
+                else if (reloadingNow)
+                {
+                    float toMag = Ramp(rProg, 0.08f, 0.20f);
+                    float down = Ramp(rProg, 0.20f, 0.36f) * (1f - Ramp(rProg, 0.44f, 0.60f));
+                    float home = Ramp(rProg, 0.76f, 0.90f);
+                    var magTarget = new Vector3(_magCenter.x - 0.01f, _magCenter.y + (topMag ? 0.05f : -0.07f), _magCenter.z);
+                    lv = Vector3.Lerp(lv, magTarget, toMag * (1f - home));
+                    lv.y += down * (topMag ? 0.22f : -0.42f);
+                    lv.z -= down * 0.12f;
+                    lv.x -= down * 0.08f;
+                    if (rProg > 0.62f && rProg < 0.76f) lv.y += 0.02f * Bump(rProg, 0.62f, 0.76f);
+                }
+
+                lv.z += _inspectPose.Hand * insW;
+                lv.y += _inspectPose.Hand * insW * 0.12f;
+                _leftG.localPosition = lv;
+
+                if (_spareMag != null)
+                {
+                    bool showSpare = reloadingNow && _hasMag && rProg > 0.36f && rProg < 0.62f;
+                    if (_spareMag.gameObject.activeSelf != showSpare) _spareMag.gameObject.SetActive(showSpare);
+                }
+            }
+
+            // Khoá nòng / khối trượt.
+            if (_actionTransform != null)
+            {
+                float since = (float)((nowMs - _actionAtMs) / 1000.0);
+                float k = 0f;
+                if (_weaponClass == "sniper") k = Bump(since, 0.35f, 0.95f);
+                else if (def.Pump) k = Bump(since, 0.12f, 0.50f);
+                else k = since < 0.07f ? 1f - since / 0.07f : 0f;
+
+                if (isPistol && magCount <= 0 && !reloadingNow) k = 1f;
+                if (reloadingNow && !isPistol && def.Shell <= 0) k = Mathf.Max(k, Bump(rProg, 0.80f, 0.94f));
+                if (reloadingNow && isPistol) k = Mathf.Max(k, 1f - Ramp(rProg, 0.78f, 0.86f));
+
+                _actionTransform.localPosition = new Vector3(0f, 0f, -_actionTravel * k);
+                if (def.Pump && _leftG != null)
+                {
+                    Vector3 lp = _leftG.localPosition;
+                    lp.z -= _actionTravel * k;
+                    _leftG.localPosition = lp;
+                }
+            }
+
+            // Chớp lửa đầu nòng.
+            if (_flashGroup != null)
+            {
+                bool flashOn = nowMs < _flashUntilMs && !_flashless;
+                if (_flashGroup.gameObject.activeSelf != flashOn)
+                {
+                    _flashGroup.gameObject.SetActive(flashOn);
+                }
+            }
+
+            if (_muzzleRef != null)
+            {
+                WorldMuzzlePos = _muzzleRef.position;
+                HasValidMuzzle = true;
+            }
+            if (_ejectRef != null)
+            {
+                WorldEjectPos = _ejectRef.position;
+                WorldEjectRight = _gunG.right;
+                HasValidEject = true;
+            }
+        }
+
+        public float MeasureWallRaiseFactor(Vector3 camPos, Vector3 camFwd, string weaponId, int worldMask)
+        {
+            if (string.IsNullOrEmpty(weaponId)) return 0f;
+            SpecWrapper(weaponId, out float muzzleZ, out string wClass);
+            float reach = wClass == "pistol" ? 0.62f : 0.4f + muzzleZ;
+            int hitCount = Physics.RaycastNonAlloc(camPos, camFwd, _wallHits, reach + 0.15f, worldMask, QueryTriggerInteraction.Ignore);
+            float minDist = float.PositiveInfinity;
+            Vector3 hitNormal = Vector3.up;
+            for (int i = 0; i < hitCount; i++)
+            {
+                if (_wallHits[i].distance < minDist)
+                {
+                    minDist = _wallHits[i].distance;
+                    hitNormal = _wallHits[i].normal;
+                }
+            }
+            if (!float.IsInfinity(minDist) && Mathf.Abs(hitNormal.y) < 0.6f)
+            {
+                return Mathf.Clamp01((reach + 0.15f - minDist) / (reach * 0.55f));
+            }
+            return 0f;
+        }
+
+        private void SpecWrapper(string weaponId, out float muzzleZ, out string wClass)
+        {
+            muzzleZ = GunSpecs.Get(weaponId).Muzzle.z;
+            wClass = _tables != null && _tables.Catalog.Weapons.TryGetValue(weaponId, out WeaponDef d) ? d.Class : "";
+        }
+
+        private void RebuildWeaponVisual(WeaponDef def, string sightId, string atts)
+        {
+            if (_armsRig != null)
+            {
+                _armsRig.Destroy();
+                _armsRig = null;
+            }
+            if (_gunVisualRoot != null)
+            {
+                DestroyObj(_gunVisualRoot.gameObject);
+                _gunVisualRoot = null;
+            }
+            if (_spareMag != null)
+            {
+                for (int i = _spareMag.childCount - 1; i >= 0; i--)
+                {
+                    DestroyObj(_spareMag.GetChild(i).gameObject);
+                }
+            }
+
+            _magTransform = null;
+            _actionTransform = null;
+            _weaponId = def != null ? def.Id : "";
+            _weaponClass = def != null ? def.Class : "";
+            _sightId = sightId ?? "";
+            _atts = atts ?? "";
+
+            if (def == null)
+            {
+                return;
+            }
+
+            GunSpecs.Spec spec = GunSpecs.Get(_weaponId);
+            _supportOffset = GunSpecs.SupportOffset(_weaponId, _atts);
+            _magCenter = spec.MagCenter;
+            _actionTravel = spec.Travel;
+            _hasMag = spec.HasMag;
+
+            _gunVisualRoot = new GameObject($"Gun_{_weaponId}").transform;
+            _gunVisualRoot.SetParent(_gunG, false);
+
+            GameObject gunPrefab = _db != null ? _db.GetGunPrefab(_weaponId) : null;
+            bool usedRealGun = false;
+            if (gunPrefab != null)
+            {
+                GameObject inst = Instantiate(gunPrefab, _gunVisualRoot, false);
+                inst.name = "Model";
+                _magTransform = FindChildByName(inst.transform, "mag");
+                _actionTransform = FindChildByName(inst.transform, "action");
+                usedRealGun = true;
+            }
+            else
+            {
+                GunSpecs.BuildProceduralGun(_gunVisualRoot, _weaponId, _weaponClass, _procGunMat, out _magTransform, out _actionTransform);
+            }
+
+            bool extMag = HasAttachment(_atts, "extmag") || HasAttachment(_atts, "extquick");
+            if (_magTransform != null && extMag)
+            {
+                _magTransform.localScale = new Vector3(1f, 1.35f, 1f);
+            }
+
+            // Đọc anchor từ manifest.json khi dùng mô hình thật, nếu thiếu thì dùng số đo GunSpecs.
+            GunManifestModel gunManifest = null;
+            _tables?.ManifestModels.TryGetValue("gun_" + _weaponId, out gunManifest);
+
+            Vector3 muzzleLocal = spec.Muzzle;
+            if (usedRealGun && gunManifest != null && gunManifest.Anchors.TryGetValue("muzzle", out Vector3 mAnc))
+            {
+                // Manifest đang ở toạ độ glTF (đảo X sang Unity).
+                muzzleLocal = new Vector3(-mAnc.x, mAnc.y, mAnc.z);
+            }
+            Vector3 muzzleBase = muzzleLocal;
+            muzzleLocal.z += GunSpecs.MuzzleExtra(_weaponId, _atts);
+
+            // Gắn phụ kiện đầu nòng (comp / flashhider / suppressor / choke).
+            AttachMuzzleDevice(_gunVisualRoot, muzzleBase, _atts, _weaponClass == "pistol");
+
+            // Gắn ống ngắm trên ray và tính độ cao đường ngắm cho ADS.
+            Vector3 railPos = GunSpecs.RailMount(_weaponId);
+            if (usedRealGun && gunManifest != null && gunManifest.Anchors.TryGetValue("rail", out Vector3 rAnc))
+            {
+                railPos = new Vector3(-rAnc.x, rAnc.y, rAnc.z);
+            }
+
+            float ironSightY = spec.Sight;
+            if (usedRealGun && gunManifest != null && gunManifest.Anchors.TryGetValue("sight", out Vector3 sAnc))
+            {
+                ironSightY = sAnc.y;
+            }
+
+            if (!string.IsNullOrEmpty(_sightId))
+            {
+                var sightParent = new GameObject($"Sight_{_sightId}").transform;
+                sightParent.SetParent(_gunVisualRoot, false);
+                sightParent.localPosition = railPos;
+
+                GameObject sightPrefab = _db != null ? _db.GetSightPrefab(_sightId) : null;
+                GunManifestModel sightManifest = null;
+                _tables?.ManifestModels.TryGetValue("gun_att_" + _sightId, out sightManifest);
+                if (sightPrefab != null)
+                {
+                    Instantiate(sightPrefab, sightParent, false);
+                }
+                else
+                {
+                    GunSpecs.BuildProceduralSight(sightParent, _sightId, _procGunMat);
+                }
+
+                float lensY = GunSpecs.OpticHeight(_sightId);
+                float lensZ = _sightId == "holo" ? 0.028f : 0.015f;
+                if (sightPrefab != null && sightManifest != null && sightManifest.Anchors.TryGetValue("lens", out Vector3 lAnc))
+                {
+                    lensY = lAnc.y;
+                    lensZ = lAnc.z;
+                }
+                _sightHeight = railPos.y + lensY;
+
+                // Chấm đỏ / vòng holo trên kính phản xạ.
+                if (_sightId == "reddot" || _sightId == "holo")
+                {
+                    CreateReticle(sightParent, new Vector3(0f, lensY, lensZ), _sightId == "holo");
+                }
+            }
+            else
+            {
+                _sightHeight = ironSightY;
+                if (_weaponId == "scar")
+                {
+                    CreateReticle(_gunVisualRoot, new Vector3(0f, 0.178f, 0.015f), true);
+                }
+            }
+
+            // Đặt anchor muzzle & eject.
+            _muzzleRef.localPosition = muzzleLocal;
+            _ejectRef.localPosition = spec.Eject;
+            _leftG.localPosition = _supportOffset;
+
+            // Băng đạn dự phòng cầm tay trái lúc thay băng.
+            if (_hasMag && _spareMag != null)
+            {
+                GameObject spareBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                spareBox.name = "SpareMagMesh";
+                spareBox.transform.SetParent(_spareMag, false);
+                spareBox.transform.localScale = _weaponClass == "pistol" ? new Vector3(0.024f, 0.09f, 0.035f) : new Vector3(0.028f, 0.14f, 0.06f);
+                DestroyObj(spareBox.GetComponent<Collider>());
+                var sr = spareBox.GetComponent<Renderer>();
+                if (sr != null && _procGunMat != null) sr.sharedMaterial = _procGunMat;
+            }
+
+            // Hai cánh tay soldier_arms.glb.
+            if (_db != null && _db.soldierArmsPrefab != null)
+            {
+                _armsRig = new ViewArmsRig(_db.soldierArmsPrefab, _gunG, _leftG, viewLayer);
+                _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true);
+            }
+
+            ApplyViewLayerAndShadows(_gunVisualRoot.gameObject);
+            if (_spareMag != null) ApplyViewLayerAndShadows(_spareMag.gameObject);
+            if (_flashGroup != null) ApplyViewLayerAndShadows(_flashGroup.gameObject);
+        }
+
+        private void AttachMuzzleDevice(Transform parent, Vector3 muzzleBase, string atts, bool isPistol)
+        {
+            if (string.IsNullOrEmpty(atts)) return;
+            string[] list = atts.Split(',');
+            for (int i = 0; i < list.Length; i++)
+            {
+                string id = list[i];
+                if (id != "comp" && id != "flashhider" && id != "suppressor" && id != "choke") continue;
+                var node = new GameObject($"MuzzleAtt_{id}").transform;
+                node.SetParent(parent, false);
+                node.localPosition = muzzleBase;
+                GameObject prefab = _db != null ? _db.GetMuzzlePrefab(id) : null;
+                if (prefab != null)
+                {
+                    Instantiate(prefab, node, false);
+                }
+                else
+                {
+                    GunSpecs.BuildProceduralMuzzleAttachment(node, id, isPistol, _procGunMat);
+                }
+                break;
+            }
+        }
+
+        private void CreateReticle(Transform parent, Vector3 localPos, bool ring)
+        {
+            Vector3 reticlePos = new Vector3(localPos.x, localPos.y, localPos.z - 0.002f);
+            var dot = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            dot.name = "ReticleDot";
+            dot.transform.SetParent(parent, false);
+            dot.transform.localPosition = reticlePos;
+            dot.transform.localScale = new Vector3(0.0045f, 0.0045f, 1f);
+            DestroyObj(dot.GetComponent<Collider>());
+            var dr = dot.GetComponent<Renderer>();
+            if (dr != null && _reticleMat != null) dr.sharedMaterial = _reticleMat;
+
+            if (ring)
+            {
+                var outer = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                outer.name = "ReticleHolo";
+                outer.transform.SetParent(parent, false);
+                outer.transform.localPosition = reticlePos;
+                outer.transform.localScale = new Vector3(0.015f, 0.015f, 1f);
+                DestroyObj(outer.GetComponent<Collider>());
+                var rr = outer.GetComponent<Renderer>();
+                if (rr != null && _reticleMat != null) rr.sharedMaterial = _reticleMat;
+            }
+        }
+
+        private void EnsureHierarchy()
+        {
+            if (_root != null) return;
+            _root = new GameObject("ViewModelRoot").transform;
+            _root.SetParent(transform, false);
+
+            _gunG = new GameObject("GunGroup").transform;
+            _gunG.SetParent(_root, false);
+
+            _leftG = new GameObject("LeftHandSupport").transform;
+            _leftG.SetParent(_gunG, false);
+
+            _spareMag = new GameObject("SpareMag").transform;
+            _spareMag.SetParent(_leftG, false);
+            _spareMag.localPosition = new Vector3(0.005f, 0.045f, 0f);
+            _spareMag.gameObject.SetActive(false);
+
+            _ejectRef = new GameObject("EjectPort").transform;
+            _ejectRef.SetParent(_gunG, false);
+
+            _muzzleRef = new GameObject("Muzzle").transform;
+            _muzzleRef.SetParent(_gunG, false);
+
+            _flashGroup = new GameObject("MuzzleFlash").transform;
+            _flashGroup.SetParent(_muzzleRef, false);
+            BuildMuzzleFlashVisual(_flashGroup);
+            _flashGroup.gameObject.SetActive(false);
+        }
+
+        private void BuildMuzzleFlashVisual(Transform parent)
+        {
+            EnsureSharedMaterials();
+            // Sao lửa nhìn từ sau + 2 lưỡi lửa dọc nòng.
+            CreateFlashQuad(parent, "Star", new Vector3(0f, 0f, 0.02f), Quaternion.identity, new Vector3(0.14f, 0.14f, 1f));
+            CreateFlashQuad(parent, "TongueH", new Vector3(0f, 0f, 0.10f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.07f, 0.20f, 1f));
+            CreateFlashQuad(parent, "TongueV", new Vector3(0f, 0f, 0.10f), Quaternion.Euler(0f, 90f, 90f), new Vector3(0.07f, 0.20f, 1f));
+        }
+
+        private void CreateFlashQuad(Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = rot;
+            go.transform.localScale = scale;
+            DestroyObj(go.GetComponent<Collider>());
+            var r = go.GetComponent<Renderer>();
+            if (r != null && _flashMat != null) r.sharedMaterial = _flashMat;
+        }
+
+        private void EnsureOverlayCamera()
+        {
+            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera == null) return;
+
+            int layerMask = 1 << viewLayer;
+            mainCamera.cullingMask &= ~layerMask;
+
+            if (viewCamera == null)
+            {
+                Transform existing = mainCamera.transform.Find("ViewModelCamera");
+                if (existing != null) viewCamera = existing.GetComponent<Camera>();
+            }
+            if (viewCamera == null)
+            {
+                var go = new GameObject("ViewModelCamera");
+                go.transform.SetParent(mainCamera.transform, false);
+                viewCamera = go.AddComponent<Camera>();
+            }
+
+            viewCamera.cullingMask = layerMask;
+            viewCamera.nearClipPlane = 0.03f;
+            viewCamera.farClipPlane = 5f;
+            viewCamera.fieldOfView = GameSettings.Current.fov;
+
+            var viewData = viewCamera.GetUniversalAdditionalCameraData();
+            viewData.renderType = CameraRenderType.Overlay;
+            viewData.renderShadows = false;
+            viewData.renderPostProcessing = true;
+
+            var mainData = mainCamera.GetUniversalAdditionalCameraData();
+            if (!mainData.cameraStack.Contains(viewCamera))
+            {
+                mainData.cameraStack.Add(viewCamera);
+            }
+        }
+
+        private void EnsureSharedMaterials()
+        {
+            if (_flashMat == null)
+            {
+                _flashMat = _db != null && _db.muzzleFlashMaterial != null
+                    ? _db.muzzleFlashMaterial
+                    : CreateFallbackUnlit(new Color(1f, 0.72f, 0.25f, 0.9f), additive: true);
+            }
+            if (_reticleMat == null)
+            {
+                _reticleMat = _db != null && _db.reticleMaterial != null
+                    ? _db.reticleMaterial
+                    : CreateFallbackUnlit(new Color(1f, 0.1f, 0.08f, 1f), additive: true);
+            }
+            if (_procGunMat == null)
+            {
+                if (_db != null && _db.proceduralGunMaterial != null)
+                {
+                    _procGunMat = _db.proceduralGunMaterial;
+                }
+                else
+                {
+                    Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                    if (lit != null)
+                    {
+                        _procGunMat = new Material(lit) { color = new Color(0.25f, 0.26f, 0.28f) };
+                        _procGunMat.SetFloat("_Smoothness", 0.45f);
+                        _procGunMat.SetFloat("_Metallic", 0.5f);
+                    }
+                }
+            }
+        }
+
+        private static Material CreateFallbackUnlit(Color col, bool additive)
+        {
+            Shader s = Shader.Find("Universal Render Pipeline/Unlit");
+            if (s == null) return null;
+            var m = new Material(s) { color = col };
+            if (additive)
+            {
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 2f); // Additive
+                m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                m.SetInt("_DstBlend", (int)BlendMode.One);
+                m.SetInt("_ZWrite", 0);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.renderQueue = (int)RenderQueue.Transparent;
+            }
+            return m;
+        }
+
+        private void ApplyViewLayerAndShadows(GameObject go)
+        {
+            go.layer = viewLayer;
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer rend = renderers[i];
+                rend.gameObject.layer = viewLayer;
+                rend.shadowCastingMode = ShadowCastingMode.Off;
+                ReplacePlaceholderGearMaterials(rend);
+            }
+        }
+
+        private void ReplacePlaceholderGearMaterials(Renderer rend)
+        {
+            Material[] shared = rend.sharedMaterials;
+            if (shared == null || shared.Length == 0) return;
+
+            bool changed = false;
+            for (int i = 0; i < shared.Length; i++)
+            {
+                Material src = shared[i];
+                if (src == null || string.IsNullOrEmpty(src.name)) continue;
+                string key = src.name.Replace(" (Instance)", "").Trim();
+                if (!key.StartsWith("gear:", StringComparison.OrdinalIgnoreCase)) continue;
+                Material resolved = ResolveGearMaterial(key);
+                if (resolved != null)
+                {
+                    shared[i] = resolved;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                rend.sharedMaterials = shared;
+            }
+        }
+
+        private Material ResolveGearMaterial(string gearKey)
+        {
+            if (_gearMats.TryGetValue(gearKey, out Material cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) return null;
+
+            Material mat = new Material(lit) { name = gearKey + "_URP" };
+            string sub = gearKey.Length > 5 ? gearKey.Substring(5).ToLowerInvariant() : "";
+            switch (sub)
+            {
+                case "reflex":
+                case "glass":
+                case "lens":
+                    mat.SetColor("_BaseColor", new Color(0.10f, 0.45f, 0.65f, 0.16f));
+                    mat.SetFloat("_Surface", 1f);
+                    mat.SetFloat("_Blend", 0f);
+                    mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                    mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.SetFloat("_Smoothness", 0.92f);
+                    mat.SetFloat("_Metallic", 0.1f);
+                    mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    mat.renderQueue = (int)RenderQueue.Transparent;
+                    break;
+                case "poly":
+                case "polymer":
+                    mat.SetColor("_BaseColor", new Color(0.08f, 0.085f, 0.095f, 1f));
+                    mat.SetFloat("_Metallic", 0.10f);
+                    mat.SetFloat("_Smoothness", 0.34f);
+                    break;
+                case "wood":
+                    mat.SetColor("_BaseColor", new Color(0.32f, 0.17f, 0.08f, 1f));
+                    mat.SetFloat("_Metallic", 0.0f);
+                    mat.SetFloat("_Smoothness", 0.36f);
+                    break;
+                case "rubber":
+                    mat.SetColor("_BaseColor", new Color(0.045f, 0.045f, 0.05f, 1f));
+                    mat.SetFloat("_Metallic", 0.0f);
+                    mat.SetFloat("_Smoothness", 0.18f);
+                    break;
+                default: // metal / brass / misc
+                    mat.SetColor("_BaseColor", new Color(0.14f, 0.15f, 0.17f, 1f));
+                    mat.SetFloat("_Metallic", 0.78f);
+                    mat.SetFloat("_Smoothness", 0.56f);
+                    break;
+            }
+
+            _gearMats[gearKey] = mat;
+            return mat;
+        }
+
+        private static Transform FindChildByName(Transform root, string targetName)
+        {
+            if (root.name == targetName) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindChildByName(root.GetChild(i), targetName);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static bool HasAttachment(string atts, string id)
+        {
+            if (string.IsNullOrEmpty(atts)) return false;
+            string[] list = atts.Split(',');
+            for (int i = 0; i < list.Length; i++)
+            {
+                if (list[i] == id) return true;
+            }
+            return false;
+        }
+
+        private static float Ramp(float t, float a, float b)
+        {
+            float k = Mathf.Clamp01((t - a) / Mathf.Max(1e-5f, b - a));
+            return k * k * (3f - 2f * k);
+        }
+
+        private static float Bump(float t, float a, float b)
+        {
+            if (t <= a || t >= b) return 0f;
+            return Mathf.Sin(((t - a) / (b - a)) * Mathf.PI);
+        }
+
+        private static void DestroyObj(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(obj);
+            else UnityEngine.Object.DestroyImmediate(obj);
+        }
+
+        private void OnDestroy()
+        {
+            if (_armsRig != null)
+            {
+                _armsRig.Destroy();
+                _armsRig = null;
+            }
+            if (viewCamera != null && mainCamera != null)
+            {
+                var mainData = mainCamera.GetUniversalAdditionalCameraData();
+                mainData.cameraStack.Remove(viewCamera);
+            }
+        }
+    }
+}

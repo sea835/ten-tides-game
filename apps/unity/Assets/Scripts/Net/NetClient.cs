@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Colyseus;
+using TenTides.Core.Protocol;
 using TenTides.Net.Schema;
 using UnityEngine;
 
@@ -83,6 +84,11 @@ namespace TenTides.Net
         private Action _unbindCorrect;
         private Action _unbindRtt;
         private Action _unbindMyMines;
+        private Action _unbindShot;
+        private Action _unbindHit;
+        private Action _unbindHurt;
+        private Action _unbindRejected;
+        private readonly List<Action> _unbindExtra = new List<Action>();
         private bool _quitting;
         private bool _reconnecting;
         private float _sendTimer;
@@ -135,7 +141,22 @@ namespace TenTides.Net
         public event Action<Room<IslandState>> OnRoomReady;
         public event Action<IslandState, bool> OnStateUpdated;
         public event Action<CorrectMessage> OnCorrectReceived;
+        public event Action<ShotMessage> OnShotReceived;
+        public event Action<HitMessage> OnHitReceived;
+        public event Action<HurtMessage> OnHurtReceived;
+        public event Action<RejectedMessage> OnRejectedReceived;
+        public event Action<BoomMessage> OnBoomReceived;
+        public event Action<VehicleFxMessage> OnVehicleFxReceived;
+        public event Action<MortarFxMessage> OnMortarFxReceived;
+        public event Action<FxMessage> OnFxReceived;
+        public event Action<FlagPayload> OnFlagReceived;
+        public event Action<MatchSummaryMessage> OnMatchSummaryReceived;
         public event Action<int> OnRoomLeft;
+
+        private void Awake()
+        {
+            UndefinedAwareExtensionHandler.Install();
+        }
 
         private async void Start()
         {
@@ -364,6 +385,23 @@ namespace TenTides.Net
                 }
             });
             _unbindMyMines = room.OnMessage<object>("myMines", _ => { });
+            _unbindShot = room.OnMessage<ShotMessage>("shot", m => { if (m != null) OnShotReceived?.Invoke(m); });
+            _unbindHit = room.OnMessage<HitMessage>("hit", m => { if (m != null) OnHitReceived?.Invoke(m); });
+            _unbindHurt = room.OnMessage<HurtMessage>("hurt", m => { if (m != null) OnHurtReceived?.Invoke(m); });
+            _unbindRejected = room.OnMessage<RejectedMessage>("rejected", m =>
+            {
+                if (m != null)
+                {
+                    Debug.LogWarning($"[Net] rejected: {m.reason}");
+                    OnRejectedReceived?.Invoke(m);
+                }
+            });
+            _unbindExtra.Add(room.OnMessage<BoomMessage>(ServerMessageNames.Boom, m => { if (m != null) OnBoomReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<VehicleFxMessage>(ServerMessageNames.VehicleFx, m => { if (m != null) OnVehicleFxReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<MortarFxMessage>(ServerMessageNames.MortarFx, m => { if (m != null) OnMortarFxReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<FxMessage>(ServerMessageNames.Fx, m => { if (m != null) OnFxReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<FlagPayload>(ServerMessageNames.Flag, m => { if (m != null) OnFlagReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<MatchSummaryMessage>(ServerMessageNames.MatchSummary, m => { if (m != null) OnMatchSummaryReceived?.Invoke(m); }));
         }
 
         private void DetachRoomEvents(Room<IslandState> room)
@@ -384,6 +422,19 @@ namespace TenTides.Net
             _unbindRtt = null;
             _unbindMyMines?.Invoke();
             _unbindMyMines = null;
+            _unbindShot?.Invoke();
+            _unbindShot = null;
+            _unbindHit?.Invoke();
+            _unbindHit = null;
+            _unbindHurt?.Invoke();
+            _unbindHurt = null;
+            _unbindRejected?.Invoke();
+            _unbindRejected = null;
+            foreach (Action unbind in _unbindExtra)
+            {
+                unbind();
+            }
+            _unbindExtra.Clear();
         }
 
         private void HandleStateChange(IslandState state, bool isFirstState)
@@ -631,24 +682,32 @@ namespace TenTides.Net
             _lastSentMove = m;
             _hasSentMove = true;
 
-            var payload = new Dictionary<string, object>
+            var move = new MoveMessage
             {
-                ["x"] = m.x,
-                ["y"] = m.y,
-                ["z"] = m.z,
-                ["rotY"] = m.rotY,
-                ["moving"] = m.moving,
-                ["sitting"] = m.sitting,
-                ["swimming"] = m.swimming,
-                ["crouching"] = m.crouching,
-                ["prone"] = m.prone,
-                ["aiming"] = m.aiming,
-                ["aimPitch"] = m.aimPitch,
-                ["lean"] = m.lean,
-                ["gait"] = (int)m.gait,
+                x = m.x,
+                y = m.y,
+                z = m.z,
+                rotY = m.rotY,
+                moving = m.moving,
+                sitting = m.sitting,
+                swimming = m.swimming,
+                crouching = m.crouching,
+                prone = m.prone,
+                aiming = m.aiming,
+                aimPitch = m.aimPitch,
+                lean = m.lean,
+                gait = (int)m.gait,
             };
 
-            _ = _room.Send(MoveMessageName, payload);
+            // Gói sai làm server ngắt kết nối: kiểm tra trước khi gửi.
+            string err = MessageValidator.Validate(move);
+            if (err != null)
+            {
+                Debug.LogError($"[Net] move invalid, not sent: {err}");
+                return;
+            }
+
+            _ = _room.Send(MoveMessageName, move.ToWire());
         }
 
         private void LogServerPositionPeriodic()

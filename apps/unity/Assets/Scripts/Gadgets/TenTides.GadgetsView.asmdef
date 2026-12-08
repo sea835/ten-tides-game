@@ -1,0 +1,23 @@
+{
+    "name": "TenTides.GadgetsView",
+    "rootNamespace": "TenTides.GadgetsView",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

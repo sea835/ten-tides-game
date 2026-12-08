@@ -372,7 +372,7 @@ namespace TenTides.Core.Combat
             axes[off + 6] = sy * cx; axes[off + 7] = -sx; axes[off + 8] = cy * cx;
         }
 
-        private static double BoxRadius(BattleBox b) => Math.Sqrt(b.W * b.W + b.H * b.H + b.D * b.D) / 2;
+        private static double BoxRadius(BattleBox b) => JsMath.Hypot(b.W, b.H, b.D) / 2;
 
         /// <summary>Khoá số ô lưới (gx, gz), cùng công thức với bản TS.</summary>
         private static long CellKey(int gx, int gz) => (long)(gx + 32768) * 65536 + (gz + 32768);

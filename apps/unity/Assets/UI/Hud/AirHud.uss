@@ -1,0 +1,381 @@
+.air-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(243, 241, 234);
+}
+
+.air-hud Label {
+    margin: 0;
+    padding: 0;
+    color: rgb(243, 241, 234);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.air-center-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.air-prompt-row {
+    bottom: 136px;
+}
+
+.air-prompt {
+    display: none;
+    padding: 5px 14px;
+    border-radius: 8px;
+    background-color: rgba(8, 14, 20, 0.76);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.air-prompt-text {
+    font-size: 13.5px;
+    -unity-font-style: bold;
+    color: rgb(255, 232, 160);
+}
+
+/* Helicopter HUD */
+.heli-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+}
+
+.heli-zoom-vignette {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+    border-width: 60px;
+    border-color: rgba(0, 0, 0, 0.55);
+}
+
+.heli-hud.zoom .heli-zoom-vignette {
+    display: flex;
+}
+
+.heli-crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    margin-top: -9px;
+    border-radius: 9px;
+    border-width: 1.5px;
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+.heli-gun-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    margin-top: -14px;
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: rgba(130, 245, 160, 0.92);
+    display: none;
+}
+
+.heli-rocket-reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 26px;
+    height: 26px;
+    margin-left: -13px;
+    margin-top: -13px;
+    border-width: 2px;
+    border-color: rgba(255, 200, 80, 0.92);
+    border-radius: 3px;
+    rotate: 45deg;
+    display: none;
+}
+
+.heli-rocket-reticle.empty {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.heli-alert {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    margin-left: -210px;
+    width: 420px;
+    padding: 7px 16px;
+    border-radius: 8px;
+    background-color: rgba(200, 140, 20, 0.84);
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.heli-alert.lvl2 {
+    background-color: rgba(220, 60, 30, 0.88);
+}
+
+.heli-alert.lvl3 {
+    background-color: rgba(240, 20, 20, 0.94);
+}
+
+.heli-alert-text {
+    font-size: 15px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+}
+
+.heli-panel {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    margin-left: -230px;
+    width: 460px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: rgba(8, 12, 16, 0.78);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    flex-direction: column;
+}
+
+.heli-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.heli-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(255, 218, 140);
+}
+
+.heli-gauges-top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.heli-gauge {
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    margin-left: 10px;
+    color: rgb(224, 240, 255);
+}
+
+.heli-bar-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.heli-bar-label {
+    width: 84px;
+    font-size: 11.5px;
+    opacity: 0.85;
+}
+
+.heli-bar-track {
+    flex-grow: 1;
+    height: 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.heli-bar-fill {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(90, 212, 120);
+}
+
+.heli-bar-val {
+    width: 72px;
+    font-size: 11.5px;
+    -unity-text-align: middle-right;
+}
+
+.heli-ordnance-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.heli-ordnance {
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 122);
+}
+
+.heli-seats {
+    font-size: 11.5px;
+    color: rgb(212, 224, 232);
+    margin-bottom: 3px;
+}
+
+.heli-hint {
+    font-size: 10.5px;
+    opacity: 0.78;
+}
+
+/* AA / IGLA Lock HUD */
+.aa-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+}
+
+.aa-lock-box {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56px;
+    height: 56px;
+    margin-left: -28px;
+    margin-top: -28px;
+    border-width: 2px;
+    border-color: rgb(255, 210, 58);
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.aa-lock-ring {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    border-width: 2px;
+    border-color: rgba(255, 210, 58, 0.9);
+}
+
+.aa-lock-box.locked {
+    border-color: rgb(255, 59, 47);
+    border-width: 3px;
+}
+
+.aa-lock-box.locked .aa-lock-ring {
+    border-color: rgb(255, 59, 47);
+    border-width: 3px;
+}
+
+.aa-lock-label {
+    position: absolute;
+    left: 50%;
+    top: 60%;
+    margin-left: -220px;
+    width: 440px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.58);
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Air Killstreak HUD */
+.streak-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+}
+
+.streak-points-box {
+    position: absolute;
+    left: 18px;
+    bottom: 84px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background-color: rgba(10, 14, 18, 0.65);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+    flex-direction: column;
+}
+
+.streak-tp-label {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 218, 120);
+}
+
+.streak-uav-label {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(130, 232, 160);
+    display: none;
+}
+
+.streak-alert-banner {
+    position: absolute;
+    left: 50%;
+    top: 14%;
+    margin-left: -240px;
+    width: 480px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background-color: rgba(16, 28, 42, 0.85);
+    border-width: 1px;
+    border-color: rgba(120, 190, 255, 0.45);
+    display: none;
+}
+
+.streak-alert-banner.bad {
+    background-color: rgba(130, 20, 20, 0.88);
+    border-color: rgba(255, 110, 90, 0.7);
+}
+
+.streak-alert-text {
+    font-size: 13.5px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.streak-menu {
+    position: absolute;
+    left: 18px;
+    bottom: 148px;
+    width: 240px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(10, 14, 18, 0.88);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+    display: none;
+    flex-direction: column;
+}
+
+.streak-menu-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 218, 120);
+    margin-bottom: 4px;
+}
+
+.streak-menu-item {
+    font-size: 12px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}

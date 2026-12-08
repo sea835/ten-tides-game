@@ -1,0 +1,24 @@
+{
+    "name": "TenTides.VehiclesView",
+    "rootNamespace": "TenTides.VehiclesView",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Character",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

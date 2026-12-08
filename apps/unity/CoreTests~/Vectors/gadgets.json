@@ -1,0 +1,9699 @@
+{
+ "generator": "scripts/unity/vectors/gadgets.ts",
+ "seed": 20260614,
+ "count": 277,
+ "tables": {
+  "gadgets": {
+   "syringe": {
+    "id": "syringe",
+    "name": "Bơm tiêm Adrenaline",
+    "icon": "💉",
+    "charges": 3,
+    "cooldown": 20,
+    "info": "Chuột trái: chạy nhanh +25% trong 10 giây"
+   },
+   "m203": {
+    "id": "m203",
+    "name": "Phóng lựu M203",
+    "icon": "⊕",
+    "charges": 4,
+    "cooldown": 2.4,
+    "info": "Chuột trái: bắn lựu đạn 40 mm theo đường cong, phá tường ~50 m"
+   },
+   "binoculars": {
+    "id": "binoculars",
+    "name": "Ống nhòm",
+    "icon": "⌖",
+    "charges": 0,
+    "cooldown": 1.5,
+    "info": "Chuột phải: nhìn xa · chuột trái: đánh dấu địch, xe cho cả đội 15 giây"
+   },
+   "ammobox": {
+    "id": "ammobox",
+    "name": "Hộp tiếp đạn",
+    "icon": "▤",
+    "charges": 2,
+    "cooldown": 3,
+    "info": "Chuột trái: đặt xuống, đồng đội đứng gần được nạp đạn, lựu đạn dần; ai dưới 70 máu trong 4 m, ngừng giao tranh 2 s thì được hồi +10 máu/giây (tới 70)"
+   },
+   "sandbag": {
+    "id": "sandbag",
+    "name": "Bờ bao cát",
+    "icon": "▬",
+    "charges": 3,
+    "cooldown": 1.2,
+    "info": "Chuột trái: dựng công sự chắn đạn trước mặt (bị bắn, nổ thì vỡ)"
+   },
+   "repair": {
+    "id": "repair",
+    "name": "Mỏ lết sửa xe",
+    "icon": "🔧",
+    "charges": 0,
+    "cooldown": 0,
+    "info": "Giữ chuột trái cạnh xe phe mình bị hư để sửa"
+   },
+   "atmine": {
+    "id": "atmine",
+    "name": "Mìn chống tăng",
+    "icon": "◉",
+    "charges": 3,
+    "cooldown": 1,
+    "info": "Chuột trái: chôn mìn, chỉ nổ khi xe địch cán qua"
+   }
+  },
+  "classes": [
+   {
+    "id": "assault",
+    "name": "Đột Kích",
+    "icon": "▲",
+    "info": "M416 / AKM / SCAR-L · Adrenaline, phóng lựu M203",
+    "role": "rifle",
+    "guns": [
+     "m416",
+     "akm",
+     "scar"
+    ],
+    "sight": "reddot",
+    "sightFor": null,
+    "outfit": null,
+    "extras": [
+     "frag",
+     "bandage",
+     "bandage"
+    ],
+    "gadgets": [
+     "syringe",
+     "m203"
+    ]
+   },
+   {
+    "id": "recon",
+    "name": "Bắn Tỉa",
+    "icon": "◎",
+    "info": "Kar98k / SKS / AWM ống 4x–20x · Ghillie, ống nhòm",
+    "role": "sniper",
+    "guns": [
+     "kar98k",
+     "sks",
+     "awm"
+    ],
+    "sight": "x8",
+    "sightFor": {
+     "sks": "x4"
+    },
+    "outfit": "ghillie",
+    "extras": [
+     "smoke",
+     "bandage"
+    ],
+    "gadgets": [
+     "binoculars"
+    ]
+   },
+   {
+    "id": "support",
+    "name": "Quân Nhu",
+    "icon": "■",
+    "info": "M249 / DP-28 · Hộp tiếp đạn (kiêm hồi máu đồng đội tới 70), bờ bao cát",
+    "role": "support",
+    "guns": [
+     "m249",
+     "dp28"
+    ],
+    "sight": "holo",
+    "sightFor": null,
+    "outfit": null,
+    "extras": [
+     "smoke",
+     "bandage",
+     "bandage"
+    ],
+    "gadgets": [
+     "ammobox",
+     "sandbag"
+    ]
+   },
+   {
+    "id": "engineer",
+    "name": "Kỹ Thuật",
+    "icon": "✹",
+    "info": "Vector / UMP45 + RPG-7 (hoặc IGLA phòng không) · Mỏ lết sửa xe, mìn chống tăng",
+    "role": "antitank",
+    "guns": [
+     "vector",
+     "ump45"
+    ],
+    "sight": "reddot",
+    "sightFor": null,
+    "outfit": null,
+    "extras": [
+     "rpg7",
+     "ammo:rocket:4",
+     "bandage",
+     "bandage"
+    ],
+    "gadgets": [
+     "repair",
+     "atmine"
+    ]
+   }
+  ],
+  "throwables": {
+   "frag": {
+    "name": "Lựu đạn",
+    "price": 300,
+    "max": 4
+   },
+   "smoke": {
+    "name": "Bom khói",
+    "price": 200,
+    "max": 4
+   },
+   "flash": {
+    "name": "Bom choáng",
+    "price": 250,
+    "max": 3
+   },
+   "mine": {
+    "name": "Mìn",
+    "price": 450,
+    "max": 3
+   }
+  },
+  "consts": {
+   "ADRENALINE": {
+    "seconds": 10,
+    "speed": 1.25
+   },
+   "M203": {
+    "velocity": 62,
+    "radius": 4.2,
+    "damage": 95,
+    "armor": 140
+   },
+   "SPOT": {
+    "range": 420,
+    "seconds": 15,
+    "zoom": 4
+   },
+   "AMMO_BOX": {
+    "radius": 3,
+    "every": 2,
+    "life": 120,
+    "xpEvery": 20
+   },
+   "SANDBAG": {
+    "w": 1.8,
+    "h": 1,
+    "d": 0.55,
+    "ahead": 1.4,
+    "max": 3
+   },
+   "REPAIR": {
+    "rate": 70,
+    "reach": 2.2,
+    "xpPer": 250
+   },
+   "AT_MINE": {
+    "trigger": 2.6,
+    "armor": 650,
+    "radius": 4,
+    "damage": 70,
+    "arm": 2
+   },
+   "FRAG": {
+    "fuse": 3.5,
+    "radius": 8,
+    "damage": 120
+   },
+   "SMOKE": {
+    "fuse": 2,
+    "seconds": 20,
+    "radius": 7
+   },
+   "FLASH": {
+    "fuse": 1.6,
+    "radius": 28,
+    "seconds": 5
+   },
+   "MELEE": {
+    "range": 2.4,
+    "damage": 50,
+    "backstab": 2,
+    "cooldown": 0.7
+   },
+   "MINE": {
+    "trigger": 1.2,
+    "arm": 2,
+    "radius": 5,
+    "damage": 150
+   },
+   "SMOKE_SIGHT": {
+    "radius": 6,
+    "lift": 1.5
+   },
+   "SMOKE_CLEAR": {
+    "radius": 6,
+    "seconds": 6
+   },
+   "BULLET_GRAVITY": 9.81,
+   "SNAP_MAX_LEVEL": 3
+  }
+ },
+ "terrainCells": [
+  {
+   "i": -6,
+   "j": -6,
+   "base": 0.870478,
+   "slope": 0.177582,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": -5,
+   "base": 1.196145,
+   "slope": 1.644378,
+   "blocked": true
+  },
+  {
+   "i": -6,
+   "j": -4,
+   "base": 1.31418,
+   "slope": 0.899805,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": -3,
+   "base": 1.111647,
+   "slope": 1.601529,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": -2,
+   "base": 0.535186,
+   "slope": 1.770185,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": -1,
+   "base": 1.278102,
+   "slope": 1.762564,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 0,
+   "base": 0.715459,
+   "slope": 0.301992,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 1,
+   "base": 1.202186,
+   "slope": 0.191399,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 2,
+   "base": 1.325822,
+   "slope": 1.584344,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 3,
+   "base": 0.720015,
+   "slope": 1.440652,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 4,
+   "base": 0.053171,
+   "slope": 0.229271,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 5,
+   "base": 1.569087,
+   "slope": 0.218404,
+   "blocked": false
+  },
+  {
+   "i": -6,
+   "j": 6,
+   "base": 0.462071,
+   "slope": 0.777776,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -6,
+   "base": 1.56193,
+   "slope": 1.871828,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -5,
+   "base": 0.81442,
+   "slope": 1.036745,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -4,
+   "base": 0.228,
+   "slope": 0.967645,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -3,
+   "base": 1.069749,
+   "slope": 1.475412,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -2,
+   "base": 0.164639,
+   "slope": 0.907236,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": -1,
+   "base": 1.477491,
+   "slope": 1.007146,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 0,
+   "base": 0.923897,
+   "slope": 0.967519,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 1,
+   "base": 1.267307,
+   "slope": 0.119635,
+   "blocked": true
+  },
+  {
+   "i": -5,
+   "j": 2,
+   "base": 1.34372,
+   "slope": 2.082573,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 3,
+   "base": 0.915808,
+   "slope": 0.985915,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 4,
+   "base": 0.505329,
+   "slope": 1.385685,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 5,
+   "base": 0.670197,
+   "slope": 2.153975,
+   "blocked": false
+  },
+  {
+   "i": -5,
+   "j": 6,
+   "base": 1.001392,
+   "slope": 2.071764,
+   "blocked": true
+  },
+  {
+   "i": -4,
+   "j": -6,
+   "base": 0.768213,
+   "slope": 1.744957,
+   "blocked": true
+  },
+  {
+   "i": -4,
+   "j": -5,
+   "base": 0.088521,
+   "slope": 2.144566,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": -4,
+   "base": 1.351747,
+   "slope": 1.403995,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": -3,
+   "base": 0.861279,
+   "slope": 0.880475,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": -2,
+   "base": 1.212703,
+   "slope": 0.365675,
+   "blocked": true
+  },
+  {
+   "i": -4,
+   "j": -1,
+   "base": 0.073169,
+   "slope": 0.490596,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 0,
+   "base": 0.427099,
+   "slope": 0.820696,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 1,
+   "base": 0.5282,
+   "slope": 0.133894,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 2,
+   "base": 1.175857,
+   "slope": 1.27817,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 3,
+   "base": 1.059554,
+   "slope": 0.501376,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 4,
+   "base": 1.296905,
+   "slope": 1.862634,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 5,
+   "base": 1.427898,
+   "slope": 0.091602,
+   "blocked": false
+  },
+  {
+   "i": -4,
+   "j": 6,
+   "base": 0.95472,
+   "slope": 1.053347,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": -6,
+   "base": 0.122233,
+   "slope": 1.162601,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": -5,
+   "base": 0.39848,
+   "slope": 1.172497,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": -4,
+   "base": 1.18937,
+   "slope": 2.165925,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": -3,
+   "base": 0.128368,
+   "slope": 1.11528,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": -2,
+   "base": 1.305162,
+   "slope": 0.856861,
+   "blocked": true
+  },
+  {
+   "i": -3,
+   "j": -1,
+   "base": 0.366633,
+   "slope": 1.230955,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 0,
+   "base": 0.802801,
+   "slope": 2.057844,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 1,
+   "base": 1.49545,
+   "slope": 1.52344,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 2,
+   "base": 1.207066,
+   "slope": 1.784994,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 3,
+   "base": 0.001326,
+   "slope": 1.599438,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 4,
+   "base": 0.779049,
+   "slope": 1.479156,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 5,
+   "base": 0.504696,
+   "slope": 0.142064,
+   "blocked": false
+  },
+  {
+   "i": -3,
+   "j": 6,
+   "base": 0.117663,
+   "slope": 0.474487,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -6,
+   "base": 0.253971,
+   "slope": 0.887307,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -5,
+   "base": 1.00246,
+   "slope": 0.996527,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -4,
+   "base": 0.315256,
+   "slope": 0.187111,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -3,
+   "base": 0.993856,
+   "slope": 0.652685,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -2,
+   "base": 0.567764,
+   "slope": 1.246889,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": -1,
+   "base": 0.938144,
+   "slope": 0.417295,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 0,
+   "base": 0.325832,
+   "slope": 1.881808,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 1,
+   "base": 0.972552,
+   "slope": 1.914112,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 2,
+   "base": 0.411464,
+   "slope": 0.444588,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 3,
+   "base": 0.683349,
+   "slope": 1.222496,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 4,
+   "base": 1.208322,
+   "slope": 0.215748,
+   "blocked": false
+  },
+  {
+   "i": -2,
+   "j": 5,
+   "base": 0.890971,
+   "slope": 0.809133,
+   "blocked": true
+  },
+  {
+   "i": -2,
+   "j": 6,
+   "base": 0.179597,
+   "slope": 0.416599,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": -6,
+   "base": 1.598862,
+   "slope": 0.857779,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": -5,
+   "base": 0.307126,
+   "slope": 0.399397,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": -4,
+   "base": 1.141645,
+   "slope": 0.577246,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": -3,
+   "base": 0.587075,
+   "slope": 0.585882,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": -2,
+   "base": 0.596343,
+   "slope": 1.715096,
+   "blocked": true
+  },
+  {
+   "i": -1,
+   "j": -1,
+   "base": 1.34867,
+   "slope": 1.954313,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 0,
+   "base": 0.752689,
+   "slope": 1.200296,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 1,
+   "base": 0.376396,
+   "slope": 1.32296,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 2,
+   "base": 1.177731,
+   "slope": 0.61884,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 3,
+   "base": 0.611295,
+   "slope": 1.551199,
+   "blocked": true
+  },
+  {
+   "i": -1,
+   "j": 4,
+   "base": 0.264284,
+   "slope": 1.129441,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 5,
+   "base": 0.662797,
+   "slope": 1.533935,
+   "blocked": false
+  },
+  {
+   "i": -1,
+   "j": 6,
+   "base": 0.524529,
+   "slope": 0.111879,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": -6,
+   "base": 0.64171,
+   "slope": 0.391678,
+   "blocked": true
+  },
+  {
+   "i": 0,
+   "j": -5,
+   "base": 1.279458,
+   "slope": 1.102619,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": -4,
+   "base": 0.565606,
+   "slope": 0.643702,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": -3,
+   "base": 0.143886,
+   "slope": 2.148833,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": -2,
+   "base": 0.373816,
+   "slope": 0.09066,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": -1,
+   "base": 0.48363,
+   "slope": 1.823274,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 0,
+   "base": 1.347454,
+   "slope": 0.482598,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 1,
+   "base": 1.196707,
+   "slope": 1.14371,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 2,
+   "base": 1.586713,
+   "slope": 0.883934,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 3,
+   "base": 0.755411,
+   "slope": 0.453951,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 4,
+   "base": 0.57778,
+   "slope": 0.752642,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 5,
+   "base": 0.743396,
+   "slope": 2.178884,
+   "blocked": false
+  },
+  {
+   "i": 0,
+   "j": 6,
+   "base": 1.367416,
+   "slope": 0.873945,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": -6,
+   "base": 0.265834,
+   "slope": 0.060373,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": -5,
+   "base": 1.160814,
+   "slope": 1.259669,
+   "blocked": true
+  },
+  {
+   "i": 1,
+   "j": -4,
+   "base": 1.230964,
+   "slope": 0.701829,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": -3,
+   "base": 0.054232,
+   "slope": 1.553117,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": -2,
+   "base": 0.120009,
+   "slope": 0.452643,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": -1,
+   "base": 1.209411,
+   "slope": 1.60034,
+   "blocked": true
+  },
+  {
+   "i": 1,
+   "j": 0,
+   "base": 1.090408,
+   "slope": 0.868891,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": 1,
+   "base": 0.579292,
+   "slope": 1.877667,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": 2,
+   "base": 0.697351,
+   "slope": 2.194684,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": 3,
+   "base": 1.596676,
+   "slope": 0.694262,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": 4,
+   "base": 0.412851,
+   "slope": 0.60092,
+   "blocked": true
+  },
+  {
+   "i": 1,
+   "j": 5,
+   "base": 0.915901,
+   "slope": 0.375333,
+   "blocked": false
+  },
+  {
+   "i": 1,
+   "j": 6,
+   "base": 0.308238,
+   "slope": 0.953799,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -6,
+   "base": 0.95042,
+   "slope": 0.807948,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -5,
+   "base": 1.570431,
+   "slope": 2.189809,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -4,
+   "base": 0.791308,
+   "slope": 1.142411,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -3,
+   "base": 0.289761,
+   "slope": 2.167971,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -2,
+   "base": 1.197488,
+   "slope": 0.301424,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": -1,
+   "base": 1.439447,
+   "slope": 0.010134,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 0,
+   "base": 0.824693,
+   "slope": 0.610268,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 1,
+   "base": 0.598116,
+   "slope": 0.871723,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 2,
+   "base": 0.549733,
+   "slope": 0.979033,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 3,
+   "base": 1.231633,
+   "slope": 2.181625,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 4,
+   "base": 1.331226,
+   "slope": 1.800976,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 5,
+   "base": 1.358906,
+   "slope": 0.453943,
+   "blocked": false
+  },
+  {
+   "i": 2,
+   "j": 6,
+   "base": 0.430798,
+   "slope": 0.450586,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": -6,
+   "base": 0.832191,
+   "slope": 0.444024,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": -5,
+   "base": 0.034608,
+   "slope": 1.430222,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": -4,
+   "base": 0.544989,
+   "slope": 1.314897,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": -3,
+   "base": 0.764053,
+   "slope": 0.26808,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": -2,
+   "base": 1.554293,
+   "slope": 1.308026,
+   "blocked": true
+  },
+  {
+   "i": 3,
+   "j": -1,
+   "base": 0.413545,
+   "slope": 1.566086,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 0,
+   "base": 1.069284,
+   "slope": 1.081126,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 1,
+   "base": 0.126,
+   "slope": 0.172283,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 2,
+   "base": 1.502978,
+   "slope": 0.768538,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 3,
+   "base": 0.22312,
+   "slope": 1.789598,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 4,
+   "base": 1.380865,
+   "slope": 0.802678,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 5,
+   "base": 0.820935,
+   "slope": 1.39802,
+   "blocked": false
+  },
+  {
+   "i": 3,
+   "j": 6,
+   "base": 0.262518,
+   "slope": 1.409991,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": -6,
+   "base": 1.560797,
+   "slope": 1.693507,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": -5,
+   "base": 1.560181,
+   "slope": 1.328808,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": -4,
+   "base": 0.350841,
+   "slope": 2.143512,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": -3,
+   "base": 0.908901,
+   "slope": 1.541534,
+   "blocked": true
+  },
+  {
+   "i": 4,
+   "j": -2,
+   "base": 0.557804,
+   "slope": 1.560173,
+   "blocked": true
+  },
+  {
+   "i": 4,
+   "j": -1,
+   "base": 0.624455,
+   "slope": 1.102756,
+   "blocked": true
+  },
+  {
+   "i": 4,
+   "j": 0,
+   "base": 1.14816,
+   "slope": 1.074058,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 1,
+   "base": 0.64822,
+   "slope": 0.249091,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 2,
+   "base": 0.195625,
+   "slope": 1.702748,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 3,
+   "base": 1.364704,
+   "slope": 1.830397,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 4,
+   "base": 0.89052,
+   "slope": 1.873116,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 5,
+   "base": 1.299559,
+   "slope": 0.812425,
+   "blocked": false
+  },
+  {
+   "i": 4,
+   "j": 6,
+   "base": 0.244256,
+   "slope": 1.561171,
+   "blocked": true
+  },
+  {
+   "i": 5,
+   "j": -6,
+   "base": 0.07531,
+   "slope": 2.168816,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": -5,
+   "base": 1.403344,
+   "slope": 0.122491,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": -4,
+   "base": 1.426523,
+   "slope": 1.794147,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": -3,
+   "base": 0.236257,
+   "slope": 1.15502,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": -2,
+   "base": 1.173944,
+   "slope": 0.344728,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": -1,
+   "base": 0.106444,
+   "slope": 1.189247,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": 0,
+   "base": 1.489253,
+   "slope": 0.136956,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": 1,
+   "base": 1.492523,
+   "slope": 0.647779,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": 2,
+   "base": 1.187578,
+   "slope": 2.169005,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": 3,
+   "base": 0.748318,
+   "slope": 1.623763,
+   "blocked": true
+  },
+  {
+   "i": 5,
+   "j": 4,
+   "base": 0.020434,
+   "slope": 0.027216,
+   "blocked": false
+  },
+  {
+   "i": 5,
+   "j": 5,
+   "base": 0.7745,
+   "slope": 2.107658,
+   "blocked": true
+  },
+  {
+   "i": 5,
+   "j": 6,
+   "base": 0.403057,
+   "slope": 1.307414,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": -6,
+   "base": 1.304736,
+   "slope": 2.083107,
+   "blocked": true
+  },
+  {
+   "i": 6,
+   "j": -5,
+   "base": 1.407624,
+   "slope": 0.880875,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": -4,
+   "base": 0.204934,
+   "slope": 1.83193,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": -3,
+   "base": 0.942764,
+   "slope": 0.437755,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": -2,
+   "base": 0.714986,
+   "slope": 2.021566,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": -1,
+   "base": 0.230249,
+   "slope": 2.015035,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 0,
+   "base": 0.217482,
+   "slope": 0.528239,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 1,
+   "base": 0.439092,
+   "slope": 1.939056,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 2,
+   "base": 0.142841,
+   "slope": 1.685048,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 3,
+   "base": 1.210303,
+   "slope": 2.102573,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 4,
+   "base": 1.111937,
+   "slope": 2.171864,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 5,
+   "base": 0.552299,
+   "slope": 1.245798,
+   "blocked": false
+  },
+  {
+   "i": 6,
+   "j": 6,
+   "base": 1.263293,
+   "slope": 0.29961,
+   "blocked": false
+  }
+ ],
+ "roles": [
+  {
+   "role": "rifle",
+   "out": "assault"
+  },
+  {
+   "role": "sniper",
+   "out": "recon"
+  },
+  {
+   "role": "support",
+   "out": "support"
+  },
+  {
+   "role": "antitank",
+   "out": "engineer"
+  },
+  {
+   "role": "tanker",
+   "out": "engineer"
+  },
+  {
+   "role": "anything",
+   "out": "assault"
+  }
+ ],
+ "classSight": [
+  {
+   "cls": "assault",
+   "gun": "m416",
+   "out": "reddot"
+  },
+  {
+   "cls": "assault",
+   "gun": "akm",
+   "out": "reddot"
+  },
+  {
+   "cls": "assault",
+   "gun": "scar",
+   "out": "reddot"
+  },
+  {
+   "cls": "assault",
+   "gun": "unknown-gun",
+   "out": "reddot"
+  },
+  {
+   "cls": "recon",
+   "gun": "kar98k",
+   "out": "x8"
+  },
+  {
+   "cls": "recon",
+   "gun": "sks",
+   "out": "x4"
+  },
+  {
+   "cls": "recon",
+   "gun": "awm",
+   "out": "x8"
+  },
+  {
+   "cls": "recon",
+   "gun": "unknown-gun",
+   "out": "x8"
+  },
+  {
+   "cls": "support",
+   "gun": "m249",
+   "out": "holo"
+  },
+  {
+   "cls": "support",
+   "gun": "dp28",
+   "out": "holo"
+  },
+  {
+   "cls": "support",
+   "gun": "unknown-gun",
+   "out": "holo"
+  },
+  {
+   "cls": "engineer",
+   "gun": "vector",
+   "out": "reddot"
+  },
+  {
+   "cls": "engineer",
+   "gun": "ump45",
+   "out": "reddot"
+  },
+  {
+   "cls": "engineer",
+   "gun": "unknown-gun",
+   "out": "reddot"
+  }
+ ],
+ "launcherExtras": [
+  {
+   "cls": "engineer",
+   "aa": false,
+   "out": [
+    "rpg7",
+    "ammo:rocket:4",
+    "bandage",
+    "bandage"
+   ]
+  },
+  {
+   "cls": "engineer",
+   "aa": true,
+   "out": [
+    "igla",
+    "ammo:missile:2",
+    "bandage",
+    "bandage"
+   ]
+  },
+  {
+   "cls": "assault",
+   "aa": false,
+   "out": [
+    "frag",
+    "bandage",
+    "bandage"
+   ]
+  },
+  {
+   "cls": "assault",
+   "aa": true,
+   "out": [
+    "frag",
+    "bandage",
+    "bandage"
+   ]
+  }
+ ],
+ "gadgetIn": [
+  {
+   "cls": "assault",
+   "slot": "gadget1",
+   "out": "syringe"
+  },
+  {
+   "cls": "assault",
+   "slot": "gadget2",
+   "out": "m203"
+  },
+  {
+   "cls": "assault",
+   "slot": "gadget3",
+   "out": ""
+  },
+  {
+   "cls": "recon",
+   "slot": "gadget1",
+   "out": "binoculars"
+  },
+  {
+   "cls": "recon",
+   "slot": "gadget2",
+   "out": ""
+  },
+  {
+   "cls": "recon",
+   "slot": "gadget3",
+   "out": ""
+  },
+  {
+   "cls": "support",
+   "slot": "gadget1",
+   "out": "ammobox"
+  },
+  {
+   "cls": "support",
+   "slot": "gadget2",
+   "out": "sandbag"
+  },
+  {
+   "cls": "support",
+   "slot": "gadget3",
+   "out": ""
+  },
+  {
+   "cls": "engineer",
+   "slot": "gadget1",
+   "out": "repair"
+  },
+  {
+   "cls": "engineer",
+   "slot": "gadget2",
+   "out": "atmine"
+  },
+  {
+   "cls": "engineer",
+   "slot": "gadget3",
+   "out": ""
+  },
+  {
+   "cls": "",
+   "slot": "gadget1",
+   "out": ""
+  },
+  {
+   "cls": "",
+   "slot": "gadget2",
+   "out": ""
+  },
+  {
+   "cls": "",
+   "slot": "gadget3",
+   "out": ""
+  },
+  {
+   "cls": "bogus",
+   "slot": "gadget1",
+   "out": ""
+  },
+  {
+   "cls": "bogus",
+   "slot": "gadget2",
+   "out": ""
+  },
+  {
+   "cls": "bogus",
+   "slot": "gadget3",
+   "out": ""
+  }
+ ],
+ "dirFromYaw": [
+  {
+   "yaw": 2.2750322576612234,
+   "out": 3
+  },
+  {
+   "yaw": 11.164975482970476,
+   "out": 1
+  },
+  {
+   "yaw": 7.508431853726506,
+   "out": 3
+  },
+  {
+   "yaw": 7.312362754717469,
+   "out": 3
+  },
+  {
+   "yaw": -5.631384344771504,
+   "out": 0
+  },
+  {
+   "yaw": -0.8764263354241848,
+   "out": 1
+  },
+  {
+   "yaw": 7.667171789333224,
+   "out": 3
+  },
+  {
+   "yaw": -2.360672676935792,
+   "out": 2
+  },
+  {
+   "yaw": -2.4480295199900866,
+   "out": 2
+  },
+  {
+   "yaw": -8.014132775366306,
+   "out": 1
+  },
+  {
+   "yaw": -10.63899952545762,
+   "out": 3
+  },
+  {
+   "yaw": -9.74831709265709,
+   "out": 2
+  },
+  {
+   "yaw": -4.456621136516333,
+   "out": 3
+  },
+  {
+   "yaw": -3.8994709979742765,
+   "out": 2
+  },
+  {
+   "yaw": -1.7828895170241594,
+   "out": 1
+  },
+  {
+   "yaw": -0.8342582769691944,
+   "out": 1
+  }
+ ],
+ "snapDirRot": [
+  {
+   "dir": 0,
+   "out": 3.141592653589793
+  },
+  {
+   "dir": 1,
+   "out": 1.5707963267948966
+  },
+  {
+   "dir": 2,
+   "out": 0
+  },
+  {
+   "dir": 3,
+   "out": -1.5707963267948966
+  }
+ ],
+ "snapPiece": [
+  {
+   "kind": "wall",
+   "dx": -14.287968706339598,
+   "dz": -13.507450697943568,
+   "level": 1.4611928770318627,
+   "rot": 4.443082720506936,
+   "out": {
+    "kind": "wall",
+    "i": -5,
+    "j": -4,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -14.563119960948825,
+   "dz": 13.086634250357747,
+   "level": -0.8890274604782462,
+   "rot": 5.288645545486361,
+   "out": {
+    "kind": "wall",
+    "i": -5,
+    "j": 5,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 16.591191794723272,
+   "dz": -18.339836867526174,
+   "level": 2.2686802996322513,
+   "rot": 3.864402666222304,
+   "out": {
+    "kind": "tower",
+    "i": 6,
+    "j": -6,
+    "level": 2,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 13.245450183749199,
+   "dz": -4.599171886220574,
+   "level": 4.283563259523362,
+   "rot": -2.8471920639276505,
+   "out": {
+    "kind": "floor",
+    "i": 4,
+    "j": -2,
+    "level": 3,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": -17.74602019228041,
+   "dz": 16.09293995425105,
+   "level": 3.3461994235403836,
+   "rot": 2.387892779894173,
+   "out": {
+    "kind": "floor",
+    "i": -6,
+    "j": 5,
+    "level": 3,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": -17.096227249130607,
+   "dz": -13.199426550418139,
+   "level": 4.058183424640447,
+   "rot": 2.48437637090683,
+   "out": {
+    "kind": "floor",
+    "i": -6,
+    "j": -4,
+    "level": 3,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": 12.507870700210333,
+   "dz": -2.917531616985798,
+   "level": 1.5584339410997927,
+   "rot": -2.7592203584499657,
+   "out": {
+    "kind": "wall",
+    "i": 5,
+    "j": -1,
+    "level": 2,
+    "side": 1,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "stairs",
+   "dx": -12.403505658730865,
+   "dz": -12.08688635379076,
+   "level": 2.4826677688397467,
+   "rot": 2.4140200330875814,
+   "out": {
+    "kind": "stairs",
+    "i": -4,
+    "j": -4,
+    "level": 2,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": 15.246559819206595,
+   "dz": -15.103200068697333,
+   "level": 1.2449502819217741,
+   "rot": -4.571073764935136,
+   "out": {
+    "kind": "wall",
+    "i": 6,
+    "j": -5,
+    "level": 1,
+    "side": 1,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 4.1511433478444815,
+   "dz": 13.403806798160076,
+   "level": 3.3879046752117574,
+   "rot": -5.277702954597771,
+   "out": {
+    "kind": "floor",
+    "i": 1,
+    "j": 4,
+    "level": 3,
+    "side": 0,
+    "dir": 3
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": -5.898334011435509,
+   "dz": 1.954152723774314,
+   "level": 0.2555294446647167,
+   "rot": -4.717114783357829,
+   "out": {
+    "kind": "tower",
+    "i": -2,
+    "j": 1,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 10.843603713437915,
+   "dz": 17.972075641155243,
+   "level": 2.44009517878294,
+   "rot": 2.962651533074677,
+   "out": {
+    "kind": "tower",
+    "i": 4,
+    "j": 6,
+    "level": 2,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 17.63035550713539,
+   "dz": 12.547128358855844,
+   "level": 3.4946656352840364,
+   "rot": -3.4511517407372594,
+   "out": {
+    "kind": "tower",
+    "i": 6,
+    "j": 4,
+    "level": 3,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 4.675511522218585,
+   "dz": -8.77474956214428,
+   "level": 0.18129605520516634,
+   "rot": 5.426907550543547,
+   "out": {
+    "kind": "floor",
+    "i": 2,
+    "j": -3,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": 8.04834752343595,
+   "dz": -15.456538684666157,
+   "level": 2.7925447425805032,
+   "rot": 0.42456074617803097,
+   "out": {
+    "kind": "wall",
+    "i": 3,
+    "j": -5,
+    "level": 3,
+    "side": 1,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 10.835571838542819,
+   "dz": 1.583105819299817,
+   "level": -0.09824717277660966,
+   "rot": -6.172574979718775,
+   "out": {
+    "kind": "floor",
+    "i": 4,
+    "j": 1,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 15.887544993311167,
+   "dz": -1.4554670173674822,
+   "level": 4.8585102264769375,
+   "rot": -3.9116055951453745,
+   "out": {
+    "kind": "tower",
+    "i": 5,
+    "j": 0,
+    "level": 3,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": -6.580110564827919,
+   "dz": -4.599656835198402,
+   "level": -0.16575016221031547,
+   "rot": -1.6584410043433309,
+   "out": {
+    "kind": "tower",
+    "i": -2,
+    "j": -2,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 5.3190115839242935,
+   "dz": -2.507514515891671,
+   "level": -0.5670331004075706,
+   "rot": 2.0996808288618922,
+   "out": {
+    "kind": "tower",
+    "i": 2,
+    "j": -1,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -2.4294339679181576,
+   "dz": -13.901678221300244,
+   "level": 3.5446808342821896,
+   "rot": -6.897448883391917,
+   "out": {
+    "kind": "wall",
+    "i": -1,
+    "j": -4,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -6.806881995871663,
+   "dz": 10.579764619469643,
+   "level": 2.104424396995455,
+   "rot": -3.8468341981060803,
+   "out": {
+    "kind": "wall",
+    "i": -2,
+    "j": 4,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": -12.508388394489884,
+   "dz": -7.996113086119294,
+   "level": 4.475894482340664,
+   "rot": -0.20293852733448148,
+   "out": {
+    "kind": "tower",
+    "i": -4,
+    "j": -3,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -18.81468408741057,
+   "dz": -1.6848108731210232,
+   "level": 2.4237346830777824,
+   "rot": -2.9602016578428447,
+   "out": {
+    "kind": "wall",
+    "i": -6,
+    "j": 0,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": 17.61976221576333,
+   "dz": 1.3982728775590658,
+   "level": 1.0733314277604222,
+   "rot": -4.7703712801449,
+   "out": {
+    "kind": "wall",
+    "i": 6,
+    "j": 1,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   }
+  }
+ ],
+ "snapOffset": [
+  {
+   "piece": {
+    "kind": "floor",
+    "i": 4,
+    "j": 0,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "out": {
+    "dx": 12,
+    "dz": 0,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "floor",
+    "i": 4,
+    "j": 4,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   },
+   "out": {
+    "dx": 12,
+    "dz": 12,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "tower",
+    "i": -5,
+    "j": 2,
+    "level": 0,
+    "side": 1,
+    "dir": 3
+   },
+   "out": {
+    "dx": -15,
+    "dz": 6,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "floor",
+    "i": 2,
+    "j": -1,
+    "level": 2,
+    "side": 1,
+    "dir": 0
+   },
+   "out": {
+    "dx": 6,
+    "dz": -3,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "wall",
+    "i": -5,
+    "j": 5,
+    "level": 2,
+    "side": 1,
+    "dir": 1
+   },
+   "out": {
+    "dx": -16.5,
+    "dz": 15,
+    "rot": 1.5707963267948966
+   }
+  },
+  {
+   "piece": {
+    "kind": "floor",
+    "i": -5,
+    "j": 0,
+    "level": 3,
+    "side": 0,
+    "dir": 3
+   },
+   "out": {
+    "dx": -15,
+    "dz": 0,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "floor",
+    "i": -1,
+    "j": 4,
+    "level": 2,
+    "side": 1,
+    "dir": 0
+   },
+   "out": {
+    "dx": -3,
+    "dz": 12,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "tower",
+    "i": -2,
+    "j": -4,
+    "level": 2,
+    "side": 0,
+    "dir": 3
+   },
+   "out": {
+    "dx": -6,
+    "dz": -12,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "stairs",
+    "i": -1,
+    "j": -3,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "out": {
+    "dx": -3,
+    "dz": -9,
+    "rot": 3.141592653589793
+   }
+  },
+  {
+   "piece": {
+    "kind": "tower",
+    "i": 5,
+    "j": 1,
+    "level": 2,
+    "side": 1,
+    "dir": 1
+   },
+   "out": {
+    "dx": 15,
+    "dz": 3,
+    "rot": 0
+   }
+  },
+  {
+   "piece": {
+    "kind": "stairs",
+    "i": 0,
+    "j": -3,
+    "level": 3,
+    "side": 0,
+    "dir": 3
+   },
+   "out": {
+    "dx": 0,
+    "dz": -9,
+    "rot": -1.5707963267948966
+   }
+  },
+  {
+   "piece": {
+    "kind": "wall",
+    "i": 2,
+    "j": 0,
+    "level": 1,
+    "side": 1,
+    "dir": 1
+   },
+   "out": {
+    "dx": 4.5,
+    "dz": 0,
+    "rot": 1.5707963267948966
+   }
+  }
+ ],
+ "snapFromRecord": [
+  {
+   "kind": "floor",
+   "dx": -4.296965431421995,
+   "dz": -7.593744704499841,
+   "rot": -0.8585014627315104,
+   "level": 3,
+   "out": {
+    "kind": "floor",
+    "i": -1,
+    "j": -3,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 13.487280374392867,
+   "dz": 9.591075861826539,
+   "rot": -3.1749611124396324,
+   "level": 2,
+   "out": {
+    "kind": "floor",
+    "i": 4,
+    "j": 3,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -2.9186901450157166,
+   "dz": 15.173217598348856,
+   "rot": -6.277175966184586,
+   "level": 2,
+   "out": {
+    "kind": "wall",
+    "i": -1,
+    "j": 6,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "stairs",
+   "dx": -5.230291448533535,
+   "dz": -5.809299824759364,
+   "rot": -4.168344569858164,
+   "level": 0,
+   "out": {
+    "kind": "stairs",
+    "i": -2,
+    "j": -2,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 6.930152680724859,
+   "dz": 9.913133401423693,
+   "rot": -1.5066084954887629,
+   "level": 0,
+   "out": {
+    "kind": "tower",
+    "i": 2,
+    "j": 3,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": -9.499879814684391,
+   "dz": 10.04225722514093,
+   "rot": -6.918013752438128,
+   "level": 2,
+   "out": {
+    "kind": "floor",
+    "i": -3,
+    "j": 3,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": -18.551831459626555,
+   "dz": -14.948248267173767,
+   "rot": -1.6402231203392148,
+   "level": 3,
+   "out": {
+    "kind": "floor",
+    "i": -6,
+    "j": -5,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "tower",
+   "dx": 13.755866242572665,
+   "dz": -6.121722795069218,
+   "rot": -5.216661489102989,
+   "level": 1,
+   "out": {
+    "kind": "tower",
+    "i": 5,
+    "j": -2,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": 14.242510301992297,
+   "dz": -7.000061087310314,
+   "rot": 2.4722622889094055,
+   "level": 1,
+   "out": {
+    "kind": "floor",
+    "i": 5,
+    "j": -2,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "floor",
+   "dx": -4.561878563836217,
+   "dz": -14.090000661090016,
+   "rot": 2.1463728859089315,
+   "level": 0,
+   "out": {
+    "kind": "floor",
+    "i": -2,
+    "j": -5,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   }
+  },
+  {
+   "kind": "stairs",
+   "dx": 7.4497066251933575,
+   "dz": 0.5800260975956917,
+   "rot": -5.563917085528374,
+   "level": 1,
+   "out": {
+    "kind": "stairs",
+    "i": 2,
+    "j": 0,
+    "level": 1,
+    "side": 0,
+    "dir": 2
+   }
+  },
+  {
+   "kind": "wall",
+   "dx": -16.180994668975472,
+   "dz": -14.965783981606364,
+   "rot": -1.8419769681058824,
+   "level": 1,
+   "out": {
+    "kind": "wall",
+    "i": -5,
+    "j": -5,
+    "level": 1,
+    "side": 1,
+    "dir": 0
+   }
+  }
+ ],
+ "snapY": [
+  {
+   "base": 1.573266060790047,
+   "level": 0,
+   "out": 1.823266060790047
+  },
+  {
+   "base": 0.7687060497701168,
+   "level": 2,
+   "out": 7.018706049770117
+  },
+  {
+   "base": 2.2234486017841846,
+   "level": 1,
+   "out": 5.473448601784185
+  },
+  {
+   "base": -0.20883389771915972,
+   "level": 1,
+   "out": 3.0411661022808403
+  },
+  {
+   "base": 0.5935961692593992,
+   "level": 2,
+   "out": 6.843596169259399
+  },
+  {
+   "base": -0.8294674057979137,
+   "level": 2,
+   "out": 5.420532594202086
+  }
+ ],
+ "snapCell": [
+  {
+   "cx": -7.358119483105838,
+   "cz": -28.63607792649418,
+   "i": 2,
+   "j": -3,
+   "out": {
+    "base": 2,
+    "slope": 0.19417024004645667
+   }
+  },
+  {
+   "cx": -9.19173021800816,
+   "cz": 1.7955893743783236,
+   "i": -2,
+   "j": 4,
+   "out": {
+    "base": -0.5,
+    "slope": 0.3157921451069414
+   }
+  },
+  {
+   "cx": 12.819864638149738,
+   "cz": 0.6939536752179265,
+   "i": 2,
+   "j": 0,
+   "out": {
+    "base": 1.75,
+    "slope": 0.1899730035416778
+   }
+  },
+  {
+   "cx": -12.035716837272048,
+   "cz": -27.16557407286018,
+   "i": 2,
+   "j": -2,
+   "out": {
+    "base": 2,
+    "slope": 0.20842723624110193
+   }
+  },
+  {
+   "cx": -25.415375498123467,
+   "cz": -11.833091508597136,
+   "i": 1,
+   "j": -2,
+   "out": {
+    "base": 1.5,
+    "slope": 0.26015446663238095
+   }
+  },
+  {
+   "cx": 22.566460599191487,
+   "cz": 5.300406357273459,
+   "i": 2,
+   "j": 1,
+   "out": {
+    "base": 2.5,
+    "slope": 0.31444054463393956
+   }
+  },
+  {
+   "cx": 17.1486776182428,
+   "cz": 27.44512223638594,
+   "i": 4,
+   "j": -4,
+   "out": {
+    "base": 2.75,
+    "slope": 0.35934157651700094
+   }
+  },
+  {
+   "cx": 1.1014312785118818,
+   "cz": -27.36532971728593,
+   "i": -1,
+   "j": 3,
+   "out": {
+    "base": 1.25,
+    "slope": 0.10247198484033337
+   }
+  },
+  {
+   "cx": 26.540511650964618,
+   "cz": 14.97669659089297,
+   "i": -2,
+   "j": -3,
+   "out": {
+    "base": 1.75,
+    "slope": 0.23400979877710326
+   }
+  },
+  {
+   "cx": -25.910211950540543,
+   "cz": 24.580672485753894,
+   "i": 0,
+   "j": -2,
+   "out": {
+    "base": -1.5,
+    "slope": 0.37260035938173486
+   }
+  }
+ ],
+ "snapBase": [
+  {
+   "cx": -4.394800532609224,
+   "cz": 28.97057545837015,
+   "piece": {
+    "kind": "stairs",
+    "i": 1,
+    "j": 3,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   },
+   "out": -0.5
+  },
+  {
+   "cx": 23.680267492309213,
+   "cz": 25.15596414450556,
+   "piece": {
+    "kind": "stairs",
+    "i": -5,
+    "j": 4,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   },
+   "out": 0.75
+  },
+  {
+   "cx": 3.1074619805440307,
+   "cz": -13.548408863134682,
+   "piece": {
+    "kind": "floor",
+    "i": -1,
+    "j": -2,
+    "level": 2,
+    "side": 0,
+    "dir": 3
+   },
+   "out": 1.25
+  },
+  {
+   "cx": 14.747457965277135,
+   "cz": 26.230363813228905,
+   "piece": {
+    "kind": "tower",
+    "i": -2,
+    "j": 3,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   },
+   "out": 0.75
+  },
+  {
+   "cx": -16.515160272829235,
+   "cz": -0.08812470361590385,
+   "piece": {
+    "kind": "tower",
+    "i": 0,
+    "j": -3,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   },
+   "out": 0.75
+  },
+  {
+   "cx": 25.992175927385688,
+   "cz": 20.75211594812572,
+   "piece": {
+    "kind": "stairs",
+    "i": 5,
+    "j": 3,
+    "level": 1,
+    "side": 0,
+    "dir": 3
+   },
+   "out": 5
+  }
+ ],
+ "snapReach": [
+  {
+   "buildRadius": 4.5,
+   "out": 1
+  },
+  {
+   "buildRadius": 9,
+   "out": 3
+  },
+  {
+   "buildRadius": 12,
+   "out": 4
+  },
+  {
+   "buildRadius": 15,
+   "out": 5
+  },
+  {
+   "buildRadius": 20.5,
+   "out": 6
+  }
+ ],
+ "snapProblem": [
+  {
+   "pieces": [
+    {
+     "kind": "tower",
+     "i": 2,
+     "j": -2,
+     "level": 0,
+     "side": 0,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "stairs",
+    "i": 0,
+    "j": 2,
+    "level": 2,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 4,
+   "terrain": [
+    {
+     "i": -6,
+     "j": -6,
+     "base": 0.870478,
+     "slope": 0.177582,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": -5,
+     "base": 1.196145,
+     "slope": 1.644378,
+     "blocked": true
+    },
+    {
+     "i": -6,
+     "j": -4,
+     "base": 1.31418,
+     "slope": 0.899805,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": -3,
+     "base": 1.111647,
+     "slope": 1.601529,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": -2,
+     "base": 0.535186,
+     "slope": 1.770185,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": -1,
+     "base": 1.278102,
+     "slope": 1.762564,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 0,
+     "base": 0.715459,
+     "slope": 0.301992,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 1,
+     "base": 1.202186,
+     "slope": 0.191399,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 2,
+     "base": 1.325822,
+     "slope": 1.584344,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 3,
+     "base": 0.720015,
+     "slope": 1.440652,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 4,
+     "base": 0.053171,
+     "slope": 0.229271,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 5,
+     "base": 1.569087,
+     "slope": 0.218404,
+     "blocked": false
+    },
+    {
+     "i": -6,
+     "j": 6,
+     "base": 0.462071,
+     "slope": 0.777776,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -6,
+     "base": 1.56193,
+     "slope": 1.871828,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -5,
+     "base": 0.81442,
+     "slope": 1.036745,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -4,
+     "base": 0.228,
+     "slope": 0.967645,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -3,
+     "base": 1.069749,
+     "slope": 1.475412,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -2,
+     "base": 0.164639,
+     "slope": 0.907236,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": -1,
+     "base": 1.477491,
+     "slope": 1.007146,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 0,
+     "base": 0.923897,
+     "slope": 0.967519,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 1,
+     "base": 1.267307,
+     "slope": 0.119635,
+     "blocked": true
+    },
+    {
+     "i": -5,
+     "j": 2,
+     "base": 1.34372,
+     "slope": 2.082573,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 3,
+     "base": 0.915808,
+     "slope": 0.985915,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 4,
+     "base": 0.505329,
+     "slope": 1.385685,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 5,
+     "base": 0.670197,
+     "slope": 2.153975,
+     "blocked": false
+    },
+    {
+     "i": -5,
+     "j": 6,
+     "base": 1.001392,
+     "slope": 2.071764,
+     "blocked": true
+    },
+    {
+     "i": -4,
+     "j": -6,
+     "base": 0.768213,
+     "slope": 1.744957,
+     "blocked": true
+    },
+    {
+     "i": -4,
+     "j": -5,
+     "base": 0.088521,
+     "slope": 2.144566,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": -4,
+     "base": 1.351747,
+     "slope": 1.403995,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": -3,
+     "base": 0.861279,
+     "slope": 0.880475,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": -2,
+     "base": 1.212703,
+     "slope": 0.365675,
+     "blocked": true
+    },
+    {
+     "i": -4,
+     "j": -1,
+     "base": 0.073169,
+     "slope": 0.490596,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 0,
+     "base": 0.427099,
+     "slope": 0.820696,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 1,
+     "base": 0.5282,
+     "slope": 0.133894,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 2,
+     "base": 1.175857,
+     "slope": 1.27817,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 3,
+     "base": 1.059554,
+     "slope": 0.501376,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 4,
+     "base": 1.296905,
+     "slope": 1.862634,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 5,
+     "base": 1.427898,
+     "slope": 0.091602,
+     "blocked": false
+    },
+    {
+     "i": -4,
+     "j": 6,
+     "base": 0.95472,
+     "slope": 1.053347,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -6,
+     "base": 0.122233,
+     "slope": 1.162601,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -5,
+     "base": 0.39848,
+     "slope": 1.172497,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -4,
+     "base": 1.18937,
+     "slope": 2.165925,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -3,
+     "base": 0.128368,
+     "slope": 1.11528,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -2,
+     "base": 1.305162,
+     "slope": 0.856861,
+     "blocked": true
+    },
+    {
+     "i": -3,
+     "j": -1,
+     "base": 0.366633,
+     "slope": 1.230955,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 0,
+     "base": 0.802801,
+     "slope": 2.057844,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 1,
+     "base": 1.49545,
+     "slope": 1.52344,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 2,
+     "base": 1.207066,
+     "slope": 1.784994,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 3,
+     "base": 0.001326,
+     "slope": 1.599438,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 4,
+     "base": 0.779049,
+     "slope": 1.479156,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 5,
+     "base": 0.504696,
+     "slope": 0.142064,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": 6,
+     "base": 0.117663,
+     "slope": 0.474487,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -6,
+     "base": 0.253971,
+     "slope": 0.887307,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -5,
+     "base": 1.00246,
+     "slope": 0.996527,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -4,
+     "base": 0.315256,
+     "slope": 0.187111,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -3,
+     "base": 0.993856,
+     "slope": 0.652685,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -2,
+     "base": 0.567764,
+     "slope": 1.246889,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": -1,
+     "base": 0.938144,
+     "slope": 0.417295,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 0,
+     "base": 0.325832,
+     "slope": 1.881808,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 1,
+     "base": 0.972552,
+     "slope": 1.914112,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 2,
+     "base": 0.411464,
+     "slope": 0.444588,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 3,
+     "base": 0.683349,
+     "slope": 1.222496,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 4,
+     "base": 1.208322,
+     "slope": 0.215748,
+     "blocked": false
+    },
+    {
+     "i": -2,
+     "j": 5,
+     "base": 0.890971,
+     "slope": 0.809133,
+     "blocked": true
+    },
+    {
+     "i": -2,
+     "j": 6,
+     "base": 0.179597,
+     "slope": 0.416599,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": -6,
+     "base": 1.598862,
+     "slope": 0.857779,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": -5,
+     "base": 0.307126,
+     "slope": 0.399397,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": -4,
+     "base": 1.141645,
+     "slope": 0.577246,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": -3,
+     "base": 0.587075,
+     "slope": 0.585882,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": -2,
+     "base": 0.596343,
+     "slope": 1.715096,
+     "blocked": true
+    },
+    {
+     "i": -1,
+     "j": -1,
+     "base": 1.34867,
+     "slope": 1.954313,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 0,
+     "base": 0.752689,
+     "slope": 1.200296,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 1,
+     "base": 0.376396,
+     "slope": 1.32296,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 2,
+     "base": 1.177731,
+     "slope": 0.61884,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 3,
+     "base": 0.611295,
+     "slope": 1.551199,
+     "blocked": true
+    },
+    {
+     "i": -1,
+     "j": 4,
+     "base": 0.264284,
+     "slope": 1.129441,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 5,
+     "base": 0.662797,
+     "slope": 1.533935,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 6,
+     "base": 0.524529,
+     "slope": 0.111879,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -6,
+     "base": 0.64171,
+     "slope": 0.391678,
+     "blocked": true
+    },
+    {
+     "i": 0,
+     "j": -5,
+     "base": 1.279458,
+     "slope": 1.102619,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -4,
+     "base": 0.565606,
+     "slope": 0.643702,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -3,
+     "base": 0.143886,
+     "slope": 2.148833,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -2,
+     "base": 0.373816,
+     "slope": 0.09066,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -1,
+     "base": 0.48363,
+     "slope": 1.823274,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 0,
+     "base": 1.347454,
+     "slope": 0.482598,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "base": 1.196707,
+     "slope": 1.14371,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "base": 1.586713,
+     "slope": 0.883934,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "base": 0.755411,
+     "slope": 0.453951,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "base": 0.57778,
+     "slope": 0.752642,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "base": 0.743396,
+     "slope": 2.178884,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "base": 1.367416,
+     "slope": 0.873945,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -6,
+     "base": 0.265834,
+     "slope": 0.060373,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -5,
+     "base": 1.160814,
+     "slope": 1.259669,
+     "blocked": true
+    },
+    {
+     "i": 1,
+     "j": -4,
+     "base": 1.230964,
+     "slope": 0.701829,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -3,
+     "base": 0.054232,
+     "slope": 1.553117,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -2,
+     "base": 0.120009,
+     "slope": 0.452643,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -1,
+     "base": 1.209411,
+     "slope": 1.60034,
+     "blocked": true
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "base": 1.090408,
+     "slope": 0.868891,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "base": 0.579292,
+     "slope": 1.877667,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "base": 0.697351,
+     "slope": 2.194684,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "base": 1.596676,
+     "slope": 0.694262,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "base": 0.412851,
+     "slope": 0.60092,
+     "blocked": true
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "base": 0.915901,
+     "slope": 0.375333,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "base": 0.308238,
+     "slope": 0.953799,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -6,
+     "base": 0.95042,
+     "slope": 0.807948,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -5,
+     "base": 1.570431,
+     "slope": 2.189809,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -4,
+     "base": 0.791308,
+     "slope": 1.142411,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -3,
+     "base": 0.289761,
+     "slope": 2.167971,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -2,
+     "base": 1.197488,
+     "slope": 0.301424,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -1,
+     "base": 1.439447,
+     "slope": 0.010134,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "base": 0.824693,
+     "slope": 0.610268,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "base": 0.598116,
+     "slope": 0.871723,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "base": 0.549733,
+     "slope": 0.979033,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "base": 1.231633,
+     "slope": 2.181625,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "base": 1.331226,
+     "slope": 1.800976,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "base": 1.358906,
+     "slope": 0.453943,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "base": 0.430798,
+     "slope": 0.450586,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -6,
+     "base": 0.832191,
+     "slope": 0.444024,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -5,
+     "base": 0.034608,
+     "slope": 1.430222,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -4,
+     "base": 0.544989,
+     "slope": 1.314897,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -3,
+     "base": 0.764053,
+     "slope": 0.26808,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -2,
+     "base": 1.554293,
+     "slope": 1.308026,
+     "blocked": true
+    },
+    {
+     "i": 3,
+     "j": -1,
+     "base": 0.413545,
+     "slope": 1.566086,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "base": 1.069284,
+     "slope": 1.081126,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "base": 0.126,
+     "slope": 0.172283,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "base": 1.502978,
+     "slope": 0.768538,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "base": 0.22312,
+     "slope": 1.789598,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "base": 1.380865,
+     "slope": 0.802678,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "base": 0.820935,
+     "slope": 1.39802,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "base": 0.262518,
+     "slope": 1.409991,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": -6,
+     "base": 1.560797,
+     "slope": 1.693507,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": -5,
+     "base": 1.560181,
+     "slope": 1.328808,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": -4,
+     "base": 0.350841,
+     "slope": 2.143512,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": -3,
+     "base": 0.908901,
+     "slope": 1.541534,
+     "blocked": true
+    },
+    {
+     "i": 4,
+     "j": -2,
+     "base": 0.557804,
+     "slope": 1.560173,
+     "blocked": true
+    },
+    {
+     "i": 4,
+     "j": -1,
+     "base": 0.624455,
+     "slope": 1.102756,
+     "blocked": true
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "base": 1.14816,
+     "slope": 1.074058,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "base": 0.64822,
+     "slope": 0.249091,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "base": 0.195625,
+     "slope": 1.702748,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "base": 1.364704,
+     "slope": 1.830397,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "base": 0.89052,
+     "slope": 1.873116,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "base": 1.299559,
+     "slope": 0.812425,
+     "blocked": false
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "base": 0.244256,
+     "slope": 1.561171,
+     "blocked": true
+    },
+    {
+     "i": 5,
+     "j": -6,
+     "base": 0.07531,
+     "slope": 2.168816,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": -5,
+     "base": 1.403344,
+     "slope": 0.122491,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": -4,
+     "base": 1.426523,
+     "slope": 1.794147,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": -3,
+     "base": 0.236257,
+     "slope": 1.15502,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": -2,
+     "base": 1.173944,
+     "slope": 0.344728,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": -1,
+     "base": 0.106444,
+     "slope": 1.189247,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "base": 1.489253,
+     "slope": 0.136956,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "base": 1.492523,
+     "slope": 0.647779,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "base": 1.187578,
+     "slope": 2.169005,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "base": 0.748318,
+     "slope": 1.623763,
+     "blocked": true
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "base": 0.020434,
+     "slope": 0.027216,
+     "blocked": false
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "base": 0.7745,
+     "slope": 2.107658,
+     "blocked": true
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "base": 0.403057,
+     "slope": 1.307414,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": -6,
+     "base": 1.304736,
+     "slope": 2.083107,
+     "blocked": true
+    },
+    {
+     "i": 6,
+     "j": -5,
+     "base": 1.407624,
+     "slope": 0.880875,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": -4,
+     "base": 0.204934,
+     "slope": 1.83193,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": -3,
+     "base": 0.942764,
+     "slope": 0.437755,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": -2,
+     "base": 0.714986,
+     "slope": 2.021566,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": -1,
+     "base": 0.230249,
+     "slope": 2.015035,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "base": 0.217482,
+     "slope": 0.528239,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "base": 0.439092,
+     "slope": 1.939056,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "base": 0.142841,
+     "slope": 1.685048,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "base": 1.210303,
+     "slope": 2.102573,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "base": 1.111937,
+     "slope": 2.171864,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "base": 0.552299,
+     "slope": 1.245798,
+     "blocked": false
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "base": 1.263293,
+     "slope": 0.29961,
+     "blocked": false
+    }
+   ],
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "wall",
+     "i": -2,
+     "j": 0,
+     "level": 0,
+     "side": 0,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": 2,
+    "j": 4,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "floor",
+     "i": -1,
+     "j": -4,
+     "level": 0,
+     "side": 0,
+     "dir": 2
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": -3,
+    "j": 3,
+    "level": 0,
+    "side": 1,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": -1,
+    "j": 0,
+    "level": 1,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 3,
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "floor",
+     "i": 1,
+     "j": -2,
+     "level": 0,
+     "side": 0,
+     "dir": 3
+    },
+    {
+     "kind": "wall",
+     "i": -2,
+     "j": -3,
+     "level": 0,
+     "side": 1,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": -3,
+    "j": -2,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": -4,
+    "j": -4,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   },
+   "reach": 4,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": 3,
+    "j": -4,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 3,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": 2,
+    "j": 2,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": "Không có gì đỡ: cần tháp canh, hai vách bên dưới, hay sàn kề bên."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": -1,
+    "j": 2,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "tower",
+     "i": -3,
+     "j": -3,
+     "level": 0,
+     "side": 0,
+     "dir": 2
+    },
+    {
+     "kind": "stairs",
+     "i": 3,
+     "j": -1,
+     "level": 0,
+     "side": 0,
+     "dir": 1
+    },
+    {
+     "kind": "tower",
+     "i": -3,
+     "j": 3,
+     "level": 0,
+     "side": 0,
+     "dir": 1
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": 1,
+    "j": 3,
+    "level": 0,
+    "side": 1,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": 1,
+    "j": -1,
+    "level": 3,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Cao quá rồi."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": -4,
+    "j": 0,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 3,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 0,
+    "j": -2,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 0,
+    "j": 4,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": -3,
+    "j": -3,
+    "level": 0,
+    "side": 0,
+    "dir": 3
+   },
+   "reach": 4,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": 2,
+    "j": -2,
+    "level": 2,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 4,
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 0,
+    "j": 3,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": 2,
+    "j": -3,
+    "level": 3,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Cao quá rồi."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "tower",
+     "i": -2,
+     "j": 3,
+     "level": 0,
+     "side": 0,
+     "dir": 1
+    },
+    {
+     "kind": "stairs",
+     "i": -1,
+     "j": -3,
+     "level": 0,
+     "side": 0,
+     "dir": 1
+    },
+    {
+     "kind": "tower",
+     "i": -1,
+     "j": 1,
+     "level": 0,
+     "side": 0,
+     "dir": 3
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": -3,
+    "j": 1,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "floor",
+     "i": -2,
+     "j": 3,
+     "level": 0,
+     "side": 0,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "floor",
+    "i": -3,
+    "j": -4,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": -3,
+    "j": 4,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": -1,
+    "j": -3,
+    "level": 3,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Cao quá rồi."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": 0,
+    "j": 0,
+    "level": 2,
+    "side": 0,
+    "dir": 2
+   },
+   "reach": 2,
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "floor",
+     "i": 2,
+     "j": -2,
+     "level": 0,
+     "side": 0,
+     "dir": 2
+    }
+   ],
+   "p": {
+    "kind": "wall",
+    "i": 1,
+    "j": 4,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "stairs",
+     "i": -1,
+     "j": 1,
+     "level": 0,
+     "side": 0,
+     "dir": 1
+    }
+   ],
+   "p": {
+    "kind": "tower",
+    "i": -1,
+    "j": 1,
+    "level": 0,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": "Chỗ này đã có cầu thang hay tháp."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "wall",
+     "i": 0,
+     "j": 2,
+     "level": 0,
+     "side": 1,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "floor",
+    "i": 0,
+    "j": 3,
+    "level": 3,
+    "side": 0,
+    "dir": 3
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": -1,
+    "j": -3,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "wall",
+     "i": 0,
+     "j": 2,
+     "level": 0,
+     "side": 1,
+     "dir": 0
+    }
+   ],
+   "p": {
+    "kind": "tower",
+    "i": 2,
+    "j": 1,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": -3,
+    "j": -2,
+    "level": 1,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": 1,
+    "j": 4,
+    "level": 2,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": 3,
+    "j": 0,
+    "level": 1,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 1,
+    "j": 1,
+    "level": 3,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": -1,
+    "j": -4,
+    "level": 1,
+    "side": 0,
+    "dir": 0
+   },
+   "reach": 4,
+   "out": "Không có gì đỡ: cần tháp canh, hai vách bên dưới, hay sàn kề bên."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 0,
+    "j": 0,
+    "level": 2,
+    "side": 1,
+    "dir": 0
+   },
+   "reach": 3,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [
+    {
+     "kind": "tower",
+     "i": -2,
+     "j": -4,
+     "level": 0,
+     "side": 0,
+     "dir": 2
+    },
+    {
+     "kind": "floor",
+     "i": 1,
+     "j": -2,
+     "level": 0,
+     "side": 0,
+     "dir": 3
+    }
+   ],
+   "p": {
+    "kind": "tower",
+    "i": -3,
+    "j": 1,
+    "level": 1,
+    "side": 0,
+    "dir": 3
+   },
+   "reach": 4,
+   "out": "Phải đặt trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "floor",
+    "i": 2,
+    "j": 3,
+    "level": 0,
+    "side": 0,
+    "dir": 1
+   },
+   "reach": 2,
+   "out": "Quá xa lửa trại."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "wall",
+    "i": 1,
+    "j": -2,
+    "level": 3,
+    "side": 1,
+    "dir": 0
+   },
+   "reach": 2,
+   "out": "Vách phải dựng trên sàn."
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "tower",
+    "i": 2,
+    "j": -2,
+    "level": 0,
+    "side": 0,
+    "dir": 2
+   },
+   "reach": 4,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": -2,
+    "j": 2,
+    "level": 0,
+    "side": 0,
+    "dir": 2
+   },
+   "reach": 4,
+   "out": null
+  },
+  {
+   "pieces": [],
+   "p": {
+    "kind": "stairs",
+    "i": 0,
+    "j": 0,
+    "level": 0,
+    "side": 0,
+    "dir": 2
+   },
+   "reach": 2,
+   "out": "Sát đống lửa quá, cháy nhà mất."
+  }
+ ],
+ "snapTerrainCells": [
+  {
+   "cx": 21.90305412746966,
+   "cz": 8.781339917331934,
+   "waterline": 0.37781301024369895,
+   "obstacles": [
+    {
+     "x": 23.965667674317956,
+     "z": 8.168063715100288,
+     "r": 1.240348172839731
+    },
+    {
+     "x": 15.967471295967698,
+     "z": 9.309060044586658,
+     "r": 1.9202446745475754
+    }
+   ],
+   "structure": [
+    {
+     "i": 3,
+     "j": 3
+    },
+    {
+     "i": 1,
+     "j": 3
+    }
+   ],
+   "queries": [
+    {
+     "i": 2,
+     "j": 1,
+     "base": 2.5,
+     "slope": 0.3283611582078034,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -3,
+     "base": 1.25,
+     "slope": 0.1586469519801439,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -1,
+     "base": 2.5,
+     "slope": 0.294761158207804,
+     "blocked": false
+    },
+    {
+     "i": 3,
+     "j": -2,
+     "base": 2.5,
+     "slope": 0.30316115820780354,
+     "blocked": false
+    }
+   ]
+  },
+  {
+   "cx": -13.93217490054667,
+   "cz": 29.02658228762448,
+   "waterline": 0.26742864260450006,
+   "obstacles": [
+    {
+     "x": -15.769369089975953,
+     "z": 21.843167224898934,
+     "r": 0.9801955495495349
+    },
+    {
+     "x": -7.1064774710685015,
+     "z": 31.852486500516534,
+     "r": 0.873620052007027
+    },
+    {
+     "x": -13.32294068299234,
+     "z": 35.9259651247412,
+     "r": 1.3630806248402223
+    }
+   ],
+   "structure": [
+    {
+     "i": 1,
+     "j": 0
+    }
+   ],
+   "queries": [
+    {
+     "i": -3,
+     "j": 2,
+     "base": -2.5,
+     "slope": 0.45635895053222697,
+     "blocked": true
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "base": -1.25,
+     "slope": 0.42275895053222756,
+     "blocked": true
+    },
+    {
+     "i": -2,
+     "j": 1,
+     "base": -2,
+     "slope": 0.4311589505322271,
+     "blocked": true
+    },
+    {
+     "i": -2,
+     "j": -1,
+     "base": -1.5,
+     "slope": 0.39755895053222723,
+     "blocked": true
+    }
+   ]
+  },
+  {
+   "cx": 4.3751766392961144,
+   "cz": 21.63700091186911,
+   "waterline": 0.01596352062188089,
+   "obstacles": [
+    {
+     "x": -0.6216507805511355,
+     "z": 21.97343080956489,
+     "r": 0.5512971087591723
+    },
+    {
+     "x": 1.3895545350387692,
+     "z": 23.884305433370173,
+     "r": 1.4849277753382921
+    },
+    {
+     "x": -0.8426666101440787,
+     "z": 28.607958843000233,
+     "r": 1.965884723002091
+    }
+   ],
+   "structure": [
+    {
+     "i": -2,
+     "j": -2
+    }
+   ],
+   "queries": [
+    {
+     "i": 1,
+     "j": 1,
+     "base": 0.75,
+     "slope": 0.3133167105164378,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "base": 1,
+     "slope": 0.3217167105164379,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 0,
+     "base": 0.25,
+     "slope": 0.3133167105164377,
+     "blocked": true
+    },
+    {
+     "i": -1,
+     "j": -2,
+     "base": 0.5,
+     "slope": 0.27971671051643787,
+     "blocked": false
+    }
+   ]
+  },
+  {
+   "cx": 21.7367800232023,
+   "cz": 6.2181465793401,
+   "waterline": -0.18649785337038338,
+   "obstacles": [],
+   "structure": [
+    {
+     "i": -3,
+     "j": -3
+    }
+   ],
+   "queries": [
+    {
+     "i": -2,
+     "j": 2,
+     "base": 1.5,
+     "slope": 0.2323246049092711,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -3,
+     "base": 2.25,
+     "slope": 0.24541057303920333,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -3,
+     "base": 1.75,
+     "slope": 0.19501057303920355,
+     "blocked": false
+    },
+    {
+     "i": -1,
+     "j": 0,
+     "base": 1.75,
+     "slope": 0.22021057303920366,
+     "blocked": false
+    }
+   ]
+  },
+  {
+   "cx": -26.602255892939866,
+   "cz": -6.0979671170935035,
+   "waterline": -0.49700472597032785,
+   "obstacles": [
+    {
+     "x": -23.04821137804538,
+     "z": -4.502188245765865,
+     "r": 0.6700951823731884
+    },
+    {
+     "x": -22.65117171499878,
+     "z": -7.085022310726345,
+     "r": 1.9344616518355906
+    },
+    {
+     "x": -31.866566308774054,
+     "z": -1.5040137274190784,
+     "r": 1.4254766809754074
+    }
+   ],
+   "structure": [
+    {
+     "i": 3,
+     "j": -3
+    },
+    {
+     "i": 2,
+     "j": -1
+    }
+   ],
+   "queries": [
+    {
+     "i": -3,
+     "j": -2,
+     "base": 1.25,
+     "slope": 0.3388075653564184,
+     "blocked": false
+    },
+    {
+     "i": 2,
+     "j": -3,
+     "base": 1.25,
+     "slope": 0.22960756535641824,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": -2,
+     "base": 1,
+     "slope": 0.2632075653564184,
+     "blocked": false
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "base": 0.25,
+     "slope": 0.2531377006445081,
+     "blocked": false
+    }
+   ]
+  },
+  {
+   "cx": -18.152056457474828,
+   "cz": -20.750435907393694,
+   "waterline": -0.07950356369838119,
+   "obstacles": [],
+   "structure": [],
+   "queries": [
+    {
+     "i": 0,
+     "j": 1,
+     "base": 1.25,
+     "slope": 0.22387971532419315,
+     "blocked": false
+    },
+    {
+     "i": -3,
+     "j": -2,
+     "base": 2.25,
+     "slope": 0.34987971532419304,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": -3,
+     "base": 2,
+     "slope": 0.2658797153241932,
+     "blocked": false
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "base": 1,
+     "slope": 0.17669151616185907,
+     "blocked": false
+    }
+   ]
+  }
+ ],
+ "clientThrow": [
+  {
+   "local": {
+    "x": 15.084204347804189,
+    "y": 0.8382797660306096,
+    "z": 29.744480727240443
+   },
+   "fwd": {
+    "x": 0.6617284543686663,
+    "y": -0.024546501627752126,
+    "z": 0.7493416590158957
+   },
+   "underhand": true,
+   "out": {
+    "eye": [
+     15.415068574988522,
+     1.8260065152167335,
+     30.119151556748392
+    ],
+    "v": [
+     5.293827634949331,
+     1.803627986977983,
+     5.994733272127165
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": 23.583367676474154,
+    "y": 2.244521465152502,
+    "z": -6.6620499501004815
+   },
+   "fwd": {
+    "x": -0.8755910868710827,
+    "y": 0.2992391994058675,
+    "z": 0.37920462830884794
+   },
+   "underhand": true,
+   "out": {
+    "eye": [
+     23.145572133038613,
+     3.394141064855436,
+     -6.472447635946057
+    ],
+    "v": [
+     -7.004728694968661,
+     4.39391359524694,
+     3.0336370264707835
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": 19.917065338231623,
+    "y": 0.8513556376565248,
+    "z": -1.9215603545308113
+   },
+   "fwd": {
+    "x": 0.6495818351391149,
+    "y": 0.7082387484388,
+    "z": 0.2764802247307062
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     20.24185625580118,
+     2.705475011875925,
+     -1.7833202421654581
+    ],
+    "v": [
+     11.042891197364954,
+     15.5400587234596,
+     4.700163820422006
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -16.59838145133108,
+    "y": 2.0528454843442887,
+    "z": -3.1005786499008536
+   },
+   "fwd": {
+    "x": -0.6083642378105779,
+    "y": 0.5658048592458369,
+    "z": -0.5565589056038484
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     -16.902563570236367,
+     3.8357479139672073,
+     -3.378858102702778
+    ],
+    "v": [
+     -10.342192042779825,
+     13.118682607179228,
+     -9.461501395265422
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -7.941498784348369,
+    "y": 2.1285818140022457,
+    "z": -5.638056909665465
+   },
+   "fwd": {
+    "x": 0.5242037818494346,
+    "y": 0.7647294424116661,
+    "z": -0.37469891246638626
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     -7.679396893423651,
+     4.010946535208078,
+     -5.825406365898658
+    ],
+    "v": [
+     8.911464291440389,
+     16.500400520998323,
+     -6.3698815119285666
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": 1.295753214508295,
+    "y": 0.11157643189653754,
+    "z": 8.815690577030182
+   },
+   "fwd": {
+    "x": -0.29420041621792326,
+    "y": -0.5498710210388793,
+    "z": 0.7817211621280704
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     1.1486530063993334,
+     1.3366409213770978,
+     9.206551158094218
+    ],
+    "v": [
+     -5.001407075704695,
+     -5.8478073576609475,
+     13.289259756177197
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -0.6381309265270829,
+    "y": 1.9436968190129846,
+    "z": -27.42047382518649
+   },
+   "fwd": {
+    "x": -0.5511192702296056,
+    "y": -0.5293119284744374,
+    "z": -0.6450553715428303
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     -0.9136905616418858,
+     3.179040854775766,
+     -27.743001510957907
+    ],
+    "v": [
+     -9.369027593903295,
+     -5.4983027840654355,
+     -10.965941316228115
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -29.062004587613046,
+    "y": 0.29552531708031893,
+    "z": 14.473224668763578
+   },
+   "fwd": {
+    "x": 0.336948851427009,
+    "y": 0.7731480553790889,
+    "z": 0.5373151365684319
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     -28.89353016189954,
+     2.1820993447698633,
+     14.741882237047793
+    ],
+    "v": [
+     5.728130474259153,
+     16.64351694144451,
+     9.134357321663343
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": 7.74613946210593,
+    "y": 1.2541627697646618,
+    "z": -27.567986184731126
+   },
+   "fwd": {
+    "x": -0.604516634820389,
+    "y": -0.6993388446642514,
+    "z": 0.38142472202140015
+   },
+   "underhand": true,
+   "out": {
+    "eye": [
+     7.443881144695736,
+     1.904493347432536,
+     -27.377273823720426
+    ],
+    "v": [
+     -4.836133078563112,
+     -3.5947107573140116,
+     3.0513977761712012
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": 20.716658136807382,
+    "y": 0.17609593248926103,
+    "z": -9.456881610676646
+   },
+   "fwd": {
+    "x": -0.5157369493154684,
+    "y": 0.4052622703792696,
+    "z": -0.7548363341266859
+   },
+   "underhand": true,
+   "out": {
+    "eye": [
+     20.45878966214965,
+     1.3787270676788959,
+     -9.83429977773999
+    ],
+    "v": [
+     -4.125895594523747,
+     5.242098163034157,
+     -6.0386906730134875
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -28.723040129989386,
+    "y": 1.1068855274934322,
+    "z": 8.26833929400891
+   },
+   "fwd": {
+    "x": -0.43609306373444984,
+    "y": 0.1301167011829898,
+    "z": 0.8904451043360043
+   },
+   "underhand": false,
+   "out": {
+    "eye": [
+     -28.94108666185661,
+     2.671943878084927,
+     8.713561846176912
+    ],
+    "v": [
+     -7.413582083485648,
+     5.711983920110827,
+     15.137566773712074
+    ]
+   }
+  },
+  {
+   "local": {
+    "x": -15.946695045568049,
+    "y": 1.0623122029937804,
+    "z": -28.43576005194336
+   },
+   "fwd": {
+    "x": -0.6289105150363302,
+    "y": 0.1644957523377878,
+    "z": -0.7598767739176946
+   },
+   "underhand": true,
+   "out": {
+    "eye": [
+     -16.261150303086215,
+     2.1445600791626744,
+     -28.81569843890221
+    ],
+    "v": [
+     -5.031284120290642,
+     3.3159660187023023,
+     -6.079014191341557
+    ]
+   }
+  }
+ ],
+ "placeOk": [
+  {
+   "p": {
+    "x": 2.63037889264524,
+    "y": 2.228779039811343,
+    "z": 1.0004845261573792
+   },
+   "o": {
+    "x": 3.897424891591072,
+    "y": 4.5308895840775225,
+    "z": -2.246763590723276
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": 1.2842131755314767,
+    "y": 1.5631877244450152,
+    "z": -2.9755007638596
+   },
+   "o": {
+    "x": -0.8102828194387257,
+    "y": 3.3244185239076613,
+    "z": 0.20366839738562703
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": 0.3578715375624597,
+    "y": 1.5495877470821142,
+    "z": -1.6631417558528483
+   },
+   "o": {
+    "x": 4.1854900433681905,
+    "y": 3.2474176132585852,
+    "z": -4.731476210523397
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -4.019426840823144,
+    "y": 1.0781176567543298,
+    "z": 4.278174613136798
+   },
+   "o": {
+    "x": -3.423120356630534,
+    "y": 0.24754282934591165,
+    "z": 0.846119359601289
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": 4.618137120269239,
+    "y": 1.5033599277958274,
+    "z": -1.5084771043621004
+   },
+   "o": {
+    "x": 1.1092877453193069,
+    "y": 0.4227470404934137,
+    "z": -2.984920011367649
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -3.506702722515911,
+    "y": 1.065816940041259,
+    "z": 1.604604737367481
+   },
+   "o": {
+    "x": -1.2264798781834543,
+    "y": 3.2943735726643353,
+    "z": 4.508579795714468
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -4.3834641319699585,
+    "y": 2.0385183077305555,
+    "z": 0.8789718570187688
+   },
+   "o": {
+    "x": -5.16062330128625,
+    "y": 3.8638005681335925,
+    "z": 3.847338884137571
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -1.4167364011518657,
+    "y": 0.19510845257900655,
+    "z": -3.3789827791042626
+   },
+   "o": {
+    "x": -4.267450194340199,
+    "y": -0.577866227272898,
+    "z": -4.764733624178916
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -0.5654095276258886,
+    "y": 0.12823830102570355,
+    "z": -3.6319803074002266
+   },
+   "o": {
+    "x": 1.2170115956105292,
+    "y": 0.1975276759825646,
+    "z": -3.166701562702656
+   },
+   "out": true
+  },
+  {
+   "p": {
+    "x": -2.33344771200791,
+    "y": 1.909199464833364,
+    "z": -4.313853527419269
+   },
+   "o": {
+    "x": -4.181966122705489,
+    "y": 3.62511309501715,
+    "z": -1.4273201925680041
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -3.2453287579119205,
+    "y": 1.0424141921103,
+    "z": 1.7690562992356718
+   },
+   "o": {
+    "x": -6.357516443356872,
+    "y": 4.4159521019086245,
+    "z": 0.37448050966486335
+   },
+   "out": false
+  },
+  {
+   "p": {
+    "x": -3.7177541409619153,
+    "y": 2.773449019761756,
+    "z": -2.942849835380912
+   },
+   "o": {
+    "x": -5.9390876167453825,
+    "y": 5.288814753619954,
+    "z": -2.177905609831214
+   },
+   "out": true
+  }
+ ],
+ "clampSpeed": [
+  {
+   "v": [
+    0.08673460007825541,
+    1.2226004469359535,
+    1.5431764026696335
+   ],
+   "out": [
+    0.08673460007825541,
+    1.2226004469359535,
+    1.5431764026696335
+   ]
+  },
+  {
+   "v": [
+    0.14039638583586397,
+    -4.594489476024003,
+    2.102125094423817
+   ],
+   "out": [
+    0.14039638583586397,
+    -4.594489476024003,
+    2.102125094423817
+   ]
+  },
+  {
+   "v": [
+    13.81186499264206,
+    -7.651323036205071,
+    11.282489170824926
+   ],
+   "out": [
+    13.81186499264206,
+    -7.651323036205071,
+    11.282489170824926
+   ]
+  },
+  {
+   "v": [
+    5.296053113924502,
+    -2.522228859476793,
+    8.944746202812679
+   ],
+   "out": [
+    5.296053113924502,
+    -2.522228859476793,
+    8.944746202812679
+   ]
+  },
+  {
+   "v": [
+    0.17793860716731374,
+    -6.969885969939662,
+    7.196723129472529
+   ],
+   "out": [
+    0.17793860716731374,
+    -6.969885969939662,
+    7.196723129472529
+   ]
+  },
+  {
+   "v": [
+    1.136209540383691,
+    2.6126944096325766,
+    2.91016266828434
+   ],
+   "out": [
+    1.136209540383691,
+    2.6126944096325766,
+    2.91016266828434
+   ]
+  },
+  {
+   "v": [
+    -0.8608407403308843,
+    4.510668425943431,
+    -3.443460170799639
+   ],
+   "out": [
+    -0.8608407403308843,
+    4.510668425943431,
+    -3.443460170799639
+   ]
+  },
+  {
+   "v": [
+    8.29933995425439,
+    5.0368525907015975,
+    0.36913156594839763
+   ],
+   "out": [
+    8.29933995425439,
+    5.0368525907015975,
+    0.36913156594839763
+   ]
+  }
+ ],
+ "flight": [
+  {
+   "kind": "flash",
+   "o": [
+    2.1522344346158206,
+    2.2233175546862185,
+    3.9942071703262627
+   ],
+   "v": [
+    -8.524339005380137,
+    4.049336877887969,
+    -16.508591365115443
+   ],
+   "dt": 0.04401677542366088,
+   "boxes": [
+    {
+     "x": -10.245448686182499,
+     "y": 1.9764390012715012,
+     "z": -4.01726515032351,
+     "w": 1.0434945379383862,
+     "h": 1.3140579583123326,
+     "d": 3.860486784717068,
+     "rot": 2.943929257235933,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -2.983767045661807,
+     "y": 2.279578633722849,
+     "z": 17.55372928455472,
+     "w": 1.061179231153801,
+     "h": 1.467891394160688,
+     "d": 2.486247817752883,
+     "rot": 2.562009197326732,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -11.832333197817206,
+     "y": 2.2574089736444876,
+     "z": 7.017762856557965,
+     "w": 1.0128834140487015,
+     "h": 1.7292124489322305,
+     "d": 3.902862365124747,
+     "rot": 2.240118313073649,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 7.045917501673102,
+     "y": 2.276368206483312,
+     "z": 1.9162733014672995,
+     "w": 2.6413018798921257,
+     "h": 2.7298669181764126,
+     "d": 2.0347469286061823,
+     "rot": 1.914513621096996,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -15.636137900874019,
+     "y": 0.8855448286049068,
+     "z": 6.314513646066189,
+     "w": 3.918729045893997,
+     "h": 2.043493390083313,
+     "d": 3.867674956098199,
+     "rot": 2.0130827576628954,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 1.7770205189808506,
+     "y": 2.3757232864056674,
+     "z": 3.2675522116469886,
+     "vx": -8.524339005380137,
+     "vy": 3.1690013694147514,
+     "vz": -16.508591365115443,
+     "fuse": 1.5559832245763392,
+     "bounced": 0
+    },
+    {
+     "x": 1.4018066033458803,
+     "y": 2.4893794877511772,
+     "z": 2.5408972529677145,
+     "vx": -8.524339005380137,
+     "vy": 2.288665860941534,
+     "vz": -16.508591365115443,
+     "fuse": 1.5119664491526783,
+     "bounced": 0
+    },
+    {
+     "x": 1.02659268771091,
+     "y": 2.5642861587227475,
+     "z": 1.8142422942884406,
+     "vx": -8.524339005380137,
+     "vy": 1.4083303524683166,
+     "vz": -16.508591365115443,
+     "fuse": 1.4679496737290174,
+     "bounced": 0
+    },
+    {
+     "x": 0.6513787720759396,
+     "y": 2.6004432993203777,
+     "z": 1.0875873356091672,
+     "vx": -8.524339005380137,
+     "vy": 0.5279948439950992,
+     "vz": -16.508591365115443,
+     "fuse": 1.4239328983053565,
+     "bounced": 0
+    },
+    {
+     "x": 0.27616485644096933,
+     "y": 2.597850909544068,
+     "z": 0.3609323769298937,
+     "vx": -8.524339005380137,
+     "vy": -0.35234066447811835,
+     "vz": -16.508591365115443,
+     "fuse": 1.3799161228816956,
+     "bounced": 0
+    },
+    {
+     "x": -0.0990490591940009,
+     "y": 2.556508989393818,
+     "z": -0.3657225817493799,
+     "vx": -8.524339005380137,
+     "vy": -1.2326761729513358,
+     "vz": -16.508591365115443,
+     "fuse": 1.3358993474580347,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "smoke",
+   "o": [
+    0.7390533736906946,
+    1.5147865205071867,
+    -2.0936695602722466
+   ],
+   "v": [
+    -6.628458168804087,
+    3.09842861589992,
+    8.53650416538683
+   ],
+   "dt": 0.04893691607518122,
+   "boxes": [
+    {
+     "x": -10.373950563371181,
+     "y": 1.815131687442772,
+     "z": -8.154211658984423,
+     "w": 2.4385706081520766,
+     "h": 2.073704693466425,
+     "d": 1.2292310832999647,
+     "rot": 1.7944690248720012,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 5.17411177046597,
+     "y": 1.9669653942110017,
+     "z": 18.65882189013064,
+     "w": 1.4165054054465145,
+     "h": 2.649400102440268,
+     "d": 1.4220748916268349,
+     "rot": 1.9477776710896255,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 8.093331092968583,
+     "y": 1.500661327270791,
+     "z": -12.07801939919591,
+     "w": 3.986910307314247,
+     "h": 2.176970743574202,
+     "d": 3.0808240249753,
+     "rot": 0.9337621677194617,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.32774374820291996,
+     "y": 0.9195824207272381,
+     "z": -0.10182911530137062,
+     "w": 1.2831560433842242,
+     "h": 2.3329686098732054,
+     "d": 3.6415113357361406,
+     "rot": 1.7507612751259283,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 0.41467707257607944,
+     "y": 1.6344831049157633,
+     "z": -1.6759193723552763,
+     "vx": -6.628458168804087,
+     "vy": 2.1196902943962956,
+     "vz": 8.53650416538683,
+     "fuse": 1.9510630839248189,
+     "bounced": 0
+    },
+    {
+     "x": 0.09030077146146437,
+     "y": 1.7062832542253532,
+     "z": -1.258169184438306,
+     "vx": -6.628458168804087,
+     "vy": 1.1409519728926711,
+     "vz": 8.53650416538683,
+     "fuse": 1.9021261678496377,
+     "bounced": 0
+    },
+    {
+     "x": -0.125950095948279,
+     "y": 1.7275408898211984,
+     "z": -0.9796690591603259,
+     "vx": 2.1211066140173083,
+     "vy": 0.16221365138904664,
+     "vz": -2.7316813329237863,
+     "fuse": 1.8531892517744566,
+     "bounced": 1
+    },
+    {
+     "x": -0.022149679591602175,
+     "y": 1.703548168932815,
+     "z": -1.1133491192937566,
+     "vx": 2.1211066140173083,
+     "vy": -0.8165246701145779,
+     "vz": -2.7316813329237863,
+     "fuse": 1.8042523356992755,
+     "bounced": 1
+    },
+    {
+     "x": 0.08165073676507464,
+     "y": 1.6316590129454451,
+     "z": -1.2470291794271873,
+     "vx": 2.1211066140173083,
+     "vy": -1.7952629916182024,
+     "vz": -2.7316813329237863,
+     "fuse": 1.7553154196240943,
+     "bounced": 1
+    },
+    {
+     "x": 0.18545115312175148,
+     "y": 1.5118734218590888,
+     "z": -1.380709239560618,
+     "vx": 2.1211066140173083,
+     "vy": -2.774001313121827,
+     "vz": -2.7316813329237863,
+     "fuse": 1.7063785035489132,
+     "bounced": 1
+    }
+   ]
+  },
+  {
+   "kind": "smoke",
+   "o": [
+    4.294403069652617,
+    2.3056742888875306,
+    -0.14387460658326745
+   ],
+   "v": [
+    5.340755808280678,
+    1.9263746341862824,
+    7.502567073399518
+   ],
+   "dt": 0.021667853109538556,
+   "boxes": [
+    {
+     "x": 8.290180275216699,
+     "y": 2.9248131382046267,
+     "z": 8.26767890714109,
+     "w": 1.7227686257101595,
+     "h": 1.784408550709486,
+     "d": 1.0608950867317617,
+     "rot": 0.43280860375845664,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 6.382344774901867,
+     "y": 2.866010947152972,
+     "z": 6.608998039737344,
+     "w": 2.2370283792261034,
+     "h": 1.6811212017200887,
+     "d": 1.1133184847421944,
+     "rot": 0.2295109078905488,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 11.661082860082388,
+     "y": 2.6019024023553357,
+     "z": -5.505240010097623,
+     "w": 1.9903177057858557,
+     "h": 1.8843614589422941,
+     "d": 2.4222133429721,
+     "rot": 1.1784752141200994,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 2.551718819886446,
+     "y": 1.6300343705806881,
+     "z": 19.57508056424558,
+     "w": 3.461554907495156,
+     "h": 2.251021427102387,
+     "d": 2.7288302928209305,
+     "rot": 1.5981229460182738,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -17.667292077094316,
+     "y": 2.3074173637432978,
+     "z": -2.7614290174096823,
+     "w": 2.882989521836862,
+     "h": 1.2597170188091695,
+     "d": 3.2034109625965357,
+     "rot": 2.8934560307091672,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 4.410125782000357,
+     "y": 2.3411547467166662,
+     "z": 0.018689914707613872,
+     "vx": 5.340755808280678,
+     "vy": 1.4930175719955114,
+     "vz": 7.502567073399518,
+     "fuse": 1.9783321468904616,
+     "bounced": 0
+    },
+    {
+     "x": 4.5258484943480966,
+     "y": 2.367245287378271,
+     "z": 0.1812544359984952,
+     "vx": 5.340755808280678,
+     "vy": 1.0596605098047407,
+     "vz": 7.502567073399518,
+     "fuse": 1.956664293780923,
+     "bounced": 0
+    },
+    {
+     "x": 4.641571206695836,
+     "y": 2.3839459108723453,
+     "z": 0.3438189572893765,
+     "vx": 5.340755808280678,
+     "vy": 0.6263034476139696,
+     "vz": 7.502567073399518,
+     "fuse": 1.9349964406713847,
+     "bounced": 0
+    },
+    {
+     "x": 4.757293919043576,
+     "y": 2.3912566171988887,
+     "z": 0.5063834785802578,
+     "vx": 5.340755808280678,
+     "vy": 0.19294638542319853,
+     "vz": 7.502567073399518,
+     "fuse": 1.9133285875618462,
+     "bounced": 0
+    },
+    {
+     "x": 4.873016631391316,
+     "y": 2.3891774063579008,
+     "z": 0.668947999871139,
+     "vx": 5.340755808280678,
+     "vy": -0.24041067676757255,
+     "vz": 7.502567073399518,
+     "fuse": 1.8916607344523078,
+     "bounced": 0
+    },
+    {
+     "x": 4.988739343739056,
+     "y": 2.3777082783493824,
+     "z": 0.8315125211620201,
+     "vx": 5.340755808280678,
+     "vy": -0.6737677389583436,
+     "vz": 7.502567073399518,
+     "fuse": 1.8699928813427693,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "flash",
+   "o": [
+    -3.833496323786676,
+    2.9265757957473397,
+    -2.9356907540932298
+   ],
+   "v": [
+    8.222689762767228,
+    0.9595487592822676,
+    1.7415026001179756
+   ],
+   "dt": 0.030777119719423353,
+   "boxes": [
+    {
+     "x": 8.196358503773808,
+     "y": 1.306806572363712,
+     "z": -5.562429092824459,
+     "w": 2.8234348529949784,
+     "h": 1.8682145215570927,
+     "d": 1.3360030802432448,
+     "rot": 0.43467749696536023,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 11.561120180413127,
+     "y": 1.7909677065908909,
+     "z": 11.70160099864006,
+     "w": 2.7691216480452567,
+     "h": 1.8041472281329334,
+     "d": 2.8311615937855095,
+     "rot": 2.344014153072413,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": -3.5804256165423123,
+     "y": 2.943478194812078,
+     "z": -2.8820923200777124,
+     "vx": 8.222689762767228,
+     "vy": 0.34400636489380065,
+     "vz": 1.7415026001179756,
+     "fuse": 1.5692228802805768,
+     "bounced": 0
+    },
+    {
+     "x": -3.3273549092979486,
+     "y": 2.9414359719123415,
+     "z": -2.828493886062195,
+     "vx": 8.222689762767228,
+     "vy": -0.2715360294946664,
+     "vz": 1.7415026001179756,
+     "fuse": 1.5384457605611535,
+     "bounced": 0
+    },
+    {
+     "x": -3.074284202053585,
+     "y": 2.920449127048131,
+     "z": -2.7748954520466778,
+     "vx": 8.222689762767228,
+     "vy": -0.8870784238831333,
+     "vz": 1.7415026001179756,
+     "fuse": 1.5076686408417301,
+     "bounced": 0
+    },
+    {
+     "x": -2.8212134948092213,
+     "y": 2.8805176602194464,
+     "z": -2.7212970180311604,
+     "vx": 8.222689762767228,
+     "vy": -1.5026208182716005,
+     "vz": 1.7415026001179756,
+     "fuse": 1.4768915211223068,
+     "bounced": 0
+    },
+    {
+     "x": -2.5681427875648577,
+     "y": 2.8216415714262872,
+     "z": -2.667698584015643,
+     "vx": 8.222689762767228,
+     "vy": -2.118163212660068,
+     "vz": 1.7415026001179756,
+     "fuse": 1.4461144014028835,
+     "bounced": 0
+    },
+    {
+     "x": -2.315072080320494,
+     "y": 2.7438208606686536,
+     "z": -2.6141001500001257,
+     "vx": 8.222689762767228,
+     "vy": -2.733705607048535,
+     "vz": 1.7415026001179756,
+     "fuse": 1.4153372816834602,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "frag",
+   "o": [
+    1.97520324960351,
+    1.7942640148103237,
+    -1.0119080333970487
+   ],
+   "v": [
+    -1.2511751474649322,
+    22.447365747385387,
+    -12.766098821900831
+   ],
+   "dt": 0.028221404855139555,
+   "boxes": [
+    {
+     "x": -1.6319284588098526,
+     "y": 1.0082224542275071,
+     "z": 13.246414354071021,
+     "w": 1.4740965436212718,
+     "h": 2.041112547274679,
+     "d": 1.6649278451222926,
+     "rot": 1.0441800476159377,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.15124505385756493,
+     "y": 1.0617531936150044,
+     "z": -6.3098258804529905,
+     "w": 1.4882940109819174,
+     "h": 2.989567891228944,
+     "d": 2.7551728570833802,
+     "rot": 1.6547961846747161,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 3.792897881940007,
+     "y": 1.051645482191816,
+     "z": -3.2205318473279476,
+     "w": 3.4618246112950146,
+     "h": 1.90746533498168,
+     "d": 2.434699871111661,
+     "rot": 0.5684845842590637,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.056657934561372,
+     "y": 2.5566669706022367,
+     "z": -11.506694862619042,
+     "w": 1.2751444953028113,
+     "h": 2.6457851412706077,
+     "d": 2.97132620238699,
+     "rot": 2.0138391448265995,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 3.661123812198639,
+     "y": 1.7885292142163962,
+     "z": 0.49088941887021065,
+     "w": 1.82901412807405,
+     "h": 1.3333365586586297,
+     "d": 1.1252624858170748,
+     "rot": 0.3869892231973416,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 1.9424252606553294,
+     "y": 2.371715461477083,
+     "z": -1.3463512541911016,
+     "vx": -1.1614584432075556,
+     "vy": 20.27332793401241,
+     "vz": -11.850693560818453,
+     "fuse": 3.4717785951448605,
+     "bounced": 0
+    },
+    {
+     "x": 1.9096472717071489,
+     "y": 2.933237954303888,
+     "z": -1.6807944749851544,
+     "vx": -1.1614584432075556,
+     "vy": 19.708899836909623,
+     "vz": -11.850693560818453,
+     "fuse": 3.443557190289721,
+     "bounced": 0
+    },
+    {
+     "x": 1.8768692827589684,
+     "y": 3.4788314932907394,
+     "z": -2.0152376957792075,
+     "vx": -1.1614584432075556,
+     "vy": 19.144471739806836,
+     "vz": -11.850693560818453,
+     "fuse": 3.4153357854345816,
+     "bounced": 0
+    },
+    {
+     "x": 1.8440912938107878,
+     "y": 4.008496078437637,
+     "z": -2.349680916573261,
+     "vx": -1.1614584432075556,
+     "vy": 18.580043642704048,
+     "vz": -11.850693560818453,
+     "fuse": 3.387114380579442,
+     "bounced": 0
+    },
+    {
+     "x": 1.8113133048626073,
+     "y": 4.52223170974458,
+     "z": -2.6841241373673146,
+     "vx": -1.1614584432075556,
+     "vy": 18.01561554560126,
+     "vz": -11.850693560818453,
+     "fuse": 3.3588929757243027,
+     "bounced": 0
+    },
+    {
+     "x": 1.7785353159144268,
+     "y": 5.020038387211571,
+     "z": -3.018567358161368,
+     "vx": -1.1614584432075556,
+     "vy": 17.451187448498473,
+     "vz": -11.850693560818453,
+     "fuse": 3.330671570869163,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "flash",
+   "o": [
+    3.581947924103588,
+    1.2423790227621794,
+    -4.492268951144069
+   ],
+   "v": [
+    4.160568486830978,
+    -8.15166373810977,
+    -10.783666838208141
+   ],
+   "dt": 0.021302049735095353,
+   "boxes": [
+    {
+     "x": -13.58150432817638,
+     "y": 2.3057201587362215,
+     "z": -12.811866663396358,
+     "w": 2.777049328899011,
+     "h": 2.517457759939134,
+     "d": 1.885714964941144,
+     "rot": 2.735423412816304,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -2.5751390121877193,
+     "y": 2.6643404761562124,
+     "z": -3.8601107988506556,
+     "w": 2.6705789701081812,
+     "h": 2.9822125206701458,
+     "d": 3.448756616562605,
+     "rot": 1.3150329253369013,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.86699789762497,
+     "y": 0.8716604213695973,
+     "z": -3.1395895313471556,
+     "w": 2.2920360318385065,
+     "h": 2.2565859900787473,
+     "d": 2.893329234328121,
+     "rot": 2.1619086030281562,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -12.776866247877479,
+     "y": 2.8767448362195864,
+     "z": -19.482950931414962,
+     "w": 1.1525454248767346,
+     "h": 2.311824891716242,
+     "d": 3.36201934912242,
+     "rot": 1.5476658269510202,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 3.6705765609363312,
+     "y": 1.0626815120836388,
+     "z": -4.7219831584582765,
+     "vx": 4.160568486830978,
+     "vy": -8.577704732811679,
+     "vz": -10.783666838208141,
+     "fuse": 1.5786979502649048,
+     "bounced": 0
+    },
+    {
+     "x": 3.7592051977690746,
+     "y": 0.8739084549467685,
+     "z": -4.951697365772484,
+     "vx": 4.160568486830978,
+     "vy": -9.003745727513587,
+     "vz": -10.783666838208141,
+     "fuse": 1.5573959005298095,
+     "bounced": 0
+    },
+    {
+     "x": 3.8212452435519952,
+     "y": 0.8874131069954463,
+     "z": -5.1124973108924285,
+     "vx": 2.288312667757038,
+     "vy": 2.4597004879229956,
+     "vz": -5.931016761014479,
+     "fuse": 1.5360938507947142,
+     "bounced": 1
+    },
+    {
+     "x": 3.8699909938100046,
+     "y": 0.9337594048170672,
+     "z": -5.238840124915242,
+     "vx": 2.288312667757038,
+     "vy": 2.033659493221088,
+     "vz": -5.931016761014479,
+     "fuse": 1.5147918010596189,
+     "bounced": 1
+    },
+    {
+     "x": 3.918736744068014,
+     "y": 0.9710301561803586,
+     "z": -5.365182938938056,
+     "vx": 2.288312667757038,
+     "vy": 1.6076184985191813,
+     "vz": -5.931016761014479,
+     "fuse": 1.4934897513245236,
+     "bounced": 1
+    },
+    {
+     "x": 3.967482494326023,
+     "y": 0.9992253610853206,
+     "z": -5.49152575296087,
+     "vx": 2.288312667757038,
+     "vy": 1.1815775038172744,
+     "vz": -5.931016761014479,
+     "fuse": 1.4721877015894282,
+     "bounced": 1
+    }
+   ]
+  },
+  {
+   "kind": "smoke",
+   "o": [
+    2.3692167992703617,
+    2.6874189567752182,
+    3.6860432801768184
+   ],
+   "v": [
+    22.774554520829927,
+    -4.383960207860634,
+    -1.365030316915841
+   ],
+   "dt": 0.027483859765343368,
+   "boxes": [
+    {
+     "x": -16.54450498521328,
+     "y": 1.9743464055936784,
+     "z": -13.841852080076933,
+     "w": 3.63743660133332,
+     "h": 2.7838844368234277,
+     "d": 1.447349676862359,
+     "rot": 2.6690162764068064,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 6.406566873192787,
+     "y": 1.2156885141739622,
+     "z": 13.949318174272776,
+     "w": 3.8570813529659063,
+     "h": 1.1124764615669847,
+     "d": 1.9694165082182735,
+     "rot": 2.984556568909395,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -10.096348272636533,
+     "y": 1.6199792916886508,
+     "z": -1.037919819355011,
+     "w": 2.211478624958545,
+     "h": 1.9905780935660005,
+     "d": 2.23379916860722,
+     "rot": 1.1401023528335446,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -9.081675428897142,
+     "y": 2.849458186654374,
+     "z": 7.698824079707265,
+     "w": 2.8214474038686603,
+     "h": 2.3518545543774962,
+     "d": 3.2144389536697417,
+     "rot": 0.6920393346503546,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 3.970395550131798,
+     "y": 1.2839256239822134,
+     "z": -11.12470486201346,
+     "w": 3.9279458096716553,
+     "h": 2.968594172503799,
+     "d": 2.199386742664501,
+     "rot": 1.0103949171753588,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 2.9951494619390178,
+     "y": 2.5568593085708504,
+     "z": 3.6485269783712617,
+     "vx": 22.774554520829927,
+     "vy": -4.933637403167501,
+     "vz": -1.365030316915841,
+     "fuse": 1.9725161402346567,
+     "bounced": 0
+    },
+    {
+     "x": 3.621082124607674,
+     "y": 2.4111924094144612,
+     "z": 3.611010676565705,
+     "vx": 22.774554520829927,
+     "vy": -5.483314598474369,
+     "vz": -1.365030316915841,
+     "fuse": 1.9450322804693134,
+     "bounced": 0
+    },
+    {
+     "x": 4.24701478727633,
+     "y": 2.2504182593060507,
+     "z": 3.5734943747601484,
+     "vx": 22.774554520829927,
+     "vy": -6.032991793781236,
+     "vz": -1.365030316915841,
+     "fuse": 1.9175484207039701,
+     "bounced": 0
+    },
+    {
+     "x": 4.872947449944988,
+     "y": 2.074536858245619,
+     "z": 3.5359780729545918,
+     "vx": 22.774554520829927,
+     "vy": -6.582668989088104,
+     "vz": -1.365030316915841,
+     "fuse": 1.8900645609386268,
+     "bounced": 0
+    },
+    {
+     "x": 5.498880112613645,
+     "y": 1.8835482062331663,
+     "z": 3.498461771149035,
+     "vx": 22.774554520829927,
+     "vy": -7.132346184394971,
+     "vz": -1.365030316915841,
+     "fuse": 1.8625807011732836,
+     "bounced": 0
+    },
+    {
+     "x": 6.124812775282303,
+     "y": 1.6774523032686923,
+     "z": 3.4609454693434785,
+     "vx": 22.774554520829927,
+     "vy": -7.682023379701839,
+     "vz": -1.365030316915841,
+     "fuse": 1.8350968414079403,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "frag",
+   "o": [
+    2.5091661675833166,
+    1.5336035839281976,
+    -1.8588301888667047
+   ],
+   "v": [
+    0.25019882570350627,
+    0.33852281125848105,
+    4.576711372716353
+   ],
+   "dt": 0.03923228673171252,
+   "boxes": [
+    {
+     "x": -15.430328296497464,
+     "y": 2.3921945756301284,
+     "z": -2.623156998306513,
+     "w": 2.876075099222362,
+     "h": 2.3987527447752655,
+     "d": 3.606715981150046,
+     "rot": 1.086861139008998,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -1.8810918182134628,
+     "y": 1.2123036833945662,
+     "z": -16.197772966697812,
+     "w": 3.4395327421370894,
+     "h": 1.7128490833565593,
+     "d": 2.5212170800659806,
+     "rot": 0.7199702663143419,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -19.837330942973495,
+     "y": 0.8205878887092695,
+     "z": 9.031904302537441,
+     "w": 3.5898234483320266,
+     "h": 1.406067481264472,
+     "d": 3.9616634065750986,
+     "rot": 0.37084650297110594,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -12.246512090787292,
+     "y": 2.4606192701030523,
+     "z": -13.139333045110106,
+     "w": 2.216768893180415,
+     "h": 2.8673468749038875,
+     "d": 3.375377449207008,
+     "rot": 2.591004838574433,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 8.788986401632428,
+     "y": 1.9363526937086135,
+     "z": -18.299851790070534,
+     "w": 3.7806482552550733,
+     "h": 1.5340057383291423,
+     "d": 3.084522727644071,
+     "rot": 0.1418644765391642,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": 2.518982039653254,
+     "y": 1.5263623102953916,
+     "z": -1.6792753360040071,
+     "vx": 0.25019882570350627,
+     "vy": -0.44612292337576936,
+     "vz": 4.576711372716353,
+     "fuse": 3.4607677132682877,
+     "bounced": 0
+    },
+    {
+     "x": 2.528797911723191,
+     "y": 1.4883375902185996,
+     "z": -1.4997204831413096,
+     "vx": 0.25019882570350627,
+     "vy": -1.23076865801002,
+     "vz": 4.576711372716353,
+     "fuse": 3.4215354265365754,
+     "bounced": 0
+    },
+    {
+     "x": 2.5386137837931284,
+     "y": 1.4195294236978215,
+     "z": -1.320165630278612,
+     "vx": 0.25019882570350627,
+     "vy": -2.0154143926442702,
+     "vz": 4.576711372716353,
+     "fuse": 3.382303139804863,
+     "bounced": 0
+    },
+    {
+     "x": 2.5484296558630657,
+     "y": 1.3199378107330573,
+     "z": -1.1406107774159144,
+     "vx": 0.25019882570350627,
+     "vy": -2.800060127278521,
+     "vz": 4.576711372716353,
+     "fuse": 3.3430708530731508,
+     "bounced": 0
+    },
+    {
+     "x": 2.558245527933003,
+     "y": 1.1895627513243066,
+     "z": -0.9610559245532169,
+     "vx": 0.25019882570350627,
+     "vy": -3.5847058619127714,
+     "vz": 4.576711372716353,
+     "fuse": 3.3038385663414385,
+     "bounced": 0
+    },
+    {
+     "x": 2.5680614000029403,
+     "y": 1.0284042454715698,
+     "z": -0.7815010716905193,
+     "vx": 0.25019882570350627,
+     "vy": -4.3693515965470215,
+     "vz": 4.576711372716353,
+     "fuse": 3.264606279609726,
+     "bounced": 0
+    }
+   ]
+  },
+  {
+   "kind": "smoke",
+   "o": [
+    -2.6716839359141886,
+    2.4953564782626927,
+    4.017242512200028
+   ],
+   "v": [
+    4.493107934234052,
+    -11.046380189748023,
+    -5.357839372352689
+   ],
+   "dt": 0.04628332970896736,
+   "boxes": [
+    {
+     "x": -6.771807260811329,
+     "y": 2.9398632830707356,
+     "z": 18.851947924122214,
+     "w": 3.6934523119125515,
+     "h": 1.2836833288893104,
+     "d": 1.6437134137377143,
+     "rot": 0.7192894264346281,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -11.361736031249166,
+     "y": 2.0391929144971073,
+     "z": -5.258812345564365,
+     "w": 3.690305790863931,
+     "h": 1.4332538470625877,
+     "d": 2.1831900789402425,
+     "rot": 2.1085688675226435,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": -2.4637279399760565,
+     "y": 1.955531267063993,
+     "z": 3.769263866001742,
+     "vx": 4.493107934234052,
+     "vy": -11.972046783927372,
+     "vz": -5.357839372352689,
+     "fuse": 1.9537166702910327,
+     "bounced": 0
+    },
+    {
+     "x": -2.2557719440379245,
+     "y": 1.3728631236863138,
+     "z": 3.521285219803456,
+     "vx": 4.493107934234052,
+     "vy": -12.89771337810672,
+     "vz": -5.357839372352689,
+     "fuse": 1.9074333405820654,
+     "bounced": 0
+    },
+    {
+     "x": -2.0478159480997924,
+     "y": 0.7473520481296547,
+     "z": 3.2733065736051703,
+     "vx": 4.493107934234052,
+     "vy": -13.82337997228607,
+     "vz": -5.357839372352689,
+     "fuse": 1.861150010873098,
+     "bounced": 0
+    },
+    {
+     "x": -1.8710533515523802,
+     "y": 0.462423381023798,
+     "z": 3.0625247243366274,
+     "vx": 2.471209363828729,
+     "vy": 4.023591779128575,
+     "vz": -2.9468116547939793,
+     "fuse": 1.8148666811641307,
+     "bounced": 1
+    },
+    {
+     "x": -1.7566775537864077,
+     "y": 0.6200866511655101,
+     "z": 2.92613646892757,
+     "vx": 2.471209363828729,
+     "vy": 3.097925184949227,
+     "vz": -2.9468116547939793,
+     "fuse": 1.7685833514551634,
+     "bounced": 1
+    },
+    {
+     "x": -1.6423017560204352,
+     "y": 0.7349069891282424,
+     "z": 2.789748213518513,
+     "vx": 2.471209363828729,
+     "vy": 2.1722585907698795,
+     "vz": -2.9468116547939793,
+     "fuse": 1.7223000217461961,
+     "bounced": 1
+    }
+   ]
+  },
+  {
+   "kind": "frag",
+   "o": [
+    -1.625936299096793,
+    1.4759033429436386,
+    -0.7088334742002189
+   ],
+   "v": [
+    25.49742626396964,
+    -4.723965008282955,
+    -6.37772199152001
+   ],
+   "dt": 0.03605686641763896,
+   "boxes": [
+    {
+     "x": 5.684930961579084,
+     "y": 2.4683711312245578,
+     "z": 4.563221959397197,
+     "w": 3.2813907051458955,
+     "h": 1.3873046697117388,
+     "d": 1.053186148405075,
+     "rot": 2.499888296050418,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -18.078158339485526,
+     "y": 2.5129609969444573,
+     "z": -19.437570609152317,
+     "w": 3.9290548723656684,
+     "h": 2.999295599758625,
+     "d": 3.0725343527738005,
+     "rot": 3.0321314109353836,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 19.63078087195754,
+     "y": 1.8578955573029816,
+     "z": 13.626701887696981,
+     "w": 1.6945370298344642,
+     "h": 1.881959434133023,
+     "d": 1.099369358504191,
+     "rot": 0.9591299059875843,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.3418623749166727,
+     "y": 1.2739086978835985,
+     "z": -15.30605592764914,
+     "w": 3.2338534579612315,
+     "h": 1.933127981144935,
+     "d": 3.492000617319718,
+     "rot": 2.4837081104921723,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -3.2792605739086866,
+     "y": 0.8020561044104397,
+     "z": 2.902157763019204,
+     "w": 2.621374450623989,
+     "h": 2.236333781387657,
+     "d": 3.082913850666955,
+     "rot": 1.5578577870299242,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "frames": [
+    {
+     "x": -0.7996751638341191,
+     "y": 1.3054854654560155,
+     "z": -0.91550781687886,
+     "vx": 22.91550035691588,
+     "vy": -4.96674316765025,
+     "vz": -5.7318997243070555,
+     "fuse": 3.463943133582361,
+     "bounced": 0
+    },
+    {
+     "x": 0.02658597142855479,
+     "y": 1.1090656356512032,
+     "z": -1.122182159557501,
+     "vx": 22.91550035691588,
+     "vy": -5.68788049600303,
+     "vz": -5.7318997243070555,
+     "fuse": 3.4278862671647223,
+     "bounced": 0
+    },
+    {
+     "x": 0.8528471066912287,
+     "y": 0.8866438535292019,
+     "z": -1.328856502236142,
+     "vx": 22.91550035691588,
+     "vy": -6.409017824355809,
+     "vz": -5.7318997243070555,
+     "fuse": 3.3918294007470835,
+     "bounced": 0
+    },
+    {
+     "x": 1.6791082419539025,
+     "y": 0.6894833122747566,
+     "z": -1.535530844914783,
+     "vx": 12.603525196303735,
+     "vy": 2.1390465458125765,
+     "vz": -3.1525448483688807,
+     "fuse": 3.3557725343294447,
+     "bounced": 1
+    },
+    {
+     "x": 2.1335518663483732,
+     "y": 0.7492759929601066,
+     "z": -1.649201733388036,
+     "vx": 12.603525196303735,
+     "vy": 1.4179092174597971,
+     "vz": -3.1525448483688807,
+     "fuse": 3.319715667911806,
+     "bounced": 1
+    },
+    {
+     "x": 2.587995490742844,
+     "y": 0.7830667213282673,
+     "z": -1.762872621861289,
+     "vx": 12.603525196303735,
+     "vy": 0.6967718891070178,
+     "vz": -3.1525448483688807,
+     "fuse": 3.283658801494167,
+     "bounced": 1
+    }
+   ]
+  }
+ ],
+ "flash": [
+  {
+   "blast": {
+    "x": -3.454259382560849,
+    "y": 1.3721889653243124,
+    "z": -6.444146065041423
+   },
+   "player": {
+    "x": -14.015994316432625,
+    "y": 0.8806521268561482,
+    "z": -7.294539080467075,
+    "rotY": 0.6439714785665274,
+    "aimPitch": 0.4744033865630628,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 2.4806521268561483,
+   "out": 2.3670676686508973
+  },
+  {
+   "blast": {
+    "x": -3.4802161203697324,
+    "y": 1.0992207364179194,
+    "z": -4.979024445638061
+   },
+   "player": {
+    "x": -10.85237592458725,
+    "y": 0.014565876685082912,
+    "z": 7.847482280340046,
+    "rotY": -1.0704602231271565,
+    "aimPitch": 0.007761584967374779,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 1.614565876685083,
+   "out": 0.6367766339291248
+  },
+  {
+   "blast": {
+    "x": -5.561839058063924,
+    "y": 0.6481668264605105,
+    "z": 3.7707086512818933
+   },
+   "player": {
+    "x": 0.8912986004725099,
+    "y": 0.24123806320130825,
+    "z": -14.884440824389458,
+    "rotY": -2.0625785090960562,
+    "aimPitch": 0.6829269561916591,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 1.8412380632013083,
+   "out": 0.47947104744842495
+  },
+  {
+   "blast": {
+    "x": -6.496815960854292,
+    "y": 0.3345538037829101,
+    "z": -1.592319030314684
+   },
+   "player": {
+    "x": -9.698077391367406,
+    "y": 0.3328612819314003,
+    "z": 11.352400879841298,
+    "rotY": -0.1456130314618349,
+    "aimPitch": 0.06332003846764567,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 1.9328612819314004,
+   "out": 0.675738336659073
+  },
+  {
+   "blast": {
+    "x": 4.233474051579833,
+    "y": 1.7598167089745402,
+    "z": 3.32190184853971
+   },
+   "player": {
+    "x": 13.211623288225383,
+    "y": 0.7928278343752027,
+    "z": -9.547991927247494,
+    "rotY": 1.1928734444081783,
+    "aimPitch": -0.502886637672782,
+    "prone": true,
+    "crouching": false
+   },
+   "eyeY": 1.1428278343752027,
+   "out": 0.6103222221908151
+  },
+  {
+   "blast": {
+    "x": -1.6206727316603065,
+    "y": 0.6972398492507637,
+    "z": 9.85832953825593
+   },
+   "player": {
+    "x": -5.544686643406749,
+    "y": 1.9174785357899964,
+    "z": 1.3993743248283863,
+    "rotY": -0.9853010312654078,
+    "aimPitch": -0.05170695297420025,
+    "prone": true,
+    "crouching": false
+   },
+   "eyeY": 2.2674785357899965,
+   "out": 1.2709896436291972
+  },
+  {
+   "blast": {
+    "x": -5.805154568515718,
+    "y": 0.9873405904509127,
+    "z": -2.6408870611339808
+   },
+   "player": {
+    "x": -0.5356331798247993,
+    "y": 0.478204152546823,
+    "z": 1.4165426068939269,
+    "rotY": -1.931591761764139,
+    "aimPitch": 0.7036284971982241,
+    "prone": false,
+    "crouching": true
+   },
+   "eyeY": 1.5782041525468231,
+   "out": 3.122935010183537
+  },
+  {
+   "blast": {
+    "x": 4.728809758089483,
+    "y": 1.7211753958836198,
+    "z": 3.2537636579945683
+   },
+   "player": {
+    "x": 11.526712495833635,
+    "y": 1.582551755476743,
+    "z": -12.334149212110788,
+    "rotY": -0.043504681438207626,
+    "aimPitch": -0.5664505727589131,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 3.182551755476743,
+   "out": 2.4579987965889085
+  },
+  {
+   "blast": {
+    "x": 7.598025659099221,
+    "y": 0.01954125752672553,
+    "z": 7.672796444967389
+   },
+   "player": {
+    "x": -4.418895395938307,
+    "y": 1.6376414452679455,
+    "z": -11.906994965393096,
+    "rotY": -2.2262266441248357,
+    "aimPitch": -0.49099653810262683,
+    "prone": false,
+    "crouching": false
+   },
+   "eyeY": 3.2376414452679456,
+   "out": 0.3471983632595599
+  },
+  {
+   "blast": {
+    "x": 9.34608081355691,
+    "y": 1.3179486729204655,
+    "z": 0.3010340454056859
+   },
+   "player": {
+    "x": 8.204128278885037,
+    "y": 0.05974327027797699,
+    "z": -11.305499144364148,
+    "rotY": 1.6214795974083245,
+    "aimPitch": 0.5440898176282645,
+    "prone": true,
+    "crouching": true
+   },
+   "eyeY": 0.40974327027797697,
+   "out": 0.9558982116256561
+  }
+ ],
+ "mineY": [
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -12.918733161874115,
+    "y": 2.154708258807659,
+    "z": -2.410381824709475
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": 5.086780923418701,
+    "y": 0.08913525473326445,
+    "z": -13.272925592958927
+   },
+   "out": 0.9795637453985054
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -16.290906574577093,
+    "y": 1.3977194475010037,
+    "z": -13.740196955390275
+   },
+   "out": 0.8409469940225273
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": 7.61417003441602,
+    "y": 1.4958634646609426,
+    "z": -9.951145037077367
+   },
+   "out": 0.9805495244465768
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -13.20939967688173,
+    "y": 3.8690299363806844,
+    "z": 6.796908943913877
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -17.571928611025214,
+    "y": 0.8113672491163015,
+    "z": -8.94068212620914
+   },
+   "out": 0.5339397130119812
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": 7.722996432334185,
+    "y": 3.0288510182872415,
+    "z": -13.706816998310387
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -3.40315103251487,
+    "y": 2.938037703745067,
+    "z": 4.331656993366778
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -5.642788250930607,
+    "y": 2.5425070440396667,
+    "z": 1.9191203657537699
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": 4.924909559078515,
+    "y": 3.0234931129962206,
+    "z": -6.560034608468413
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": -15.00658594071865,
+    "y": 2.594856641255319,
+    "z": 2.541663416661322
+   },
+   "out": null
+  },
+  {
+   "boxes": [
+    {
+     "x": 16.847695484757423,
+     "y": 1.6313990916823968,
+     "z": -19.23406763933599,
+     "w": 3.308483984787017,
+     "h": 2.294843840878457,
+     "d": 2.7613980672322214,
+     "rot": 0.9635890836388036,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.182938203215599,
+     "y": 2.192047716351226,
+     "z": 14.442485393956304,
+     "w": 3.1731531778350472,
+     "h": 1.329264463391155,
+     "d": 3.667068243259564,
+     "rot": 1.7224841585276631,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.531232099980116,
+     "y": 1.3098715828964487,
+     "z": -17.341612204909325,
+     "w": 3.566465466748923,
+     "h": 1.7279741312377155,
+     "d": 1.3088080470915884,
+     "rot": 2.034920671368228,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -16.79700938053429,
+     "y": 1.8224972097668797,
+     "z": -7.93258199468255,
+     "w": 1.8386732963845134,
+     "h": 2.3602076969109476,
+     "d": 1.6647891281172633,
+     "rot": 2.7755582418958897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.066077480092645,
+     "y": 1.3053285634377971,
+     "z": 2.3316749930381775,
+     "w": 3.4460907662287354,
+     "h": 1.2057599127292633,
+     "d": 3.1149370074272156,
+     "rot": 2.8709536969166427,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.8582540806382895,
+     "y": 1.82262755301781,
+     "z": 0.12298001907765865,
+     "w": 3.5263560058083385,
+     "h": 1.9234218960627913,
+     "d": 3.6004303514491767,
+     "rot": 2.4717685748083014,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "pos": {
+    "x": 15.633508770726621,
+    "y": 2.008262270130217,
+    "z": -10.313142855651677
+   },
+   "out": null
+  }
+ ],
+ "meleePick": [
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": 0.18844179910870346,
+     "y": 0.24907714989967644,
+     "z": -2.5203272154525056,
+     "enemy": true
+    },
+    {
+     "id": "b1",
+     "x": -2.064093090765461,
+     "y": 0.08883627806790173,
+     "z": -1.1036539689315454,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.07471350696869195,
+    "z": 0
+   },
+   "yaw": -0.5016007628291845,
+   "out": ""
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": -1.321775968372174,
+     "y": 0.5320961640682071,
+     "z": -0.38557697983334327,
+     "enemy": true
+    },
+    {
+     "id": "b1",
+     "x": -0.41414781194813666,
+     "y": -1.0622752227354795,
+     "z": 0.5030794249897459,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.40144059038721025,
+    "z": 0
+   },
+   "yaw": 2.9409840758889914,
+   "out": "b1"
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": -0.7081058201107172,
+     "y": 1.2436844063922763,
+     "z": 0.6901096604823646,
+     "enemy": false
+    },
+    {
+     "id": "b1",
+     "x": -0.5123764808761677,
+     "y": 1.1857466641813517,
+     "z": -0.16945074295240975,
+     "enemy": true
+    },
+    {
+     "id": "b2",
+     "x": -1.694779349868909,
+     "y": 1.503153775818646,
+     "z": -0.840981983464686,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.8677004221826792,
+    "z": 0
+   },
+   "yaw": 0.2958962582051754,
+   "out": "b1"
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": 0.5138618871489671,
+     "y": -0.4180041467770934,
+     "z": -1.6615235602050495,
+     "enemy": true
+    },
+    {
+     "id": "b1",
+     "x": 0.5974029980898657,
+     "y": 0.8071944965049624,
+     "z": 0.595042617751745,
+     "enemy": true
+    },
+    {
+     "id": "b2",
+     "x": 1.9272118670307994,
+     "y": -0.6775495894253254,
+     "z": -1.5623468529777598,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.4711101558059454,
+    "z": 0
+   },
+   "yaw": -2.1715054982341826,
+   "out": "b1"
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": -0.7501442880190986,
+     "y": 1.2218819898553193,
+     "z": -1.9800808609598934,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.5879377336241305,
+    "z": 0
+   },
+   "yaw": 0.8663110323250294,
+   "out": "b0"
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": -2.07358498250883,
+     "y": 0.779027781682089,
+     "z": -0.05228020033860088,
+     "enemy": true
+    },
+    {
+     "id": "b1",
+     "x": -0.7070382227651657,
+     "y": -1.7744788981508464,
+     "z": -0.6269547362012454,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.15582338091917336,
+    "z": 0
+   },
+   "yaw": 1.149736518971622,
+   "out": "b0"
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": 1.6191219909751435,
+     "y": 2.4331827983260155,
+     "z": 2.5478275303340716,
+     "enemy": true
+    },
+    {
+     "id": "b1",
+     "x": 0.5762057171141074,
+     "y": 0.5284972125664353,
+     "z": 2.693449767112492,
+     "enemy": false
+    },
+    {
+     "id": "b2",
+     "x": -1.8973330875901948,
+     "y": 0.25003187265247107,
+     "z": -0.7683974289962824,
+     "enemy": true
+    },
+    {
+     "id": "b3",
+     "x": -0.9676475771095985,
+     "y": 1.612549819983542,
+     "z": 0.13686252254271197,
+     "enemy": true
+    },
+    {
+     "id": "b4",
+     "x": -2.615231926841347,
+     "y": 1.4034580383449793,
+     "z": 0.7589480906320398,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.6523674018681049,
+    "z": 0
+   },
+   "yaw": -1.8971351785585284,
+   "out": ""
+  },
+  {
+   "bodies": [
+    {
+     "id": "b0",
+     "x": 0.027253688387661745,
+     "y": 0.8775056195445359,
+     "z": -2.335645082019577,
+     "enemy": false
+    },
+    {
+     "id": "b1",
+     "x": -0.7331407891911739,
+     "y": 0.08940213406458497,
+     "z": -0.009563135858880686,
+     "enemy": true
+    },
+    {
+     "id": "b2",
+     "x": 0.6108128025876824,
+     "y": 2.6235952149145305,
+     "z": -0.19332878709274798,
+     "enemy": true
+    },
+    {
+     "id": "b3",
+     "x": 0.046536594424369276,
+     "y": 2.8518568188883364,
+     "z": -0.7687299045683623,
+     "enemy": true
+    }
+   ],
+   "local": {
+    "x": 0,
+    "y": 0.8820690712891519,
+    "z": 0
+   },
+   "yaw": 1.7464902880601585,
+   "out": "b1"
+  }
+ ],
+ "m203Aim": [
+  {
+   "camera": {
+    "x": -4.99578335788101,
+    "y": 2.5486917942762375,
+    "z": 4.836394404992461
+   },
+   "dir": {
+    "x": -0.7844689847902917,
+    "y": -0.0016486541530652227,
+    "z": -0.6201658599452028
+   },
+   "hitT": 42.743950290605426,
+   "local": {
+    "x": -4.737434937153012,
+    "y": 0.2940828180871904,
+    "z": 5.026460823370144
+   },
+   "prone": false,
+   "crouching": true,
+   "out": {
+    "o": [
+     -5.208116328027186,
+     1.3440828180871904,
+     4.654361307403022
+    ],
+    "d": [
+     -0.784630876108484,
+     0.08127571141760527,
+     -0.6199632152452539
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": -2.0047102426178753,
+    "y": 1.8158142971806228,
+    "z": 2.870767777785659
+   },
+   "dir": {
+    "x": -0.5984991599855569,
+    "y": 0.6843538218852322,
+    "z": 0.4164836154852415
+   },
+   "hitT": 13.302163329906762,
+   "local": {
+    "x": -2.1091104664374143,
+    "y": 1.8682329943403602,
+    "z": 2.7857320162001997
+   },
+   "prone": false,
+   "crouching": true,
+   "out": {
+    "o": [
+     -2.4682099624287486,
+     2.91823299434036,
+     3.0356221854913445
+    ],
+    "d": [
+     -0.8129735742486841,
+     0.8981058690387995,
+     0.5823005818074711
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": 2.054531837347895,
+    "y": 2.087135964538902,
+    "z": -1.9571752520278096
+   },
+   "dir": {
+    "x": -0.4934868781098186,
+    "y": -0.5729829952168408,
+    "z": -0.6543402695278373
+   },
+   "hitT": null,
+   "local": {
+    "x": 2.000818664440885,
+    "y": 1.0128119075670838,
+    "z": -1.7206911582034081
+   },
+   "prone": false,
+   "crouching": true,
+   "out": {
+    "o": [
+     1.704726537574994,
+     2.0628119075670837,
+     -2.1132953199201103
+    ],
+    "d": [
+     -0.5998608540474649,
+     -0.5605860230786408,
+     -0.8001043405590584
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": -4.120248984545469,
+    "y": 2.024408145342022,
+    "z": -4.186025795061141
+   },
+   "dir": {
+    "x": -0.6414863143317562,
+    "y": 0.03103032236097318,
+    "z": -0.7665066389922747
+   },
+   "hitT": 55.23557245451957,
+   "local": {
+    "x": -4.116840593051165,
+    "y": 1.828708411194384,
+    "z": -3.7137908248696476
+   },
+   "prone": false,
+   "crouching": true,
+   "out": {
+    "o": [
+     -4.5017323816502195,
+     2.878708411194384,
+     -4.1736948082650125
+    ],
+    "d": [
+     -0.6376248041715008,
+     0.0865123705648332,
+     -0.7703470705501871
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": -4.402907362673432,
+    "y": 1.0984660661779344,
+    "z": 0.8379868930205703
+   },
+   "dir": {
+    "x": -0.27037215320193086,
+    "y": -0.5548691134354377,
+    "z": -0.7867777104928194
+   },
+   "hitT": null,
+   "local": {
+    "x": -4.531464739935473,
+    "y": 1.6573822256177664,
+    "z": 1.0189425570424646
+   },
+   "prone": true,
+   "crouching": false,
+   "out": {
+    "o": [
+     -4.693688031856631,
+     2.0073822256177665,
+     0.546875930746773
+    ],
+    "d": [
+     -0.32241213109303035,
+     -0.543975545873616,
+     -0.9465993966425558
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": 2.48881034553051,
+    "y": 1.294993625022471,
+    "z": 3.9536503865383565
+   },
+   "dir": {
+    "x": 0.2765024212705308,
+    "y": 0.8351670199898019,
+    "z": -0.4754392282436187
+   },
+   "hitT": 59.693962296471,
+   "local": {
+    "x": 2.5863974227104336,
+    "y": 0.9458618070930243,
+    "z": 3.5150037968996912
+   },
+   "prone": true,
+   "crouching": false,
+   "out": {
+    "o": [
+     2.752298875472752,
+     1.2958618070930243,
+     3.22974025995352
+    ],
+    "d": [
+     0.5063753809055405,
+     1.849099765333556,
+     -0.8623131528700978
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": 1.4101333287544549,
+    "y": 1.3642995008267462,
+    "z": -2.735914515797049
+   },
+   "dir": {
+    "x": 0.6760114703928642,
+    "y": 0.6173853486322797,
+    "z": 0.402298176967627
+   },
+   "hitT": null,
+   "local": {
+    "x": 1.5352681991644204,
+    "y": 0.0283547923900187,
+    "z": -3.009852753719315
+   },
+   "prone": false,
+   "crouching": true,
+   "out": {
+    "o": [
+     1.940875081400139,
+     1.0783547923900187,
+     -2.768473847538739
+    ],
+    "d": [
+     0.856883034708126,
+     0.9757851545774276,
+     0.5155108775083146
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": -2.9590866179205477,
+    "y": 2.9031494916416705,
+    "z": -0.803337823599577
+   },
+   "dir": {
+    "x": -0.6202603428887751,
+    "y": 0.5084223022674984,
+    "z": 0.5973138786237229
+   },
+   "hitT": 70.36172236222774,
+   "local": {
+    "x": -2.7073773252777755,
+    "y": 1.1210952633991838,
+    "z": -0.7871970206033438
+   },
+   "prone": false,
+   "crouching": false,
+   "out": {
+    "o": [
+     -3.0795335310110405,
+     2.571095263399184,
+     -0.42880869342911015
+    ],
+    "d": [
+     -0.7224337310732676,
+     0.7287766292205612,
+     0.6914401667588872
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": 4.925217342097312,
+    "y": 2.8467936529777944,
+    "z": 0.9491999144665897
+   },
+   "dir": {
+    "x": -0.7037754122015389,
+    "y": -0.6875588940111678,
+    "z": -0.17878181240465607
+   },
+   "hitT": 76.91258321888745,
+   "local": {
+    "x": 4.671573445899412,
+    "y": 0.45678280433639884,
+    "z": 0.5377666188869625
+   },
+   "prone": false,
+   "crouching": false,
+   "out": {
+    "o": [
+     4.249308198578489,
+     1.9067828043363988,
+     0.4304975314441689
+    ],
+    "d": [
+     -0.9706938718112055,
+     -0.7751700524402847,
+     -0.24031938587673457
+    ]
+   }
+  },
+  {
+   "camera": {
+    "x": -3.4839414129965007,
+    "y": 1.5706087783910334,
+    "z": 1.6331171826459467
+   },
+   "dir": {
+    "x": -0.5386645745613474,
+    "y": -0.46822732149768304,
+    "z": -0.7004310469387746
+   },
+   "hitT": 133.68952136673033,
+   "local": {
+    "x": -3.4749055970460176,
+    "y": 1.0642969603650272,
+    "z": 1.8475952341686934
+   },
+   "prone": false,
+   "crouching": false,
+   "out": {
+    "o": [
+     -3.798104341782826,
+     2.5142969603650274,
+     1.4273366060054287
+    ],
+    "d": [
+     -0.6087897022725345,
+     -0.39986802027091395,
+     -0.7933316446524235
+    ]
+   }
+  }
+ ],
+ "sandbag": [
+  {
+   "p": {
+    "x": -4.7938403324224055,
+    "y": 1.3584466194733977,
+    "z": -0.5293130432255566,
+    "rotY": -2.844862148165703,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 14.617748875170946,
+     "y": 0.6463432423770428,
+     "z": 7.626931266859174,
+     "w": 2.5711538831237704,
+     "h": 1.5684609268791974,
+     "d": 1.8152264435775578,
+     "rot": 0.7283784867219003,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 9.00314038619399,
+     "y": 2.787097755470313,
+     "z": -18.413348514586687,
+     "w": 2.798139652237296,
+     "h": 2.1994744003750384,
+     "d": 3.551265022950247,
+     "rot": 2.278807629873275,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -10.426370222121477,
+     "y": 2.195161761599593,
+     "z": 15.132006062194705,
+     "w": 1.0198962925933301,
+     "h": 2.663347859866917,
+     "d": 3.5943049809429795,
+     "rot": 0.04358557633705998,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 7.79979401268065,
+     "y": 2.613025930011645,
+     "z": 15.164218051359057,
+     "w": 2.739955637603998,
+     "h": 2.0418924600817263,
+     "d": 2.8203775021247566,
+     "rot": 2.239872875650195,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 2.4186271149665117,
+     "y": 0.7397260989528149,
+     "z": 19.979829946532845,
+     "w": 1.5171055919490755,
+     "h": 2.0061434037052095,
+     "d": 1.0446112288627774,
+     "rot": 1.5857439277996195,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -9.469865141436458,
+     "y": 1.4122110664611682,
+     "z": -6.72526772134006,
+     "w": 1.7688204997684807,
+     "h": 1.0836217748001218,
+     "d": 1.2883501844480634,
+     "rot": 2.0813649264150165,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": -2.099871010053903,
+     "y": 1.0605353498831391,
+     "z": -2.8312085126526654,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [
+    {
+     "x": -0.5998513572849333,
+     "z": -2.085951265413314
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": 14.729221668094397,
+    "y": 1.1907690758816898,
+    "z": 13.577893003821373,
+    "rotY": 1.4322068095207214,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": -8.652018466964364,
+     "y": 2.0218135254690424,
+     "z": -18.998971786350012,
+     "w": 2.714132921071723,
+     "h": 2.5299502350389957,
+     "d": 1.4051419161260128,
+     "rot": 2.4390535455360167,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 3.3639346063137054,
+     "y": 1.5495826229453087,
+     "z": -13.031813353300095,
+     "w": 1.7912123231217265,
+     "h": 2.474826038815081,
+     "d": 2.288875295082107,
+     "rot": 2.8743269182934243,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.44491901993751526,
+     "y": 2.2388869932619855,
+     "z": -13.126360438764095,
+     "w": 1.5235145871993154,
+     "h": 2.421558663249016,
+     "d": 2.9896487556397915,
+     "rot": 3.0610460035956573,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 6.394443903118372,
+     "y": 2.777896220330149,
+     "z": 5.689219925552607,
+     "w": 2.5064335674978793,
+     "h": 2.4602551399730146,
+     "d": 3.3792182069737464,
+     "rot": 1.5398522395866006,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 14.19880940578878,
+     "y": 0.5984323833836243,
+     "z": -11.748118475079536,
+     "w": 2.2295723494607955,
+     "h": 2.8392025283537805,
+     "d": 2.3484329604543746,
+     "rot": 2.4589713075793256,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": 14.33768017962575,
+     "y": 1.6896739504300058,
+     "z": 12.857685727998614,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": {
+    "x": 16.115798236117115,
+    "z": 13.771297815060237,
+    "ground": 1.3134216711964681
+   }
+  },
+  {
+   "p": {
+    "x": -5.2125960239209235,
+    "y": 0.13128768932074308,
+    "z": 4.55650988034904,
+    "rotY": 0.759061838686466,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 14.642175389453769,
+     "y": 0.5469841400627047,
+     "z": 2.6273055002093315,
+     "w": 2.41004207637161,
+     "h": 2.9691643910482526,
+     "d": 1.0379112334921956,
+     "rot": 2.367966561254928,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 9.278762461617589,
+     "y": 1.609127890667878,
+     "z": 16.323149921372533,
+     "w": 2.431077394168824,
+     "h": 1.1496525104157627,
+     "d": 2.0950325378216803,
+     "rot": 0.44876286136875354,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 19.689195808023214,
+     "y": 2.7506270615849644,
+     "z": 14.051219997927547,
+     "w": 2.731751484563574,
+     "h": 2.075145296752453,
+     "d": 3.078943422064185,
+     "rot": 0.7025615631148339,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -3.8695767894387245,
+     "y": 2.8614508198807016,
+     "z": 19.521262031048536,
+     "w": 2.8409817127976567,
+     "h": 2.5435674185864627,
+     "d": 1.6789224920794368,
+     "rot": 2.8584023052550855,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [],
+   "vehicles": [
+    {
+     "x": -8.11494485894218,
+     "z": 4.957676133140922
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": 11.421414886135608,
+    "y": 1.1314266086556017,
+    "z": -9.423413453623652,
+    "rotY": -1.804061308503151,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": -18.314097952097654,
+     "y": 2.738402971997857,
+     "z": 19.606377938762307,
+     "w": 1.009697071975097,
+     "h": 2.092740587424487,
+     "d": 3.4486329234205186,
+     "rot": 1.4740032627466892,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -8.492330815643072,
+     "y": 1.6969055171357468,
+     "z": -5.672087427228689,
+     "w": 1.2762524452991784,
+     "h": 1.507675878237933,
+     "d": 3.5683872122317553,
+     "rot": 3.1009673665949524,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -3.603821527212858,
+     "y": 2.676127683487721,
+     "z": 9.277743957936764,
+     "w": 2.879365272819996,
+     "h": 1.6949689369648695,
+     "d": 1.3137974636629224,
+     "rot": 2.6678828279598434,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -15.221028309315443,
+     "y": 1.7642125342972577,
+     "z": -5.154457027092576,
+     "w": 2.315162484999746,
+     "h": 2.971317703370005,
+     "d": 1.222546667791903,
+     "rot": 3.0670363912679197,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 11.4946966804564,
+     "y": 0.8255378577159718,
+     "z": 13.482448924332857,
+     "w": 3.657494980376214,
+     "h": 1.75831778626889,
+     "d": 1.9566708563361317,
+     "rot": 1.0715378818538313,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -3.2448755390942097,
+     "y": 1.6372782761463895,
+     "z": -17.219044910743833,
+     "w": 3.6633844785392284,
+     "h": 1.9345707753673196,
+     "d": 1.0466440171003342,
+     "rot": 2.041825719311191,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -2.5379632599651814,
+     "y": 0.6060742780100554,
+     "z": 11.159707233309746,
+     "w": 3.5709555209614336,
+     "h": 1.4765237560495734,
+     "d": 1.3063662960194051,
+     "rot": 0.48654161845705524,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": 7.766634855885059,
+     "y": 0.1667534620501101,
+     "z": -9.869926560670137,
+     "alive": false,
+     "vehicle": ""
+    },
+    {
+     "x": 9.064700182992965,
+     "y": 0.4451641137711704,
+     "z": -10.841969830915332,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": {
+    "x": 10.059331276262697,
+    "z": -9.747030881639477,
+    "ground": 1.0639504753656361
+   }
+  },
+  {
+   "p": {
+    "x": 4.026443897746503,
+    "y": 1.33542534802109,
+    "z": 9.94317683391273,
+    "rotY": -2.070450763404369,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 2.641108939424157,
+     "y": 1.8996558438520879,
+     "z": 3.920055292546749,
+     "w": 2.9819270446896553,
+     "h": 1.8710890850052238,
+     "d": 3.767791092628613,
+     "rot": 1.7512871927125069,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.0814253743737936,
+     "y": 2.463020797702484,
+     "z": 19.182002153247595,
+     "w": 1.0497355060651898,
+     "h": 2.4733395632356405,
+     "d": 3.2406122104730457,
+     "rot": 1.1189749162652938,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -18.65612174384296,
+     "y": 2.759095912449993,
+     "z": -7.433704864233732,
+     "w": 1.115620794473216,
+     "h": 1.0737820509821177,
+     "d": 3.7854639750439674,
+     "rot": 0.5817757911483231,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 7.223291527479887,
+     "y": 1.6804906494216993,
+     "z": 2.8359435498714447,
+     "w": 2.6591718124691397,
+     "h": 2.141871902626008,
+     "d": 3.69442095188424,
+     "rot": 0.9629730612704279,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -19.303959161043167,
+     "y": 0.8225411858875304,
+     "z": -12.756790649145842,
+     "w": 1.3310273925308138,
+     "h": 2.76973879057914,
+     "d": 2.0875150442589074,
+     "rot": 1.0251724627308756,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": 1.003963720984757,
+     "y": 0.6005158796906471,
+     "z": 13.63202285952866,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": null
+  },
+  {
+   "p": {
+    "x": -9.017502574715763,
+    "y": 1.6665087998844683,
+    "z": -6.7072426923550665,
+    "rotY": -0.07319417148828489,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 0.9538821876049042,
+     "y": 2.215700085624121,
+     "z": -11.789497481659055,
+     "w": 3.4893802059814334,
+     "h": 1.5212099780328572,
+     "d": 3.599856364307925,
+     "rot": 1.5208326514586978,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -18.225188544020057,
+     "y": 0.9769795795436949,
+     "z": 19.77024182677269,
+     "w": 3.42483927635476,
+     "h": 2.07192418910563,
+     "d": 1.5657930471934378,
+     "rot": 2.813838548744324,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.517766484990716,
+     "y": 2.168906465638429,
+     "z": 0.7657175697386265,
+     "w": 2.891718344995752,
+     "h": 2.891942100599408,
+     "d": 1.3924928684718907,
+     "rot": 0.5371164753657053,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": -8.32985319243744,
+     "y": 0.8615322802215815,
+     "z": -10.674324585590512,
+     "alive": true,
+     "vehicle": ""
+    },
+    {
+     "x": -9.04014519834891,
+     "y": 2.0936973970383406,
+     "z": -9.006520603317767,
+     "alive": false,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [
+    {
+     "x": -16.47669012704864,
+     "z": -10.378135784063488
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": -10.910381411667913,
+    "y": 1.6431469446979463,
+    "z": -7.284746642690152,
+    "rotY": 0.2249291405081748,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 0.9968683868646622,
+     "y": 1.7890372902620584,
+     "z": -3.8463786244392395,
+     "w": 2.823198635596782,
+     "h": 2.432389126624912,
+     "d": 3.0003333890344948,
+     "rot": 2.840059939210487,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 19.539333852007985,
+     "y": 2.5833834662334993,
+     "z": -9.44616187363863,
+     "w": 3.5733094590250403,
+     "h": 2.3460568790324032,
+     "d": 2.816009889356792,
+     "rot": 1.5995990025648108,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 18.560830438509583,
+     "y": 0.6737594173755497,
+     "z": -14.613621709868312,
+     "w": 1.9165242209564894,
+     "h": 2.342452050652355,
+     "d": 2.7085929294116795,
+     "rot": 2.2103671938658302,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [],
+   "vehicles": [
+    {
+     "x": -10.067443193402141,
+     "z": -8.207870423328131
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": -8.06253544986248,
+    "y": 1.978428513277322,
+    "z": -5.576535786967725,
+    "rotY": 1.5749171748757362,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": -0.23274525068700314,
+     "y": 1.9138024154817685,
+     "z": 5.45244125649333,
+     "w": 3.366816917201504,
+     "h": 2.6515528466552496,
+     "d": 3.88337444444187,
+     "rot": 0.9414734561484343,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -12.05705308355391,
+     "y": 2.9906901561189443,
+     "z": 5.943817216902971,
+     "w": 3.740255785640329,
+     "h": 2.6316859796643257,
+     "d": 3.3456572266295552,
+     "rot": 0.056739495679170596,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 12.122858809307218,
+     "y": 1.334937360486947,
+     "z": -10.79403543844819,
+     "w": 1.6619174398947507,
+     "h": 2.9054201464168727,
+     "d": 3.4988460827153176,
+     "rot": 2.3531096085060685,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 1.6617788840085268,
+     "y": 2.3338543956633657,
+     "z": -9.230190450325608,
+     "w": 1.3442534916102886,
+     "h": 1.7216161424294114,
+     "d": 1.3171443205792457,
+     "rot": 0.900690844748972,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -1.698766015470028,
+     "y": 1.2217652350664139,
+     "z": 11.991054778918624,
+     "w": 2.399753430625424,
+     "h": 1.386357991490513,
+     "d": 2.89318964141421,
+     "rot": 1.8253913043604895,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 10.164129715412855,
+     "y": 1.6067105981055647,
+     "z": -3.0354409012943506,
+     "w": 1.8568607165943831,
+     "h": 1.8382062707096338,
+     "d": 3.074215481756255,
+     "rot": 0.09293215771738986,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -18.300526281818748,
+     "y": 2.6835256763733923,
+     "z": -3.6868372559547424,
+     "w": 1.4781734705902636,
+     "h": 1.064803241752088,
+     "d": 1.9445134855341166,
+     "rot": 1.3025467725070892,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": -9.961186818778515,
+     "y": 2.9447450223378837,
+     "z": -3.1311999964527786,
+     "alive": true,
+     "vehicle": ""
+    },
+    {
+     "x": -6.419676536694169,
+     "y": 2.5705664227716625,
+     "z": -7.8967902562581,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [
+    {
+     "x": -14.419277902692556,
+     "z": -11.717599518131465
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": -10.002613761462271,
+    "y": 1.891271854750812,
+    "z": 2.4248030176386237,
+    "rotY": 0.1010551646351816,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 0.4408673569560051,
+     "y": 0.7169332280755043,
+     "z": -15.72677000425756,
+     "w": 1.3415287528187037,
+     "h": 2.1281782118603587,
+     "d": 2.8874474028125405,
+     "rot": 2.098939329956609,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 7.122564576566219,
+     "y": 2.349966183071956,
+     "z": 1.5594942029565573,
+     "w": 3.0358776953071356,
+     "h": 1.065054452046752,
+     "d": 2.851319720968604,
+     "rot": 0.8073750762640824,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 9.017492970451713,
+     "y": 2.2246672976762056,
+     "z": -14.341319175437093,
+     "w": 2.7091808458790183,
+     "h": 1.2395012243650854,
+     "d": 3.4670945024117827,
+     "rot": 1.670585850103374,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [],
+   "vehicles": [
+    {
+     "x": -17.136492104269564,
+     "z": 9.009754593484104
+    }
+   ],
+   "out": null
+  },
+  {
+   "p": {
+    "x": -1.6415367973968387,
+    "y": 1.1956363026984036,
+    "z": 6.36125901248306,
+    "rotY": -1.048897470533848,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 5.49572286196053,
+     "y": 2.4945069099776447,
+     "z": 6.984818261116743,
+     "w": 2.6883827645797282,
+     "h": 1.5435129688121378,
+     "d": 1.2433056391309947,
+     "rot": 0.35936823413513624,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.30679876357317,
+     "y": 1.7128052703337744,
+     "z": 11.569084273651242,
+     "w": 1.6790818572044373,
+     "h": 1.7813866776414216,
+     "d": 2.083435604115948,
+     "rot": 0.4416897570541395,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 0.7772515807300806,
+     "y": 0.5157488824333996,
+     "z": 16.890358021482825,
+     "w": 2.2023282235022634,
+     "h": 1.4368689781986177,
+     "d": 3.5401932182721794,
+     "rot": 0.9440655282786429,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -19.460557606071234,
+     "y": 1.9462692377856001,
+     "z": -1.949285687878728,
+     "w": 2.2251539500430226,
+     "h": 1.2859609676524997,
+     "d": 2.2603449940215796,
+     "rot": 0.5041652835705898,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -5.887239286676049,
+     "y": 0.5533710169838741,
+     "z": 9.8953075427562,
+     "w": 3.1444483110681176,
+     "h": 1.0232450407929718,
+     "d": 3.390613099792972,
+     "rot": 2.9462742220217,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -7.7571687288582325,
+     "y": 0.9301239649066702,
+     "z": 16.16814475506544,
+     "w": 3.206073979847133,
+     "h": 2.914948286022991,
+     "d": 3.4627990152221173,
+     "rot": 0.413729330767297,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": -2.3387784464284778,
+     "y": 0.3738613803870976,
+     "z": 6.023465397767723,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": null
+  },
+  {
+   "p": {
+    "x": 0.032597018871456385,
+    "y": 0.7300142529420555,
+    "z": -1.8493557977490127,
+    "rotY": -2.572201429307461,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": 0.19058709032833576,
+     "y": 2.576165084145032,
+     "z": -12.871278608217835,
+     "w": 3.1264051175676286,
+     "h": 1.4531738949008286,
+     "d": 2.8736458050552756,
+     "rot": 2.6694425019779553,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -2.1947219129651785,
+     "y": 1.1406350375618786,
+     "z": -12.454969435930252,
+     "w": 2.8495072084479034,
+     "h": 1.572860337793827,
+     "d": 1.2148333548102528,
+     "rot": 0.05245603497012437,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -18.582602916285396,
+     "y": 1.5074601107044145,
+     "z": 7.955209529027343,
+     "w": 2.590093009872362,
+     "h": 2.08539912244305,
+     "d": 3.81993241654709,
+     "rot": 2.7887482353349173,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -0.8247598726302385,
+     "y": 0.6792668603593484,
+     "z": -7.459825985133648,
+     "w": 1.9230974721722305,
+     "h": 1.7315115123055875,
+     "d": 2.8773159051779658,
+     "rot": 2.42917682528526,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 11.078969351947308,
+     "y": 1.6673260881798342,
+     "z": 19.18653435073793,
+     "w": 1.6260340549051762,
+     "h": 1.2446645675227046,
+     "d": 1.7812469743657857,
+     "rot": 2.086371126440485,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -6.765285935252905,
+     "y": 2.9489014234859496,
+     "z": -10.065415613353252,
+     "w": 1.7501354466658086,
+     "h": 2.3444234747439623,
+     "d": 2.589424266014248,
+     "rot": 0.8012008904901766,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": 1.9530047276057303,
+     "y": 0.6912031192332506,
+     "z": -4.876468391623348,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": {
+    "x": -0.722170168987602,
+    "z": -3.0284768653800382,
+    "ground": 0.6065927872697073
+   }
+  },
+  {
+   "p": {
+    "x": -4.6613229042850435,
+    "y": 0.07380540110170841,
+    "z": 7.947309545706958,
+    "rotY": -2.294139021635056,
+    "alive": true,
+    "vehicle": ""
+   },
+   "boxes": [
+    {
+     "x": -5.715866507962346,
+     "y": 1.685795963392593,
+     "z": -19.4705799408257,
+     "w": 3.239332390250638,
+     "h": 2.5844451445154846,
+     "d": 2.7626976708415896,
+     "rot": 0.37767969237801535,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -11.677750293165445,
+     "y": 2.99566521437373,
+     "z": -15.534933404996991,
+     "w": 3.852388886967674,
+     "h": 2.1235715658403933,
+     "d": 1.470422473968938,
+     "rot": 0.5270712510903651,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 10.370000405237079,
+     "y": 0.8063482861034572,
+     "z": 18.482779804617167,
+     "w": 2.573947454802692,
+     "h": 1.3866117997094989,
+     "d": 2.9235224183648825,
+     "rot": 1.1629474234624342,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": 11.439146948978305,
+     "y": 1.0348003475228325,
+     "z": 0.7183708064258099,
+     "w": 3.5733610363677144,
+     "h": 2.975406647194177,
+     "d": 2.9953983773011714,
+     "rot": 0.1291482769155511,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    },
+    {
+     "x": -14.315278781577945,
+     "y": 0.9762493475573137,
+     "z": -13.872323399409652,
+     "w": 2.546474511967972,
+     "h": 2.1972649190574884,
+     "d": 2.8870466814842075,
+     "rot": 1.7869211085509897,
+     "pitch": 0,
+     "mat": "concrete",
+     "solid": true,
+     "part": "wall"
+    }
+   ],
+   "people": [
+    {
+     "x": -1.4990922040306032,
+     "y": -0.24179298616945744,
+     "z": 6.298391712363809,
+     "alive": true,
+     "vehicle": ""
+    },
+    {
+     "x": -7.268197657074779,
+     "y": 0.25327340606600046,
+     "z": 6.334471184294671,
+     "alive": true,
+     "vehicle": ""
+    }
+   ],
+   "vehicles": [],
+   "out": null
+  }
+ ]
+}

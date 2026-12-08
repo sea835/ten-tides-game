@@ -189,5 +189,147 @@
                 <ui:Label name="ammo-meta" text="M416 · LIÊN THANH · 5.56mm" class="b-ammo-meta" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+
+        <!-- Vehicle prompt & Vehicle / Emplacement HUD (VehicleHudController) -->
+        <ui:VisualElement class="center-row v-prompt-row" picking-mode="Ignore">
+            <ui:VisualElement name="vehicle-prompt" class="v-prompt" picking-mode="Ignore">
+                <ui:Label name="vehicle-prompt-label" text="[E / F] Lên xe tăng" class="v-prompt-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="vehicle-hud" class="v-hud" picking-mode="Ignore">
+            <ui:VisualElement class="v-zoom-vignette" picking-mode="Ignore" />
+            <ui:VisualElement name="vehicle-crosshair" class="v-crosshair" picking-mode="Ignore" />
+            <ui:VisualElement name="vehicle-aim-ring" class="v-aim-ring" picking-mode="Ignore" />
+            <ui:Label name="vehicle-edge-warn" text="Giá súng đã xoay hết cỡ" class="v-edge-warn" picking-mode="Ignore" />
+
+            <ui:VisualElement name="vehicle-panel" class="v-panel" picking-mode="Ignore">
+                <ui:Label name="vehicle-tracks-warn" text="" class="v-tracks-warn" picking-mode="Ignore" />
+
+                <ui:VisualElement class="v-header" picking-mode="Ignore">
+                    <ui:Label name="vehicle-title" text="Xe tăng" class="v-title" picking-mode="Ignore" />
+                    <ui:Label name="vehicle-speed" text="0 km/h" class="v-speed" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="v-body" picking-mode="Ignore">
+                    <ui:VisualElement name="vehicle-turret-box" class="v-turret-box" picking-mode="Ignore">
+                        <ui:VisualElement class="v-turret-hull" picking-mode="Ignore" />
+                        <ui:VisualElement name="vehicle-turret-needle" class="v-turret-needle" picking-mode="Ignore">
+                            <ui:VisualElement class="v-turret-barrel" picking-mode="Ignore" />
+                            <ui:VisualElement class="v-turret-cap" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="vehicle-turret-deg" text="0°" class="v-turret-deg" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="v-bars" picking-mode="Ignore">
+                        <ui:VisualElement class="v-bar-row" picking-mode="Ignore">
+                            <ui:Label text="Giáp" class="v-bar-label" picking-mode="Ignore" />
+                            <ui:VisualElement class="v-bar-track" picking-mode="Ignore">
+                                <ui:VisualElement name="vehicle-hp-fill" class="v-bar-fill hp" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="vehicle-hp-text" text="1000/1000" class="v-bar-val" picking-mode="Ignore" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement name="vehicle-reload-row" class="v-bar-row" picking-mode="Ignore">
+                            <ui:Label name="vehicle-reload-label" text="Pháo 105mm" class="v-bar-label" picking-mode="Ignore" />
+                            <ui:VisualElement class="v-bar-track" picking-mode="Ignore">
+                                <ui:VisualElement name="vehicle-reload-fill" class="v-bar-fill reload" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="vehicle-reload-text" text="Sẵn sàng" class="v-bar-val" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:Label name="vehicle-mortar-info" text="" class="v-mortar-info" picking-mode="Ignore" />
+                <ui:Label name="vehicle-seats-label" text="" class="v-seats" picking-mode="Ignore" />
+                <ui:Label name="vehicle-hint-label" text="" class="v-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- Màn trận (Game/MatchFlow.cs): bảng điểm Tab, hồi sinh, sảnh, tổng kết, tạm dừng, trạng thái kết nối. Mặc định ẩn (m-hide). -->
+    <ui:VisualElement name="match-root" class="m-root" picking-mode="Ignore">
+        <ui:VisualElement name="match-score" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-score" picking-mode="Ignore">
+                <ui:Label text="BẢNG ĐIỂM" class="m-title" picking-mode="Ignore" />
+                <ui:VisualElement name="score-body" class="m-col" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="deploy-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-deploy">
+                <ui:Label name="deploy-title" text="Hồi sinh" class="m-title" />
+                <ui:Label text="Chọn lớp lính (phím 1–5)" class="m-sub" />
+                <ui:VisualElement class="m-row m-wrap">
+                    <ui:Button name="deploy-role-0" class="m-btn m-role" />
+                    <ui:Button name="deploy-role-1" class="m-btn m-role" />
+                    <ui:Button name="deploy-role-2" class="m-btn m-role" />
+                    <ui:Button name="deploy-role-3" class="m-btn m-role" />
+                    <ui:Button name="deploy-role-4" class="m-btn m-role" />
+                </ui:VisualElement>
+                <ui:Label name="deploy-role-info" class="m-sub" />
+                <ui:Label text="Điểm hồi sinh" class="m-sub" />
+                <ui:VisualElement name="deploy-spawns" class="m-row m-wrap" />
+                <ui:Button name="deploy-go" text="Xuất kích" class="m-btn m-btn-primary m-wide-btn" />
+                <ui:Label name="deploy-hint" class="m-sub" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="dead-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-narrow">
+                <ui:Label name="dead-title" text="Bạn đã gục" class="m-title" />
+                <ui:Label name="dead-sub" class="m-sub" />
+                <ui:Button name="dead-leave" text="Rời phòng" class="m-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="lobby-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-wide">
+                <ui:Label text="SẢNH CHỜ" class="m-title" />
+                <ui:Label name="lobby-info" class="m-sub" />
+                <ui:Label text="Chế độ" class="m-sub" />
+                <ui:VisualElement class="m-row m-wrap">
+                    <ui:Button name="lobby-mode-solo" text="Solo" class="m-btn" />
+                    <ui:Button name="lobby-mode-war" text="Chiến trường 50 vs 50" class="m-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement name="lobby-class-row" class="m-row m-wrap">
+                    <ui:Button name="lobby-cls-0" class="m-btn" />
+                    <ui:Button name="lobby-cls-1" class="m-btn" />
+                    <ui:Button name="lobby-cls-2" class="m-btn" />
+                    <ui:Button name="lobby-cls-3" class="m-btn" />
+                </ui:VisualElement>
+                <ui:Button name="lobby-start" text="Bắt đầu trận" class="m-btn m-btn-primary m-wide-btn" />
+                <ui:Label name="lobby-wait" class="m-sub" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="summary-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-wide">
+                <ui:Label name="summary-title" text="KẾT THÚC TRẬN" class="m-title" />
+                <ui:Label name="summary-winner" class="m-sub" />
+                <ui:Label name="summary-mvp" class="m-sub" />
+                <ui:VisualElement name="summary-body" class="m-col" />
+                <ui:VisualElement class="m-row m-wrap">
+                    <ui:Button name="summary-start" text="Chơi trận mới" class="m-btn m-btn-primary" />
+                    <ui:Button name="summary-leave" text="Rời phòng" class="m-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="pause-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-narrow">
+                <ui:Label text="TẠM DỪNG" class="m-title" />
+                <ui:Button name="pause-resume" text="Tiếp tục" class="m-btn m-btn-primary m-wide-btn" />
+                <ui:Button name="pause-leave" text="Rời phòng" class="m-btn m-wide-btn" />
+                <ui:Label text="Esc: tiếp tục · Tab: bảng điểm" class="m-sub" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="status-panel" class="m-overlay m-hide" picking-mode="Ignore">
+            <ui:VisualElement class="m-panel m-narrow">
+                <ui:Label name="status-text" class="m-title" />
+                <ui:Button name="status-retry" text="Vào phòng" class="m-btn m-btn-primary m-wide-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

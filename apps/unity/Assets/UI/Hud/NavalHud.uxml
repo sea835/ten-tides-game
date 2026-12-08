@@ -1,0 +1,90 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="NavalHud.uss" />
+    <ui:VisualElement name="naval-hud-root" class="naval-hud" picking-mode="Ignore">
+        <!-- Top ship cards + match clock -->
+        <ui:VisualElement name="nv-top" class="nv-top" picking-mode="Ignore">
+            <ui:VisualElement name="nv-card-blue" class="nv-card blue" picking-mode="Ignore">
+                <ui:Label name="nv-blue-name" text="Hạm đội Xanh · Thiết giáp hạm" class="nv-card-name" picking-mode="Ignore" />
+                <ui:VisualElement class="nv-bar-track" picking-mode="Ignore">
+                    <ui:VisualElement name="nv-blue-fill" class="nv-bar-fill blue-fill" picking-mode="Ignore" />
+                    <ui:Label name="nv-blue-hp" text="13500 / 13500" class="nv-bar-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="nv-blue-tags" text="" class="nv-card-tags" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="nv-clock-box" picking-mode="Ignore">
+                <ui:Label name="nv-clock" text="15:00" class="nv-clock-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="nv-card-red" class="nv-card red" picking-mode="Ignore">
+                <ui:Label name="nv-red-name" text="Hạm đội Đỏ · Tàu khu trục" class="nv-card-name" picking-mode="Ignore" />
+                <ui:VisualElement class="nv-bar-track" picking-mode="Ignore">
+                    <ui:VisualElement name="nv-red-fill" class="nv-bar-fill red-fill" picking-mode="Ignore" />
+                    <ui:Label name="nv-red-hp" text="8000 / 8000" class="nv-bar-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="nv-red-tags" text="" class="nv-card-tags" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Left: Own ship parts & fire status -->
+        <ui:VisualElement name="nv-own" class="nv-own" picking-mode="Ignore">
+            <ui:Label name="nv-own-head" text="Thiết giáp hạm · 0 hl/g · máy 0%" class="nv-own-head" picking-mode="Ignore" />
+            <ui:Label name="nv-own-parts" text="" class="nv-own-parts" picking-mode="Ignore" />
+            <ui:Label name="nv-own-warn" text="Tàu đang cháy: tới đám cháy, giữ F để dập." class="nv-warn" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Bottom-right: Active station panel -->
+        <ui:VisualElement name="nv-station" class="nv-station" picking-mode="Ignore">
+            <ui:Label name="nv-role-name" text="Thuyền trưởng" class="nv-role-name" picking-mode="Ignore" />
+            <ui:Label name="nv-role-brief" text="" class="nv-role-brief" picking-mode="Ignore" />
+
+            <ui:VisualElement name="nv-helm" class="nv-helm" picking-mode="Ignore">
+                <ui:VisualElement name="nv-telegraph" class="nv-telegraph" picking-mode="Ignore">
+                    <ui:Label name="nv-tel-0" text="Lùi hết" class="nv-tel-step" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-1" text="Lùi" class="nv-tel-step" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-2" text="Dừng" class="nv-tel-step on" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-3" text="Chậm" class="nv-tel-step" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-4" text="Nửa" class="nv-tel-step" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-5" text="Mạnh" class="nv-tel-step" picking-mode="Ignore" />
+                    <ui:Label name="nv-tel-6" text="Hết" class="nv-tel-step" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="nv-rudder-track" picking-mode="Ignore">
+                    <ui:VisualElement name="nv-rudder-thumb" class="nv-rudder-thumb" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="nv-helm-speed" text="0 hl/g" class="nv-wl" picking-mode="Ignore" />
+                <ui:VisualElement name="nv-sub-air-row" class="nv-sub-air-row" picking-mode="Ignore">
+                    <ui:VisualElement class="nv-air-track" picking-mode="Ignore">
+                        <ui:VisualElement name="nv-air-fill" class="nv-air-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="nv-sub-dive" text="" class="nv-wl" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="nv-ord-line" text="" class="nv-ord-line" picking-mode="Ignore" />
+            <ui:Label name="nv-station-lines" text="" class="nv-wl" picking-mode="Ignore" />
+            <ui:Label name="nv-station-keys" text="" class="nv-keys" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Prompts & Dead banner -->
+        <ui:VisualElement name="nv-prompt" class="nv-prompt" picking-mode="Ignore">
+            <ui:Label name="nv-prompt-text" text="" class="nv-prompt-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:Label name="nv-hint" text="Đi tới bàn điều khiển (vòng sáng trên boong) rồi bấm F để vào vị trí. Giữ F cạnh đám cháy để dập lửa." class="nv-hint" picking-mode="Ignore" />
+
+        <ui:VisualElement name="nv-dead" class="nv-dead" picking-mode="Ignore">
+            <ui:Label name="nv-dead-title" text="Bạn đã gục" class="nv-dead-title" picking-mode="Ignore" />
+            <ui:Label name="nv-dead-sub" text="Hồi sinh trên tàu sau 9 giây" class="nv-dead-sub" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Screen overlays: reticle, nose, lead, enemy marker -->
+        <ui:VisualElement name="nv-cross" class="nv-cross" picking-mode="Ignore">
+            <ui:VisualElement class="nv-cross-dot" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="nv-nose" class="nv-nose" picking-mode="Ignore" />
+        <ui:VisualElement name="nv-gunlead" class="nv-gunlead" picking-mode="Ignore">
+            <ui:Label text="đón đầu" class="nv-gunlead-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="nv-enemy" text="▼ 0 m" class="nv-enemy" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

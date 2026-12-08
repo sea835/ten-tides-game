@@ -185,6 +185,16 @@ namespace TenTides.Input
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Dive"",
+                    ""type"": ""Button"",
+                    ""id"": ""a1000001-0001-4000-8000-00000000002e"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Lean"",
                     ""type"": ""Value"",
                     ""id"": ""a1000001-0001-4000-8000-00000000000a"",
@@ -812,34 +822,45 @@ namespace TenTides.Input
                 },
                 {
                     ""name"": """",
-                    ""id"": ""b1000001-0008-4000-8000-000000000002"",
-                    ""path"": ""<Keyboard>/leftCtrl"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": "";Keyboard&Mouse"",
-                    ""action"": ""Crouch"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""b1000001-0008-4000-8000-000000000003"",
-                    ""path"": ""<Keyboard>/rightCtrl"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": "";Keyboard&Mouse"",
-                    ""action"": ""Crouch"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""b1000001-0008-4000-8000-000000000004"",
                     ""path"": ""<Gamepad>/buttonEast"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";Gamepad"",
                     ""action"": ""Crouch"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-002e-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Dive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-002e-4000-8000-000000000002"",
+                    ""path"": ""<Keyboard>/leftCtrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Dive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-002e-4000-8000-000000000003"",
+                    ""path"": ""<Keyboard>/rightCtrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Dive"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1186,6 +1207,17 @@ namespace TenTides.Input
                 },
                 {
                     ""name"": """",
+                    ""id"": ""b1000001-001b-4000-8000-000000000003"",
+                    ""path"": ""<Keyboard>/numpad0"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Gadget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""b1000001-001c-4000-8000-000000000001"",
                     ""path"": ""<Keyboard>/pageUp"",
                     ""interactions"": """",
@@ -1412,6 +1444,410 @@ namespace TenTides.Input
                     ""processors"": """",
                     ""groups"": "";Keyboard&Mouse"",
                     ""action"": ""SquadFollow"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
+        },
+        {
+            ""name"": ""Vehicle"",
+            ""id"": ""a3000001-0000-4000-8000-000000000001"",
+            ""actions"": [
+                {
+                    ""name"": ""EnterExit"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000001"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Drive"",
+                    ""type"": ""Value"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000002"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Look"",
+                    ""type"": ""Value"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000003"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Fire"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000004"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Zoom"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000005"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""MortarWheel"",
+                    ""type"": ""Value"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000006"",
+                    ""expectedControlType"": ""Axis"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Seat1"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000007"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Seat2"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000008"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Seat3"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-000000000009"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Seat4"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-00000000000a"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Seat5"",
+                    ""type"": ""Button"",
+                    ""id"": ""a3000001-0001-4000-8000-00000000000b"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0001-4000-8000-000000000002"",
+                    ""path"": ""<Keyboard>/f"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""EnterExit"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0001-4000-8000-000000000003"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""EnterExit"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0002-4000-8000-000000000001"",
+                    ""path"": ""<Gamepad>/leftStick"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""WASD"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000002"",
+                    ""path"": ""Dpad"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Drive"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""up"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000003"",
+                    ""path"": ""<Keyboard>/w"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""down"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000004"",
+                    ""path"": ""<Keyboard>/s"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""left"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000005"",
+                    ""path"": ""<Keyboard>/a"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""right"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000006"",
+                    ""path"": ""<Keyboard>/d"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""Arrows"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000007"",
+                    ""path"": ""Dpad"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Drive"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""up"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000008"",
+                    ""path"": ""<Keyboard>/upArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""down"",
+                    ""id"": ""b3000001-0002-4000-8000-000000000009"",
+                    ""path"": ""<Keyboard>/downArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""left"",
+                    ""id"": ""b3000001-0002-4000-8000-00000000000a"",
+                    ""path"": ""<Keyboard>/leftArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""right"",
+                    ""id"": ""b3000001-0002-4000-8000-00000000000b"",
+                    ""path"": ""<Keyboard>/rightArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0003-4000-8000-000000000001"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Look"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0003-4000-8000-000000000002"",
+                    ""path"": ""<Gamepad>/rightStick"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Look"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0004-4000-8000-000000000001"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Fire"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0004-4000-8000-000000000002"",
+                    ""path"": ""<Gamepad>/rightTrigger"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Fire"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0005-4000-8000-000000000001"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Zoom"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0005-4000-8000-000000000002"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Zoom"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0005-4000-8000-000000000003"",
+                    ""path"": ""<Gamepad>/leftTrigger"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Zoom"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0006-4000-8000-000000000001"",
+                    ""path"": ""<Mouse>/scroll/y"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""MortarWheel"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0007-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/1"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Seat1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0008-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Seat2"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-0009-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Seat3"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-000a-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Seat4"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b3000001-000b-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/5"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Seat5"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1886,6 +2322,7 @@ namespace TenTides.Input
             m_Player_Sprint = m_Player.FindAction("Sprint", throwIfNotFound: true);
             m_Player_Crouch = m_Player.FindAction("Crouch", throwIfNotFound: true);
             m_Player_Prone = m_Player.FindAction("Prone", throwIfNotFound: true);
+            m_Player_Dive = m_Player.FindAction("Dive", throwIfNotFound: true);
             m_Player_Lean = m_Player.FindAction("Lean", throwIfNotFound: true);
             m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
             m_Player_Inspect = m_Player.FindAction("Inspect", throwIfNotFound: true);
@@ -1922,6 +2359,19 @@ namespace TenTides.Input
             m_Player_SquadMove = m_Player.FindAction("SquadMove", throwIfNotFound: true);
             m_Player_SquadHold = m_Player.FindAction("SquadHold", throwIfNotFound: true);
             m_Player_SquadFollow = m_Player.FindAction("SquadFollow", throwIfNotFound: true);
+            // Vehicle
+            m_Vehicle = asset.FindActionMap("Vehicle", throwIfNotFound: true);
+            m_Vehicle_EnterExit = m_Vehicle.FindAction("EnterExit", throwIfNotFound: true);
+            m_Vehicle_Drive = m_Vehicle.FindAction("Drive", throwIfNotFound: true);
+            m_Vehicle_Look = m_Vehicle.FindAction("Look", throwIfNotFound: true);
+            m_Vehicle_Fire = m_Vehicle.FindAction("Fire", throwIfNotFound: true);
+            m_Vehicle_Zoom = m_Vehicle.FindAction("Zoom", throwIfNotFound: true);
+            m_Vehicle_MortarWheel = m_Vehicle.FindAction("MortarWheel", throwIfNotFound: true);
+            m_Vehicle_Seat1 = m_Vehicle.FindAction("Seat1", throwIfNotFound: true);
+            m_Vehicle_Seat2 = m_Vehicle.FindAction("Seat2", throwIfNotFound: true);
+            m_Vehicle_Seat3 = m_Vehicle.FindAction("Seat3", throwIfNotFound: true);
+            m_Vehicle_Seat4 = m_Vehicle.FindAction("Seat4", throwIfNotFound: true);
+            m_Vehicle_Seat5 = m_Vehicle.FindAction("Seat5", throwIfNotFound: true);
             // UI
             m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
             m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1939,6 +2389,7 @@ namespace TenTides.Input
         ~@TenTidesInput()
         {
             UnityEngine.Debug.Assert(!m_Player.enabled, "This will cause a leak and performance issues, TenTidesInput.Player.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Vehicle.enabled, "This will cause a leak and performance issues, TenTidesInput.Vehicle.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_UI.enabled, "This will cause a leak and performance issues, TenTidesInput.UI.Disable() has not been called.");
         }
 
@@ -2024,6 +2475,7 @@ namespace TenTides.Input
         private readonly InputAction m_Player_Sprint;
         private readonly InputAction m_Player_Crouch;
         private readonly InputAction m_Player_Prone;
+        private readonly InputAction m_Player_Dive;
         private readonly InputAction m_Player_Lean;
         private readonly InputAction m_Player_Interact;
         private readonly InputAction m_Player_Inspect;
@@ -2107,6 +2559,10 @@ namespace TenTides.Input
             /// Provides access to the underlying input action "Player/Prone".
             /// </summary>
             public InputAction @Prone => m_Wrapper.m_Player_Prone;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Dive".
+            /// </summary>
+            public InputAction @Dive => m_Wrapper.m_Player_Dive;
             /// <summary>
             /// Provides access to the underlying input action "Player/Lean".
             /// </summary>
@@ -2304,6 +2760,9 @@ namespace TenTides.Input
                 @Prone.started += instance.OnProne;
                 @Prone.performed += instance.OnProne;
                 @Prone.canceled += instance.OnProne;
+                @Dive.started += instance.OnDive;
+                @Dive.performed += instance.OnDive;
+                @Dive.canceled += instance.OnDive;
                 @Lean.started += instance.OnLean;
                 @Lean.performed += instance.OnLean;
                 @Lean.canceled += instance.OnLean;
@@ -2450,6 +2909,9 @@ namespace TenTides.Input
                 @Prone.started -= instance.OnProne;
                 @Prone.performed -= instance.OnProne;
                 @Prone.canceled -= instance.OnProne;
+                @Dive.started -= instance.OnDive;
+                @Dive.performed -= instance.OnDive;
+                @Dive.canceled -= instance.OnDive;
                 @Lean.started -= instance.OnLean;
                 @Lean.performed -= instance.OnLean;
                 @Lean.canceled -= instance.OnLean;
@@ -2591,6 +3053,212 @@ namespace TenTides.Input
         /// Provides a new <see cref="PlayerActions" /> instance referencing this action map.
         /// </summary>
         public PlayerActions @Player => new PlayerActions(this);
+
+        // Vehicle
+        private readonly InputActionMap m_Vehicle;
+        private List<IVehicleActions> m_VehicleActionsCallbackInterfaces = new List<IVehicleActions>();
+        private readonly InputAction m_Vehicle_EnterExit;
+        private readonly InputAction m_Vehicle_Drive;
+        private readonly InputAction m_Vehicle_Look;
+        private readonly InputAction m_Vehicle_Fire;
+        private readonly InputAction m_Vehicle_Zoom;
+        private readonly InputAction m_Vehicle_MortarWheel;
+        private readonly InputAction m_Vehicle_Seat1;
+        private readonly InputAction m_Vehicle_Seat2;
+        private readonly InputAction m_Vehicle_Seat3;
+        private readonly InputAction m_Vehicle_Seat4;
+        private readonly InputAction m_Vehicle_Seat5;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Vehicle".
+        /// </summary>
+        public struct VehicleActions
+        {
+            private @TenTidesInput m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public VehicleActions(@TenTidesInput wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/EnterExit".
+            /// </summary>
+            public InputAction @EnterExit => m_Wrapper.m_Vehicle_EnterExit;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Drive".
+            /// </summary>
+            public InputAction @Drive => m_Wrapper.m_Vehicle_Drive;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Look".
+            /// </summary>
+            public InputAction @Look => m_Wrapper.m_Vehicle_Look;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Fire".
+            /// </summary>
+            public InputAction @Fire => m_Wrapper.m_Vehicle_Fire;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Zoom".
+            /// </summary>
+            public InputAction @Zoom => m_Wrapper.m_Vehicle_Zoom;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/MortarWheel".
+            /// </summary>
+            public InputAction @MortarWheel => m_Wrapper.m_Vehicle_MortarWheel;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Seat1".
+            /// </summary>
+            public InputAction @Seat1 => m_Wrapper.m_Vehicle_Seat1;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Seat2".
+            /// </summary>
+            public InputAction @Seat2 => m_Wrapper.m_Vehicle_Seat2;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Seat3".
+            /// </summary>
+            public InputAction @Seat3 => m_Wrapper.m_Vehicle_Seat3;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Seat4".
+            /// </summary>
+            public InputAction @Seat4 => m_Wrapper.m_Vehicle_Seat4;
+            /// <summary>
+            /// Provides access to the underlying input action "Vehicle/Seat5".
+            /// </summary>
+            public InputAction @Seat5 => m_Wrapper.m_Vehicle_Seat5;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Vehicle; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="VehicleActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(VehicleActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="VehicleActions" />
+            public void AddCallbacks(IVehicleActions instance)
+            {
+                if (instance == null || m_Wrapper.m_VehicleActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_VehicleActionsCallbackInterfaces.Add(instance);
+                @EnterExit.started += instance.OnEnterExit;
+                @EnterExit.performed += instance.OnEnterExit;
+                @EnterExit.canceled += instance.OnEnterExit;
+                @Drive.started += instance.OnDrive;
+                @Drive.performed += instance.OnDrive;
+                @Drive.canceled += instance.OnDrive;
+                @Look.started += instance.OnLook;
+                @Look.performed += instance.OnLook;
+                @Look.canceled += instance.OnLook;
+                @Fire.started += instance.OnFire;
+                @Fire.performed += instance.OnFire;
+                @Fire.canceled += instance.OnFire;
+                @Zoom.started += instance.OnZoom;
+                @Zoom.performed += instance.OnZoom;
+                @Zoom.canceled += instance.OnZoom;
+                @MortarWheel.started += instance.OnMortarWheel;
+                @MortarWheel.performed += instance.OnMortarWheel;
+                @MortarWheel.canceled += instance.OnMortarWheel;
+                @Seat1.started += instance.OnSeat1;
+                @Seat1.performed += instance.OnSeat1;
+                @Seat1.canceled += instance.OnSeat1;
+                @Seat2.started += instance.OnSeat2;
+                @Seat2.performed += instance.OnSeat2;
+                @Seat2.canceled += instance.OnSeat2;
+                @Seat3.started += instance.OnSeat3;
+                @Seat3.performed += instance.OnSeat3;
+                @Seat3.canceled += instance.OnSeat3;
+                @Seat4.started += instance.OnSeat4;
+                @Seat4.performed += instance.OnSeat4;
+                @Seat4.canceled += instance.OnSeat4;
+                @Seat5.started += instance.OnSeat5;
+                @Seat5.performed += instance.OnSeat5;
+                @Seat5.canceled += instance.OnSeat5;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="VehicleActions" />
+            private void UnregisterCallbacks(IVehicleActions instance)
+            {
+                @EnterExit.started -= instance.OnEnterExit;
+                @EnterExit.performed -= instance.OnEnterExit;
+                @EnterExit.canceled -= instance.OnEnterExit;
+                @Drive.started -= instance.OnDrive;
+                @Drive.performed -= instance.OnDrive;
+                @Drive.canceled -= instance.OnDrive;
+                @Look.started -= instance.OnLook;
+                @Look.performed -= instance.OnLook;
+                @Look.canceled -= instance.OnLook;
+                @Fire.started -= instance.OnFire;
+                @Fire.performed -= instance.OnFire;
+                @Fire.canceled -= instance.OnFire;
+                @Zoom.started -= instance.OnZoom;
+                @Zoom.performed -= instance.OnZoom;
+                @Zoom.canceled -= instance.OnZoom;
+                @MortarWheel.started -= instance.OnMortarWheel;
+                @MortarWheel.performed -= instance.OnMortarWheel;
+                @MortarWheel.canceled -= instance.OnMortarWheel;
+                @Seat1.started -= instance.OnSeat1;
+                @Seat1.performed -= instance.OnSeat1;
+                @Seat1.canceled -= instance.OnSeat1;
+                @Seat2.started -= instance.OnSeat2;
+                @Seat2.performed -= instance.OnSeat2;
+                @Seat2.canceled -= instance.OnSeat2;
+                @Seat3.started -= instance.OnSeat3;
+                @Seat3.performed -= instance.OnSeat3;
+                @Seat3.canceled -= instance.OnSeat3;
+                @Seat4.started -= instance.OnSeat4;
+                @Seat4.performed -= instance.OnSeat4;
+                @Seat4.canceled -= instance.OnSeat4;
+                @Seat5.started -= instance.OnSeat5;
+                @Seat5.performed -= instance.OnSeat5;
+                @Seat5.canceled -= instance.OnSeat5;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="VehicleActions.UnregisterCallbacks(IVehicleActions)" />.
+            /// </summary>
+            /// <seealso cref="VehicleActions.UnregisterCallbacks(IVehicleActions)" />
+            public void RemoveCallbacks(IVehicleActions instance)
+            {
+                if (m_Wrapper.m_VehicleActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="VehicleActions.AddCallbacks(IVehicleActions)" />
+            /// <seealso cref="VehicleActions.RemoveCallbacks(IVehicleActions)" />
+            /// <seealso cref="VehicleActions.UnregisterCallbacks(IVehicleActions)" />
+            public void SetCallbacks(IVehicleActions instance)
+            {
+                foreach (var item in m_Wrapper.m_VehicleActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_VehicleActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="VehicleActions" /> instance referencing this action map.
+        /// </summary>
+        public VehicleActions @Vehicle => new VehicleActions(this);
 
         // UI
         private readonly InputActionMap m_UI;
@@ -2896,6 +3564,13 @@ namespace TenTides.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnProne(InputAction.CallbackContext context);
             /// <summary>
+            /// Method invoked when associated input action "Dive" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDive(InputAction.CallbackContext context);
+            /// <summary>
             /// Method invoked when associated input action "Lean" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -3147,6 +3822,91 @@ namespace TenTides.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnSquadFollow(InputAction.CallbackContext context);
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Vehicle" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="VehicleActions.AddCallbacks(IVehicleActions)" />
+        /// <seealso cref="VehicleActions.RemoveCallbacks(IVehicleActions)" />
+        public interface IVehicleActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "EnterExit" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnEnterExit(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Drive" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDrive(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Look" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLook(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Fire" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnFire(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Zoom" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnZoom(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "MortarWheel" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnMortarWheel(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Seat1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSeat1(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Seat2" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSeat2(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Seat3" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSeat3(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Seat4" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSeat4(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Seat5" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSeat5(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

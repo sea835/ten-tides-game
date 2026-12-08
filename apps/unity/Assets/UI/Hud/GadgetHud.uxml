@@ -1,0 +1,59 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="GadgetHud.uss" />
+    <ui:VisualElement name="gadget-hud-root" class="gadget-hud" picking-mode="Ignore">
+        <!-- Binoculars overlay (scoped aiming) -->
+        <ui:VisualElement name="gadget-binoc" class="g-binoc" picking-mode="Ignore">
+            <ui:VisualElement class="g-binoc-mask" picking-mode="Ignore" />
+            <ui:VisualElement class="g-binoc-ring left" picking-mode="Ignore" />
+            <ui:VisualElement class="g-binoc-ring right" picking-mode="Ignore" />
+            <ui:VisualElement class="g-binoc-mil-h" picking-mode="Ignore" />
+            <ui:VisualElement class="g-binoc-mil-v" picking-mode="Ignore" />
+            <ui:Label name="gadget-binoc-text" text="×4 · Chuột trái: đánh dấu địch, xe địch cho cả đội (15 giây)" class="g-binoc-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Adrenaline boost bar above vitals -->
+        <ui:VisualElement name="gadget-boost" class="g-boost" picking-mode="Ignore">
+            <ui:Label text="💉 Adrenaline" class="g-boost-label" picking-mode="Ignore" />
+            <ui:VisualElement class="g-boost-track" picking-mode="Ignore">
+                <ui:VisualElement name="gadget-boost-fill" class="g-boost-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Ammo box resupply banner -->
+        <ui:VisualElement name="gadget-supply" class="g-supply" picking-mode="Ignore">
+            <ui:Label text="▤ Đang nhận tiếp tế đạn dược" class="g-supply-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Repair progress / prompt -->
+        <ui:VisualElement name="gadget-repair" class="g-repair" picking-mode="Ignore">
+            <ui:Label name="gadget-repair-text" text="🔧 Đứng sát xe phe mình bị hư để sửa" class="g-repair-text" picking-mode="Ignore" />
+            <ui:VisualElement name="gadget-repair-track" class="g-repair-track" picking-mode="Ignore">
+                <ui:VisualElement name="gadget-repair-fill" class="g-repair-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Placement preview hint -->
+        <ui:Label name="gadget-deploy-hint" text="" class="g-deploy-hint" picking-mode="Ignore" />
+
+        <!-- Bottom-right gadget slots above weapon slots -->
+        <ui:VisualElement name="gadget-slots" class="g-slots" picking-mode="Ignore">
+            <ui:Label name="gadget-class-label" text="▲ Đột Kích" class="g-class" picking-mode="Ignore" />
+
+            <ui:VisualElement name="gadget-slot-1" class="g-slot" picking-mode="Ignore">
+                <ui:Label name="gadget-slot-1-key" text="0" class="g-kbd" picking-mode="Ignore" />
+                <ui:Label name="gadget-slot-1-name" text="Bơm tiêm Adrenaline" class="g-slot-name" picking-mode="Ignore" />
+                <ui:Label name="gadget-slot-1-count" text="×3" class="g-slot-count" picking-mode="Ignore" />
+                <ui:VisualElement name="gadget-slot-1-cd" class="g-wait" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="gadget-slot-2" class="g-slot" picking-mode="Ignore">
+                <ui:Label name="gadget-slot-2-key" text="0" class="g-kbd" picking-mode="Ignore" />
+                <ui:Label name="gadget-slot-2-name" text="Phóng lựu M203" class="g-slot-name" picking-mode="Ignore" />
+                <ui:Label name="gadget-slot-2-count" text="×4" class="g-slot-count" picking-mode="Ignore" />
+                <ui:VisualElement name="gadget-slot-2-cd" class="g-wait" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:Label name="gadget-hint-label" text="Phím 0: rút khí tài" class="g-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

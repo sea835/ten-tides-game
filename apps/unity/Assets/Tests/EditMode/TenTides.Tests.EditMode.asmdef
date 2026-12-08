@@ -10,6 +10,13 @@
         "TenTides.Settings",
         "TenTides.Input",
         "TenTides.UI",
+        "TenTides.Core",
+        "TenTides.Player",
+        "TenTides.Character",
+        "TenTides.Game",
+        "TenTides.Weapons",
+        "TenTides.VehiclesView",
+        "ColyseusSDK",
         "Unity.InputSystem"
     ],
     "includePlatforms": [

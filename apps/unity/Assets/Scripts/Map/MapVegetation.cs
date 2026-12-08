@@ -1,0 +1,482 @@
+using System;
+using System.Collections.Generic;
+using TenTides.Core.Combat;
+using TenTides.Core.MapGen;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TenTides.Map
+{
+    /// <summary>
+    /// Cây, cỏ cao và đồ vặt của bản đồ. Ma trận dựng một lần lúc nạp; mỗi khung chỉ gọi Graphics.RenderMeshInstanced
+    /// cho các lô còn trong tầm (không cấp phát). Cỏ cao chia ô để cắt theo khoảng cách; thân cây có CapsuleCollider.
+    /// </summary>
+    public sealed class MapVegetation : IDisposable
+    {
+        /// <summary>Tên shader gió/instancing (Assets/Shaders/Vegetation). Phải có trong bản build (xem báo cáo).</summary>
+        public const string ShaderName = "TenTides/Vegetation/Instanced";
+
+        private const int MaxPerCall = 1023;
+        /// <summary>Cỏ cao ngoài tầm này không vẽ (sương mù che phần xa, như web Vegetation far()).</summary>
+        public const float GrassDrawDistance = 90f;
+        private const float GrassCell = 24f;
+        /// <summary>Mật độ cỏ cao theo m² (web Vegetation.tsx: fillPatches(world.tallGrass, 3.4, 16)).</summary>
+        private const float GrassPerSquareMetre = 3.4f;
+        private const float BoundsMargin = 8f;
+        private const float TwoPi = Mathf.PI * 2f;
+        private const float Deg = Mathf.Rad2Deg;
+
+        private sealed class Batch
+        {
+            public Mesh Mesh;
+            public Matrix4x4[] Matrices;
+            public RenderParams Params;
+            public Vector3 Centre;
+            public float Radius;
+            public float CullDistance;
+        }
+
+        private readonly List<Batch> _batches = new List<Batch>();
+        private bool _subscribed;
+
+        public int TreeCount { get; private set; }
+        public int TreeColliderCount { get; private set; }
+        public int TallGrassCount { get; private set; }
+        public int ClutterCount { get; private set; }
+        public int InstanceCount { get; private set; }
+        public int DrawBatchCount => _batches.Count;
+        public int VisibleBatchesLastCamera { get; private set; }
+
+        private sealed class Ctx
+        {
+            public Terrain Terrain;
+            public float SeaLevel;
+            public LoadedMap Loaded;
+            public Shader Shader;
+            public string Biome;
+        }
+
+        private static readonly Matrix4x4 Mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
+
+        /// <summary>Dựng toàn bộ cây, cỏ, đồ vặt và collider thân cây. Trả về null nếu thiếu shader.</summary>
+        public static MapVegetation Build(
+            Transform parent,
+            ScatterResult scatter,
+            MapMeta meta,
+            Terrain terrain,
+            uint seed,
+            LoadedMap loaded,
+            Shader shader)
+        {
+            if (shader == null)
+            {
+                Debug.LogError($"[Map] Shader '{ShaderName}' not found; vegetation skipped.");
+                return null;
+            }
+
+            var veg = new MapVegetation();
+            var ctx = new Ctx
+            {
+                Terrain = terrain,
+                SeaLevel = meta != null ? meta.seaLevel : 0f,
+                Loaded = loaded,
+                Shader = shader,
+                Biome = meta != null ? meta.biome : null,
+            };
+
+            veg.AddTrees(ctx, scatter.Trees, parent);
+            veg.AddTallGrass(ctx, scatter.TallGrass, seed);
+            veg.AddClutter(ctx, scatter.Clutter);
+            veg.Subscribe();
+            return veg;
+        }
+
+        /// <summary>Vẽ các lô trong tầm camera. Gọi từ RenderPipelineManager.beginCameraRendering (cũng chạy ở Edit mode).</summary>
+        public void Submit(Vector3 camera)
+        {
+            int visible = 0;
+            for (int i = 0; i < _batches.Count; i++)
+            {
+                Batch b = _batches[i];
+                if (Vector3.Distance(camera, b.Centre) - b.Radius > b.CullDistance) continue;
+                Graphics.RenderMeshInstanced(b.Params, b.Mesh, 0, b.Matrices, b.Matrices.Length);
+                visible++;
+            }
+            VisibleBatchesLastCamera = visible;
+        }
+
+        public void Dispose()
+        {
+            if (_subscribed)
+            {
+                RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+                _subscribed = false;
+            }
+            _batches.Clear();
+        }
+
+        private void Subscribe()
+        {
+            if (_subscribed) return;
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            _subscribed = true;
+        }
+
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera.cameraType == CameraType.Preview) return;
+            Submit(camera.transform.position);
+        }
+
+        // ---------- Cây ----------
+
+        private void AddTrees(Ctx c, List<MapTree> trees, Transform parent)
+        {
+            TreeCount = trees.Count;
+            if (trees.Count == 0) return;
+
+            Mesh broadTrunk = VegetationMeshes.BroadTrunk();
+            Mesh canopy = VegetationMeshes.BroadCanopy();
+            Mesh palmTrunk = VegetationMeshes.PalmTrunk();
+            Mesh palmCrown = VegetationMeshes.PalmCrown();
+            c.Loaded.TrackAsset(broadTrunk);
+            c.Loaded.TrackAsset(canopy);
+            c.Loaded.TrackAsset(palmTrunk);
+            c.Loaded.TrackAsset(palmCrown);
+
+            Material barkMat = Mat(c, "VegBroadBark", Srgb("#5a4028"), 0.10f, 0f, 1f);
+            Material leafMat = Mat(c, "VegBroadLeaf", LeafColour(c.Biome), 0.20f, 0.30f, 1.2f);
+            Material palmBarkMat = Mat(c, "VegPalmBark", Srgb("#8b6b43"), 0.08f, 0f, 1f);
+            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.24f, 0.34f, 0.31f), 0.15f, 0.30f, 1.4f);
+
+            var broadTrunkM = new List<Matrix4x4>();
+            var canopyM = new List<Matrix4x4>();
+            var palmTrunkM = new List<Matrix4x4>();
+            var palmCrownM = new List<Matrix4x4>();
+
+            foreach (MapTree t in trees)
+            {
+                float gy = GroundY(c, t.X, t.Z);
+                float lean = (float)t.Lean;
+                var basePos = new Vector3((float)t.X, gy - 0.2f, (float)t.Z);
+
+                if (t.Kind == "palm")
+                {
+                    float yaw = PalmYaw(t.Id, t.X, t.Z);
+                    float xz = 1f + (lean + 0.25f) * 0.3f;
+                    Matrix4x4 trunk = Matrix4x4.TRS(basePos, Quaternion.Euler(0f, yaw * Deg, 0f), new Vector3(xz, (float)t.Height, xz));
+                    Vector3 top = trunk.MultiplyPoint3x4(new Vector3(0.9f, 1f, 0f));
+                    TreePose pose = PoseOf(t.Id);
+                    float crownScale = 0.85f + ((float)t.Height - 6f) / 10f;
+                    Matrix4x4 crown = Matrix4x4.Translate(top) * EulerXyz(pose.Tilt) * Matrix4x4.Scale(Vector3.one * crownScale);
+                    palmTrunkM.Add(Mirror * trunk);
+                    palmCrownM.Add(Mirror * crown);
+                }
+                else
+                {
+                    float yaw = PoseOf(t.Id).Draw * TwoPi;
+                    Matrix4x4 trunk = Matrix4x4.TRS(basePos, Quaternion.Euler(0f, yaw * Deg, 0f), new Vector3(lean, (float)t.Height + 0.2f, lean));
+                    Matrix4x4 crown = Matrix4x4.TRS(new Vector3((float)t.X, gy + (float)t.Height * 0.95f, (float)t.Z), Quaternion.identity, Vector3.one * lean);
+                    broadTrunkM.Add(Mirror * trunk);
+                    canopyM.Add(Mirror * crown);
+                }
+            }
+
+            AddBatches(broadTrunk, barkMat, broadTrunkM, castShadows: true, cull: float.MaxValue);
+            AddBatches(canopy, leafMat, canopyM, castShadows: true, cull: float.MaxValue);
+            AddBatches(palmTrunk, palmBarkMat, palmTrunkM, castShadows: true, cull: float.MaxValue);
+            AddBatches(palmCrown, frondMat, palmCrownM, castShadows: true, cull: float.MaxValue);
+            AddTreeColliders(c, trees, parent);
+        }
+
+        private void AddTreeColliders(Ctx c, List<MapTree> trees, Transform parent)
+        {
+            int world = LayerMask.NameToLayer("World");
+            var root = new GameObject("TreeColliders");
+            root.transform.SetParent(parent, false);
+            if (world >= 0) root.layer = world;
+
+            foreach (MapTree t in trees)
+            {
+                float radius = (float)WarKit.TrunkRadius(t);
+                float height = Mathf.Max(2f * radius, (float)t.Height * (t.Kind == "palm" ? 1f : 0.95f));
+
+                var go = new GameObject($"Trunk_{t.Id}");
+                if (world >= 0) go.layer = world;
+                go.transform.SetParent(root.transform, false);
+                go.transform.localPosition = new Vector3(-(float)t.X, GroundY(c, t.X, t.Z), (float)t.Z);
+
+                var cap = go.AddComponent<CapsuleCollider>();
+                cap.direction = 1;
+                cap.radius = radius;
+                cap.height = height;
+                cap.center = new Vector3(0f, height * 0.5f, 0f);
+                TreeColliderCount++;
+            }
+        }
+
+        // ---------- Cỏ cao ----------
+
+        private void AddTallGrass(Ctx c, List<GrassPatch> patches, uint seed)
+        {
+            var rng = new System.Random(unchecked((int)seed) ^ 0x5A17);
+            var cells = new Dictionary<long, List<Matrix4x4>>();
+            int count = 0;
+            Mesh tuft = VegetationMeshes.GrassTuft();
+            c.Loaded.TrackAsset(tuft);
+            Material grassMat = Mat(c, "VegTallGrass", Hsl(0.16f, 0.38f, 0.36f), 0.25f, 0.35f, 1.6f);
+
+            foreach (GrassPatch p in patches)
+            {
+                float radius = (float)p.Radius;
+                int n = Mathf.RoundToInt(Mathf.PI * radius * radius * GrassPerSquareMetre);
+                for (int i = 0; i < n; i++)
+                {
+                    double d = Math.Sqrt(rng.NextDouble()) * radius * 1.12;
+                    double a = rng.NextDouble() * Math.PI * 2;
+                    float x = (float)(p.X + Math.Cos(a) * d);
+                    float z = (float)(p.Z + Math.Sin(a) * d);
+                    double edge = d / radius;
+                    if (edge > 0.8 && rng.NextDouble() < (edge - 0.8) * 3) continue;
+                    float gy = GroundY(c, x, z);
+                    if (gy < c.SeaLevel + 0.1f) continue;
+
+                    float height = (float)((1.5 + rng.NextDouble() * 0.6) * (1 - Math.Max(0, edge - 0.6) * 0.9));
+                    float width = (float)(0.9 + rng.NextDouble() * 0.5);
+                    float rot = (float)(rng.NextDouble() * TwoPi);
+                    Matrix4x4 m = Mirror * Matrix4x4.TRS(new Vector3(x, gy - 0.05f, z), Quaternion.Euler(0f, rot * Deg, 0f), new Vector3(width, height, width));
+
+                    long key = CellKey((int)Math.Floor(x / GrassCell), (int)Math.Floor(z / GrassCell));
+                    if (!cells.TryGetValue(key, out List<Matrix4x4> list))
+                    {
+                        list = new List<Matrix4x4>();
+                        cells[key] = list;
+                    }
+                    list.Add(m);
+                    count++;
+                }
+            }
+
+            foreach (List<Matrix4x4> list in cells.Values)
+            {
+                AddBatches(tuft, grassMat, list, castShadows: false, cull: GrassDrawDistance);
+            }
+            TallGrassCount = count;
+        }
+
+        // ---------- Đồ vặt ----------
+
+        private void AddClutter(Ctx c, List<ClutterItem> items)
+        {
+            ClutterCount = items.Count;
+            if (items.Count == 0) return;
+
+            var kinds = new Dictionary<string, (Mesh mesh, Material mat, Vector3[] verts, List<Matrix4x4> list)>();
+            foreach (ClutterItem it in items)
+            {
+                if (!kinds.TryGetValue(it.Prop, out var entry))
+                {
+                    entry = KindMesh(c, it.Prop);
+                    kinds[it.Prop] = entry;
+                }
+
+                // Quay (yaw · nghiêng) · co giãn, rồi nâng để điểm thấp nhất của hình chạm đúng mặt đất (như web Clutter.tsx).
+                Matrix4x4 rot = Matrix4x4.Rotate(Quaternion.Euler(0f, (float)it.Yaw * Deg, 0f)) * Matrix4x4.Rotate(Quaternion.Euler((float)it.Tilt * Deg, 0f, 0f));
+                Matrix4x4 rs = rot * Matrix4x4.Scale(Vector3.one * (float)it.Scale);
+                float low = float.MaxValue;
+                foreach (Vector3 v in entry.verts) low = Mathf.Min(low, rs.MultiplyPoint3x4(v).y);
+                Matrix4x4 m = Mirror * Matrix4x4.Translate(new Vector3((float)it.X, (float)it.Y - low, (float)it.Z)) * rs;
+                entry.list.Add(m);
+            }
+
+            foreach (var kv in kinds)
+            {
+                AddBatches(kv.Value.mesh, kv.Value.mat, kv.Value.list, castShadows: true, cull: float.MaxValue);
+            }
+        }
+
+        private (Mesh mesh, Material mat, Vector3[] verts, List<Matrix4x4> list) KindMesh(Ctx c, string prop)
+        {
+            Mesh mesh;
+            Material mat;
+            switch (prop)
+            {
+                case "tire":
+                    mesh = VegetationMeshes.Tire();
+                    mat = Mat(c, "VegTire", Srgb("#1f1d1b"), 0.05f, 0f, 1f);
+                    break;
+                case "jerrycan":
+                    mesh = VegetationMeshes.Jerrycan();
+                    mat = Mat(c, "VegJerrycan", Srgb("#6b4a2e"), 0.08f, 0f, 1f);
+                    break;
+                default:
+                    mesh = VegetationMeshes.AmmoBox();
+                    mat = Mat(c, "VegAmmoBox", Srgb("#5c6240"), 0.08f, 0f, 1f);
+                    break;
+            }
+            c.Loaded.TrackAsset(mesh);
+            return (mesh, mat, mesh.vertices, new List<Matrix4x4>());
+        }
+
+        // ---------- Tiện ích ----------
+
+        private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull)
+        {
+            for (int start = 0; start < all.Count; start += MaxPerCall)
+            {
+                int n = Mathf.Min(MaxPerCall, all.Count - start);
+                var arr = new Matrix4x4[n];
+                Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+                Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+                for (int i = 0; i < n; i++)
+                {
+                    Matrix4x4 m = all[start + i];
+                    arr[i] = m;
+                    Vector3 p = m.GetColumn(3);
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+
+                var bounds = new Bounds((min + max) * 0.5f, (max - min) + Vector3.one * BoundsMargin * 2f);
+                var rp = new RenderParams(material)
+                {
+                    worldBounds = bounds,
+                    shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                    receiveShadows = true,
+                };
+                _batches.Add(new Batch
+                {
+                    Mesh = mesh,
+                    Matrices = arr,
+                    Params = rp,
+                    Centre = bounds.center,
+                    Radius = bounds.extents.magnitude,
+                    CullDistance = cull,
+                });
+                InstanceCount += n;
+            }
+        }
+
+        private static Material Mat(Ctx c, string name, Color colour, float variation, float wind, float windSpeed)
+        {
+            var m = new Material(c.Shader)
+            {
+                name = name,
+                enableInstancing = true,
+            };
+            m.SetColor("_BaseColor", ToShaderColour(colour));
+            m.SetFloat("_Variation", variation);
+            m.SetFloat("_WindStrength", wind);
+            m.SetFloat("_WindSpeed", windSpeed);
+            c.Loaded.TrackAsset(m);
+            return m;
+        }
+
+        /// <summary>Độ cao mặt đất (world y) tại toạ độ web (x, z); Unity lật X nên đọc tại -x.</summary>
+        private static float GroundY(Ctx c, double x, double z)
+        {
+            return c.Terrain.SampleHeight(new Vector3(-(float)x, 0f, (float)z)) + c.Terrain.transform.position.y;
+        }
+
+        private static long CellKey(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+
+        private static Color LeafColour(string biome)
+        {
+            Color leaf = Hsl(0.25f, 0.34f, 0.31f);
+            switch (biome)
+            {
+                case "snow": return Color.Lerp(leaf, Srgb("#e4eaf0"), 0.7f);
+                case "mud": return Color.Lerp(leaf, Srgb("#5b4a35"), 0.6f);
+                case "desert": return Color.Lerp(leaf, Srgb("#8a8a55"), 0.4f);
+                default: return leaf;
+            }
+        }
+
+        private static Color Srgb(string hex)
+        {
+            ColorUtility.TryParseHtmlString(hex, out Color c);
+            return c;
+        }
+
+        /// <summary>HSL → sRGB như three.js setHSL (màu web), trả về giá trị sRGB.</summary>
+        private static Color Hsl(float h, float s, float l)
+        {
+            float q = l < 0.5f ? l * (1f + s) : l + s - l * s;
+            float p = 2f * l - q;
+            return new Color(HueChannel(p, q, h + 1f / 3f), HueChannel(p, q, h), HueChannel(p, q, h - 1f / 3f), 1f);
+        }
+
+        private static float HueChannel(float p, float q, float t)
+        {
+            if (t < 0f) t += 1f;
+            if (t > 1f) t -= 1f;
+            if (t < 1f / 6f) return p + (q - p) * 6f * t;
+            if (t < 0.5f) return q;
+            if (t < 2f / 3f) return p + (q - p) * (2f / 3f - t) * 6f;
+            return p;
+        }
+
+        private static Color ToShaderColour(Color srgb)
+        {
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? srgb.linear : srgb;
+        }
+
+        private static Matrix4x4 EulerXyz(Vector3 radians)
+        {
+            return Matrix4x4.Rotate(Quaternion.Euler(radians.x * Deg, 0f, 0f))
+                * Matrix4x4.Rotate(Quaternion.Euler(0f, radians.y * Deg, 0f))
+                * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, radians.z * Deg));
+        }
+
+        // ---------- Random theo id (cùng thuật toán với web nature.ts / battle.ts) ----------
+
+        private struct TreePose
+        {
+            public float Draw;
+            public Vector3 Tilt;
+        }
+
+        private static TreePose PoseOf(string id)
+        {
+            var rng = new Mulberry32(HashId(id));
+            var pose = new TreePose { Draw = rng.Next() };
+            float t0 = (rng.Next() - 0.5f) * 0.25f;
+            float t1 = rng.Next() * TwoPi;
+            float t2 = (rng.Next() - 0.5f) * 0.25f;
+            pose.Tilt = new Vector3(t0, t1, t2);
+            return pose;
+        }
+
+        /// <summary>Hướng cong của thân dừa (battle.ts palmYaw).</summary>
+        private static float PalmYaw(string id, double x, double z)
+        {
+            float r = new Mulberry32(HashId(id)).Next();
+            return (float)(-Math.Atan2(z, x)) + (r - 0.5f) * 0.8f;
+        }
+
+        private static uint HashId(string id)
+        {
+            uint h = 2166136261u;
+            foreach (char ch in id) h = unchecked((h ^ ch) * 16777619u);
+            return h;
+        }
+
+        private struct Mulberry32
+        {
+            private uint _state;
+
+            public Mulberry32(uint seed) => _state = seed;
+
+            public float Next()
+            {
+                unchecked
+                {
+                    uint t = _state += 0x6D2B79F5u;
+                    t = (t ^ (t >> 15)) * (t | 1u);
+                    t ^= t + (t ^ (t >> 7)) * (t | 61u);
+                    return (t ^ (t >> 14)) / 4294967296f;
+                }
+            }
+        }
+    }
+}
