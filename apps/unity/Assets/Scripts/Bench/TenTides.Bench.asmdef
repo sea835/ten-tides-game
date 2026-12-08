@@ -1,0 +1,9 @@
+{
+    "name": "TenTides.Bench",
+    "rootNamespace": "TenTides.Bench",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}

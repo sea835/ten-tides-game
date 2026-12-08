@@ -1,0 +1,14 @@
+{
+    "name": "TenTides.Editor",
+    "rootNamespace": "TenTides.EditorTools",
+    "references": [
+        "TenTides.Bench",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

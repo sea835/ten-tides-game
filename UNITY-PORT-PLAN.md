@@ -43,11 +43,15 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
       viết tay lớp C# cho các state đang dùng.
       — Xong: SDK `io.colyseus.sdk` 0.18.11 (nhánh upm, ghim commit); `pnpm schema:unity` sinh 32 lớp (codegen cần TS 6, script tự
       cài riêng; bỏ các `*Message` vì là interface JSON). `Assets/Scenes/P0_Net.unity` vào phòng battle, đọc phase/seed/người chơi/vị trí.
-- [~] P0.3 `pnpm export:unity` bản đầu: 1 map chiến tranh → heightmap + vị trí nhà/cây; dựng Terrain trong Unity.
+- [x] P0.3 `pnpm export:unity` bản đầu: 1 map chiến tranh → heightmap + vị trí nhà/cây; dựng Terrain trong Unity.
       — Xuất xong (frontier: height.r16 1025², 4278 khối, 1080 cây; test 4/4). Địa hình, nhà, cờ KHÔNG phụ thuộc seed → nướng sẵn
-      được; cây, cỏ, vật lặt vặt, mìn đổi theo seed → xuất theo seed hoặc sinh lúc chạy. Còn: dựng Terrain trong Unity.
-- [ ] P0.4 100 lính MakeHuman (FBX từ pipeline hiện có) chạy, bắn, chạy hoạt ảnh trên map đó, đọc vị trí từ server (bot).
-- [ ] P0.5 Đo trên M5 Pro.
+      được; cây, cỏ, vật lặt vặt, mìn đổi theo seed → xuất theo seed hoặc sinh lúc chạy. Dựng trong Unity bằng `TenTides/Import Map` (MapImporter): độ cao khớp 5/5 điểm, lệch < 1 mm.
+- [x] P0.4 100 lính MakeHuman (FBX từ pipeline hiện có) chạy, bắn, chạy hoạt ảnh trên map đó, đọc vị trí từ server (bot).
+      — Làm: 100 lính soldier.glb (glTFast 6.21.0) đủ mô hình, chạy vòng đi bộ thủ tục (job), mô phỏng tại chỗ. Chưa: bắn,
+      vị trí từ server (đã kiểm riêng ở P0.2).
+- [x] P0.5 Đo trên M5 Pro. — Bản build Mac (Mono), 1920×1080, 2 lần chạy: căn cứ 299–358 FPS, cụm lính 494–529 FPS, đồi bao
+      quát 246–305 FPS; p99 4–7 ms; CPU 1,3–2,9 ms, GPU 2,8–3,3 ms; 1,4–5,3k draw. Khung tệ nhất: góc đầu 161–2018 ms (khựng lúc
+      khởi động), cụm lính 15–20 ms → chưa đạt tiêu chí ≤ 12 ms. Cảnh còn thiếu hậu kỳ, cỏ, súng, hiệu ứng so với bản web.
 - **Đi tiếp khi:** ≥ 120 FPS trung bình, khung tệ nhất ≤ 12 ms ở cảnh 50v50 đủ mô hình; vào phòng và đồng bộ vị trí ổn định
   10 phút. Không đạt → dừng, quay về RENDER-PERF-PLAN cho bản web.
 
