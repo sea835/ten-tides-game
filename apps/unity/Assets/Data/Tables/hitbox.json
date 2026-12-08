@@ -1,0 +1,16 @@
+{
+  "bodyR": 0.3,
+  "bodyTop": {
+    "crouch": 0.98,
+    "stand": 1.46
+  },
+  "headR": 0.15,
+  "headY": {
+    "crouch": 1.12,
+    "stand": 1.62
+  },
+  "slackDown": 0.5,
+  "slackUp": 0.5,
+  "slackXZ": 1.6,
+  "wallSlack": 0.6
+}

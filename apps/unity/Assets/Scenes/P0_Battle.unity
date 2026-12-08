@@ -4147,6 +4147,7 @@ GameObject:
   - component: {fileID: 647043812}
   - component: {fileID: 647043811}
   - component: {fileID: 647043810}
+  - component: {fileID: 647043813}
   m_Layer: 0
   m_Name: BenchController
   m_TagString: Untagged
@@ -4170,8 +4171,12 @@ MonoBehaviour:
   freeCam: {fileID: 425334606}
   crowdSim: {fileID: 647043811}
   terrain: {fileID: 1101621572}
-  settleSeconds: 2
+  psoWarmup: {fileID: 647043813}
+  firstAngleSettleSeconds: 5
+  settleSeconds: 2.5
   measureSeconds: 10
+  spikeThresholdMs: 12
+  maxRecordedSpikes: 50
   angles:
   - name: BlueBase
     position: {x: 254, y: 9.499733, z: -6}
@@ -4202,6 +4207,7 @@ MonoBehaviour:
   terrain: {fileID: 1101621572}
   soldierCount: 100
   shadowDisableDistance: 60
+  shadowHysteresis: 6
   walkSpeed: 2.6
   runSpeed: 4.6
   randomSeed: 12345
@@ -4220,6 +4226,26 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &647043813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647043809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c75a9449be08c4f0a8519f34dfe1b61c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Bench::TenTides.Bench.PsoWarmup
+  graphicsStateCollection: {fileID: -6766982352335285333, guid: 9c28dbfd7849e4aada3785ac9e13934b, type: 3}
+  shaderVariantCollection: {fileID: 20000000, guid: e42f501111a7648b183419981182f623, type: 2}
+  waitPanelSettings: {fileID: 11400000, guid: 800ab9c437d5e4f069ffd9b95474f701, type: 2}
+  shaderVariantsPerFrame: 8
+  psoStatesPerFrame: 16
+  postWarmupSettleFrames: 3
+  warmupAllShadersIfNoPsoCache: 1
+  showWaitOverlay: 1
 --- !u!1 &648369820
 GameObject:
   m_ObjectHideFlags: 0
@@ -11671,6 +11697,77 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1926093638}
   m_Mesh: {fileID: -3502695178844510338, guid: 550ad496e9bf243c9b3c050b558811b4, type: 2}
+--- !u!1 &1937486560
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1937486563}
+  - component: {fileID: 1937486562}
+  - component: {fileID: 1937486561}
+  m_Layer: 0
+  m_Name: PerfOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1937486561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937486560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdeaa4a3722b94f398c93c4d5aa9e26b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Bench::TenTides.Bench.PerfOverlay
+  uiDocument: {fileID: 1937486562}
+  panelSettings: {fileID: 11400000, guid: 800ab9c437d5e4f069ffd9b95474f701, type: 2}
+  startVisible: 0
+--- !u!114 &1937486562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937486560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 800ab9c437d5e4f069ffd9b95474f701, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1937486563
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937486560}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1947660408
 GameObject:
   m_ObjectHideFlags: 0
@@ -13483,3 +13580,4 @@ SceneRoots:
   - {fileID: 425334610}
   - {fileID: 695489238}
   - {fileID: 647043812}
+  - {fileID: 1937486563}

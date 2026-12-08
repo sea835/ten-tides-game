@@ -1,0 +1,58 @@
+{
+  "holo": {
+    "id": "holo",
+    "name": "Holo",
+    "price": 150,
+    "reticle": "holo",
+    "scope": false,
+    "zoom": 1.35
+  },
+  "reddot": {
+    "id": "reddot",
+    "name": "Red Dot",
+    "price": 150,
+    "reticle": "dot",
+    "scope": false,
+    "zoom": 1.35
+  },
+  "x15": {
+    "id": "x15",
+    "name": "Ống 15x",
+    "price": 2500,
+    "reticle": "mil",
+    "scope": true,
+    "zoom": 15
+  },
+  "x2": {
+    "id": "x2",
+    "name": "Ống 2x",
+    "price": 300,
+    "reticle": "chevron",
+    "scope": true,
+    "zoom": 2
+  },
+  "x20": {
+    "id": "x20",
+    "name": "Ống 20x",
+    "price": 3500,
+    "reticle": "mil",
+    "scope": true,
+    "zoom": 20
+  },
+  "x4": {
+    "id": "x4",
+    "name": "Ống 4x",
+    "price": 700,
+    "reticle": "cross",
+    "scope": true,
+    "zoom": 4
+  },
+  "x8": {
+    "id": "x8",
+    "name": "Ống 8x",
+    "price": 0,
+    "reticle": "mil",
+    "scope": true,
+    "zoom": 8
+  }
+}

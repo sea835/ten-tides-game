@@ -1,0 +1,42 @@
+{
+  "300": {
+    "name": "Đạn .300 Magnum",
+    "pack": 10,
+    "price": 200
+  },
+  "556": {
+    "name": "Đạn 5.56mm",
+    "pack": 60,
+    "price": 110
+  },
+  "762": {
+    "name": "Đạn 7.62mm",
+    "pack": 60,
+    "price": 120
+  },
+  "12g": {
+    "name": "Đạn 12 Gauge",
+    "pack": 15,
+    "price": 80
+  },
+  "45acp": {
+    "name": "Đạn .45 ACP",
+    "pack": 50,
+    "price": 80
+  },
+  "9mm": {
+    "name": "Đạn 9mm",
+    "pack": 45,
+    "price": 60
+  },
+  "missile": {
+    "name": "Tên lửa IGLA",
+    "pack": 1,
+    "price": 500
+  },
+  "rocket": {
+    "name": "Đạn RPG",
+    "pack": 2,
+    "price": 350
+  }
+}

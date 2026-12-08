@@ -1,0 +1,16 @@
+{
+    "name": "TenTides.Audio",
+    "rootNamespace": "TenTides.Audio",
+    "references": [
+        "TenTides.Settings"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

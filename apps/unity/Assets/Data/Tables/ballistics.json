@@ -1,0 +1,26 @@
+{
+  "BULLET_GRAVITY": 9.81,
+  "PEN_DAMAGE": 0.6,
+  "PEN_MAX": 0.45,
+  "PEN_THICK": {
+    "heavy": 0.5,
+    "light": 0.3,
+    "pellet": 0.2,
+    "rifle": 0.45
+  },
+  "RICOCHET": {
+    "damage": 0.5,
+    "hard": 8,
+    "metal": 15,
+    "range": 25
+  },
+  "SHEET_METAL": 0.12,
+  "_skipped": [
+    "boxNormalAt",
+    "caliberOf",
+    "penetrableBy",
+    "penetration",
+    "ricochet",
+    "ricochetLimit"
+  ]
+}

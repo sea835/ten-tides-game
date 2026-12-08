@@ -1,6 +1,6 @@
 // Xuất địa hình + vị trí vật của một bản đồ chiến trường cho client Unity (UNITY-PORT-PLAN.md, P0.3). Chạy code TS sẵn có,
 // không port logic: đổi content thì chạy lại lệnh.
-// Chạy: pnpm export:unity [--map frontier] [--seed 1] [--res 1025] [--out <thư mục>]
+// Chạy: pnpm export:unity [--map frontier | --all] [--seed 1] [--res 1025] [--out <thư mục>]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -279,17 +279,26 @@ function main() {
       seed: { type: "string", default: "1" },
       res: { type: "string", default: String(DEFAULT_RES) },
       out: { type: "string" },
+      all: { type: "boolean", default: false },
     },
   });
   const seed = Number(values.seed);
-  const t0 = performance.now();
-  const data = buildExport({ mapId: values.map, seed, res: Number(values.res) });
-  const dir = values.out ? resolve(values.out) : join(MAPS_DIR, `${data.meta.mapId}_${seed}`);
-  const sizes = writeExport(dir, data);
-  console.log(`Đã xuất ${data.meta.mapId} seed ${seed} → ${dir} (${Math.round(performance.now() - t0)} ms)`);
-  for (const [f, n] of Object.entries(sizes)) console.log(`  ${f}: ${(n / 1024).toFixed(1)} KiB`);
-  console.log(`  độ cao ${data.meta.minHeight.toFixed(3)} … ${data.meta.maxHeight.toFixed(3)} m, bậc ${(data.meta.quantStep * 1000).toFixed(3)} mm`);
-  console.log(`  ${Object.entries(data.meta.counts).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+  const res = Number(values.res);
+  const targets = values.all ? WAR_MAP_LIST.map((m) => m.id) : [values.map];
+  for (const mapId of targets) {
+    const t0 = performance.now();
+    const data = buildExport({ mapId, seed, res });
+    const dir = values.out
+      ? values.all
+        ? join(resolve(values.out), `${data.meta.mapId}_${seed}`)
+        : resolve(values.out)
+      : join(MAPS_DIR, `${data.meta.mapId}_${seed}`);
+    const sizes = writeExport(dir, data);
+    console.log(`Đã xuất ${data.meta.mapId} seed ${seed} → ${dir} (${Math.round(performance.now() - t0)} ms)`);
+    for (const [f, n] of Object.entries(sizes)) console.log(`  ${f}: ${(n / 1024).toFixed(1)} KiB`);
+    console.log(`  độ cao ${data.meta.minHeight.toFixed(3)} … ${data.meta.maxHeight.toFixed(3)} m, bậc ${(data.meta.quantStep * 1000).toFixed(3)} mm`);
+    console.log(`  ${Object.entries(data.meta.counts).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

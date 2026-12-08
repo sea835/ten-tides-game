@@ -1,0 +1,23 @@
+[
+  {
+    "absorb": 0.3,
+    "durability": 200,
+    "level": 1,
+    "name": "Áo giáp cấp 1",
+    "price": 400
+  },
+  {
+    "absorb": 0.4,
+    "durability": 220,
+    "level": 2,
+    "name": "Áo giáp cấp 2",
+    "price": 900
+  },
+  {
+    "absorb": 0.55,
+    "durability": 250,
+    "level": 3,
+    "name": "Áo giáp cấp 3",
+    "price": 0
+  }
+]

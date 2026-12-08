@@ -1,0 +1,109 @@
+{
+  "ADRENALINE": {
+    "seconds": 10,
+    "speed": 1.25
+  },
+  "AMMO_BOX": {
+    "every": 2,
+    "life": 120,
+    "radius": 3,
+    "xpEvery": 20
+  },
+  "AT_MINE": {
+    "arm": 2,
+    "armor": 650,
+    "damage": 70,
+    "radius": 4,
+    "trigger": 2.6
+  },
+  "GADGETS": {
+    "ammobox": {
+      "charges": 2,
+      "cooldown": 3,
+      "icon": "▤",
+      "id": "ammobox",
+      "info": "Chuột trái: đặt xuống, đồng đội đứng gần được nạp đạn, lựu đạn dần; ai dưới 70 máu trong 4 m, ngừng giao tranh 2 s thì được hồi +10 máu/giây (tới 70)",
+      "name": "Hộp tiếp đạn"
+    },
+    "atmine": {
+      "charges": 3,
+      "cooldown": 1,
+      "icon": "◉",
+      "id": "atmine",
+      "info": "Chuột trái: chôn mìn, chỉ nổ khi xe địch cán qua",
+      "name": "Mìn chống tăng"
+    },
+    "binoculars": {
+      "charges": 0,
+      "cooldown": 1.5,
+      "icon": "⌖",
+      "id": "binoculars",
+      "info": "Chuột phải: nhìn xa · chuột trái: đánh dấu địch, xe cho cả đội 15 giây",
+      "name": "Ống nhòm"
+    },
+    "m203": {
+      "charges": 4,
+      "cooldown": 2.4,
+      "icon": "⊕",
+      "id": "m203",
+      "info": "Chuột trái: bắn lựu đạn 40 mm theo đường cong, phá tường ~50 m",
+      "name": "Phóng lựu M203"
+    },
+    "repair": {
+      "charges": 0,
+      "cooldown": 0,
+      "icon": "🔧",
+      "id": "repair",
+      "info": "Giữ chuột trái cạnh xe phe mình bị hư để sửa",
+      "name": "Mỏ lết sửa xe"
+    },
+    "sandbag": {
+      "charges": 3,
+      "cooldown": 1.2,
+      "icon": "▬",
+      "id": "sandbag",
+      "info": "Chuột trái: dựng công sự chắn đạn trước mặt (bị bắn, nổ thì vỡ)",
+      "name": "Bờ bao cát"
+    },
+    "syringe": {
+      "charges": 3,
+      "cooldown": 20,
+      "icon": "💉",
+      "id": "syringe",
+      "info": "Chuột trái: chạy nhanh +25% trong 10 giây",
+      "name": "Bơm tiêm Adrenaline"
+    }
+  },
+  "GADGET_ID_LIST": [
+    "syringe",
+    "m203",
+    "binoculars",
+    "ammobox",
+    "sandbag",
+    "repair",
+    "atmine"
+  ],
+  "M203": {
+    "armor": 140,
+    "damage": 95,
+    "radius": 4.2,
+    "velocity": 62
+  },
+  "REPAIR": {
+    "rate": 70,
+    "reach": 2.2,
+    "xpPer": 250
+  },
+  "SANDBAG": {
+    "ahead": 1.4,
+    "d": 0.55,
+    "h": 1,
+    "max": 3,
+    "w": 1.8
+  },
+  "SPOT": {
+    "range": 420,
+    "seconds": 15,
+    "zoom": 4
+  }
+}

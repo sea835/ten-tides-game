@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace TenTides.Audio
+{
+    [Serializable]
+    public sealed class SampleIndexEntry
+    {
+        public string file;
+        public int id;
+    }
+
+    public readonly struct SampleVariant
+    {
+        public readonly string File;
+        public readonly int Id;
+        public readonly AudioClip Clip;
+
+        public SampleVariant(string file, int id, AudioClip clip)
+        {
+            File = file;
+            Id = id;
+            Clip = clip;
+        }
+    }
+
+    /// <summary>
+    /// Loads sample_index.json, maps group -> AudioClip variants, filters by Freesound id,
+    /// and selects randomly without immediate repeats (matching samples.ts).
+    /// </summary>
+    public sealed class SampleBank
+    {
+        private sealed class GroupState
+        {
+            public readonly List<SampleVariant> Entries;
+            public int LastIndex = -1;
+
+            public GroupState(List<SampleVariant> entries)
+            {
+                Entries = entries;
+            }
+        }
+
+        private readonly Dictionary<string, GroupState> _groups = new Dictionary<string, GroupState>(StringComparer.Ordinal);
+        private readonly List<int> _readyScratch = new List<int>(32);
+        private readonly List<int> _choiceScratch = new List<int>(32);
+        private readonly System.Random _rng;
+
+        public int GroupCount => _groups.Count;
+        public IEnumerable<string> GroupNames => _groups.Keys;
+
+        public SampleBank(System.Random rng = null)
+        {
+            _rng = rng ?? new System.Random();
+        }
+
+        public bool LoadFromResources(string resourcePath = AudioDefaults.SampleLibraryResourcePath)
+        {
+            SampleLibrary library = Resources.Load<SampleLibrary>(resourcePath);
+            return LoadFromLibrary(library);
+        }
+
+        public bool LoadFromLibrary(SampleLibrary library)
+        {
+            if (library == null || library.sampleIndexJson == null)
+            {
+                _groups.Clear();
+                return false;
+            }
+
+            Dictionary<string, AudioClip> lookup = library.BuildLookup();
+            return Load(library.sampleIndexJson.text, file => lookup.TryGetValue(file, out AudioClip clip) ? clip : null);
+        }
+
+        public static Dictionary<string, List<SampleIndexEntry>> ParseIndex(string indexJson)
+        {
+            if (string.IsNullOrEmpty(indexJson))
+            {
+                return null;
+            }
+
+            return JsonConvert.DeserializeObject<Dictionary<string, List<SampleIndexEntry>>>(indexJson);
+        }
+
+        public bool Load(string indexJson, Func<string, AudioClip> clipResolver)
+        {
+            _groups.Clear();
+            Dictionary<string, List<SampleIndexEntry>> parsed = ParseIndex(indexJson);
+            if (parsed == null)
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<string, List<SampleIndexEntry>> kv in parsed)
+            {
+                var variants = new List<SampleVariant>(kv.Value != null ? kv.Value.Count : 0);
+                if (kv.Value != null)
+                {
+                    for (int i = 0; i < kv.Value.Count; i++)
+                    {
+                        SampleIndexEntry item = kv.Value[i];
+                        if (item == null || string.IsNullOrEmpty(item.file))
+                        {
+                            continue;
+                        }
+
+                        AudioClip clip = clipResolver != null ? clipResolver(item.file) : null;
+                        variants.Add(new SampleVariant(item.file, item.id, clip));
+                    }
+                }
+
+                _groups[kv.Key] = new GroupState(variants);
+            }
+
+            return _groups.Count > 0;
+        }
+
+        public bool HasGroup(string group)
+        {
+            return !string.IsNullOrEmpty(group) && _groups.ContainsKey(group);
+        }
+
+        public IReadOnlyList<SampleVariant> GetGroupEntries(string group)
+        {
+            if (string.IsNullOrEmpty(group) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return Array.Empty<SampleVariant>();
+            }
+
+            return state.Entries;
+        }
+
+        /// <summary>
+        /// Picks a random loaded AudioClip from the group, avoiding repeating the previous clip
+        /// when more than one candidate is available. If ids is non-null, only variants matching one of ids are eligible.
+        /// </summary>
+        public AudioClip Pick(string group, IReadOnlyList<int> ids = null)
+        {
+            if (string.IsNullOrEmpty(group) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return null;
+            }
+
+            _readyScratch.Clear();
+            List<SampleVariant> entries = state.Entries;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                SampleVariant v = entries[i];
+                if (v.Clip != null && (ids == null || ContainsId(ids, v.Id)))
+                {
+                    _readyScratch.Add(i);
+                }
+            }
+
+            if (_readyScratch.Count == 0)
+            {
+                return null;
+            }
+
+            List<int> pool;
+            if (_readyScratch.Count > 1)
+            {
+                _choiceScratch.Clear();
+                for (int i = 0; i < _readyScratch.Count; i++)
+                {
+                    int idx = _readyScratch[i];
+                    if (idx != state.LastIndex)
+                    {
+                        _choiceScratch.Add(idx);
+                    }
+                }
+
+                pool = _choiceScratch.Count > 0 ? _choiceScratch : _readyScratch;
+            }
+            else
+            {
+                pool = _readyScratch;
+            }
+
+            int picked = pool[_rng.Next(pool.Count)];
+            state.LastIndex = picked;
+            return entries[picked].Clip;
+        }
+
+        private static bool ContainsId(IReadOnlyList<int> ids, int id)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

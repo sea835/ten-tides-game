@@ -1,0 +1,23 @@
+[
+  {
+    "absorb": 0.3,
+    "durability": 80,
+    "level": 1,
+    "name": "Mũ cấp 1",
+    "price": 300
+  },
+  {
+    "absorb": 0.4,
+    "durability": 150,
+    "level": 2,
+    "name": "Mũ cấp 2",
+    "price": 700
+  },
+  {
+    "absorb": 0.55,
+    "durability": 230,
+    "level": 3,
+    "name": "Mũ cấp 3",
+    "price": 0
+  }
+]

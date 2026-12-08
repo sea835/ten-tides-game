@@ -1,0 +1,22 @@
+{
+  "flash": {
+    "max": 3,
+    "name": "Bom choáng",
+    "price": 250
+  },
+  "frag": {
+    "max": 4,
+    "name": "Lựu đạn",
+    "price": 300
+  },
+  "mine": {
+    "max": 3,
+    "name": "Mìn",
+    "price": 450
+  },
+  "smoke": {
+    "max": 4,
+    "name": "Bom khói",
+    "price": 200
+  }
+}

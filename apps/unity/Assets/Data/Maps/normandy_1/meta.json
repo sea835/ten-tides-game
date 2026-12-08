@@ -1,0 +1,83 @@
+{
+  "format": "tentides-unity-map",
+  "version": 1,
+  "mapId": "normandy",
+  "mapName": "Bãi Omaha",
+  "seed": 1,
+  "biome": "temperate",
+  "generatedBy": "scripts/unity/export.ts (pnpm export:unity)",
+  "axes": {
+    "system": "Toạ độ thế giới của game (three.js): tay phải, +Y hướng lên, đơn vị mét. Tâm bản đồ ở (0, 0); vùng bản đồ x, z ∈ [-half, half].",
+    "rot": "rot/rotY/face/yaw = góc quay quanh +Y (radian, như object.rotation.y của three.js). Hướng 'trước' của góc a là (sin a, cos a) trên (x, z).",
+    "boxLocal": "Khối: tâm (x, y, z), cỡ đủ w (trục u cục bộ), h (đứng), d (trục v cục bộ); thế giới = (x + u·cos rot + v·sin rot, z − u·sin rot + v·cos rot). pitch = nghiêng quanh trục u cục bộ, thứ tự Euler YXZ.",
+    "site": "Khu: tâm (x, z), nửa cỡ rx (trục u), rz (trục v), rot như khối, h = độ cao nền san phẳng.",
+    "y": "Trường y của cây, ụ súng, căn cứ = world.heightAt (công thức gốc); có thể lệch tối đa vài cm so với mặt Terrain (lưới 2 m).",
+    "rounding": "Toạ độ làm tròn 1 mm, góc 1e-5 rad."
+  },
+  "size": {
+    "x": 672,
+    "z": 672
+  },
+  "half": 336,
+  "origin": {
+    "x": -336,
+    "z": -336
+  },
+  "heightmap": {
+    "file": "height.r16",
+    "encoding": "uint16 little-endian, không header",
+    "resolution": 1025,
+    "spacing": 0.65625,
+    "layout": "Hàng j theo z tăng dần, cột i theo x tăng dần; chỉ số = j*resolution + i; mẫu (i, j) ở x = origin.x + i*spacing, z = origin.z + j*spacing (gồm cả hai mép).",
+    "decode": "h(m) = minHeight + v / 65535 * (maxHeight - minHeight)",
+    "source": "fieldHeight(terrainField(terrainGrids(world))) trong apps/client/src/game/terrainField.ts: đúng mặt client vẽ và Rapier va chạm.",
+    "sourceGridStep": 2
+  },
+  "minHeight": -17.200000762939453,
+  "maxHeight": 21.39714750647545,
+  "quantStep": 0.0005889547305930404,
+  "seaLevel": 0,
+  "unity": {
+    "convention": "Khuyến nghị lật trục X như glTFast (glTF tay phải → Unity tay trái): Ux = −x, Uy = y, Uz = z.",
+    "rotation": "Quaternion.Euler(pitch·180/π, −rot·180/π, 0) cho khối; vật khác Euler(0, −rotY·180/π, 0).",
+    "terrainPosition": {
+      "x": -336,
+      "y": -17.200000762939453,
+      "z": -336
+    },
+    "terrainSize": {
+      "x": 672,
+      "y": 38.5971482694149,
+      "z": 672
+    },
+    "heightmapResolution": 1025,
+    "setHeights": "Với Ux = −x: heights[j, c] = v[j*res + (res−1−c)] / 65535 (cột Unity c tăng theo Ux, tức x giảm). Nếu giữ nguyên trục x (lật Z thay vì X) thì heights[j, i] cần lật hàng tương ứng.",
+    "precision": "Unity lưu heightmap 15 bit nội bộ: sai số thực tế ≈ terrainSize.y / 32767."
+  },
+  "seedDependent": {
+    "terrain": false,
+    "boxes": false,
+    "sites": false,
+    "flags": false,
+    "bases": false,
+    "emplacements": false,
+    "loot": false,
+    "supplies": false,
+    "trees": true,
+    "tallGrass": true,
+    "clutter": true,
+    "mines": true
+  },
+  "counts": {
+    "boxes": 3066,
+    "buildings": 14,
+    "trees": 242,
+    "tallGrass": 80,
+    "clutter": 161,
+    "flags": 7,
+    "sites": 9,
+    "emplacements": 28,
+    "loot": 67,
+    "supplies": 2
+  }
+}

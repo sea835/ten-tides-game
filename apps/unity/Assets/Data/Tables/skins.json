@@ -1,0 +1,502 @@
+[
+  {
+    "finish": {
+      "color": "#c2a878",
+      "kind": "solid",
+      "metalness": 0.15,
+      "roughness": 0.8
+    },
+    "id": "desert-sand",
+    "name": "Cát sa mạc",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#55603f",
+      "kind": "solid",
+      "metalness": 0.15,
+      "roughness": 0.75
+    },
+    "id": "olive-drab",
+    "name": "Xanh ô liu",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#e4e8ec",
+      "kind": "solid",
+      "metalness": 0.1,
+      "roughness": 0.7
+    },
+    "id": "arctic-white",
+    "name": "Trắng Bắc Cực",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#4a4f57",
+      "kind": "solid",
+      "metalness": 0.75,
+      "roughness": 0.35
+    },
+    "id": "gunmetal",
+    "name": "Thép xám",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#23395b",
+      "kind": "solid",
+      "metalness": 0.3,
+      "roughness": 0.55
+    },
+    "id": "navy-blue",
+    "name": "Xanh hải quân",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#8a3b24",
+      "kind": "solid",
+      "metalness": 0.35,
+      "roughness": 0.85
+    },
+    "id": "rust-red",
+    "name": "Gỉ sét",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "kind": "camo",
+      "palette": [
+        "#3f4a2c",
+        "#6b6a3a",
+        "#2a2419",
+        "#8a7d52"
+      ]
+    },
+    "id": "woodland-camo",
+    "name": "Rằn ri rừng",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "kind": "camo",
+      "palette": [
+        "#5c5f63",
+        "#8d9094",
+        "#2e3033",
+        "#b8babd"
+      ]
+    },
+    "id": "urban-camo",
+    "name": "Rằn ri phố",
+    "rarity": "common"
+  },
+  {
+    "finish": {
+      "color": "#9b7340",
+      "kind": "solid",
+      "metalness": 0.8,
+      "roughness": 0.4
+    },
+    "id": "p92-bronze",
+    "name": "P92 Đồng thau",
+    "rarity": "common",
+    "weapon": "p92"
+  },
+  {
+    "finish": {
+      "color": "#3b4450",
+      "kind": "solid",
+      "metalness": 0.2,
+      "roughness": 0.7
+    },
+    "id": "ump45-slate",
+    "name": "UMP45 Đá phiến",
+    "rarity": "common",
+    "weapon": "ump45"
+  },
+  {
+    "finish": {
+      "color": "#c9ab7c",
+      "kind": "solid",
+      "metalness": 0.05,
+      "roughness": 0.6
+    },
+    "id": "sks-birch",
+    "name": "SKS Gỗ bạch dương",
+    "rarity": "common",
+    "weapon": "sks"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#c9822b",
+        "#1b1510"
+      ],
+      "kind": "pattern",
+      "pattern": "tiger"
+    },
+    "id": "tiger-stripe",
+    "name": "Vằn hổ",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#c8b08a",
+        "#9c8360",
+        "#6e5a3f",
+        "#e0cfae"
+      ],
+      "kind": "pattern",
+      "pattern": "digital"
+    },
+    "id": "digital-desert",
+    "name": "Số hoá sa mạc",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#0f3d3e",
+        "#2bb3a3"
+      ],
+      "kind": "pattern",
+      "pattern": "hex"
+    },
+    "id": "hex-teal",
+    "name": "Tổ ong ngọc bích",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "from": "#ff7a45",
+      "kind": "gradient",
+      "to": "#6b2d8f"
+    },
+    "id": "sunset-fade",
+    "name": "Hoàng hôn",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "from": "#0b3d6b",
+      "kind": "gradient",
+      "to": "#4fd1c5"
+    },
+    "id": "tide-fade",
+    "name": "Thuỷ triều",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#1a1b1e",
+        "#3a3d42"
+      ],
+      "kind": "pattern",
+      "pattern": "carbon"
+    },
+    "id": "m416-carbon",
+    "name": "M416 Sợi carbon",
+    "rarity": "rare",
+    "weapon": "m416"
+  },
+  {
+    "finish": {
+      "kind": "camo",
+      "palette": [
+        "#dfe4e8",
+        "#9aa3ab",
+        "#5b646c",
+        "#c4cbd1"
+      ]
+    },
+    "id": "akm-siberia",
+    "name": "AKM Rằn ri Siberia",
+    "rarity": "rare",
+    "weapon": "akm"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#0c1a12",
+        "#1f6f43",
+        "#35c27a",
+        "#0f2f1f"
+      ],
+      "kind": "pattern",
+      "pattern": "digital"
+    },
+    "id": "vector-circuit",
+    "name": "Vector Mạch điện",
+    "rarity": "rare",
+    "weapon": "vector"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#7a6f45",
+        "#3e4f2a",
+        "#5b4430",
+        "#16140f"
+      ],
+      "kind": "pattern",
+      "pattern": "woodland"
+    },
+    "id": "woodland-m81",
+    "name": "Woodland Camo",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#d6c29a",
+        "#9e8257",
+        "#b9a37a",
+        "#1b1712",
+        "#f3eee4"
+      ],
+      "kind": "pattern",
+      "pattern": "chip"
+    },
+    "id": "desert-storm",
+    "name": "Desert Storm",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#7d8288",
+        "#4f545a",
+        "#a9adb2",
+        "#2d3034"
+      ],
+      "kind": "pattern",
+      "pattern": "marpat"
+    },
+    "id": "urban-digital",
+    "name": "Urban Digital",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#eef2f6",
+        "#a7b6c6",
+        "#5f7184"
+      ],
+      "kind": "pattern",
+      "pattern": "snow"
+    },
+    "id": "arctic-snow",
+    "name": "Arctic Snow",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#121316",
+        "#2f3238"
+      ],
+      "kind": "pattern",
+      "pattern": "carbon"
+    },
+    "id": "carbon-fiber",
+    "name": "Carbon Fiber",
+    "rarity": "rare"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#6e7176",
+        "#c8ccd1"
+      ],
+      "kind": "pattern",
+      "pattern": "damascus"
+    },
+    "id": "s686-engraved",
+    "name": "S686 Chạm bạc",
+    "rarity": "rare",
+    "weapon": "s686"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#2d2f33",
+        "#9ea4ab",
+        "#5d6268"
+      ],
+      "kind": "pattern",
+      "pattern": "damascus"
+    },
+    "id": "damascus",
+    "name": "Thép Damascus",
+    "rarity": "epic"
+  },
+  {
+    "finish": {
+      "kind": "chrome"
+    },
+    "id": "chrome",
+    "name": "Gương chrome",
+    "rarity": "epic"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#1a0d0f",
+        "#8e1b24"
+      ],
+      "kind": "pattern",
+      "pattern": "carbon"
+    },
+    "id": "crimson-carbon",
+    "name": "Carbon đỏ thẫm",
+    "rarity": "epic"
+  },
+  {
+    "finish": {
+      "from": "#101510",
+      "kind": "gradient",
+      "to": "#8cff3f"
+    },
+    "id": "scar-toxic",
+    "name": "SCAR Độc tố",
+    "rarity": "epic",
+    "weapon": "scar"
+  },
+  {
+    "finish": {
+      "from": "#2a0f3d",
+      "kind": "gradient",
+      "to": "#c9a14a"
+    },
+    "id": "kar98k-royal",
+    "name": "Kar98k Hoàng gia",
+    "rarity": "epic",
+    "weapon": "kar98k"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#1c0f2e",
+        "#9b5cff"
+      ],
+      "kind": "pattern",
+      "pattern": "hex"
+    },
+    "id": "m249-violet-hex",
+    "name": "M249 Tổ ong tím",
+    "rarity": "epic",
+    "weapon": "m249"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#e3b341",
+        "#221607"
+      ],
+      "kind": "pattern",
+      "pattern": "tiger"
+    },
+    "id": "deagle-gold-tiger",
+    "name": "Deagle Hổ vàng",
+    "rarity": "epic",
+    "weapon": "deagle"
+  },
+  {
+    "finish": {
+      "kind": "gold"
+    },
+    "id": "gold",
+    "name": "Hoàng kim",
+    "rarity": "legendary"
+  },
+  {
+    "finish": {
+      "color": "#22e4ff",
+      "glow": 1.6,
+      "kind": "neon"
+    },
+    "id": "neon-tsunami",
+    "name": "Neon Sóng Thần",
+    "rarity": "legendary"
+  },
+  {
+    "finish": {
+      "color": "#ff3b3b",
+      "glow": 1.8,
+      "kind": "neon"
+    },
+    "id": "awm-dragon",
+    "name": "AWM Long Thần",
+    "rarity": "legendary",
+    "weapon": "awm"
+  },
+  {
+    "finish": {
+      "color": "#ff8a1f",
+      "glow": 1.7,
+      "kind": "neon"
+    },
+    "id": "akm-inferno",
+    "name": "AKM Hoả Ngục",
+    "rarity": "legendary",
+    "weapon": "akm"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#16181c",
+        "#c9cfd6",
+        "#3f5f93",
+        "#b0884a",
+        "#7d848c"
+      ],
+      "kind": "pattern",
+      "pattern": "damascus"
+    },
+    "id": "damascus-steel",
+    "name": "Damascus Steel",
+    "rarity": "legendary"
+  },
+  {
+    "finish": {
+      "colors": [
+        "#e8b83e",
+        "#8a5d12",
+        "#fff1b8"
+      ],
+      "kind": "pattern",
+      "pattern": "filigree"
+    },
+    "id": "gold-plated",
+    "name": "Gold Plated",
+    "rarity": "legendary"
+  },
+  {
+    "finish": {
+      "accent": "#22e4ff",
+      "color": "#ff2fd6",
+      "glow": 1.7,
+      "kind": "neon"
+    },
+    "id": "neon-cyberpunk",
+    "name": "Neon Cyberpunk",
+    "rarity": "legendary"
+  },
+  {
+    "finish": {
+      "color": "#9fd8ff",
+      "glow": 1.4,
+      "kind": "neon"
+    },
+    "id": "m416-glacier",
+    "name": "M416 Băng Hà",
+    "rarity": "legendary",
+    "weapon": "m416"
+  }
+]

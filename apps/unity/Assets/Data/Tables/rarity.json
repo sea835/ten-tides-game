@@ -1,0 +1,22 @@
+{
+  "common": {
+    "color": "#9aa0a6",
+    "name": "Thường",
+    "weight": 60
+  },
+  "epic": {
+    "color": "#a855f7",
+    "name": "Sử thi",
+    "weight": 9.5
+  },
+  "legendary": {
+    "color": "#f5b82e",
+    "name": "Huyền thoại",
+    "weight": 2.5
+  },
+  "rare": {
+    "color": "#3d8bfd",
+    "name": "Hiếm",
+    "weight": 28
+  }
+}

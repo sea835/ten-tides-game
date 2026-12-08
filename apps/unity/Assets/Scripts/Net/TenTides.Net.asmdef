@@ -1,6 +1,10 @@
 {
     "name": "TenTides.Net",
     "rootNamespace": "TenTides.Net",
-    "references": ["ColyseusSDK"],
+    "references": [
+        "ColyseusSDK",
+        "Unity.InputSystem",
+        "TenTides.Input"
+    ],
     "autoReferenced": true
 }

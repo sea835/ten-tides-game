@@ -1,0 +1,108 @@
+{
+  "ARTILLERY": {
+    "damage": 150,
+    "every": 1.6,
+    "minRange": 30,
+    "radius": 7,
+    "salvos": 5,
+    "shells": 4,
+    "siren": 120,
+    "spread": 14,
+    "warn": 5,
+    "whistle": 1.4
+  },
+  "JUGGERNAUT": {
+    "ammo": 600,
+    "soak": 3,
+    "speed": 0.78
+  },
+  "MAX_POINTS": 5000,
+  "MINIGUN": {
+    "idle": 300,
+    "ramp": 700,
+    "spinup": 450,
+    "start": 0.45
+  },
+  "POINT_LABEL": {
+    "capture": "Chiếm cứ điểm",
+    "headshot": "Hạ gục bằng phát vào đầu",
+    "kill": "Hạ gục",
+    "repair": "Sửa xe",
+    "resupply": "Tiếp tế đạn",
+    "revive": "Hồi sinh đồng đội",
+    "vehicle": "Phá huỷ xe địch"
+  },
+  "SPECIAL_DROP": {
+    "range": 320,
+    "search": 30
+  },
+  "SPECIAL_LOOT": {
+    "jugg": [
+      "jugg"
+    ],
+    "tow": [
+      "tow",
+      "ammo:rocket:4",
+      "medkit"
+    ]
+  },
+  "STREAKS": {
+    "airdrop": {
+      "cooldown": 60,
+      "cost": 2000,
+      "desc": "Thả dù giáp Juggernaut + Minigun hoặc tên lửa TOW dẫn đường.",
+      "id": "airdrop",
+      "name": "Hòm Tiếp Tế Siêu Cấp",
+      "target": true
+    },
+    "artillery": {
+      "cooldown": 45,
+      "cost": 1200,
+      "desc": "Chấm toạ độ: 5 loạt đạn pháo dội xuống quanh khói đỏ.",
+      "id": "artillery",
+      "name": "Mưa Pháo Kích",
+      "target": true
+    },
+    "uav": {
+      "cooldown": 25,
+      "cost": 500,
+      "desc": "Cả đội thấy mọi kẻ địch trên bản đồ nhỏ trong 20 giây.",
+      "id": "uav",
+      "name": "UAV Trinh Sát",
+      "target": false
+    }
+  },
+  "STREAK_IDS": [
+    "uav",
+    "artillery",
+    "airdrop"
+  ],
+  "TACTICAL_POINTS": {
+    "capture": 250,
+    "headshot": 125,
+    "kill": 100,
+    "repair": 40,
+    "resupply": 40,
+    "revive": 100,
+    "vehicle": 300
+  },
+  "TOW": {
+    "lead": 30,
+    "life": 6,
+    "speed": 95,
+    "turn": 2.4,
+    "wire": 0.45
+  },
+  "UAV": {
+    "height": 150,
+    "orbit": 180,
+    "seconds": 20
+  },
+  "_skipped": [
+    "artilleryDuration",
+    "artilleryImpacts",
+    "isPointKind",
+    "minigunRpm",
+    "towSteer"
+  ]
+}

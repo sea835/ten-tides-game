@@ -56,11 +56,19 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
   10 phút. Không đạt → dừng, quay về RENDER-PERF-PLAN cho bản web.
 
 ### P1 — Nền móng (3–4 tuần)
-- [ ] P1.1 `export:unity` đủ mọi map + mọi bảng dữ liệu; test TS kiểm tệp xuất khớp nguồn.
-- [ ] P1.2 Lớp mạng: kết nối, vào/thoát/kết nối lại phòng, nội suy (port `netInterp`), gửi input theo nhịp server.
-- [ ] P1.3 Input System (bàn phím, chuột, tay cầm), cài đặt (độ nhạy, đồ hoạ, âm lượng) lưu PlayerPrefs.
-- [ ] P1.4 Âm thanh: nạp MP3 sẵn có (`public/sfx`), AudioMixer theo bus của `sound/engine.ts`, giới hạn số tiếng như `voices.ts`.
-- [ ] P1.5 Bộ đo hiệu năng trong game (FPS, CPU, GPU, draw) + bench 3 góc camera cố định.
+- [x] P1.1 `export:unity` đủ mọi map + mọi bảng dữ liệu; test TS kiểm tệp xuất khớp nguồn.
+      — `export:unity --all` (7 map), `export:unity-tables` (19 bảng + index sha1, số làm tròn 12 chữ số để tệp giống nhau giữa
+      Node 20/24). Sông/cầu riêng mới có cho frontier.
+- [x] P1.2 Lớp mạng: kết nối, vào/thoát/kết nối lại phòng, nội suy (port `netInterp`), gửi input theo nhịp server.
+      — NetInterp (test vector TS), NetClient (token khách, Reconnect, "move" 15 Hz, "correct"), RemotePlayers, cảnh P1_Net.
+      Chưa thử rớt mạng thật. Unity luôn dựng frontier trong khi phòng mặc định là solo/seed ngẫu nhiên → P2 phải dựng theo phòng.
+- [x] P1.3 Input System (bàn phím, chuột, tay cầm), cài đặt (độ nhạy, đồ hoạ, âm lượng) lưu PlayerPrefs.
+      — TenTides.inputactions theo đúng phím bản web, GameSettings (mặc định khớp settings.ts/engine.ts), 3 mức Low/Medium/High.
+- [x] P1.4 Âm thanh: nạp MP3 sẵn có (`public/sfx`), AudioMixer theo bus của `sound/engine.ts`, giới hạn số tiếng như `voices.ts`.
+      — 265 tệp, TenTides.mixer 4 bus, AudioEngine/SampleBank/SampleLoop, VoiceLimiter (test vector TS). Chưa nghe thử trong Play.
+- [x] P1.5 Bộ đo hiệu năng trong game (FPS, CPU, GPU, draw) + bench 3 góc camera cố định.
+      — PerfOverlay (F3), ghi khung > 12 ms, warmup shader, `-quality`. Mức High: 276–461 FPS, tệ nhất 5,5–9,5 ms, 0 khung
+      > 12 ms (đạt tiêu chí P0). Medium: 364–710 FPS, 1 khung 12,3 ms. Ghi PSO (`-recordpso`) ra 0 trạng thái → chưa có tác dụng.
 
 ### P2 — Lõi chế độ Battle (6–8 tuần)
 - [ ] P2.1 Người chơi: di chuyển + dự đoán + sửa lệch theo server, nhảy, nằm, ngồi.

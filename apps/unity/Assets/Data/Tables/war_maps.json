@@ -1,0 +1,51 @@
+[
+  {
+    "brief": "Đồi thoải, rừng từng cụm, con sông chảy giữa hai phe (qua cầu hay khúc cạn), thị trấn trung tâm phố hẹp, pháo đài đá, nhà máy xi măng bên bờ biển.",
+    "id": "frontier",
+    "name": "Tiền Tuyến Sông Xanh",
+    "place": "Bản đồ gốc",
+    "terrain": "Đồi, sông, thị trấn"
+  },
+  {
+    "brief": "Lòng chảo Mường Thanh giữa vòng núi rừng rậm, sông Nậm Rốm cạn lội qua được. Đồi Him Lam, Độc Lập, A1 với lô cốt, hầm ngầm; hầm chỉ huy Đờ Cát, sân bay Mường Thanh; chiến hào răng cưa bao vây khắp lòng chảo.",
+    "id": "dienbien",
+    "name": "Lòng Chảo Điện Biên",
+    "place": "Điện Biên Phủ, Việt Nam · 1954",
+    "terrain": "Thung lũng, rừng rậm"
+  },
+  {
+    "brief": "Phe Xanh đổ bộ lên bãi cát đầy nhím thép, tiến lên vách đá qua ba hẻm; phe Đỏ giữ Bức tường Đại Tây Dương: ụ pháo 88 ly, lô cốt, chiến hào dọc mép vách, mũi Hoc chi chít hố bom, đồng ruộng chia ô bởi bờ giậu.",
+    "id": "normandy",
+    "name": "Bãi Omaha",
+    "place": "Normandy, Pháp · 1944",
+    "terrain": "Bãi biển, vách đá, bocage"
+  },
+  {
+    "brief": "Vùng đất không người chi chít hố đạn pháo giữa hai hệ thống chiến hào Thế chiến I (tiền tuyến, hào yểm trợ, hào giao thông, dây thép gai). Pháo đài Douaumont có hào sâu bao quanh, pháo đài Vaux, làng Fleury đổ nát.",
+    "id": "verdun",
+    "name": "Địa Ngục Verdun",
+    "place": "Verdun, Pháp · 1916",
+    "terrain": "Hố bom, chiến hào, pháo đài"
+  },
+  {
+    "brief": "Thành phố đổ nát phủ tuyết bên sông Volga: đồi Mamayev Kurgan, Nhà Pavlov, kho thóc khổng lồ, nhà máy Tháng Mười Đỏ, ga xe lửa trên đường sắt đắp cao, khe núi cắt ngang thành phố. Đánh nhau từng nhà, từng tầng.",
+    "id": "stalingrad",
+    "name": "Thành Phố Stalingrad",
+    "place": "Stalingrad, Liên Xô · 1942",
+    "terrain": "Thành phố đổ nát, tuyết"
+  },
+  {
+    "brief": "Biển cát gợn sóng ven Địa Trung Hải: sống núi đá Ruweisat, ốc đảo và pháo đài Bir Hakeim, pháo đài sa mạc bốn tháp, ga El Alamein, cảng Mersa. Hai dải bãi mìn \"Vườn Quỷ\" chỉ chừa vài lối mở cho xe tăng.",
+    "id": "alamein",
+    "name": "Sa Mạc El Alamein",
+    "place": "El Alamein, Ai Cập · 1942",
+    "terrain": "Sa mạc, đụn cát, bãi mìn"
+  },
+  {
+    "brief": "Hai sống núi đá vôi cao ~24 m chạy dọc hai bên thung lũng, cắt ngang bởi đèo hẹp. Tháp gỗ và tổ đá cho xạ thủ bắn tỉa tầm 300–400 m; giữa thung lũng có nhà thờ tháp chuông, trạm phát sóng, bản nhà sàn bên suối, tường đá, khe cạn, hào chữ chi và cỏ cao để bộ binh luồn lách.",
+    "id": "phadin",
+    "name": "Sống Núi Pha Đin",
+    "place": "Đèo Pha Đin, Tây Bắc, Việt Nam · hư cấu 1954",
+    "terrain": "Sống núi đá vôi, thung lũng hẹp"
+  }
+]

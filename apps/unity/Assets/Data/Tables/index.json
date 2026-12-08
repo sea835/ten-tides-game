@@ -1,0 +1,217 @@
+{
+  "format": "tentides-unity-tables",
+  "version": 1,
+  "generatedBy": "scripts/unity/tables.ts (pnpm export:unity-tables)",
+  "tables": [
+    {
+      "name": "weapons",
+      "file": "weapons.json",
+      "sha1": "7576e028f7295195e7ba49e10e735d24a07ec55a",
+      "bytes": 8773,
+      "count": 18,
+      "skipped": []
+    },
+    {
+      "name": "ammo",
+      "file": "ammo.json",
+      "sha1": "f7e75e843ed3a0bf826d98648853bb0a40c3aef7",
+      "bytes": 635,
+      "count": 8,
+      "skipped": []
+    },
+    {
+      "name": "sights",
+      "file": "sights.json",
+      "sha1": "54f61159054635b3351795971efdf12bcc831941",
+      "bytes": 929,
+      "count": 7,
+      "skipped": []
+    },
+    {
+      "name": "attachments",
+      "file": "attachments.json",
+      "sha1": "70b8e14ca8c29261d0edf0d917873d47c30bf895",
+      "bytes": 2938,
+      "count": 14,
+      "skipped": []
+    },
+    {
+      "name": "throwables",
+      "file": "throwables.json",
+      "sha1": "24ef2c18257e1b6b2ae79a86e17524997ab66f01",
+      "bytes": 297,
+      "count": 4,
+      "skipped": []
+    },
+    {
+      "name": "armor",
+      "file": "armor.json",
+      "sha1": "bac70949d37cd8868abb610894088725bda62786",
+      "bytes": 353,
+      "count": 3,
+      "skipped": []
+    },
+    {
+      "name": "helmets",
+      "file": "helmets.json",
+      "sha1": "8f6b9f3d0ce03c8daff3ec5478e823454cc751e5",
+      "bytes": 334,
+      "count": 3,
+      "skipped": []
+    },
+    {
+      "name": "hitbox",
+      "file": "hitbox.json",
+      "sha1": "ba6fcec23b46241768b67f1c571e9717f6d17d61",
+      "bytes": 226,
+      "count": 8,
+      "skipped": []
+    },
+    {
+      "name": "ballistics",
+      "file": "ballistics.json",
+      "sha1": "538fa0764417b3d401c1ead0058bf29674a37165",
+      "bytes": 407,
+      "count": 6,
+      "skipped": [
+        "boxNormalAt",
+        "caliberOf",
+        "penetrableBy",
+        "penetration",
+        "ricochet",
+        "ricochetLimit"
+      ]
+    },
+    {
+      "name": "classes",
+      "file": "classes.json",
+      "sha1": "e61c442337ea572378de73ac2f7d0fa4d2500c30",
+      "bytes": 1667,
+      "count": 4,
+      "skipped": []
+    },
+    {
+      "name": "gadgets",
+      "file": "gadgets.json",
+      "sha1": "a14a318479e86d441edb762ac9a9f0f8c9cbd761",
+      "bytes": 2489,
+      "count": 7,
+      "skipped": []
+    },
+    {
+      "name": "skins",
+      "file": "skins.json",
+      "sha1": "44ea07c34d69a2fd4a7ce5f565712625032d2542",
+      "bytes": 8955,
+      "count": 40,
+      "skipped": []
+    },
+    {
+      "name": "rarity",
+      "file": "rarity.json",
+      "sha1": "256406839ffd64d4b3d2e7294d6efaa34f849bd8",
+      "bytes": 346,
+      "count": 4,
+      "skipped": []
+    },
+    {
+      "name": "gacha",
+      "file": "gacha.json",
+      "sha1": "d56a555c106432bfe84e93da8b63553a3d4c912d",
+      "bytes": 77,
+      "count": 4,
+      "skipped": []
+    },
+    {
+      "name": "vehicles",
+      "file": "vehicles.json",
+      "sha1": "e32c7b8e45597a7345475f2d110b956519627ac8",
+      "bytes": 5554,
+      "count": 11,
+      "skipped": [
+        "armorFactor",
+        "boatFits",
+        "boatStep",
+        "clampMount",
+        "gunnerSeat",
+        "inMountArc",
+        "isBoat",
+        "isGunnerSeat",
+        "jeepFits",
+        "jeepStep",
+        "mountMuzzle",
+        "mountPitch",
+        "rayVehicle",
+        "rayVehicleT",
+        "seatPos",
+        "trackHit",
+        "vehicleFits",
+        "vehicleLocal",
+        "vehicleSpec",
+        "vehicleStep",
+        "vehicleY"
+      ]
+    },
+    {
+      "name": "aircraft",
+      "file": "aircraft.json",
+      "sha1": "254d389015b792f7172c633491f1f10707e55833",
+      "bytes": 2338,
+      "count": 10,
+      "skipped": [
+        "advanceLock",
+        "clampDoor",
+        "clampRocketAim",
+        "doorCenter",
+        "flareDecoys",
+        "heliCrashDamage",
+        "heliFits",
+        "heliGround",
+        "heliMoveOk",
+        "heliProbe",
+        "heliRocketAim",
+        "heliRocketMuzzle",
+        "heliStep",
+        "inDoorArc",
+        "lockReady",
+        "missileStep",
+        "obbOverlap",
+        "rocketLead",
+        "turnToward"
+      ]
+    },
+    {
+      "name": "naval_ships",
+      "file": "naval_ships.json",
+      "sha1": "3021af7b607d7c3e8bcb7d60d0ead79c0b84cb6c",
+      "bytes": 345196,
+      "count": 5,
+      "skipped": [
+        "deckAt",
+        "halfBeamAt"
+      ]
+    },
+    {
+      "name": "streaks",
+      "file": "streaks.json",
+      "sha1": "a64844d3b8aa5eef5b210dec8d33bbcf98b5b74f",
+      "bytes": 2123,
+      "count": 3,
+      "skipped": [
+        "artilleryDuration",
+        "artilleryImpacts",
+        "isPointKind",
+        "minigunRpm",
+        "towSteer"
+      ]
+    },
+    {
+      "name": "war_maps",
+      "file": "war_maps.json",
+      "sha1": "029d5a1b18e44b74d7618abc386befab72aee83f",
+      "bytes": 3157,
+      "count": 7,
+      "skipped": []
+    }
+  ]
+}

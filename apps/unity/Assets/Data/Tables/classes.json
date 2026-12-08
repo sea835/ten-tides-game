@@ -1,0 +1,91 @@
+{
+  "assault": {
+    "extras": [
+      "frag",
+      "bandage",
+      "bandage"
+    ],
+    "gadgets": [
+      "syringe",
+      "m203"
+    ],
+    "guns": [
+      "m416",
+      "akm",
+      "scar"
+    ],
+    "icon": "▲",
+    "id": "assault",
+    "info": "M416 / AKM / SCAR-L · Adrenaline, phóng lựu M203",
+    "name": "Đột Kích",
+    "role": "rifle",
+    "sight": "reddot"
+  },
+  "engineer": {
+    "extras": [
+      "rpg7",
+      "ammo:rocket:4",
+      "bandage",
+      "bandage"
+    ],
+    "gadgets": [
+      "repair",
+      "atmine"
+    ],
+    "guns": [
+      "vector",
+      "ump45"
+    ],
+    "icon": "✹",
+    "id": "engineer",
+    "info": "Vector / UMP45 + RPG-7 (hoặc IGLA phòng không) · Mỏ lết sửa xe, mìn chống tăng",
+    "name": "Kỹ Thuật",
+    "role": "antitank",
+    "sight": "reddot"
+  },
+  "recon": {
+    "extras": [
+      "smoke",
+      "bandage"
+    ],
+    "gadgets": [
+      "binoculars"
+    ],
+    "guns": [
+      "kar98k",
+      "sks",
+      "awm"
+    ],
+    "icon": "◎",
+    "id": "recon",
+    "info": "Kar98k / SKS / AWM ống 4x–20x · Ghillie, ống nhòm",
+    "name": "Bắn Tỉa",
+    "outfit": "ghillie",
+    "role": "sniper",
+    "sight": "x8",
+    "sightFor": {
+      "sks": "x4"
+    }
+  },
+  "support": {
+    "extras": [
+      "smoke",
+      "bandage",
+      "bandage"
+    ],
+    "gadgets": [
+      "ammobox",
+      "sandbag"
+    ],
+    "guns": [
+      "m249",
+      "dp28"
+    ],
+    "icon": "■",
+    "id": "support",
+    "info": "M249 / DP-28 · Hộp tiếp đạn (kiêm hồi máu đồng đội tới 70), bờ bao cát",
+    "name": "Quân Nhu",
+    "role": "support",
+    "sight": "holo"
+  }
+}

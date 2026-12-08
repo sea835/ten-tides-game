@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace TenTides.EditorTools
 {
@@ -10,6 +11,7 @@ namespace TenTides.EditorTools
     {
         private const string BattleScenePath = "Assets/Scenes/P0_Battle.unity";
         private const string OutputAppRelative = "Build/Bench/TenTidesBench.app";
+        private const string PsoAssetPath = "Assets/Settings/TenTidesBench.graphicsstate";
 
         [MenuItem("TenTides/Build Bench (Mac)")]
         public static void BuildBenchMac()
@@ -20,6 +22,16 @@ namespace TenTides.EditorTools
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
+            }
+
+            GraphicsStateCollection pso = AssetDatabase.LoadAssetAtPath<GraphicsStateCollection>(PsoAssetPath);
+            if (pso != null && pso.totalGraphicsStateCount > 0)
+            {
+                Debug.Log($"[BenchBuilder] PSO cache baked: {PsoAssetPath} ({pso.totalGraphicsStateCount} states, {pso.variantCount} variants)");
+            }
+            else
+            {
+                Debug.Log($"[BenchBuilder] PSO cache is empty ({PsoAssetPath}). Run the built app once with -bench -recordpso, copy TenTidesBench.graphicsstate into {PsoAssetPath}, and rebuild.");
             }
 
             PlayerSettings.productName = "TenTidesBench";

@@ -1,0 +1,547 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6e1eeb4781d44aaab8d32b0463f64b, type: 3}
+  m_Name: SampleLibrary
+  m_EditorClassIdentifier: TenTides.Audio::TenTides.Audio.SampleLibrary
+  mixer: {fileID: 24100000, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  sampleIndexJson: {fileID: 4900000, guid: b3ed12ab7207c431b88e9cc258a36c54, type: 3}
+  clips:
+  - file: amb_fire_187079.mp3
+    clip: {fileID: 8300000, guid: 336203aa00789438f84cb990f85a6278, type: 3}
+  - file: amb_fire_62487.mp3
+    clip: {fileID: 8300000, guid: 3e495949275b64ee68df71482e7b5162, type: 3}
+  - file: amb_jungle_376827.mp3
+    clip: {fileID: 8300000, guid: d67c50d9e5e254e0f9b00e6fa54506ca, type: 3}
+  - file: amb_jungle_737513.mp3
+    clip: {fileID: 8300000, guid: 29d3394ad52ab426ca7fac2d955baa02, type: 3}
+  - file: amb_lava_415608.mp3
+    clip: {fileID: 8300000, guid: ff825b1c90e48417f86de83d83c34d3d, type: 3}
+  - file: amb_night_32655.mp3
+    clip: {fileID: 8300000, guid: 64d155db7e651456682fd3fed03973b7, type: 3}
+  - file: amb_night_704381.mp3
+    clip: {fileID: 8300000, guid: e19f1e3cd9f54496bb2d1a4e45c68489, type: 3}
+  - file: amb_ocean_550915.mp3
+    clip: {fileID: 8300000, guid: 648cf0674300f413f810a1c62dc98488, type: 3}
+  - file: amb_ocean_648860.mp3
+    clip: {fileID: 8300000, guid: dc44e632a0b2b44aca2ba4cf5291515e, type: 3}
+  - file: amb_rain_171981.mp3
+    clip: {fileID: 8300000, guid: f99d8fc519842410897cec35b9121698, type: 3}
+  - file: amb_rain_378052.mp3
+    clip: {fileID: 8300000, guid: e4815114dcb7a45a08e3f95e78e38699, type: 3}
+  - file: amb_surf_121102.mp3
+    clip: {fileID: 8300000, guid: 31df69135968443d19934f253c9f486f, type: 3}
+  - file: amb_wind_167684.mp3
+    clip: {fileID: 8300000, guid: ecfedf0225273474594fae9cd93acf9c, type: 3}
+  - file: bullet_crack_438572.mp3
+    clip: {fileID: 8300000, guid: 6aa4eb547819e4af29c29a876b22db8a, type: 3}
+  - file: bullet_crack_52357.mp3
+    clip: {fileID: 8300000, guid: 89592b32ee9c14e809abac352f7f9aab, type: 3}
+  - file: bullet_crack_789222.mp3
+    clip: {fileID: 8300000, guid: a5d6f1d428ba642a0b2f97c62207bf62, type: 3}
+  - file: bullet_crack_794514.mp3
+    clip: {fileID: 8300000, guid: d380d6d966ab7418182c8bba6108f035, type: 3}
+  - file: crumble_109359.mp3
+    clip: {fileID: 8300000, guid: d2c0d4991d0834d2cbbec2d6d8bf6839, type: 3}
+  - file: crumble_325268.mp3
+    clip: {fileID: 8300000, guid: 423727400a843409ba92f9a0ea8973b2, type: 3}
+  - file: crumble_567251.mp3
+    clip: {fileID: 8300000, guid: fc7048bd2a9914a53ba02448a5783644, type: 3}
+  - file: eng_boat_529873.mp3
+    clip: {fileID: 8300000, guid: abcac100b07e146098b29c924e8bede5, type: 3}
+  - file: eng_boat_637742.mp3
+    clip: {fileID: 8300000, guid: 58c2bad5573784106891f58b2653fc54, type: 3}
+  - file: eng_diesel_128160.mp3
+    clip: {fileID: 8300000, guid: 051ab724fdbc24356824e3104f34897f, type: 3}
+  - file: eng_heli_348991.mp3
+    clip: {fileID: 8300000, guid: f365a5e69469d4a94a366ea5a060d56d, type: 3}
+  - file: eng_heli_467225.mp3
+    clip: {fileID: 8300000, guid: 294f297bc4d6946b99da0cc3a6ac9ba3, type: 3}
+  - file: eng_jeep_450822.mp3
+    clip: {fileID: 8300000, guid: 079fceaf0a8684ed19da8af95d12d635, type: 3}
+  - file: eng_jeep_573177.mp3
+    clip: {fileID: 8300000, guid: 0181c8688887b4a9b8214bab0cea849b, type: 3}
+  - file: eng_plane_251971.mp3
+    clip: {fileID: 8300000, guid: ee9b155aca25f4372b3ece2cd3492825, type: 3}
+  - file: eng_plane_403316.mp3
+    clip: {fileID: 8300000, guid: 8be5689032a5745db8ffb39f04dd9389, type: 3}
+  - file: eng_ship_253606.mp3
+    clip: {fileID: 8300000, guid: b2a8567a525244cb3add4758d833aec5, type: 3}
+  - file: eng_ship_477132.mp3
+    clip: {fileID: 8300000, guid: 8585f40f894934c50979ed93dac3fcd7, type: 3}
+  - file: eng_spin_465592.mp3
+    clip: {fileID: 8300000, guid: 9fb435ef56db2447dbed838a2cc35df3, type: 3}
+  - file: eng_tank_405086.mp3
+    clip: {fileID: 8300000, guid: c141dff17257046dd8a373a2551bf79f, type: 3}
+  - file: eng_tank_438121.mp3
+    clip: {fileID: 8300000, guid: 6e95392c7057e4e6789b813bbf63c2da, type: 3}
+  - file: eng_tank_675211.mp3
+    clip: {fileID: 8300000, guid: 24c50a318ba67497e9f2c274aca6dc5b, type: 3}
+  - file: explosion_debris_105287.mp3
+    clip: {fileID: 8300000, guid: 5919d5930a9c04c6f874ec8553e42c31, type: 3}
+  - file: explosion_debris_567251.mp3
+    clip: {fileID: 8300000, guid: a3a8958a6406844a49375f1657d70a3e, type: 3}
+  - file: explosion_far_251401.mp3
+    clip: {fileID: 8300000, guid: d37f905a325ba4c1bbb14862b59ddc8f, type: 3}
+  - file: explosion_far_475780.mp3
+    clip: {fileID: 8300000, guid: 1e5168bafa8854e8f80b5eb6833b0f75, type: 3}
+  - file: explosion_frag_530163.mp3
+    clip: {fileID: 8300000, guid: a84f2a68b4aa54e9cba3db754897ce9a, type: 3}
+  - file: explosion_frag_609588.mp3
+    clip: {fileID: 8300000, guid: fd50f7309ff5c45b89ca6cee25d7ba14, type: 3}
+  - file: flare_348767.mp3
+    clip: {fileID: 8300000, guid: 75422d770752a4da797ed0a2b17bed5a, type: 3}
+  - file: flare_450836.mp3
+    clip: {fileID: 8300000, guid: 3cefeeb09dc764bccbdb6599aadccdc6, type: 3}
+  - file: flashbang_462363.mp3
+    clip: {fileID: 8300000, guid: bd748df36e5cf430582019ee13a56449, type: 3}
+  - file: flashbang_693421.mp3
+    clip: {fileID: 8300000, guid: 30ad70d60b82141f8a02dfc6f02d41f5, type: 3}
+  - file: grenade_pin_259553.mp3
+    clip: {fileID: 8300000, guid: 4c25305a770b34d85a2ad08a6a1a9afc, type: 3}
+  - file: grenade_pin_876008_1.mp3
+    clip: {fileID: 8300000, guid: e956758d93ce845ce8f3d5434ca2c393, type: 3}
+  - file: grenade_pin_876008_2.mp3
+    clip: {fileID: 8300000, guid: 29e5f699c2a0841e29609c45008b999f, type: 3}
+  - file: grenade_pin_876008_3.mp3
+    clip: {fileID: 8300000, guid: 56e379e92dbe943c09c983e2ae6391f6, type: 3}
+  - file: grenade_pin_876008_4.mp3
+    clip: {fileID: 8300000, guid: f3838302aa62a40b0885538592e1ae8b, type: 3}
+  - file: grenade_pin_876008_5.mp3
+    clip: {fileID: 8300000, guid: 3fc78a858771042699714a099492ee74, type: 3}
+  - file: grenade_pin_876008_6.mp3
+    clip: {fileID: 8300000, guid: ac8b4af557215481782101635429cc1f, type: 3}
+  - file: gun_12g_159710.mp3
+    clip: {fileID: 8300000, guid: 4e6dd19a56e27461d9321e0c6be94a7d, type: 3}
+  - file: gun_12g_569309.mp3
+    clip: {fileID: 8300000, guid: ca052b0beb710432fb82c55f4f1fb465, type: 3}
+  - file: gun_12g_702672.mp3
+    clip: {fileID: 8300000, guid: 71d561229b9184fe580a2432487116bd, type: 3}
+  - file: gun_45_734062.mp3
+    clip: {fileID: 8300000, guid: bdc2f9dc5a898458696524ede52c4639, type: 3}
+  - file: gun_45_740897.mp3
+    clip: {fileID: 8300000, guid: 522ea1fd4431c4b9fa9b197485ca2b3d, type: 3}
+  - file: gun_556_427596.mp3
+    clip: {fileID: 8300000, guid: 32217d5e060d145eeb06cd2582d36f36, type: 3}
+  - file: gun_556_427598.mp3
+    clip: {fileID: 8300000, guid: 8ad8744b0309f4f6f87535f48ace6080, type: 3}
+  - file: gun_556_702225.mp3
+    clip: {fileID: 8300000, guid: f2f4884f4733b427ba494a43637b384f, type: 3}
+  - file: gun_762_156073.mp3
+    clip: {fileID: 8300000, guid: 9cd24f19202f04f16a6ba886b1bc84a6, type: 3}
+  - file: gun_762_696023.mp3
+    clip: {fileID: 8300000, guid: 1faefe67bc76c4488acf60f705990b5b, type: 3}
+  - file: gun_762_812210.mp3
+    clip: {fileID: 8300000, guid: 6f7c39a28792041b1afaff4614de73cb, type: 3}
+  - file: gun_762_812211.mp3
+    clip: {fileID: 8300000, guid: cf4b8fb3d0d25480da2fe98fcca53a4d, type: 3}
+  - file: gun_9mm_427592.mp3
+    clip: {fileID: 8300000, guid: 38b3435cee1054458a0b87b387b35eb1, type: 3}
+  - file: gun_9mm_828786.mp3
+    clip: {fileID: 8300000, guid: 54fac68e988044915b63a0d0a0617f29, type: 3}
+  - file: gun_bolt_431838.mp3
+    clip: {fileID: 8300000, guid: ede2534ce43bf463c961d3a2d124c358, type: 3}
+  - file: gun_bolt_696023.mp3
+    clip: {fileID: 8300000, guid: a39240bd7da334200a91348c1db24411, type: 3}
+  - file: gun_bolt_737570.mp3
+    clip: {fileID: 8300000, guid: dd0b07a1fcc5940ae9e069b3c1572e31, type: 3}
+  - file: gun_bolt_802675.mp3
+    clip: {fileID: 8300000, guid: 9ac47d76aef234b6098403755441bde8, type: 3}
+  - file: gun_cannon_161970.mp3
+    clip: {fileID: 8300000, guid: adf0e96b1040b488e9a354bf6a444922, type: 3}
+  - file: gun_cannon_239137.mp3
+    clip: {fileID: 8300000, guid: 8303adafe50904d2ba7701f2a05c32be, type: 3}
+  - file: gun_cannon_486026.mp3
+    clip: {fileID: 8300000, guid: 38cf3154e2dc741baaf74f302053c744, type: 3}
+  - file: gun_distant_201669.mp3
+    clip: {fileID: 8300000, guid: 0f2993d77caf54af7af24c88cdd4717f, type: 3}
+  - file: gun_distant_201671.mp3
+    clip: {fileID: 8300000, guid: 10b6b9baa245e4dbba4fe1208a0ade2b, type: 3}
+  - file: gun_distant_541164.mp3
+    clip: {fileID: 8300000, guid: cf8ef27656965463386a9a5a002eac20, type: 3}
+  - file: gun_distant_815476.mp3
+    clip: {fileID: 8300000, guid: 876ded03679cd4432a70999fb70a6fa9, type: 3}
+  - file: gun_lmg_339976.mp3
+    clip: {fileID: 8300000, guid: 2f06a5ca3e55a4ee095046e2db66bd9f, type: 3}
+  - file: gun_lmg_520935.mp3
+    clip: {fileID: 8300000, guid: 5ab0042456149423fa521515d51ab1a4, type: 3}
+  - file: gun_lmg_538302.mp3
+    clip: {fileID: 8300000, guid: 491c46ec545b24fe19834f6133e26587, type: 3}
+  - file: gun_magnum_683175.mp3
+    clip: {fileID: 8300000, guid: d5ae1b9381e9a41668ce94dd1c90045b, type: 3}
+  - file: gun_minigun_239596.mp3
+    clip: {fileID: 8300000, guid: d24c869502aa0495187eb5adb1760835, type: 3}
+  - file: gun_minigun_611449.mp3
+    clip: {fileID: 8300000, guid: 00cf982a7d1b9437b8b0caa1c002ecd1, type: 3}
+  - file: gun_suppressed_737570.mp3
+    clip: {fileID: 8300000, guid: e26af5605d48943d8abf7205b5596215, type: 3}
+  - file: gun_suppressed_827945.mp3
+    clip: {fileID: 8300000, guid: f6688ebf7736046998bcb65455b5e38b, type: 3}
+  - file: gun_suppressed_828790.mp3
+    clip: {fileID: 8300000, guid: 848aa923360f541d7b0cdaa41b6d23e9, type: 3}
+  - file: heal_267713.mp3
+    clip: {fileID: 8300000, guid: 354ef25597752413cafaadfe5bef0a5c, type: 3}
+  - file: heal_591195.mp3
+    clip: {fileID: 8300000, guid: a9e63c333a26542e68303b48e65dc33f, type: 3}
+  - file: impact_concrete_321477.mp3
+    clip: {fileID: 8300000, guid: 5515f93a2fea643ca9ae6c546beea554, type: 3}
+  - file: impact_concrete_321478.mp3
+    clip: {fileID: 8300000, guid: 3a81f130e9aa14725b9725a09dc4b387, type: 3}
+  - file: impact_dirt_319222.mp3
+    clip: {fileID: 8300000, guid: 492a4172c3b034603a9b42f587de592b, type: 3}
+  - file: impact_dirt_52284.mp3
+    clip: {fileID: 8300000, guid: ca5021db45faf4ebb9db39608c3fcd45, type: 3}
+  - file: impact_flesh_179222.mp3
+    clip: {fileID: 8300000, guid: 83dcf67eb871a4539a9ed29115c01597, type: 3}
+  - file: impact_flesh_35213.mp3
+    clip: {fileID: 8300000, guid: bda622e9e1a614f38b97dcb8b024d974, type: 3}
+  - file: impact_metal_182263.mp3
+    clip: {fileID: 8300000, guid: ae1ff8ba045b4484b9411c9b653578e2, type: 3}
+  - file: impact_metal_406562.mp3
+    clip: {fileID: 8300000, guid: c9b68470cd24444838ad74c3826b26f4, type: 3}
+  - file: impact_water_404829.mp3
+    clip: {fileID: 8300000, guid: 89cbb6a3dbd184ccb9603604fb195560, type: 3}
+  - file: impact_wood_319226.mp3
+    clip: {fileID: 8300000, guid: a436b2a073b814c6c8f6b9e833bf398f, type: 3}
+  - file: impact_wood_547414.mp3
+    clip: {fileID: 8300000, guid: 5d07b7692f3d24ef1aa99704036c7d52, type: 3}
+  - file: inject_465495.mp3
+    clip: {fileID: 8300000, guid: 3f02a6350d38b4ac58ca5173aa0c730e, type: 3}
+  - file: ir_forest_717940.mp3
+    clip: {fileID: 8300000, guid: c2c188d4063f946e8a019b88c55b4d59, type: 3}
+  - file: ir_indoor_466020.mp3
+    clip: {fileID: 8300000, guid: 9dfc46f94cd9b4e83bf07400b1c3a3c7, type: 3}
+  - file: ir_urban_816877.mp3
+    clip: {fileID: 8300000, guid: 77ed54e090c8e4e6d9e9fd572142bb98, type: 3}
+  - file: land_572459.mp3
+    clip: {fileID: 8300000, guid: 6a50f3407c7db4afa9092d3688f15193, type: 3}
+  - file: land_646664.mp3
+    clip: {fileID: 8300000, guid: a18a51076ca9c447087a1d03dc4f9b77, type: 3}
+  - file: mech_bolt_204204_1.mp3
+    clip: {fileID: 8300000, guid: 9ddc5632b56234a3a9449862e3f3977e, type: 3}
+  - file: mech_bolt_204204_2.mp3
+    clip: {fileID: 8300000, guid: acf8aa09dee8a4006a8db2ed7c2e00ea, type: 3}
+  - file: mech_bolt_393734_1.mp3
+    clip: {fileID: 8300000, guid: 4c342e9f265f74facb9698afa9a6f16d, type: 3}
+  - file: mech_bolt_393734_2.mp3
+    clip: {fileID: 8300000, guid: 69f51f6b842b04346aaca8c6ed8df690, type: 3}
+  - file: mech_bolt_393734_3.mp3
+    clip: {fileID: 8300000, guid: 462a0f6cf24f64f3abb5577149eb2c16, type: 3}
+  - file: mech_bolt_393734_4.mp3
+    clip: {fileID: 8300000, guid: 2831b611bf0244064be96e01e8015462, type: 3}
+  - file: mech_bolt_393734_5.mp3
+    clip: {fileID: 8300000, guid: 4fcae47ac032f4352bc1ad7d8e3357dc, type: 3}
+  - file: mech_bolt_393734_6.mp3
+    clip: {fileID: 8300000, guid: 0102a33648b0c443d981420f027c74b7, type: 3}
+  - file: mech_bolt_55340_1.mp3
+    clip: {fileID: 8300000, guid: 18e9f165ce96748a4aba2f1656ae44f6, type: 3}
+  - file: mech_bolt_55340_2.mp3
+    clip: {fileID: 8300000, guid: 0c1b6f11ced734770876c4a94b9f6ceb, type: 3}
+  - file: mech_bolt_802673_1.mp3
+    clip: {fileID: 8300000, guid: c0d11dd393f9243ff8c1ca7824ae2a31, type: 3}
+  - file: mech_bolt_802673_2.mp3
+    clip: {fileID: 8300000, guid: 100ddbaf2b7444dc3ab8fbb51978a7c3, type: 3}
+  - file: mech_dryfire_151068.mp3
+    clip: {fileID: 8300000, guid: 3eaa6b441404249e2b4897aa3cf3e114, type: 3}
+  - file: mech_dryfire_725402.mp3
+    clip: {fileID: 8300000, guid: 7ac4b8953a1824e22ae7a166f6f91158, type: 3}
+  - file: mech_mag_263513_1.mp3
+    clip: {fileID: 8300000, guid: 2ce0bec9a334744e89ab8ef4b6804e13, type: 3}
+  - file: mech_mag_263513_2.mp3
+    clip: {fileID: 8300000, guid: cd5f83e1f175a44e79f4ed7ca4bb456a, type: 3}
+  - file: mech_mag_263513_3.mp3
+    clip: {fileID: 8300000, guid: 5c2098b18f704472dbb8dc77917e56bc, type: 3}
+  - file: mech_mag_263513_4.mp3
+    clip: {fileID: 8300000, guid: 0ed06a452c249447c80f4053c6d3585b, type: 3}
+  - file: mech_mag_263513_5.mp3
+    clip: {fileID: 8300000, guid: e09767af6b1374b21b4b697f787db957, type: 3}
+  - file: mech_mag_263513_6.mp3
+    clip: {fileID: 8300000, guid: 5387c301a7db34a2db17bb991aaabe4a, type: 3}
+  - file: mech_mag_393732_1.mp3
+    clip: {fileID: 8300000, guid: 969bde0cecc344216b67935f3fda3b7f, type: 3}
+  - file: mech_mag_393732_2.mp3
+    clip: {fileID: 8300000, guid: 653c98dc537ab40d197125e395602d99, type: 3}
+  - file: mech_mag_393732_3.mp3
+    clip: {fileID: 8300000, guid: 52e666f3f861e44f390a33717048bf07, type: 3}
+  - file: mech_mag_393732_4.mp3
+    clip: {fileID: 8300000, guid: 165957ad61e464a27b42778a6bdf04a3, type: 3}
+  - file: mech_mag_393732_5.mp3
+    clip: {fileID: 8300000, guid: 12d67b139bc834f9a81e3b4568b57359, type: 3}
+  - file: mech_mag_393732_6.mp3
+    clip: {fileID: 8300000, guid: 641d259256f95477199d5f319beb9795, type: 3}
+  - file: mech_mag_456195_1.mp3
+    clip: {fileID: 8300000, guid: 499ba43ec9db4487bb8620a9c1316c4d, type: 3}
+  - file: mech_mag_456195_2.mp3
+    clip: {fileID: 8300000, guid: 7bab4d355cec04d5086cdce75cac60b8, type: 3}
+  - file: mech_mag_456195_3.mp3
+    clip: {fileID: 8300000, guid: 49c38cd4f874841d5951b36c26382932, type: 3}
+  - file: mech_mag_456195_4.mp3
+    clip: {fileID: 8300000, guid: 19d4eb7bc200240d6baf5841e8f6102b, type: 3}
+  - file: mech_mag_508242_1.mp3
+    clip: {fileID: 8300000, guid: da2dd07951bd5445eaace2fee74d18b0, type: 3}
+  - file: mech_mag_508242_2.mp3
+    clip: {fileID: 8300000, guid: 4f973c563d4334f0f946303a421ac097, type: 3}
+  - file: mech_mag_508242_3.mp3
+    clip: {fileID: 8300000, guid: 8a544f77803634eaab185bb2c4d54806, type: 3}
+  - file: mech_pump_387190.mp3
+    clip: {fileID: 8300000, guid: 2aee73aa822104d1b8b9a62e549940f0, type: 3}
+  - file: mech_pump_449614.mp3
+    clip: {fileID: 8300000, guid: 26a9d9dbac9ea4f5a83bd8e5489cd10d, type: 3}
+  - file: mech_pump_500293_1.mp3
+    clip: {fileID: 8300000, guid: 2d7b73e2ab50d42ed855a2adc475b21f, type: 3}
+  - file: mech_pump_500293_2.mp3
+    clip: {fileID: 8300000, guid: ca3e87b88c30749ed85105d1b7838626, type: 3}
+  - file: mech_pump_500293_3.mp3
+    clip: {fileID: 8300000, guid: dd6f8156e48cf45188151d6f07194641, type: 3}
+  - file: mech_pump_613801.mp3
+    clip: {fileID: 8300000, guid: 58a9e5ff360584ccca265a691bb712ad, type: 3}
+  - file: mech_swap_388819.mp3
+    clip: {fileID: 8300000, guid: 3d520fbff1f834bf6bc5e005a68dba43, type: 3}
+  - file: mech_swap_415304.mp3
+    clip: {fileID: 8300000, guid: 5234b0b35112b429899798b5f070cb53, type: 3}
+  - file: one_drip_257349_1.mp3
+    clip: {fileID: 8300000, guid: 2d5b06e0d749741a4a422107a75b9aed, type: 3}
+  - file: one_drip_257349_2.mp3
+    clip: {fileID: 8300000, guid: c237a46af0fa443afa4f2fc71ac0f59c, type: 3}
+  - file: one_drip_257349_3.mp3
+    clip: {fileID: 8300000, guid: 818acb6f484f94b64a270687df4dc628, type: 3}
+  - file: one_drip_257349_4.mp3
+    clip: {fileID: 8300000, guid: 64e43b24e154e4fd49d5e7c544fc39e9, type: 3}
+  - file: one_drip_257349_5.mp3
+    clip: {fileID: 8300000, guid: b1913ed9840bf4b78ac19f5194ab5cff, type: 3}
+  - file: one_drip_257349_6.mp3
+    clip: {fileID: 8300000, guid: 8d1d864ad0f3e426b90a7dfba9431d2e, type: 3}
+  - file: one_drip_273870.mp3
+    clip: {fileID: 8300000, guid: b126d16bddea04e2d9c751ba1763be6f, type: 3}
+  - file: one_thunder_534023.mp3
+    clip: {fileID: 8300000, guid: bb20e06a0efe548758665342e17bef31, type: 3}
+  - file: one_thunder_840628.mp3
+    clip: {fileID: 8300000, guid: 1ac8655d6e22e42be8a92840511d0166, type: 3}
+  - file: place_434781.mp3
+    clip: {fileID: 8300000, guid: 4a93e74a74b6940b78a8bfaa9e93b826, type: 3}
+  - file: place_481903_1.mp3
+    clip: {fileID: 8300000, guid: d18c8a4946ec5412e839b279eb289e85, type: 3}
+  - file: place_481903_2.mp3
+    clip: {fileID: 8300000, guid: 9e723ce1a26574e2c91185456905fc4f, type: 3}
+  - file: place_481903_3.mp3
+    clip: {fileID: 8300000, guid: 788689b6965fe4536a0553cdaccf78c5, type: 3}
+  - file: place_481903_4.mp3
+    clip: {fileID: 8300000, guid: f79b3314189044b8098b64cdd235b856, type: 3}
+  - file: place_481903_5.mp3
+    clip: {fileID: 8300000, guid: 7fe2308578e6e44e0bc9c934aa6f295d, type: 3}
+  - file: place_481903_6.mp3
+    clip: {fileID: 8300000, guid: eaba4956c107d4427ab253f13920dcb6, type: 3}
+  - file: radio_524205.mp3
+    clip: {fileID: 8300000, guid: 847f85ba1b629462b91fded90e8cf64c, type: 3}
+  - file: radio_760245.mp3
+    clip: {fileID: 8300000, guid: 533301bd1c7b347feb2c76cf3a4b9359, type: 3}
+  - file: ricochet_523403.mp3
+    clip: {fileID: 8300000, guid: 8e5b4d27c2a974614acb4d6bc96c2584, type: 3}
+  - file: shell_brass_620929_1.mp3
+    clip: {fileID: 8300000, guid: da576235892c84cd99cc0048cbb58394, type: 3}
+  - file: shell_brass_773860.mp3
+    clip: {fileID: 8300000, guid: 21a41b4d6877f4f1f9cdff479af9a6cf, type: 3}
+  - file: shell_brass_778028.mp3
+    clip: {fileID: 8300000, guid: 53475fc42f93e4e4bbf1f5649e6271c5, type: 3}
+  - file: siren_72831.mp3
+    clip: {fileID: 8300000, guid: 2efddf6f53efa479d8e7f5202cf51efc, type: 3}
+  - file: smoke_hiss_348767.mp3
+    clip: {fileID: 8300000, guid: 9260f11beb1b44cf2a29be3e939bd73a, type: 3}
+  - file: step_concrete_521590_1.mp3
+    clip: {fileID: 8300000, guid: c249f67a89aca4f41a7639d846c95bda, type: 3}
+  - file: step_concrete_521590_2.mp3
+    clip: {fileID: 8300000, guid: d6f8d763da7654335929fabd02292d90, type: 3}
+  - file: step_concrete_521590_3.mp3
+    clip: {fileID: 8300000, guid: dd10d043b3c4a4281b0e3342eada1411, type: 3}
+  - file: step_concrete_521590_4.mp3
+    clip: {fileID: 8300000, guid: f7efa9e81cca04d27b886c71a0d41f24, type: 3}
+  - file: step_concrete_521590_5.mp3
+    clip: {fileID: 8300000, guid: abf0126badff54a0c9ee981e6afe2b29, type: 3}
+  - file: step_concrete_521590_6.mp3
+    clip: {fileID: 8300000, guid: 4da611194c17f4bc48c547298108cbef, type: 3}
+  - file: step_concrete_813622_1.mp3
+    clip: {fileID: 8300000, guid: 45d8159583fc54d04bc229cf50be08aa, type: 3}
+  - file: step_concrete_813622_2.mp3
+    clip: {fileID: 8300000, guid: 604678726e1dc45e0aec38a1761e6ad4, type: 3}
+  - file: step_concrete_813622_3.mp3
+    clip: {fileID: 8300000, guid: 5d4ff4e7a251b46c6bef0f705a240bfa, type: 3}
+  - file: step_concrete_813622_4.mp3
+    clip: {fileID: 8300000, guid: 8a502200be59449a1a74adc87e71c7aa, type: 3}
+  - file: step_concrete_813622_5.mp3
+    clip: {fileID: 8300000, guid: 8c43f5eaf791b4e31b1ecec1ab1b2ad4, type: 3}
+  - file: step_concrete_813622_6.mp3
+    clip: {fileID: 8300000, guid: 0c8f758134ecb4619ab4096e28dc4340, type: 3}
+  - file: step_grass_521587_1.mp3
+    clip: {fileID: 8300000, guid: 4f7b70313663b41ebb34c5c7768e4d79, type: 3}
+  - file: step_grass_521587_2.mp3
+    clip: {fileID: 8300000, guid: d408d8945e6344cea820963a882d9126, type: 3}
+  - file: step_grass_521587_3.mp3
+    clip: {fileID: 8300000, guid: 72836d407f2414783912392e420783ff, type: 3}
+  - file: step_grass_521587_4.mp3
+    clip: {fileID: 8300000, guid: 9ceba9c996ae74894a231cd7d0bcdca6, type: 3}
+  - file: step_grass_521587_5.mp3
+    clip: {fileID: 8300000, guid: a3a6b2e59f0044872b7430428d38aba1, type: 3}
+  - file: step_grass_521587_6.mp3
+    clip: {fileID: 8300000, guid: 5d3d6781ffe71452ea435436efed604e, type: 3}
+  - file: step_grass_530384_1.mp3
+    clip: {fileID: 8300000, guid: c5380270226fe4335961a0ba8ae9d4f2, type: 3}
+  - file: step_grass_530384_2.mp3
+    clip: {fileID: 8300000, guid: d11b56f08c16a4555bd88df707a25101, type: 3}
+  - file: step_grass_530384_3.mp3
+    clip: {fileID: 8300000, guid: 7a4155bfc9c334635b5a6b6bc85dc5ea, type: 3}
+  - file: step_grass_530384_4.mp3
+    clip: {fileID: 8300000, guid: 20ef13075a474470c901fb7f21778e96, type: 3}
+  - file: step_grass_530384_5.mp3
+    clip: {fileID: 8300000, guid: 2f47a8af321a34d19beb4427b00ba987, type: 3}
+  - file: step_grass_530384_6.mp3
+    clip: {fileID: 8300000, guid: 3f50a213ec3184785826fa054323b785, type: 3}
+  - file: step_metal_39473_1.mp3
+    clip: {fileID: 8300000, guid: 98810f7ee88c84fd3b9f37ab62df8e3b, type: 3}
+  - file: step_metal_39473_2.mp3
+    clip: {fileID: 8300000, guid: ee380eb37afd14b35a0ab8809cb1c93c, type: 3}
+  - file: step_metal_39473_3.mp3
+    clip: {fileID: 8300000, guid: 84f239900214f4b7c8f4ec098fdb3f9e, type: 3}
+  - file: step_metal_39473_4.mp3
+    clip: {fileID: 8300000, guid: 230a31605024b428685aa78471da0d31, type: 3}
+  - file: step_metal_39473_5.mp3
+    clip: {fileID: 8300000, guid: c1681c25e6f2f49928fcecfdf695e258, type: 3}
+  - file: step_metal_39473_6.mp3
+    clip: {fileID: 8300000, guid: fb9d559bd30f44475a05088ddbd599c6, type: 3}
+  - file: step_metal_834029_1.mp3
+    clip: {fileID: 8300000, guid: 37cae461d1f6c46e1a716d5f8d6539d3, type: 3}
+  - file: step_metal_834029_2.mp3
+    clip: {fileID: 8300000, guid: be3f1276a08834ac1ba92e466c857659, type: 3}
+  - file: step_metal_834029_3.mp3
+    clip: {fileID: 8300000, guid: 14effc15de58c47bfa17989031f2aa26, type: 3}
+  - file: step_metal_834029_4.mp3
+    clip: {fileID: 8300000, guid: 3d2c218da2d44436b89e600245715105, type: 3}
+  - file: step_metal_834029_5.mp3
+    clip: {fileID: 8300000, guid: c1dd0b593c6c04cb497feb63b9695820, type: 3}
+  - file: step_metal_834029_6.mp3
+    clip: {fileID: 8300000, guid: 3d4b20bd6cdbd4e58b9ee00080c52d4b, type: 3}
+  - file: step_sand_521588_1.mp3
+    clip: {fileID: 8300000, guid: a24c6040b6fd149c4ab57d6476b124b6, type: 3}
+  - file: step_sand_521588_2.mp3
+    clip: {fileID: 8300000, guid: f3ab7493aecd848b088a438182856f9c, type: 3}
+  - file: step_sand_521588_3.mp3
+    clip: {fileID: 8300000, guid: 3fb4a43cb8c494dd3bd517cc59c036d3, type: 3}
+  - file: step_sand_521588_4.mp3
+    clip: {fileID: 8300000, guid: f27850c3e793348178dfdeda1f170639, type: 3}
+  - file: step_sand_564893_1.mp3
+    clip: {fileID: 8300000, guid: 8f937c784cbc54f759c421f962967aea, type: 3}
+  - file: step_sand_564893_2.mp3
+    clip: {fileID: 8300000, guid: 15a84863fdb514f039f800c69b3acd34, type: 3}
+  - file: step_sand_564893_3.mp3
+    clip: {fileID: 8300000, guid: bdc04eede5b6141cd81d245cdb4915dd, type: 3}
+  - file: step_sand_564893_4.mp3
+    clip: {fileID: 8300000, guid: 882df0b0a3b684a349151df7cef1d662, type: 3}
+  - file: step_sand_564893_5.mp3
+    clip: {fileID: 8300000, guid: f875e398cfea8428b89c5aebbcdfd670, type: 3}
+  - file: step_sand_564893_6.mp3
+    clip: {fileID: 8300000, guid: 8dd9936a42e1b487abfecb76225e10e6, type: 3}
+  - file: step_water_369580_1.mp3
+    clip: {fileID: 8300000, guid: 4fa4cf64b3d0d41be8712f43b37a107f, type: 3}
+  - file: step_water_369580_2.mp3
+    clip: {fileID: 8300000, guid: d82799bb5e1ab453aaced322ccc04ea9, type: 3}
+  - file: step_water_369580_3.mp3
+    clip: {fileID: 8300000, guid: 45c92ce79456d4b53bb966ab9e34988f, type: 3}
+  - file: step_water_369580_4.mp3
+    clip: {fileID: 8300000, guid: 92a5bb62d5c5b485d8a2275919ea7662, type: 3}
+  - file: step_water_861369_1.mp3
+    clip: {fileID: 8300000, guid: 838eb835a1b7f4f68aabf2f1983d2230, type: 3}
+  - file: step_water_861369_2.mp3
+    clip: {fileID: 8300000, guid: a70d478c199a9453f8026e734fac4c56, type: 3}
+  - file: step_water_861369_3.mp3
+    clip: {fileID: 8300000, guid: d8a7f048fc5a84e3994dab4ae994a1e8, type: 3}
+  - file: step_water_861369_4.mp3
+    clip: {fileID: 8300000, guid: edc6b29e7c2c241af98aa6cacbdbacbb, type: 3}
+  - file: step_water_861369_5.mp3
+    clip: {fileID: 8300000, guid: e206c240f54754dd8937c94b98de9075, type: 3}
+  - file: step_water_861369_6.mp3
+    clip: {fileID: 8300000, guid: 553eada1409964b08a6bde0080e06fbb, type: 3}
+  - file: step_wood_533044_1.mp3
+    clip: {fileID: 8300000, guid: 3608849ee61954466baf22021c443511, type: 3}
+  - file: step_wood_533044_2.mp3
+    clip: {fileID: 8300000, guid: 44138d81bd5344367b2e550bbcd21455, type: 3}
+  - file: step_wood_533044_3.mp3
+    clip: {fileID: 8300000, guid: a0702ca8e56ec4d13b472b67c77372ff, type: 3}
+  - file: step_wood_533044_4.mp3
+    clip: {fileID: 8300000, guid: b8dd63d5554c645b7af4735f41d6ed72, type: 3}
+  - file: step_wood_533044_5.mp3
+    clip: {fileID: 8300000, guid: c9098b7ce534a4982b4de7e91d1fdd2d, type: 3}
+  - file: step_wood_533044_6.mp3
+    clip: {fileID: 8300000, guid: d921d9436857c450094a4890d36e02c4, type: 3}
+  - file: surv_bite_398756.mp3
+    clip: {fileID: 8300000, guid: 1fae33df807694a8085a8df29c2bcab2, type: 3}
+  - file: surv_chop_452554.mp3
+    clip: {fileID: 8300000, guid: 1dca0f4e4e3a44b0aacbc55d08183ecf, type: 3}
+  - file: surv_chop_537435.mp3
+    clip: {fileID: 8300000, guid: a7e00ea7e10ec441f933481d0e257c54, type: 3}
+  - file: surv_clang_406562.mp3
+    clip: {fileID: 8300000, guid: 30e608b8cc8af4315ac11b844c6fa864, type: 3}
+  - file: surv_dice_629982.mp3
+    clip: {fileID: 8300000, guid: e6d0c009104ef4aa2bbf5fb84f73aacd, type: 3}
+  - file: surv_dice_629983.mp3
+    clip: {fileID: 8300000, guid: 3c1b1283d217941e9aa26c617b6c5746, type: 3}
+  - file: surv_dig_651292.mp3
+    clip: {fileID: 8300000, guid: 57b29918992714eecb52e4ed53e20c17, type: 3}
+  - file: surv_dig_651293.mp3
+    clip: {fileID: 8300000, guid: a1140a23d9b6c428cbed71556ca3d87e, type: 3}
+  - file: surv_drink_320139.mp3
+    clip: {fileID: 8300000, guid: 2c9dae2e266b845d4928ea68fb4d0035, type: 3}
+  - file: surv_eat_275015.mp3
+    clip: {fileID: 8300000, guid: 62a69b01a0bba44f7acbb8f73e32082d, type: 3}
+  - file: surv_eat_392883.mp3
+    clip: {fileID: 8300000, guid: eb79c2efb125547e2b1d021d03951188, type: 3}
+  - file: surv_hammer_138038.mp3
+    clip: {fileID: 8300000, guid: 00c3b9c0d2b254c24a192377879a17b4, type: 3}
+  - file: surv_hammer_17012_1.mp3
+    clip: {fileID: 8300000, guid: 862e720c1d3914db2990c0cf825d4088, type: 3}
+  - file: surv_hammer_17012_2.mp3
+    clip: {fileID: 8300000, guid: 6a326351bd38a4d8e8cbf5298b04e82e, type: 3}
+  - file: surv_rustle_106114.mp3
+    clip: {fileID: 8300000, guid: 53659e42a10d44044b76512ec8bdfe2f, type: 3}
+  - file: surv_rustle_106130.mp3
+    clip: {fileID: 8300000, guid: 0b9b229fd97fc40069aae165399e7fa0, type: 3}
+  - file: surv_slash_179222.mp3
+    clip: {fileID: 8300000, guid: 2ceab4959333f4a4f93bc446c0ef80ec, type: 3}
+  - file: surv_slash_35213.mp3
+    clip: {fileID: 8300000, guid: f9e767acbfde644fa92248fe99800bd9, type: 3}
+  - file: surv_splash_186748.mp3
+    clip: {fileID: 8300000, guid: b05d70f2d712c4b0a843d123c7865fb4, type: 3}
+  - file: surv_splash_524512.mp3
+    clip: {fileID: 8300000, guid: f999379b6574a4e44be55f858afbd967, type: 3}
+  - file: surv_swim_316598.mp3
+    clip: {fileID: 8300000, guid: 077e5787ade314b96912218ecc7a3702, type: 3}
+  - file: surv_swim_434978_1.mp3
+    clip: {fileID: 8300000, guid: 7ca45aa5da95e40f297c71e480b724c9, type: 3}
+  - file: surv_swim_434978_2.mp3
+    clip: {fileID: 8300000, guid: 94c47bca4733947e6804b298c3328105, type: 3}
+  - file: surv_treefall_139952.mp3
+    clip: {fileID: 8300000, guid: bd8a52d25184c49bab8657ed5a807988, type: 3}
+  - file: surv_treefall_515313.mp3
+    clip: {fileID: 8300000, guid: cbfc91ff351274ce68b49c8578eb1869, type: 3}
+  - file: whistle_incoming_555998.mp3
+    clip: {fileID: 8300000, guid: a815a728e4bb74c32b7c7796dd28cc48, type: 3}
+  - file: wrench_193058.mp3
+    clip: {fileID: 8300000, guid: c06c13c90e6174cff8a3e598692f8630, type: 3}
+  - file: wrench_591528_1.mp3
+    clip: {fileID: 8300000, guid: 298f656f52e7f4f76a99b5fa6f6fbe41, type: 3}
+  - file: wrench_591528_2.mp3
+    clip: {fileID: 8300000, guid: 492e6444ec6da4f42a0a1c4b71340cac, type: 3}
+  - file: wrench_591528_3.mp3
+    clip: {fileID: 8300000, guid: 100eb5809b4f44b51aefa66dc4457367, type: 3}
+  - file: wrench_591528_4.mp3
+    clip: {fileID: 8300000, guid: 6e312e82928d24261b47aa3f6d55535e, type: 3}
+  - file: wrench_591528_5.mp3
+    clip: {fileID: 8300000, guid: 51973d95a8d8149f984c127fd7c8f6fe, type: 3}
+  - file: wrench_591528_6.mp3
+    clip: {fileID: 8300000, guid: 7ba03dba3042c4fa896c1f94dc5e94c8, type: 3}

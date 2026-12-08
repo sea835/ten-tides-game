@@ -1,0 +1,17 @@
+{
+    "name": "TenTides.Input",
+    "rootNamespace": "TenTides.Input",
+    "references": [
+        "Unity.InputSystem",
+        "TenTides.Settings"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

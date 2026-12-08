@@ -1,0 +1,1226 @@
+{
+  "ir_forest": [
+    {
+      "file": "ir_forest_717940.mp3",
+      "id": 717940
+    }
+  ],
+  "ir_urban": [
+    {
+      "file": "ir_urban_816877.mp3",
+      "id": 816877
+    }
+  ],
+  "ir_indoor": [
+    {
+      "file": "ir_indoor_466020.mp3",
+      "id": 466020
+    }
+  ],
+  "gun_9mm": [
+    {
+      "file": "gun_9mm_427592.mp3",
+      "id": 427592
+    },
+    {
+      "file": "gun_9mm_828786.mp3",
+      "id": 828786
+    }
+  ],
+  "gun_45": [
+    {
+      "file": "gun_45_734062.mp3",
+      "id": 734062
+    },
+    {
+      "file": "gun_45_740897.mp3",
+      "id": 740897
+    }
+  ],
+  "gun_magnum": [
+    {
+      "file": "gun_magnum_683175.mp3",
+      "id": 683175
+    }
+  ],
+  "gun_556": [
+    {
+      "file": "gun_556_427596.mp3",
+      "id": 427596
+    },
+    {
+      "file": "gun_556_427598.mp3",
+      "id": 427598
+    },
+    {
+      "file": "gun_556_702225.mp3",
+      "id": 702225
+    }
+  ],
+  "gun_762": [
+    {
+      "file": "gun_762_812210.mp3",
+      "id": 812210
+    },
+    {
+      "file": "gun_762_812211.mp3",
+      "id": 812211
+    },
+    {
+      "file": "gun_762_156073.mp3",
+      "id": 156073
+    },
+    {
+      "file": "gun_762_696023.mp3",
+      "id": 696023
+    }
+  ],
+  "gun_lmg": [
+    {
+      "file": "gun_lmg_538302.mp3",
+      "id": 538302
+    },
+    {
+      "file": "gun_lmg_520935.mp3",
+      "id": 520935
+    },
+    {
+      "file": "gun_lmg_339976.mp3",
+      "id": 339976
+    }
+  ],
+  "gun_12g": [
+    {
+      "file": "gun_12g_702672.mp3",
+      "id": 702672
+    },
+    {
+      "file": "gun_12g_159710.mp3",
+      "id": 159710
+    },
+    {
+      "file": "gun_12g_569309.mp3",
+      "id": 569309
+    }
+  ],
+  "gun_bolt": [
+    {
+      "file": "gun_bolt_802675.mp3",
+      "id": 802675
+    },
+    {
+      "file": "gun_bolt_737570.mp3",
+      "id": 737570
+    },
+    {
+      "file": "gun_bolt_696023.mp3",
+      "id": 696023
+    },
+    {
+      "file": "gun_bolt_431838.mp3",
+      "id": 431838
+    }
+  ],
+  "gun_suppressed": [
+    {
+      "file": "gun_suppressed_828790.mp3",
+      "id": 828790
+    },
+    {
+      "file": "gun_suppressed_827945.mp3",
+      "id": 827945
+    },
+    {
+      "file": "gun_suppressed_737570.mp3",
+      "id": 737570
+    }
+  ],
+  "gun_distant": [
+    {
+      "file": "gun_distant_201669.mp3",
+      "id": 201669
+    },
+    {
+      "file": "gun_distant_201671.mp3",
+      "id": 201671
+    },
+    {
+      "file": "gun_distant_815476.mp3",
+      "id": 815476
+    },
+    {
+      "file": "gun_distant_541164.mp3",
+      "id": 541164
+    }
+  ],
+  "gun_minigun": [
+    {
+      "file": "gun_minigun_611449.mp3",
+      "id": 611449
+    },
+    {
+      "file": "gun_minigun_239596.mp3",
+      "id": 239596
+    }
+  ],
+  "gun_cannon": [
+    {
+      "file": "gun_cannon_486026.mp3",
+      "id": 486026
+    },
+    {
+      "file": "gun_cannon_161970.mp3",
+      "id": 161970
+    },
+    {
+      "file": "gun_cannon_239137.mp3",
+      "id": 239137
+    }
+  ],
+  "mech_dryfire": [
+    {
+      "file": "mech_dryfire_725402.mp3",
+      "id": 725402
+    },
+    {
+      "file": "mech_dryfire_151068.mp3",
+      "id": 151068
+    }
+  ],
+  "mech_mag": [
+    {
+      "file": "mech_mag_263513_1.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_263513_2.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_263513_3.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_263513_4.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_263513_5.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_263513_6.mp3",
+      "id": 263513
+    },
+    {
+      "file": "mech_mag_393732_1.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_393732_2.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_393732_3.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_393732_4.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_393732_5.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_393732_6.mp3",
+      "id": 393732
+    },
+    {
+      "file": "mech_mag_508242_1.mp3",
+      "id": 508242
+    },
+    {
+      "file": "mech_mag_508242_2.mp3",
+      "id": 508242
+    },
+    {
+      "file": "mech_mag_508242_3.mp3",
+      "id": 508242
+    },
+    {
+      "file": "mech_mag_456195_1.mp3",
+      "id": 456195
+    },
+    {
+      "file": "mech_mag_456195_2.mp3",
+      "id": 456195
+    },
+    {
+      "file": "mech_mag_456195_3.mp3",
+      "id": 456195
+    },
+    {
+      "file": "mech_mag_456195_4.mp3",
+      "id": 456195
+    }
+  ],
+  "mech_bolt": [
+    {
+      "file": "mech_bolt_802673_1.mp3",
+      "id": 802673
+    },
+    {
+      "file": "mech_bolt_802673_2.mp3",
+      "id": 802673
+    },
+    {
+      "file": "mech_bolt_393734_1.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_393734_2.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_393734_3.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_393734_4.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_393734_5.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_393734_6.mp3",
+      "id": 393734
+    },
+    {
+      "file": "mech_bolt_55340_1.mp3",
+      "id": 55340
+    },
+    {
+      "file": "mech_bolt_55340_2.mp3",
+      "id": 55340
+    },
+    {
+      "file": "mech_bolt_204204_1.mp3",
+      "id": 204204
+    },
+    {
+      "file": "mech_bolt_204204_2.mp3",
+      "id": 204204
+    }
+  ],
+  "mech_pump": [
+    {
+      "file": "mech_pump_613801.mp3",
+      "id": 613801
+    },
+    {
+      "file": "mech_pump_449614.mp3",
+      "id": 449614
+    },
+    {
+      "file": "mech_pump_387190.mp3",
+      "id": 387190
+    },
+    {
+      "file": "mech_pump_500293_1.mp3",
+      "id": 500293
+    },
+    {
+      "file": "mech_pump_500293_2.mp3",
+      "id": 500293
+    },
+    {
+      "file": "mech_pump_500293_3.mp3",
+      "id": 500293
+    }
+  ],
+  "mech_swap": [
+    {
+      "file": "mech_swap_415304.mp3",
+      "id": 415304
+    },
+    {
+      "file": "mech_swap_388819.mp3",
+      "id": 388819
+    }
+  ],
+  "shell_brass": [
+    {
+      "file": "shell_brass_778028.mp3",
+      "id": 778028
+    },
+    {
+      "file": "shell_brass_773860.mp3",
+      "id": 773860
+    },
+    {
+      "file": "shell_brass_620929_1.mp3",
+      "id": 620929
+    }
+  ],
+  "grenade_pin": [
+    {
+      "file": "grenade_pin_876008_1.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_876008_2.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_876008_3.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_876008_4.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_876008_5.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_876008_6.mp3",
+      "id": 876008
+    },
+    {
+      "file": "grenade_pin_259553.mp3",
+      "id": 259553
+    }
+  ],
+  "bullet_crack": [
+    {
+      "file": "bullet_crack_438572.mp3",
+      "id": 438572
+    },
+    {
+      "file": "bullet_crack_52357.mp3",
+      "id": 52357
+    },
+    {
+      "file": "bullet_crack_794514.mp3",
+      "id": 794514
+    },
+    {
+      "file": "bullet_crack_789222.mp3",
+      "id": 789222
+    }
+  ],
+  "ricochet": [
+    {
+      "file": "ricochet_523403.mp3",
+      "id": 523403
+    }
+  ],
+  "explosion_frag": [
+    {
+      "file": "explosion_frag_530163.mp3",
+      "id": 530163
+    },
+    {
+      "file": "explosion_frag_609588.mp3",
+      "id": 609588
+    }
+  ],
+  "explosion_far": [
+    {
+      "file": "explosion_far_251401.mp3",
+      "id": 251401
+    },
+    {
+      "file": "explosion_far_475780.mp3",
+      "id": 475780
+    }
+  ],
+  "explosion_debris": [
+    {
+      "file": "explosion_debris_567251.mp3",
+      "id": 567251
+    },
+    {
+      "file": "explosion_debris_105287.mp3",
+      "id": 105287
+    }
+  ],
+  "flashbang": [
+    {
+      "file": "flashbang_693421.mp3",
+      "id": 693421
+    },
+    {
+      "file": "flashbang_462363.mp3",
+      "id": 462363
+    }
+  ],
+  "smoke_hiss": [
+    {
+      "file": "smoke_hiss_348767.mp3",
+      "id": 348767
+    }
+  ],
+  "step_grass": [
+    {
+      "file": "step_grass_530384_1.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_530384_2.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_530384_3.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_530384_4.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_530384_5.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_530384_6.mp3",
+      "id": 530384
+    },
+    {
+      "file": "step_grass_521587_1.mp3",
+      "id": 521587
+    },
+    {
+      "file": "step_grass_521587_2.mp3",
+      "id": 521587
+    },
+    {
+      "file": "step_grass_521587_3.mp3",
+      "id": 521587
+    },
+    {
+      "file": "step_grass_521587_4.mp3",
+      "id": 521587
+    },
+    {
+      "file": "step_grass_521587_5.mp3",
+      "id": 521587
+    },
+    {
+      "file": "step_grass_521587_6.mp3",
+      "id": 521587
+    }
+  ],
+  "step_sand": [
+    {
+      "file": "step_sand_564893_1.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_564893_2.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_564893_3.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_564893_4.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_564893_5.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_564893_6.mp3",
+      "id": 564893
+    },
+    {
+      "file": "step_sand_521588_1.mp3",
+      "id": 521588
+    },
+    {
+      "file": "step_sand_521588_2.mp3",
+      "id": 521588
+    },
+    {
+      "file": "step_sand_521588_3.mp3",
+      "id": 521588
+    },
+    {
+      "file": "step_sand_521588_4.mp3",
+      "id": 521588
+    }
+  ],
+  "step_concrete": [
+    {
+      "file": "step_concrete_813622_1.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_813622_2.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_813622_3.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_813622_4.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_813622_5.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_813622_6.mp3",
+      "id": 813622
+    },
+    {
+      "file": "step_concrete_521590_1.mp3",
+      "id": 521590
+    },
+    {
+      "file": "step_concrete_521590_2.mp3",
+      "id": 521590
+    },
+    {
+      "file": "step_concrete_521590_3.mp3",
+      "id": 521590
+    },
+    {
+      "file": "step_concrete_521590_4.mp3",
+      "id": 521590
+    },
+    {
+      "file": "step_concrete_521590_5.mp3",
+      "id": 521590
+    },
+    {
+      "file": "step_concrete_521590_6.mp3",
+      "id": 521590
+    }
+  ],
+  "step_wood": [
+    {
+      "file": "step_wood_533044_1.mp3",
+      "id": 533044
+    },
+    {
+      "file": "step_wood_533044_2.mp3",
+      "id": 533044
+    },
+    {
+      "file": "step_wood_533044_3.mp3",
+      "id": 533044
+    },
+    {
+      "file": "step_wood_533044_4.mp3",
+      "id": 533044
+    },
+    {
+      "file": "step_wood_533044_5.mp3",
+      "id": 533044
+    },
+    {
+      "file": "step_wood_533044_6.mp3",
+      "id": 533044
+    }
+  ],
+  "step_metal": [
+    {
+      "file": "step_metal_834029_1.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_834029_2.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_834029_3.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_834029_4.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_834029_5.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_834029_6.mp3",
+      "id": 834029
+    },
+    {
+      "file": "step_metal_39473_1.mp3",
+      "id": 39473
+    },
+    {
+      "file": "step_metal_39473_2.mp3",
+      "id": 39473
+    },
+    {
+      "file": "step_metal_39473_3.mp3",
+      "id": 39473
+    },
+    {
+      "file": "step_metal_39473_4.mp3",
+      "id": 39473
+    },
+    {
+      "file": "step_metal_39473_5.mp3",
+      "id": 39473
+    },
+    {
+      "file": "step_metal_39473_6.mp3",
+      "id": 39473
+    }
+  ],
+  "step_water": [
+    {
+      "file": "step_water_861369_1.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_861369_2.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_861369_3.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_861369_4.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_861369_5.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_861369_6.mp3",
+      "id": 861369
+    },
+    {
+      "file": "step_water_369580_1.mp3",
+      "id": 369580
+    },
+    {
+      "file": "step_water_369580_2.mp3",
+      "id": 369580
+    },
+    {
+      "file": "step_water_369580_3.mp3",
+      "id": 369580
+    },
+    {
+      "file": "step_water_369580_4.mp3",
+      "id": 369580
+    }
+  ],
+  "land": [
+    {
+      "file": "land_572459.mp3",
+      "id": 572459
+    },
+    {
+      "file": "land_646664.mp3",
+      "id": 646664
+    }
+  ],
+  "impact_dirt": [
+    {
+      "file": "impact_dirt_52284.mp3",
+      "id": 52284
+    },
+    {
+      "file": "impact_dirt_319222.mp3",
+      "id": 319222
+    }
+  ],
+  "impact_concrete": [
+    {
+      "file": "impact_concrete_321477.mp3",
+      "id": 321477
+    },
+    {
+      "file": "impact_concrete_321478.mp3",
+      "id": 321478
+    }
+  ],
+  "impact_metal": [
+    {
+      "file": "impact_metal_406562.mp3",
+      "id": 406562
+    },
+    {
+      "file": "impact_metal_182263.mp3",
+      "id": 182263
+    }
+  ],
+  "impact_wood": [
+    {
+      "file": "impact_wood_319226.mp3",
+      "id": 319226
+    },
+    {
+      "file": "impact_wood_547414.mp3",
+      "id": 547414
+    }
+  ],
+  "impact_water": [
+    {
+      "file": "impact_water_404829.mp3",
+      "id": 404829
+    }
+  ],
+  "impact_flesh": [
+    {
+      "file": "impact_flesh_179222.mp3",
+      "id": 179222
+    },
+    {
+      "file": "impact_flesh_35213.mp3",
+      "id": 35213
+    }
+  ],
+  "crumble": [
+    {
+      "file": "crumble_567251.mp3",
+      "id": 567251
+    },
+    {
+      "file": "crumble_325268.mp3",
+      "id": 325268
+    },
+    {
+      "file": "crumble_109359.mp3",
+      "id": 109359
+    }
+  ],
+  "eng_tank": [
+    {
+      "file": "eng_tank_438121.mp3",
+      "id": 438121
+    },
+    {
+      "file": "eng_tank_675211.mp3",
+      "id": 675211
+    },
+    {
+      "file": "eng_tank_405086.mp3",
+      "id": 405086
+    }
+  ],
+  "eng_diesel": [
+    {
+      "file": "eng_diesel_128160.mp3",
+      "id": 128160
+    }
+  ],
+  "eng_jeep": [
+    {
+      "file": "eng_jeep_573177.mp3",
+      "id": 573177
+    },
+    {
+      "file": "eng_jeep_450822.mp3",
+      "id": 450822
+    }
+  ],
+  "eng_boat": [
+    {
+      "file": "eng_boat_637742.mp3",
+      "id": 637742
+    },
+    {
+      "file": "eng_boat_529873.mp3",
+      "id": 529873
+    }
+  ],
+  "eng_heli": [
+    {
+      "file": "eng_heli_348991.mp3",
+      "id": 348991
+    },
+    {
+      "file": "eng_heli_467225.mp3",
+      "id": 467225
+    }
+  ],
+  "eng_ship": [
+    {
+      "file": "eng_ship_253606.mp3",
+      "id": 253606
+    },
+    {
+      "file": "eng_ship_477132.mp3",
+      "id": 477132
+    }
+  ],
+  "eng_plane": [
+    {
+      "file": "eng_plane_251971.mp3",
+      "id": 251971
+    },
+    {
+      "file": "eng_plane_403316.mp3",
+      "id": 403316
+    }
+  ],
+  "eng_spin": [
+    {
+      "file": "eng_spin_465592.mp3",
+      "id": 465592
+    }
+  ],
+  "amb_ocean": [
+    {
+      "file": "amb_ocean_550915.mp3",
+      "id": 550915
+    },
+    {
+      "file": "amb_ocean_648860.mp3",
+      "id": 648860
+    }
+  ],
+  "amb_surf": [
+    {
+      "file": "amb_surf_121102.mp3",
+      "id": 121102
+    }
+  ],
+  "amb_wind": [
+    {
+      "file": "amb_wind_167684.mp3",
+      "id": 167684
+    }
+  ],
+  "amb_rain": [
+    {
+      "file": "amb_rain_378052.mp3",
+      "id": 378052
+    },
+    {
+      "file": "amb_rain_171981.mp3",
+      "id": 171981
+    }
+  ],
+  "amb_fire": [
+    {
+      "file": "amb_fire_187079.mp3",
+      "id": 187079
+    },
+    {
+      "file": "amb_fire_62487.mp3",
+      "id": 62487
+    }
+  ],
+  "amb_lava": [
+    {
+      "file": "amb_lava_415608.mp3",
+      "id": 415608
+    }
+  ],
+  "amb_jungle": [
+    {
+      "file": "amb_jungle_737513.mp3",
+      "id": 737513
+    },
+    {
+      "file": "amb_jungle_376827.mp3",
+      "id": 376827
+    }
+  ],
+  "amb_night": [
+    {
+      "file": "amb_night_32655.mp3",
+      "id": 32655
+    },
+    {
+      "file": "amb_night_704381.mp3",
+      "id": 704381
+    }
+  ],
+  "one_drip": [
+    {
+      "file": "one_drip_273870.mp3",
+      "id": 273870
+    },
+    {
+      "file": "one_drip_257349_1.mp3",
+      "id": 257349
+    },
+    {
+      "file": "one_drip_257349_2.mp3",
+      "id": 257349
+    },
+    {
+      "file": "one_drip_257349_3.mp3",
+      "id": 257349
+    },
+    {
+      "file": "one_drip_257349_4.mp3",
+      "id": 257349
+    },
+    {
+      "file": "one_drip_257349_5.mp3",
+      "id": 257349
+    },
+    {
+      "file": "one_drip_257349_6.mp3",
+      "id": 257349
+    }
+  ],
+  "one_thunder": [
+    {
+      "file": "one_thunder_534023.mp3",
+      "id": 534023
+    },
+    {
+      "file": "one_thunder_840628.mp3",
+      "id": 840628
+    }
+  ],
+  "heal": [
+    {
+      "file": "heal_591195.mp3",
+      "id": 591195
+    },
+    {
+      "file": "heal_267713.mp3",
+      "id": 267713
+    }
+  ],
+  "inject": [
+    {
+      "file": "inject_465495.mp3",
+      "id": 465495
+    }
+  ],
+  "place": [
+    {
+      "file": "place_481903_1.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_481903_2.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_481903_3.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_481903_4.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_481903_5.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_481903_6.mp3",
+      "id": 481903
+    },
+    {
+      "file": "place_434781.mp3",
+      "id": 434781
+    }
+  ],
+  "wrench": [
+    {
+      "file": "wrench_591528_1.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_591528_2.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_591528_3.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_591528_4.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_591528_5.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_591528_6.mp3",
+      "id": 591528
+    },
+    {
+      "file": "wrench_193058.mp3",
+      "id": 193058
+    }
+  ],
+  "siren": [
+    {
+      "file": "siren_72831.mp3",
+      "id": 72831
+    }
+  ],
+  "flare": [
+    {
+      "file": "flare_450836.mp3",
+      "id": 450836
+    },
+    {
+      "file": "flare_348767.mp3",
+      "id": 348767
+    }
+  ],
+  "whistle_incoming": [
+    {
+      "file": "whistle_incoming_555998.mp3",
+      "id": 555998
+    }
+  ],
+  "radio": [
+    {
+      "file": "radio_760245.mp3",
+      "id": 760245
+    },
+    {
+      "file": "radio_524205.mp3",
+      "id": 524205
+    }
+  ],
+  "surv_chop": [
+    {
+      "file": "surv_chop_452554.mp3",
+      "id": 452554
+    },
+    {
+      "file": "surv_chop_537435.mp3",
+      "id": 537435
+    }
+  ],
+  "surv_treefall": [
+    {
+      "file": "surv_treefall_515313.mp3",
+      "id": 515313
+    },
+    {
+      "file": "surv_treefall_139952.mp3",
+      "id": 139952
+    }
+  ],
+  "surv_dig": [
+    {
+      "file": "surv_dig_651292.mp3",
+      "id": 651292
+    },
+    {
+      "file": "surv_dig_651293.mp3",
+      "id": 651293
+    }
+  ],
+  "surv_hammer": [
+    {
+      "file": "surv_hammer_17012_1.mp3",
+      "id": 17012
+    },
+    {
+      "file": "surv_hammer_17012_2.mp3",
+      "id": 17012
+    },
+    {
+      "file": "surv_hammer_138038.mp3",
+      "id": 138038
+    }
+  ],
+  "surv_splash": [
+    {
+      "file": "surv_splash_186748.mp3",
+      "id": 186748
+    },
+    {
+      "file": "surv_splash_524512.mp3",
+      "id": 524512
+    }
+  ],
+  "surv_swim": [
+    {
+      "file": "surv_swim_434978_1.mp3",
+      "id": 434978
+    },
+    {
+      "file": "surv_swim_434978_2.mp3",
+      "id": 434978
+    },
+    {
+      "file": "surv_swim_316598.mp3",
+      "id": 316598
+    }
+  ],
+  "surv_slash": [
+    {
+      "file": "surv_slash_179222.mp3",
+      "id": 179222
+    },
+    {
+      "file": "surv_slash_35213.mp3",
+      "id": 35213
+    }
+  ],
+  "surv_clang": [
+    {
+      "file": "surv_clang_406562.mp3",
+      "id": 406562
+    }
+  ],
+  "surv_bite": [
+    {
+      "file": "surv_bite_398756.mp3",
+      "id": 398756
+    }
+  ],
+  "surv_eat": [
+    {
+      "file": "surv_eat_275015.mp3",
+      "id": 275015
+    },
+    {
+      "file": "surv_eat_392883.mp3",
+      "id": 392883
+    }
+  ],
+  "surv_drink": [
+    {
+      "file": "surv_drink_320139.mp3",
+      "id": 320139
+    }
+  ],
+  "surv_rustle": [
+    {
+      "file": "surv_rustle_106114.mp3",
+      "id": 106114
+    },
+    {
+      "file": "surv_rustle_106130.mp3",
+      "id": 106130
+    }
+  ],
+  "surv_dice": [
+    {
+      "file": "surv_dice_629982.mp3",
+      "id": 629982
+    },
+    {
+      "file": "surv_dice_629983.mp3",
+      "id": 629983
+    }
+  ]
+}

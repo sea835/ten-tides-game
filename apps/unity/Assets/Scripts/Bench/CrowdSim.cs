@@ -29,6 +29,7 @@ namespace TenTides.Bench
         [Header("Simulation")]
         [SerializeField] private int soldierCount = 100;
         [SerializeField] private float shadowDisableDistance = 60f;
+        [SerializeField] private float shadowHysteresis = 6f;
         [SerializeField] private float walkSpeed = 2.6f;
         [SerializeField] private float runSpeed = 4.6f;
         [SerializeField] private uint randomSeed = 12345u;
@@ -276,6 +277,24 @@ namespace TenTides.Bench
             GameObject crowdRoot = new GameObject("CrowdSoldiers");
             crowdRoot.transform.SetParent(transform, false);
 
+            Material[] blueMaterials = null;
+            Material[] redMaterials = null;
+            SkinnedMeshRenderer prefabSmr = soldierPrefab.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (prefabSmr != null && suitMaterialIndex >= 0 && suitMaterialIndex < prefabSmr.sharedMaterials.Length)
+            {
+                Material[] template = prefabSmr.sharedMaterials;
+                if (blueSuitMaterial != null)
+                {
+                    blueMaterials = (Material[])template.Clone();
+                    blueMaterials[suitMaterialIndex] = blueSuitMaterial;
+                }
+                if (redSuitMaterial != null)
+                {
+                    redMaterials = (Material[])template.Clone();
+                    redMaterials[suitMaterialIndex] = redSuitMaterial;
+                }
+            }
+
             for (int i = 0; i < count; i++)
             {
                 bool isRed = i >= half;
@@ -303,12 +322,10 @@ namespace TenTides.Bench
                     smr.updateWhenOffscreen = false;
                     smr.shadowCastingMode = ShadowCastingMode.On;
 
-                    Material targetSuit = isRed ? redSuitMaterial : blueSuitMaterial;
-                    if (targetSuit != null && suitMaterialIndex >= 0 && suitMaterialIndex < smr.sharedMaterials.Length)
+                    Material[] targetMaterials = isRed ? redMaterials : blueMaterials;
+                    if (targetMaterials != null)
                     {
-                        Material[] mats = smr.sharedMaterials;
-                        mats[suitMaterialIndex] = targetSuit;
-                        smr.sharedMaterials = mats;
+                        smr.sharedMaterials = targetMaterials;
                     }
                 }
 
@@ -436,7 +453,11 @@ namespace TenTides.Bench
 
             Vector3 camPos = _cachedCamera != null ? _cachedCamera.transform.position : Vector3.zero;
             bool hasCam = _cachedCamera != null;
-            float shadowDistSq = shadowDisableDistance * shadowDisableDistance;
+            float hyst = Mathf.Max(0f, shadowHysteresis);
+            float offDist = shadowDisableDistance + hyst;
+            float onDist = Mathf.Max(0f, shadowDisableDistance - hyst);
+            float shadowOffDistSq = offDist * offDist;
+            float shadowOnDistSq = onDist * onDist;
 
             for (int i = 0; i < _soldiers.Length; i++)
             {
@@ -482,11 +503,18 @@ namespace TenTides.Bench
                 if (hasCam && st.Smr != null)
                 {
                     float camDistSq = (st.Position - camPos).sqrMagnitude;
-                    bool shouldCast = camDistSq <= shadowDistSq;
-                    if (shouldCast != st.ShadowsEnabled)
+                    if (st.ShadowsEnabled)
                     {
-                        st.ShadowsEnabled = shouldCast;
-                        st.Smr.shadowCastingMode = shouldCast ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                        if (camDistSq > shadowOffDistSq)
+                        {
+                            st.ShadowsEnabled = false;
+                            st.Smr.shadowCastingMode = ShadowCastingMode.Off;
+                        }
+                    }
+                    else if (camDistSq < shadowOnDistSq)
+                    {
+                        st.ShadowsEnabled = true;
+                        st.Smr.shadowCastingMode = ShadowCastingMode.On;
                     }
                 }
 
