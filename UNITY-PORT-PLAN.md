@@ -1,0 +1,116 @@
+# Kế hoạch chuyển client Ten Tides sang Unity
+
+Mục tiêu: client native (Mac, Windows) bằng Unity, **giữ nguyên server Colyseus và các package TS**. Bản web chạy song song đến khi
+bản Unity ngang tính năng; hai client cùng vào một phòng được (cùng server, cùng protocol).
+
+## 0. Hiện trạng (đo ngày 2026-12-08)
+
+| Phần | Quy mô | Số phận |
+|---|---|---|
+| `apps/client` (three.js / R3F / React HUD) | 58k dòng, 111 tệp gắn three/R3F | Viết lại bằng C# |
+| `apps/server` (Colyseus 0.18, schema v5) | 17k dòng | Giữ nguyên |
+| `packages/content` (bản đồ, worldgen, đạn đạo, xe, vũ khí) | 13k dòng, client import ở 113 tệp | **Xuất ra JSON / dữ liệu nướng sẵn**, không port tay |
+| `packages/protocol` (schema trạng thái) | 1,5k dòng | Sinh C# tự động |
+| `packages/rules` (luật chế độ Island) | 3k dòng, client import ở 15 chỗ | Port phần client cần (hiển thị), server vẫn quyết |
+| Tài nguyên: glTF, KTX2, MP3, lính MakeHuman | 14 MB | Dùng lại (glTF qua glTFast hoặc Blender → FBX; KTX2 → PNG gốc) |
+
+Máy: Unity Hub đã cài nhưng **chưa có Editor nào** → cài Unity 6 LTS. Unity Personal miễn phí dưới 200k USD doanh thu/năm.
+
+## 1. Quyết định kiến trúc
+
+1. **Server là nguồn sự thật.** Client Unity chỉ vẽ, dự đoán chuyển động người chơi, gửi input. Không chép logic server sang C#.
+2. **Không port `packages/content` bằng tay.** Viết `pnpm export:unity` (chạy TS) xuất:
+   - dữ liệu bảng (vũ khí, xe, lớp lính, skin, streak, bản đồ chiến tranh) → JSON trong `apps/unity/Assets/Data/`;
+   - địa hình mỗi map → heightmap RAW 16-bit + JSON vị trí nhà, cây, cờ, điểm hồi sinh (từ `worldgen.ts`, `war*.ts`).
+   Bản web và Unity luôn khớp vì cùng một nguồn; đổi content thì chạy lại lệnh.
+3. **Port sang C# chỉ những thứ phải chạy mỗi khung trên client:** dự đoán di chuyển (`server/movement.ts`), đạn đạo hiển thị
+   (`content/ballistics.ts`), nội suy mạng (`client/game/netInterp.ts`). Mỗi bản port có test C# đối chiếu với vector số liệu xuất từ
+   bản TS (cùng input → cùng output).
+4. **Render: URP (Forward+)**, chốt sau spike P0. HDRP đẹp hơn nhưng nặng; URP dễ đạt 120 FPS với 100 lính đủ mô hình.
+5. **Lính vẫn vẽ đủ mô hình ở mọi khoảng cách** (quy định cũ giữ nguyên). Animator `cullingMode` cho lính ngoài khung nhìn là câu hỏi
+   còn mở (giống P2.3 của RENDER-PERF-PLAN) — mặc định để `AlwaysAnimate` đến khi chủ dự án quyết.
+6. **Thư mục:** `apps/unity/` trong monorepo; `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build/` vào `.gitignore`.
+   Unity tự sinh `.meta` — luôn commit `.meta` cùng tệp.
+
+## 2. Các giai đoạn
+
+Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian là thô (một người + AI).
+
+### P0 — Spike đi/không đi (2–3 tuần)
+- [ ] P0.1 Cài Unity 6 LTS, tạo `apps/unity` (URP), cấu hình `.gitignore`.
+- [ ] P0.2 Mạng: cài SDK C# Colyseus (NuGet `Colyseus` 0.18.x, nói là chạy được trên Unity), vào phòng `battle` của server đang chạy.
+      **Rủi ro cần kiểm:** schema dùng kiểu `schema({...})` (v5) — `schema-codegen` có sinh được C# từ kiểu này không; không được thì
+      viết tay lớp C# cho các state đang dùng.
+- [ ] P0.3 `pnpm export:unity` bản đầu: 1 map chiến tranh → heightmap + vị trí nhà/cây; dựng Terrain trong Unity.
+- [ ] P0.4 100 lính MakeHuman (FBX từ pipeline hiện có) chạy, bắn, chạy hoạt ảnh trên map đó, đọc vị trí từ server (bot).
+- [ ] P0.5 Đo trên M5 Pro.
+- **Đi tiếp khi:** ≥ 120 FPS trung bình, khung tệ nhất ≤ 12 ms ở cảnh 50v50 đủ mô hình; vào phòng và đồng bộ vị trí ổn định
+  10 phút. Không đạt → dừng, quay về RENDER-PERF-PLAN cho bản web.
+
+### P1 — Nền móng (3–4 tuần)
+- [ ] P1.1 `export:unity` đủ mọi map + mọi bảng dữ liệu; test TS kiểm tệp xuất khớp nguồn.
+- [ ] P1.2 Lớp mạng: kết nối, vào/thoát/kết nối lại phòng, nội suy (port `netInterp`), gửi input theo nhịp server.
+- [ ] P1.3 Input System (bàn phím, chuột, tay cầm), cài đặt (độ nhạy, đồ hoạ, âm lượng) lưu PlayerPrefs.
+- [ ] P1.4 Âm thanh: nạp MP3 sẵn có (`public/sfx`), AudioMixer theo bus của `sound/engine.ts`, giới hạn số tiếng như `voices.ts`.
+- [ ] P1.5 Bộ đo hiệu năng trong game (FPS, CPU, GPU, draw) + bench 3 góc camera cố định.
+
+### P2 — Lõi chế độ Battle (6–8 tuần)
+- [ ] P2.1 Người chơi: di chuyển + dự đoán + sửa lệch theo server, nhảy, nằm, ngồi.
+- [ ] P2.2 Góc nhìn thứ nhất: tay, súng, ngắm, giật, nạp đạn, kiểm tra súng (F), bỏ súng (G).
+- [ ] P2.3 Bắn: đạn đạo hiển thị, vệt đạn, lỗ đạn, máu, xác nhận trúng từ server.
+- [ ] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
+- [ ] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình.
+- [ ] P2.6 Lớp lính + gadget: assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
+- **Xong khi:** chơi được trận 50v50 đủ vòng đời với bot trên 1 map, cả người chơi web và Unity trong cùng phòng.
+
+### P3 — Battle đầy đủ (8–10 tuần)
+- [ ] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements).
+- [ ] P3.2 Trực thăng, máy bay, phòng không, pháo sáng.
+- [ ] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng.
+- [ ] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối.
+- [ ] P3.5 Comms (ping, radio), killcam, spectator, replay.
+- [ ] P3.6 Đủ map: Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
+- [ ] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (bản URP của grade "war-drab" hiện tại).
+
+### P4 — Chế độ Island (5–6 tuần)
+- [ ] P4.1 Phòng `island`: pha ngày/đêm, vai trò, bỏ phiếu, sự kiện, câu chuyện.
+- [ ] P4.2 Sinh tồn: chế tạo, xây (snap build), trồng cây, bẫy, thú hoang, hiểm hoạ, núi lửa, thuỷ triều.
+
+### P5 — Meta (3–4 tuần)
+- [ ] P5.1 Tài khoản qua API server hiện có (token lưu an toàn trên máy), sảnh, mã phòng, chat.
+- [ ] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận.
+
+### P6 — Phát hành (3–4 tuần)
+- [ ] P6.1 Build Mac (ký + notarize) và Windows (ký), tự cập nhật hoặc Steam.
+- [ ] P6.2 Rà ngang tính năng với bản web theo checklist; quyết định có ngừng bản web không.
+- [ ] P6.3 Đợt hiệu năng cuối: 120 FPS ở cảnh 50v50 trên M5 Pro; đo thêm một máy Windows tầm trung.
+
+Tổng thô: **33–43 tuần**. P0 là cổng chặn — chỉ cam kết phần sau khi P0 đạt.
+
+## 3. Quy tắc chung (cho mọi agent làm dự án này)
+
+- Server và `packages/*` là nguồn sự thật. Đổi protocol → sinh lại C# và chạy test của cả hai client.
+- Mọi bản port logic từ TS sang C# phải có test đối chiếu số liệu với bản TS.
+- Không tắt hay bỏ qua test cho xanh. Trước khi báo xong: `pnpm typecheck`, `pnpm test`, và test Unity (EditMode/PlayMode, chạy
+  batchmode) nếu có đụng `apps/unity`.
+- Không LOD nhân vật. Không dùng tài nguyên trả phí hay không phải CC0 khi chưa hỏi.
+- Không commit bí mật (BLENDSWAP_KEY, mật khẩu Supabase, token). Không push, không tạo pull request khi chưa hỏi chủ dự án.
+- Mỗi agent làm trên nhánh hoặc worktree riêng, mỗi việc một ID trong tệp này (vd. `P2.3`), đánh dấu `[x]` khi xong kèm số đo.
+- Cảnh Unity (`.unity`) và prefab là YAML dễ xung đột: mỗi lúc chỉ một agent sửa một cảnh.
+
+## 4. Phối hợp Claude Code và Antigravity
+
+Đã kiểm trên máy: lệnh `agy` (Antigravity CLI) có chế độ chạy một lệnh rồi trả kết quả (`agy -p`), có quản lý MCP (`agy mcp add`).
+
+Cách đề xuất — **Claude Code điều phối, Antigravity thực thi:**
+1. Claude Code chia việc theo ID trong tệp này, viết đề bài cụ thể (tệp nào, tiêu chí xong).
+2. Claude Code gọi Antigravity trong một worktree riêng:
+   `agy -p "<đề bài>" --mode accept-edits --print-timeout 30m --output-format json`
+3. Claude Code đọc diff, chạy test, sửa hoặc trả lại đề bài kèm lỗi; đạt thì báo chủ dự án để commit.
+
+Cách khác:
+- **Antigravity gọi Claude Code:** `agy mcp add` với lệnh `claude mcp serve` (Antigravity dùng được công cụ của Claude Code), hoặc
+  Antigravity chạy `claude -p "<đề bài>"` trong terminal.
+- **Thủ công qua tệp:** hai bên cùng đọc tệp này + mục 3, mỗi bên nhận ID riêng.
+- **Điều khiển Unity Editor:** cần thêm một Unity MCP server (có dự án mã nguồn mở, cần kiểm lại trước khi cài) để agent mở cảnh,
+  tạo prefab, đọc log console. Không có thì agent chỉ sửa được C# và chạy test batchmode; dựng cảnh phải làm tay hoặc bằng script Editor.

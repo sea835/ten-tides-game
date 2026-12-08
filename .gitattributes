@@ -1,0 +1,35 @@
+# Unity (apps/unity): nhị phân lớn qua Git LFS; chỉ áp cho apps/unity, không đổi tệp sẵn có của bản web.
+apps/unity/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.obj filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.blend filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.glb filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.png filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.tga filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.tif filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.psd filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.exr filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.hdr filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.wav filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.aif filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.otf filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.raw filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.r16 filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.dll filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.dylib filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.so filter=lfs diff=lfs merge=lfs -text
+apps/unity/**/*.unitypackage filter=lfs diff=lfs merge=lfs -text
+# Cảnh, prefab, vật liệu, meta: YAML (Project Settings > Editor > Asset Serialization = Force Text).
+apps/unity/**/*.unity text eol=lf
+apps/unity/**/*.prefab text eol=lf
+apps/unity/**/*.mat text eol=lf
+apps/unity/**/*.meta text eol=lf
+apps/unity/**/*.asset text eol=lf
+# Dữ liệu địa hình Unity là nhị phân dù đuôi .asset (đặt sau dòng *.asset để thắng): để trong Assets/TerrainData/.
+apps/unity/Assets/TerrainData/**/*.asset filter=lfs diff=lfs merge=lfs -text

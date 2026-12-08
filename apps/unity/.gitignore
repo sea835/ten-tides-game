@@ -1,0 +1,24 @@
+# Unity sinh lại được: không commit.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.csproj
+*.sln
+*.slnx
+*.pidb
+*.userprefs
+*.tmp
+.vs/
+.idea/
+.vscode/
+*.apk
+*.app
+crashlytics-buildid.txt
+sysinfo.txt
+# Luôn commit .meta cùng tệp; không có ngoại lệ ở đây.
