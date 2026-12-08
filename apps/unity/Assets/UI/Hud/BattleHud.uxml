@@ -1,0 +1,193 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="BattleHud.uss" />
+    <ui:VisualElement name="hud-root" class="battle-hud" picking-mode="Ignore">
+        <!-- Screen-edge overlays -->
+        <ui:VisualElement name="lowhp-vignette" class="b-lowhp" picking-mode="Ignore" />
+        <ui:VisualElement name="outside-tint" class="b-outside-tint" picking-mode="Ignore" />
+
+        <!-- Top center: compass -->
+        <ui:VisualElement class="center-row compass-row" picking-mode="Ignore">
+            <ui:VisualElement name="compass" class="b-compass" picking-mode="Ignore">
+                <ui:VisualElement name="compass-marks" class="b-compass-marks" picking-mode="Ignore" />
+                <ui:Label name="compass-readout" text="0°" class="b-compass-readout" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Top center: War mode tickets + flags + match clock -->
+        <ui:VisualElement class="center-row topbar-row" picking-mode="Ignore">
+            <ui:VisualElement name="war-top" class="w-top" picking-mode="Ignore">
+                <ui:VisualElement name="tickets-blue" class="w-tickets blue" picking-mode="Ignore">
+                    <ui:Label text="Phe Xanh" class="w-side-label blue-text" picking-mode="Ignore" />
+                    <ui:VisualElement class="w-bar-track" picking-mode="Ignore">
+                        <ui:VisualElement name="tickets-blue-fill" class="w-bar-fill blue-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="tickets-blue-val" text="300" class="w-tickets-val blue-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="war-flags" class="w-flags" picking-mode="Ignore" />
+
+                <ui:VisualElement class="b-clock-pill" picking-mode="Ignore">
+                    <ui:Label name="match-clock-war" text="10:00" class="b-clock-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="tickets-red" class="w-tickets red" picking-mode="Ignore">
+                    <ui:Label name="tickets-red-val" text="300" class="w-tickets-val red-text" picking-mode="Ignore" />
+                    <ui:VisualElement class="w-bar-track red-track" picking-mode="Ignore">
+                        <ui:VisualElement name="tickets-red-fill" class="w-bar-fill red-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label text="Phe Đỏ" class="w-side-label red-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Top center: Battle Royale / Squad mode bar -->
+            <ui:VisualElement name="battle-top" class="b-top" picking-mode="Ignore">
+                <ui:VisualElement class="b-count" picking-mode="Ignore">
+                    <ui:Label name="alive-count" text="100 còn sống" class="b-count-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="b-count" picking-mode="Ignore">
+                    <ui:Label name="kills-count" text="0 hạ gục" class="b-count-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="b-clock-pill" picking-mode="Ignore">
+                    <ui:Label name="match-clock-battle" text="10:00" class="b-clock-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="zone-pill" class="b-zone" picking-mode="Ignore">
+                    <ui:Label name="zone-label" text="Vùng thu hẹp sau 60s" class="b-zone-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Capture bar & outside zone warning -->
+        <ui:VisualElement class="center-row capture-row" picking-mode="Ignore">
+            <ui:VisualElement name="capture-bar" class="w-capture" picking-mode="Ignore">
+                <ui:VisualElement class="w-capture-head" picking-mode="Ignore">
+                    <ui:Label name="capture-badge" text="A" class="w-capture-badge" picking-mode="Ignore" />
+                    <ui:Label name="capture-title" text="Đồn A · Đang chiếm…" class="w-capture-title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="w-capture-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="capture-bar-red" class="w-capture-fill-red" picking-mode="Ignore" />
+                    <ui:VisualElement name="capture-bar-blue" class="w-capture-fill-blue" picking-mode="Ignore" />
+                    <ui:VisualElement class="w-capture-mid" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="capture-count" text="0 xanh · 0 đỏ" class="w-capture-count" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="center-row outside-row" picking-mode="Ignore">
+            <ui:VisualElement name="outside-notice" class="b-outside" picking-mode="Ignore">
+                <ui:Label name="outside-text" text="" class="b-outside-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Top-right: minimap and killfeed -->
+        <ui:VisualElement class="b-right" picking-mode="Ignore">
+            <ui:VisualElement name="minimap-frame" class="b-map" picking-mode="Ignore" />
+            <ui:VisualElement name="killfeed" class="b-feed" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Left: squad list -->
+        <ui:VisualElement name="squad-panel" class="b-squad" picking-mode="Ignore">
+            <ui:Label name="squad-title" text="Đội hình" class="b-squad-title" picking-mode="Ignore" />
+            <ui:VisualElement name="squad-list" class="b-squad-list" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Center reticle: dynamic crosshair + hitmarker + damage -->
+        <ui:VisualElement class="reticle-overlay" picking-mode="Ignore">
+            <ui:VisualElement class="reticle-box" picking-mode="Ignore">
+                <ui:VisualElement name="crosshair" class="b-cross" picking-mode="Ignore">
+                    <ui:VisualElement name="cross-top" class="b-cross-tick b-cross-v" picking-mode="Ignore" />
+                    <ui:VisualElement name="cross-bottom" class="b-cross-tick b-cross-v" picking-mode="Ignore" />
+                    <ui:VisualElement name="cross-left" class="b-cross-tick b-cross-h" picking-mode="Ignore" />
+                    <ui:VisualElement name="cross-right" class="b-cross-tick b-cross-h" picking-mode="Ignore" />
+                    <ui:VisualElement name="cross-dot" class="b-cross-dot" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hitmarker-frame" class="b-hitmark-frame" picking-mode="Ignore" />
+                <ui:Label name="damage-label" text="" class="b-dmg" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Center alerts: toast, reload/heal progress, killer banner -->
+        <ui:VisualElement class="center-row toast-row" picking-mode="Ignore">
+            <ui:VisualElement name="toast-box" class="b-toast" picking-mode="Ignore">
+                <ui:Label name="toast-label" text="" class="b-toast-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="center-row progress-row" picking-mode="Ignore">
+            <ui:VisualElement name="action-progress" class="b-progress" picking-mode="Ignore">
+                <ui:Label name="action-progress-label" text="" class="b-progress-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="center-row killer-row" picking-mode="Ignore">
+            <ui:VisualElement name="killer-banner" class="b-killer" picking-mode="Ignore">
+                <ui:Label text="BẠN BỊ HẠ BỞI" class="b-killer-kicker" picking-mode="Ignore" />
+                <ui:Label name="killer-name" text="" class="b-killer-name" picking-mode="Ignore" />
+                <ui:Label name="killer-sub" text="" class="b-killer-sub" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Bottom left: money -->
+        <ui:VisualElement name="money-box" class="b-money" picking-mode="Ignore">
+            <ui:Label name="money-value" text="0$" class="b-money-val" picking-mode="Ignore" />
+            <ui:Label text="[B] cửa hàng" class="b-money-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Bottom center: armor, helmet, hp, items -->
+        <ui:VisualElement class="center-row vitals-row" picking-mode="Ignore">
+            <ui:VisualElement name="vitals-box" class="b-vitals" picking-mode="Ignore">
+                <ui:VisualElement class="b-gear" picking-mode="Ignore">
+                    <ui:VisualElement name="armor-badge" class="b-armor" picking-mode="Ignore">
+                        <ui:Label name="armor-label" text="GIÁP –" class="b-armor-label" picking-mode="Ignore" />
+                        <ui:VisualElement class="b-armor-track" picking-mode="Ignore">
+                            <ui:VisualElement name="armor-bar-fill" class="b-armor-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="helmet-badge" class="b-armor" picking-mode="Ignore">
+                        <ui:Label name="helmet-label" text="MŨ –" class="b-armor-label" picking-mode="Ignore" />
+                        <ui:VisualElement class="b-armor-track" picking-mode="Ignore">
+                            <ui:VisualElement name="helmet-bar-fill" class="b-armor-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="b-hp" picking-mode="Ignore">
+                    <ui:VisualElement name="hp-bar-fill" class="b-hp-fill" picking-mode="Ignore" />
+                    <ui:Label name="hp-label" text="100" class="b-hp-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="b-items" picking-mode="Ignore">
+                    <ui:Label name="item-frag" text="4 NỔ ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-smoke" text="5 KHÓI ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-flash" text="6 CHOÁNG ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-mine" text="7 MÌN ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-bandage" text="8 BĂNG ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-medkit" text="9 TÚI Y TẾ ×0" class="b-item-pill" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Bottom right: weapon slots + ammo -->
+        <ui:VisualElement name="weapons-box" class="b-weapons" picking-mode="Ignore">
+            <ui:VisualElement name="slot-1" class="b-slot" picking-mode="Ignore">
+                <ui:Label text="1" class="b-kbd" picking-mode="Ignore" />
+                <ui:Label name="slot-1-label" text="—" class="b-slot-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-2" class="b-slot" picking-mode="Ignore">
+                <ui:Label text="2" class="b-kbd" picking-mode="Ignore" />
+                <ui:Label name="slot-2-label" text="—" class="b-slot-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-3" class="b-slot" picking-mode="Ignore">
+                <ui:Label text="3" class="b-kbd" picking-mode="Ignore" />
+                <ui:Label name="slot-3-label" text="—" class="b-slot-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="ammo-box" class="b-ammo" picking-mode="Ignore">
+                <ui:VisualElement class="b-ammo-numbers" picking-mode="Ignore">
+                    <ui:Label name="ammo-mag" text="30" class="b-ammo-mag" picking-mode="Ignore" />
+                    <ui:Label name="ammo-reserve" text="/ 120" class="b-ammo-reserve" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="ammo-meta" text="M416 · LIÊN THANH · 5.56mm" class="b-ammo-meta" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -93,6 +93,34 @@ namespace TenTides.Net
         private bool _hasSentMove;
         private float _nextStatusLogTime;
 
+        public readonly struct MapInfo : IEquatable<MapInfo>
+        {
+            public readonly string Mode;
+            public readonly string BattleMode;
+            public readonly string WarMap;
+            public readonly uint WorldSeed;
+
+            public MapInfo(string mode, string battleMode, string warMap, uint worldSeed)
+            {
+                Mode = mode ?? "";
+                BattleMode = battleMode ?? "";
+                WarMap = warMap ?? "";
+                WorldSeed = worldSeed;
+            }
+
+            public bool Equals(MapInfo other)
+            {
+                return Mode == other.Mode
+                    && BattleMode == other.BattleMode
+                    && WarMap == other.WarMap
+                    && WorldSeed == other.WorldSeed;
+            }
+
+            public override bool Equals(object obj) => obj is MapInfo other && Equals(other);
+
+            public override int GetHashCode() => HashCode.Combine(Mode, BattleMode, WarMap, WorldSeed);
+        }
+
         public Room<IslandState> Room => _room;
         public string MyPlayerId { get; private set; } = "";
         public string GuestToken { get; private set; } = "";
@@ -100,7 +128,10 @@ namespace TenTides.Net
         public IReadOnlyDictionary<string, Track> PlayerTracks => _playerTracks;
         public bool HasSentMove => _hasSentMove;
         public MoveSample LastSentMove => _lastSentMove;
+        public bool HasMapInfo { get; private set; }
+        public MapInfo CurrentMapInfo { get; private set; }
 
+        public event Action<MapInfo> OnMapInfo;
         public event Action<Room<IslandState>> OnRoomReady;
         public event Action<IslandState, bool> OnStateUpdated;
         public event Action<CorrectMessage> OnCorrectReceived;
@@ -198,6 +229,7 @@ namespace TenTides.Net
                 AttachRoom(joined);
                 await joined.WaitForFirstState();
                 ResolveMyPlayerId(joined.State);
+                PublishMapInfoIfChanged(joined.State, !HasMapInfo);
                 Debug.Log($"[Net] joined room {joined.RoomId} session {joined.SessionId} playerId '{MyPlayerId}' token {GuestToken[..8]}...");
                 OnRoomReady?.Invoke(joined);
             }
@@ -219,6 +251,8 @@ namespace TenTides.Net
             _room = null;
             DetachRoomEvents(room);
             MyPlayerId = "";
+            HasMapInfo = false;
+            CurrentMapInfo = default;
             _playerTracks.Clear();
             _clock.Reset();
 
@@ -307,6 +341,8 @@ namespace TenTides.Net
             _clock.Reset();
             _playerTracks.Clear();
             _lastSentKey = "";
+            HasMapInfo = false;
+            CurrentMapInfo = default;
 
             room.Reconnection.Enabled = true;
             room.Reconnection.MaxRetries = maxReconnectRetries;
@@ -358,6 +394,7 @@ namespace TenTides.Net
             }
 
             ResolveMyPlayerId(state);
+            PublishMapInfoIfChanged(state, isFirstState);
 
             double t = _clock.Tick(Time.realtimeSinceStartupAsDouble);
             if (state.players != null)
@@ -525,6 +562,7 @@ namespace TenTides.Net
                         AttachRoom(reconnected);
                         await reconnected.WaitForFirstState();
                         ResolveMyPlayerId(reconnected.State);
+                        PublishMapInfoIfChanged(reconnected.State, !HasMapInfo);
                         Debug.Log($"[Net] resumed room {reconnected.RoomId} via Client.Reconnect");
                         OnRoomReady?.Invoke(reconnected);
                         return;
@@ -713,6 +751,30 @@ namespace TenTides.Net
             }
 
             return true;
+        }
+
+        private void PublishMapInfoIfChanged(IslandState state, bool force)
+        {
+            if (state == null)
+            {
+                return;
+            }
+
+            var info = new MapInfo(
+                state.mode ?? "",
+                state.battleMode ?? "",
+                state.settings != null ? (state.settings.warMap ?? "") : "",
+                state.worldSeed);
+
+            if (!force && HasMapInfo && info.Equals(CurrentMapInfo))
+            {
+                return;
+            }
+
+            CurrentMapInfo = info;
+            HasMapInfo = true;
+            Debug.Log($"[Net] mapInfo mode='{info.Mode}' battleMode='{info.BattleMode}' warMap='{info.WarMap}' seed={info.WorldSeed} force={force}");
+            OnMapInfo?.Invoke(info);
         }
 
         private static string SanitizePlayerName(string raw)

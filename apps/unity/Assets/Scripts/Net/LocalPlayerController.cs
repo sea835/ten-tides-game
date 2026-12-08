@@ -66,6 +66,7 @@ namespace TenTides.Net
 
             if (netClient != null)
             {
+                netClient.OnMapInfo += HandleMapInfo;
                 netClient.OnRoomReady += HandleRoomReady;
                 netClient.OnCorrectReceived += HandleCorrected;
                 netClient.OnStateUpdated += HandleStateUpdated;
@@ -78,6 +79,7 @@ namespace TenTides.Net
 
             if (netClient != null)
             {
+                netClient.OnMapInfo -= HandleMapInfo;
                 netClient.OnRoomReady -= HandleRoomReady;
                 netClient.OnCorrectReceived -= HandleCorrected;
                 netClient.OnStateUpdated -= HandleStateUpdated;
@@ -106,6 +108,13 @@ namespace TenTides.Net
             _scriptedYawDeltaDeg = yawDeltaDeg;
         }
 
+        private void HandleMapInfo(NetClient.MapInfo info)
+        {
+            // Terrain cũ (nếu có) sắp bị thay bởi RoomMapLoader; xoá tham chiếu để lần snap/sample tới lấy Terrain mới.
+            terrain = null;
+            _hasServerFloor = false;
+        }
+
         private void HandleRoomReady(Room<IslandState> room)
         {
             if (!_spawnedFromServer)
@@ -129,6 +138,7 @@ namespace TenTides.Net
                 return;
             }
 
+            RefreshTerrain();
             _spawnedFromServer = true;
             Vector3 pos = NetClient.WebToUnityPosition(me.x, me.y, me.z);
             pos.y = ResolveGroundY(pos.x, pos.z, pos.y);
@@ -140,10 +150,10 @@ namespace TenTides.Net
 
         private void HandleCorrected(CorrectMessage msg)
         {
+            RefreshTerrain();
             Vector3 corrected = NetClient.WebToUnityPosition(msg.x, msg.y, msg.z);
             _spawnedFromServer = true;
-            _serverFloorY = corrected.y;
-            _hasServerFloor = true;
+            corrected.y = ResolveGroundY(corrected.x, corrected.z, corrected.y);
             transform.position = corrected;
             UpdateCameraTransform();
         }
@@ -245,8 +255,17 @@ namespace TenTides.Net
             return ty;
         }
 
+        private void RefreshTerrain()
+        {
+            if (terrain == null || !terrain.isActiveAndEnabled)
+            {
+                terrain = Terrain.activeTerrain != null ? Terrain.activeTerrain : FindFirstObjectByType<Terrain>();
+            }
+        }
+
         private float SampleTerrainY(float ux, float uz, float fallbackY)
         {
+            RefreshTerrain();
             if (terrain == null || terrain.terrainData == null)
             {
                 return fallbackY;

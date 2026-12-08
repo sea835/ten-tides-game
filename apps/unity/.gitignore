@@ -22,3 +22,6 @@
 crashlytics-buildid.txt
 sysinfo.txt
 # Luôn commit .meta cùng tệp; không có ngoại lệ ở đây.
+# Test Core ngoài Unity (dotnet test apps/unity/CoreTests~)
+/CoreTests~/bin/
+/CoreTests~/obj/

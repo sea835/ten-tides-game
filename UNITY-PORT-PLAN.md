@@ -71,11 +71,19 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
       > 12 ms (đạt tiêu chí P0). Medium: 364–710 FPS, 1 khung 12,3 ms. Ghi PSO (`-recordpso`) ra 0 trạng thái → chưa có tác dụng.
 
 ### P2 — Lõi chế độ Battle (6–8 tuần)
+- [x] P2.0a Logic thuần `TenTides.Core` (Assets/Scripts/Core, không UnityEngine), test ngoài Unity `dotnet test apps/unity/CoreTests~`
+      với vector sinh từ TS gốc (`npx tsx scripts/unity/vectors/<khu>.ts`): Combat (đạn đạo, hộp, xuyên, nảy), Character (gait,
+      locomotion, ragdoll), Weapons (falloff, phụ kiện, loadout, nạp đạn, giật, nhiệt nòng, quán tính), Movement (luật server +
+      MovementStep). 107/107. Thiếu: độ toả/bloom/áp giật nằm inline trong Shooter.tsx (cần tách module thuần bên web);
+      MovementStep chưa có vector (LocalPlayer.tsx không chạy ngoài trình duyệt) → cần ghi gói `move` từ web để đối chiếu.
+- [x] P2.0b Dựng map lúc chạy theo state phòng (Assets/Scripts/Map, cảnh P2_Battle, dữ liệu ở StreamingAssets/Maps): 7 war map,
+      độ cao ≤ 1 cm, đủ hộp. Thiếu: battleMap (solo/squad) và naval chưa xuất; cây/cỏ/mìn chỉ có seed 1; hộp chưa gộp mesh.
 - [ ] P2.1 Người chơi: di chuyển + dự đoán + sửa lệch theo server, nhảy, nằm, ngồi.
 - [ ] P2.2 Góc nhìn thứ nhất: tay, súng, ngắm, giật, nạp đạn, kiểm tra súng (F), bỏ súng (G).
 - [ ] P2.3 Bắn: đạn đạo hiển thị, vệt đạn, lỗ đạn, máu, xác nhận trúng từ server.
 - [ ] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
-- [ ] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình.
+- [~] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình. Đã có HudModel/HudView (Assets/UI/Hud,
+      Assets/Scripts/UI) + HudDemo, chưa nối mạng/súng, chưa xem trong Play mode; thiếu bảng điểm Tab, HUD xe/tàu, ống ngắm.
 - [ ] P2.6 Lớp lính + gadget: assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
 - **Xong khi:** chơi được trận 50v50 đủ vòng đời với bot trên 1 map, cả người chơi web và Unity trong cùng phòng.
 

@@ -5,9 +5,11 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Net",
+        "TenTides.Map",
         "TenTides.Audio",
         "TenTides.Settings",
         "TenTides.Input",
+        "TenTides.UI",
         "Unity.InputSystem"
     ],
     "includePlatforms": [

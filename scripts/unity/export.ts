@@ -20,7 +20,7 @@ import {
 import { FINE, fieldHeight, terrainField, terrainGrids, type TerrainField } from "../../apps/client/src/game/terrainField.ts";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const MAPS_DIR = join(REPO_ROOT, "apps/unity/Assets/Data/Maps");
+export const MAPS_DIR = join(REPO_ROOT, "apps/unity/Assets/StreamingAssets/Maps");
 export const DEFAULT_RES = 1025;
 const U16_MAX = 65535;
 

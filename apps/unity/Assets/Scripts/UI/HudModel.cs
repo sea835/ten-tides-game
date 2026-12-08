@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TenTides.UI
+{
+    public enum TeamSide
+    {
+        None = 0,
+        Blue = 1,
+        Red = 2
+    }
+
+    public enum HitmarkerKind
+    {
+        None = 0,
+        Normal = 1,
+        Headshot = 2,
+        Kill = 3
+    }
+
+    public enum FireMode
+    {
+        Semi = 0,
+        Auto = 1,
+        SingleShot = 2
+    }
+
+    public enum MatchPhase
+    {
+        Prep = 0,
+        Battle = 1,
+        Ended = 2
+    }
+
+    public struct WeaponSlotData
+    {
+        public string Label;
+        public int Mag;
+        public bool IsActive;
+    }
+
+    public struct KillfeedEntry
+    {
+        public long SequenceId;
+        public string KillerName;
+        public string VictimName;
+        public string WeaponLabel;
+        public bool IsHeadshot;
+        public bool IsLocalInvolved;
+        public int KillerRank;
+        public int VictimRank;
+    }
+
+    public struct FlagState
+    {
+        public string Id;
+        public string Name;
+        public TeamSide Owner;
+        /// <summary>Normalized progress: -1 (Red) to +1 (Blue).</summary>
+        public float Progress;
+        public float WorldX;
+        public float WorldZ;
+        public float Radius;
+    }
+
+    public struct CaptureState
+    {
+        public bool Active;
+        public string FlagId;
+        public string FlagName;
+        public TeamSide Owner;
+        public float Progress;
+        public int BlueCount;
+        public int RedCount;
+        public bool IsSupplyNearby;
+    }
+
+    public struct MinimapMate
+    {
+        public float WorldX;
+        public float WorldZ;
+    }
+
+    public struct SquadMemberState
+    {
+        public string Name;
+        public string RoleTag;
+        public float Hp;
+        public bool Alive;
+        public bool InVehicle;
+    }
+
+    public struct KillerBannerState
+    {
+        public bool Active;
+        public string KillerName;
+        public string WeaponLabel;
+        public bool IsHeadshot;
+        public string RankName;
+    }
+
+    /// <summary>
+    /// Pure C# HUD presentation state decoupled from networking (TenTides.Net).
+    /// </summary>
+    public sealed class HudModel
+    {
+        public const int DefaultMaxKillfeed = 5;
+        public const int MaxFlags = 8;
+        public const int MaxSquadMembers = 5;
+        public const float DefaultHitmarkerDuration = 0.26f;
+        public const float DefaultDamageTextDuration = 0.80f;
+
+        // --- Player status ---
+        public bool IsAlive = true;
+        public bool InVehicle;
+        public float Hp = 100f;
+        public float MaxHp = 100f;
+        public int ArmorLevel;
+        public float ArmorRatio;
+        public int HelmetLevel;
+        public float HelmetRatio;
+        public int FragCount;
+        public int SmokeCount;
+        public int FlashCount;
+        public int MineCount;
+        public int BandageCount;
+        public int MedkitCount;
+        public int ActiveItemSlot; // 4=frag, 5=smoke, 6=flash, 7=mine, 0=gun
+        public int Money;
+
+        // --- Weapons & ammo ---
+        public readonly WeaponSlotData[] WeaponSlots = new WeaponSlotData[3];
+        public int ActiveWeaponIndex;
+        public string WeaponName = string.Empty;
+        public FireMode FireMode = FireMode.Auto;
+        public string AmmoTypeName = string.Empty;
+        public int MagAmmo;
+        public int ReserveAmmo;
+
+        // --- Crosshair & aiming ---
+        public float SpreadRad = 0.012f;
+        public float FovDeg = 70f;
+        public bool IsAiming;
+        public bool IsScoped;
+        public bool IsFirstPerson = true;
+
+        // --- Hitmarker & damage feedback ---
+        public HitmarkerKind HitKind;
+        public bool HitArmor;
+        public int HitDamage;
+        public float HitmarkerRemaining;
+        public float HitmarkerDuration = DefaultHitmarkerDuration;
+        public float DamageTextRemaining;
+
+        // --- Compass ---
+        /// <summary>Camera yaw in radians (0 = North -Z, decreasing clockwise toward East +X, matching web look.yaw).</summary>
+        public float CompassYawRad;
+
+        // --- Top bar / scores / match timer / flags ---
+        public bool IsWarMode = true;
+        public MatchPhase Phase = MatchPhase.Battle;
+        public TeamSide MySide = TeamSide.Blue;
+        public int TicketsBlue = 300;
+        public int TicketsRed = 300;
+        public int MaxTickets = 300;
+        public float TimeLeftSeconds = 600f;
+        public int AliveCount = 100;
+        public int Kills;
+        public bool ZoneShrinking;
+        public float ZoneTimeLeftSeconds;
+        public readonly List<FlagState> Flags = new List<FlagState>(MaxFlags);
+        public CaptureState Capture;
+
+        // --- Alerts / notices ---
+        public string ToastText = string.Empty;
+        public float ToastRemaining;
+        public string ActionProgressText = string.Empty;
+        public float OutsideZoneDistanceMeters;
+        public KillerBannerState KillerBanner;
+
+        // --- Minimap ---
+        public float PlayerX;
+        public float PlayerZ;
+        public float PlayerYawRad;
+        public float MapHalfSize = 512f;
+        public float MinimapSpan = 380f;
+        public float ZoneX;
+        public float ZoneZ;
+        public float ZoneRadius;
+        public float NextZoneX;
+        public float NextZoneZ;
+        public float NextZoneRadius;
+        public readonly List<MinimapMate> Teammates = new List<MinimapMate>(64);
+        public int MinimapVersion { get; private set; }
+
+        // --- Squad ---
+        public string SquadTitle = string.Empty;
+        public readonly List<SquadMemberState> SquadMembers = new List<SquadMemberState>(MaxSquadMembers);
+
+        // --- Killfeed ---
+        private readonly List<KillfeedEntry> _killfeed = new List<KillfeedEntry>(16);
+        private int _maxKillfeed = DefaultMaxKillfeed;
+        private long _nextKillSeq = 1;
+
+        public int MaxKillfeed
+        {
+            get => _maxKillfeed;
+            set
+            {
+                _maxKillfeed = Mathf.Max(1, value);
+                TrimKillfeed();
+            }
+        }
+
+        public IReadOnlyList<KillfeedEntry> Killfeed => _killfeed;
+        public int KillfeedVersion { get; private set; }
+
+        public void PushKill(KillfeedEntry entry)
+        {
+            if (entry.SequenceId <= 0)
+            {
+                entry.SequenceId = _nextKillSeq++;
+            }
+
+            _killfeed.Add(entry);
+            TrimKillfeed();
+            KillfeedVersion++;
+        }
+
+        public void ClearKillfeed()
+        {
+            if (_killfeed.Count == 0)
+            {
+                return;
+            }
+
+            _killfeed.Clear();
+            KillfeedVersion++;
+        }
+
+        public void MarkMinimapDirty()
+        {
+            MinimapVersion++;
+        }
+
+        public void TriggerHitmarker(HitmarkerKind kind, int damage = 0, bool armor = false)
+        {
+            HitKind = kind;
+            HitDamage = damage;
+            HitArmor = armor;
+            HitmarkerDuration = DefaultHitmarkerDuration;
+            HitmarkerRemaining = kind == HitmarkerKind.None ? 0f : DefaultHitmarkerDuration;
+            DamageTextRemaining = damage > 0 && kind != HitmarkerKind.Kill ? DefaultDamageTextDuration : 0f;
+        }
+
+        public void ShowToast(string text, float durationSeconds = 1.8f)
+        {
+            ToastText = text ?? string.Empty;
+            ToastRemaining = string.IsNullOrEmpty(ToastText) ? 0f : Mathf.Max(0f, durationSeconds);
+        }
+
+        public void TickTimers(float deltaTime)
+        {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (HitmarkerRemaining > 0f)
+            {
+                HitmarkerRemaining = Mathf.Max(0f, HitmarkerRemaining - deltaTime);
+                if (HitmarkerRemaining <= 0f)
+                {
+                    HitKind = HitmarkerKind.None;
+                }
+            }
+
+            if (DamageTextRemaining > 0f)
+            {
+                DamageTextRemaining = Mathf.Max(0f, DamageTextRemaining - deltaTime);
+                if (DamageTextRemaining <= 0f)
+                {
+                    HitDamage = 0;
+                }
+            }
+
+            if (ToastRemaining > 0f)
+            {
+                ToastRemaining = Mathf.Max(0f, ToastRemaining - deltaTime);
+                if (ToastRemaining <= 0f)
+                {
+                    ToastText = string.Empty;
+                }
+            }
+        }
+
+        private void TrimKillfeed()
+        {
+            while (_killfeed.Count > _maxKillfeed)
+            {
+                _killfeed.RemoveAt(0);
+            }
+        }
+
+        /// <summary>
+        /// Formats seconds as "m:ss" matching web client (NavalHud.tsx, Objectives.tsx, ui.tsx).
+        /// </summary>
+        public static string FormatTimeMmSs(float seconds)
+        {
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0f)
+            {
+                return "0:00";
+            }
+
+            int totalSeconds = Mathf.FloorToInt(seconds);
+            int minutes = totalSeconds / 60;
+            int secs = totalSeconds % 60;
+            return $"{minutes}:{secs:00}";
+        }
+
+        /// <summary>
+        /// Converts camera yaw (rad) to compass heading degrees [0, 360) matching BattleHud.tsx.
+        /// </summary>
+        public static float ComputeCompassHeadingDegrees(float yawRad)
+        {
+            float deg = (-yawRad * Mathf.Rad2Deg) % 360f;
+            if (deg < 0f)
+            {
+                deg += 360f;
+            }
+
+            return deg >= 360f ? deg - 360f : deg;
+        }
+
+        /// <summary>
+        /// Computes crosshair tick gap in UI pixels from weapon spread (rad) and vertical FOV (deg), matching BattleHud.tsx.
+        /// </summary>
+        public static float ComputeCrosshairGapPx(float spreadRad, float fovDeg, float viewportHeightPx)
+        {
+            float clampedFov = Mathf.Clamp(fovDeg, 10f, 170f);
+            float halfTan = Mathf.Tan(clampedFov * 0.5f * Mathf.Deg2Rad);
+            float height = viewportHeightPx > 1f ? viewportHeightPx : 1080f;
+            float pxPerRad = height * 0.5f / Mathf.Max(0.0001f, halfTan);
+            float tanSpread = Mathf.Tan(Mathf.Max(0f, spreadRad));
+            return Mathf.Clamp(tanSpread * pxPerRad, 3f, 60f);
+        }
+
+        public static string FireModeLabel(FireMode mode)
+        {
+            switch (mode)
+            {
+                case FireMode.Auto:
+                    return "LIÊN THANH";
+                case FireMode.SingleShot:
+                    return "PHÓNG TỪNG QUẢ";
+                default:
+                    return "BÁN TỰ ĐỘNG";
+            }
+        }
+    }
+}

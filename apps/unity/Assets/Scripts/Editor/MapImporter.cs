@@ -14,7 +14,7 @@ namespace TenTides.EditorTools
 {
     public static class MapImporter
     {
-        private const string FrontierMapFolder = "Assets/Data/Maps/frontier_1";
+        private const string FrontierMapFolder = "Assets/StreamingAssets/Maps/frontier_1";
         private const string FrontierScenePath = "Assets/Scenes/P0_Battle.unity";
         private const float BoxCellSize = 64f;
 
