@@ -37,11 +37,15 @@ Máy: Unity Hub đã cài nhưng **chưa có Editor nào** → cài Unity 6 LTS.
 Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian là thô (một người + AI).
 
 ### P0 — Spike đi/không đi (2–3 tuần)
-- [ ] P0.1 Cài Unity 6 LTS, tạo `apps/unity` (URP), cấu hình `.gitignore`.
-- [ ] P0.2 Mạng: cài SDK C# Colyseus (NuGet `Colyseus` 0.18.x, nói là chạy được trên Unity), vào phòng `battle` của server đang chạy.
+- [x] P0.1 Cài Unity 6 LTS, tạo `apps/unity` (URP), cấu hình `.gitignore`. — 6000.3.30f1, MCP for Unity v10.3.0.
+- [x] P0.2 Mạng: cài SDK C# Colyseus (NuGet `Colyseus` 0.18.x, nói là chạy được trên Unity), vào phòng `battle` của server đang chạy.
       **Rủi ro cần kiểm:** schema dùng kiểu `schema({...})` (v5) — `schema-codegen` có sinh được C# từ kiểu này không; không được thì
       viết tay lớp C# cho các state đang dùng.
-- [ ] P0.3 `pnpm export:unity` bản đầu: 1 map chiến tranh → heightmap + vị trí nhà/cây; dựng Terrain trong Unity.
+      — Xong: SDK `io.colyseus.sdk` 0.18.11 (nhánh upm, ghim commit); `pnpm schema:unity` sinh 32 lớp (codegen cần TS 6, script tự
+      cài riêng; bỏ các `*Message` vì là interface JSON). `Assets/Scenes/P0_Net.unity` vào phòng battle, đọc phase/seed/người chơi/vị trí.
+- [~] P0.3 `pnpm export:unity` bản đầu: 1 map chiến tranh → heightmap + vị trí nhà/cây; dựng Terrain trong Unity.
+      — Xuất xong (frontier: height.r16 1025², 4278 khối, 1080 cây; test 4/4). Địa hình, nhà, cờ KHÔNG phụ thuộc seed → nướng sẵn
+      được; cây, cỏ, vật lặt vặt, mìn đổi theo seed → xuất theo seed hoặc sinh lúc chạy. Còn: dựng Terrain trong Unity.
 - [ ] P0.4 100 lính MakeHuman (FBX từ pipeline hiện có) chạy, bắn, chạy hoạt ảnh trên map đó, đọc vị trí từ server (bot).
 - [ ] P0.5 Đo trên M5 Pro.
 - **Đi tiếp khi:** ≥ 120 FPS trung bình, khung tệ nhất ≤ 12 ms ở cảnh 50v50 đủ mô hình; vào phòng và đồng bộ vị trí ổn định

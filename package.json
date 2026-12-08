@@ -12,7 +12,9 @@
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "assets": "tsx scripts/assets/build.ts",
-    "sfx": "python3 scripts/assets/sfx.py"
+    "export:unity": "tsx scripts/unity/export.ts",
+    "sfx": "python3 scripts/assets/sfx.py",
+    "schema:unity": "bash scripts/unity/schema.sh"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

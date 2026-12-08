@@ -191,6 +191,13 @@
         "com.unity.modules.imgui": "1.0.0"
       }
     },
+    "io.colyseus.sdk": {
+      "version": "https://github.com/colyseus/colyseus-unity-sdk.git#b7e379db6b57d91295047306f49c5d51fbb8a272",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "b7e379db6b57d91295047306f49c5d51fbb8a272"
+    },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
       "depth": 0,

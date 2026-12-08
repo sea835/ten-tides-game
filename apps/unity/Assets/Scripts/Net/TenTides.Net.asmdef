@@ -1,0 +1,6 @@
+{
+    "name": "TenTides.Net",
+    "rootNamespace": "TenTides.Net",
+    "references": ["ColyseusSDK"],
+    "autoReferenced": true
+}
