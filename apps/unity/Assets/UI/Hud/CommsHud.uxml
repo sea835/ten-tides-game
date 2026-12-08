@@ -1,0 +1,113 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="CommsHud.uss" />
+    <ui:VisualElement name="comms-hud-root" class="comms-hud" picking-mode="Ignore">
+        <!-- Ping markers layer (world projected, shown through walls) -->
+        <ui:VisualElement name="cm-marks" class="cm-marks" picking-mode="Ignore" />
+
+        <!-- Bottom-left: Radio feed & Team chat -->
+        <ui:VisualElement name="cm-radio-feed" class="cm-feed" picking-mode="Ignore" />
+
+        <ui:VisualElement name="cm-chat-box" class="cm-chat" picking-mode="Ignore">
+            <ui:VisualElement name="cm-chat-feed" class="cm-chat-feed" picking-mode="Ignore" />
+            <ui:VisualElement name="cm-chat-input-row" class="cm-chat-input-row">
+                <ui:Label name="cm-chat-channel" text="Đội" class="cm-chat-channel" picking-mode="Ignore" />
+                <ui:TextField name="cm-chat-input" max-length="200" class="cm-chat-input" />
+                <ui:Label text="Enter · Esc" class="cm-chat-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Center: Radio wheel (~) -->
+        <ui:VisualElement name="cm-radio-wheel" class="cm-wheel-overlay" picking-mode="Ignore">
+            <ui:VisualElement class="cm-wheel" picking-mode="Ignore">
+                <ui:VisualElement name="cm-radio-slices" class="cm-wheel-slices" picking-mode="Ignore" />
+                <ui:Label name="cm-radio-hub" text="Bộ đàm · thả ~ để nói" class="cm-wheel-hub" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Center: Ping wheel (Middle Mouse hold) -->
+        <ui:VisualElement name="cm-ping-wheel" class="cm-wheel-overlay" picking-mode="Ignore">
+            <ui:VisualElement class="cm-wheel ping" picking-mode="Ignore">
+                <ui:VisualElement name="cm-ping-slices" class="cm-wheel-slices" picking-mode="Ignore" />
+                <ui:Label name="cm-ping-hub" text="Đánh dấu · thả chuột giữa" class="cm-wheel-hub" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Killcam overlay -->
+        <ui:VisualElement name="cm-killcam" class="cm-killcam" picking-mode="Ignore">
+            <ui:VisualElement class="cm-kc-bar top" picking-mode="Ignore" />
+            <ui:VisualElement class="cm-kc-bar bottom" picking-mode="Ignore" />
+            <ui:VisualElement class="cm-kc-head-row" picking-mode="Ignore">
+                <ui:VisualElement class="cm-kc-head" picking-mode="Ignore">
+                    <ui:VisualElement class="cm-kc-top-line" picking-mode="Ignore">
+                        <ui:VisualElement class="cm-kc-tag" picking-mode="Ignore">
+                            <ui:VisualElement class="cm-kc-dot" picking-mode="Ignore" />
+                            <ui:Label text="KILLCAM" class="cm-kc-tag-text" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="cm-kc-who" text="Kẻ hạ · Súng · 0 m" class="cm-kc-who" picking-mode="Ignore" />
+                        <ui:Button name="cm-kc-skip" text="Bỏ qua [Space]" class="cm-kc-skip" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="cm-kc-progress-track" picking-mode="Ignore">
+                        <ui:VisualElement name="cm-kc-progress-fill" class="cm-kc-progress-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Spectator bar -->
+        <ui:VisualElement name="cm-spectate" class="cm-spectate" picking-mode="Ignore">
+            <ui:VisualElement class="cm-sp-who" picking-mode="Ignore">
+                <ui:Label name="cm-sp-kicker" text="Đang xem" class="cm-sp-kicker" picking-mode="Ignore" />
+                <ui:Label name="cm-sp-name" text="Đồng đội" class="cm-sp-name" picking-mode="Ignore" />
+                <ui:VisualElement name="cm-sp-hp-track" class="cm-sp-hp-track" picking-mode="Ignore">
+                    <ui:VisualElement name="cm-sp-hp-fill" class="cm-sp-hp-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="cm-sp-hp-val" text="100" class="cm-sp-hp-val" picking-mode="Ignore" />
+                <ui:Label name="cm-sp-gun" text="" class="cm-sp-gun" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="cm-sp-keys" text="Q/E hoặc chuột trái/phải: đổi người · Space: camera tự do" class="cm-sp-keys" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Tab Scoreboard (2 teams, K/D/Score, Ping) -->
+        <ui:VisualElement name="cm-scoreboard" class="cm-sb-overlay" picking-mode="Ignore">
+            <ui:VisualElement class="cm-sb-panel" picking-mode="Ignore">
+                <ui:VisualElement class="cm-sb-header" picking-mode="Ignore">
+                    <ui:Label text="BẢNG ĐIỂM" class="cm-sb-title" picking-mode="Ignore" />
+                    <ui:Label name="cm-sb-meta" text="Chiến trường 50 vs 50 · 10:00" class="cm-sb-meta" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="cm-sb-teams" picking-mode="Ignore">
+                    <!-- Blue / Main Team -->
+                    <ui:VisualElement name="cm-sb-col-blue" class="cm-sb-col" picking-mode="Ignore">
+                        <ui:VisualElement class="cm-sb-team-hdr blue" picking-mode="Ignore">
+                            <ui:Label name="cm-sb-blue-title" text="PHE XANH" class="cm-sb-team-name blue-text" picking-mode="Ignore" />
+                            <ui:Label name="cm-sb-blue-info" text="Vé: 300 · Sống: 0" class="cm-sb-team-info" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="cm-sb-cols-hdr" picking-mode="Ignore">
+                            <ui:Label text="TÊN" class="cm-sb-ch col-name" picking-mode="Ignore" />
+                            <ui:Label text="K" class="cm-sb-ch col-num" picking-mode="Ignore" />
+                            <ui:Label text="D" class="cm-sb-ch col-num" picking-mode="Ignore" />
+                            <ui:Label text="ĐIỂM" class="cm-sb-ch col-score" picking-mode="Ignore" />
+                            <ui:Label text="PING" class="cm-sb-ch col-ping" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="cm-sb-blue-body" class="cm-sb-body" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <!-- Red Team -->
+                    <ui:VisualElement name="cm-sb-col-red" class="cm-sb-col red-col" picking-mode="Ignore">
+                        <ui:VisualElement class="cm-sb-team-hdr red" picking-mode="Ignore">
+                            <ui:Label name="cm-sb-red-title" text="PHE ĐỎ" class="cm-sb-team-name red-text" picking-mode="Ignore" />
+                            <ui:Label name="cm-sb-red-info" text="Vé: 300 · Sống: 0" class="cm-sb-team-info" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="cm-sb-cols-hdr" picking-mode="Ignore">
+                            <ui:Label text="TÊN" class="cm-sb-ch col-name" picking-mode="Ignore" />
+                            <ui:Label text="K" class="cm-sb-ch col-num" picking-mode="Ignore" />
+                            <ui:Label text="D" class="cm-sb-ch col-num" picking-mode="Ignore" />
+                            <ui:Label text="ĐIỂM" class="cm-sb-ch col-score" picking-mode="Ignore" />
+                            <ui:Label text="PING" class="cm-sb-ch col-ping" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="cm-sb-red-body" class="cm-sb-body" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

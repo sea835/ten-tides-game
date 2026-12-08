@@ -12,7 +12,8 @@
         "TenTides.Input",
         "TenTides.Settings",
         "ColyseusSDK",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
     ],
     "includePlatforms": [
         "Editor"

@@ -245,7 +245,7 @@ namespace TenTides.GadgetsView
         private void LateUpdate()
         {
             if (!_holdingAimGadget) return;
-            Camera cam = mainCamera != null ? mainCamera : Camera.main;
+            Camera cam = mainCamera;
             if (cam == null) return;
 
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -796,7 +796,7 @@ namespace TenTides.GadgetsView
             ResolveLocalPose(me, out double px, out double py, out double pz, out _);
             localFeetWeb = new V3(px, py, pz);
 
-            Camera cam = mainCamera != null ? mainCamera : Camera.main;
+            Camera cam = mainCamera;
             if (cam != null)
             {
                 Vector3 uPos = cam.transform.position;

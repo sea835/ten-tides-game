@@ -1,0 +1,27 @@
+{
+    "name": "TenTides.CommsView",
+    "rootNamespace": "TenTides.CommsView",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Character",
+        "TenTides.UI",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.Settings",
+        "TenTides.Weapons",
+        "TenTides.Audio",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

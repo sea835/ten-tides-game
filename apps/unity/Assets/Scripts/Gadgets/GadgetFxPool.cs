@@ -79,11 +79,15 @@ namespace TenTides.GadgetsView
         private ParticleSystem _sparksPs;
         private ParticleSystem.EmitParams _emitParams;
 
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+
         private readonly List<UnityEngine.Object> _ownedAssets = new List<UnityEngine.Object>();
         private Material _blastMat;
         private Material _projMat;
         private Material _ringMat;
         private Material _particleMat;
+        private MaterialPropertyBlock _blastMpb;
         private bool _prewarmed;
 
         public int ActiveBlastCount => CountActiveBlasts();
@@ -314,9 +318,12 @@ namespace TenTides.GadgetsView
                 b.Go.transform.localScale = Vector3.one * (radius * 2f);
                 if (b.Renderer != null)
                 {
+                    _blastMpb ??= new MaterialPropertyBlock();
                     Color c = b.BaseColor;
                     c.a = b.BaseColor.a * (1f - t);
-                    b.Renderer.material.color = c;
+                    _blastMpb.SetColor(BaseColorId, c);
+                    _blastMpb.SetColor(ColorId, c);
+                    b.Renderer.SetPropertyBlock(_blastMpb);
                 }
             }
 

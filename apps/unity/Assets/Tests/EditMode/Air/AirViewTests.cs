@@ -14,28 +14,17 @@ using TenTides.Net.Schema;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 
 namespace TenTides.Tests.EditMode.Air
 {
-    public class AirViewTests
+    public class AirViewTests : InputTestFixture
     {
         private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
-        private readonly List<InputDevice> _devices = new List<InputDevice>();
 
         [TearDown]
-        public void TearDown()
+        public override void TearDown()
         {
-            for (int i = _devices.Count - 1; i >= 0; i--)
-            {
-                if (_devices[i] != null && _devices[i].added)
-                {
-                    InputSystem.RemoveDevice(_devices[i]);
-                }
-            }
-            _devices.Clear();
-
             for (int i = _created.Count - 1; i >= 0; i--)
             {
                 if (_created[i] != null)
@@ -44,6 +33,8 @@ namespace TenTides.Tests.EditMode.Air
                 }
             }
             _created.Clear();
+
+            base.TearDown();
         }
 
         private T Track<T>(T obj) where T : UnityEngine.Object
@@ -239,8 +230,6 @@ namespace TenTides.Tests.EditMode.Air
         {
             Keyboard kb = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
-            _devices.Add(kb);
-            _devices.Add(mouse);
 
             var airInput = new AirInput();
             try
@@ -301,8 +290,7 @@ namespace TenTides.Tests.EditMode.Air
                 aw.ReconcileState(state);
 
                 // 1. Đứng cạnh trực thăng, nhấn F -> vehicleEnter.
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-                InputSystem.Update();
+                Press(kb.fKey);
                 heliCtrl.StepFrame(state, "me", me, heliCtrl.ReadControlInput(), 1f / 60f, 1000.0);
                 Assert.Contains(MessageNames.VehicleEnter, validatedMessages);
 
@@ -310,13 +298,25 @@ namespace TenTides.Tests.EditMode.Air
                 validatedMessages.Clear();
                 me.vehicle = "h1";
                 state.vehicles["h1"].driver = "me";
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.W, Key.D, Key.Space, Key.X, Key.C));
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Release(kb.fKey);
+                Press(kb.wKey);
+                Press(kb.dKey);
+                Press(kb.spaceKey);
+                Press(kb.xKey);
 
                 double nowMs = 5000.0;
                 for (int i = 0; i < 6; i++)
                 {
+                    if (i == 1)
+                    {
+                        Release(kb.xKey);
+                        Press(kb.cKey);
+                    }
+                    else if (i == 2)
+                    {
+                        Release(kb.cKey);
+                        Press(mouse.leftButton);
+                    }
                     nowMs += 20.0;
                     heliCtrl.StepFrame(state, "me", me, heliCtrl.ReadControlInput(), 0.02f, nowMs);
                 }
@@ -343,9 +343,11 @@ namespace TenTides.Tests.EditMode.Air
 
                 // 3. Nhấn phím 2 đổi sang ghế xạ thủ cửa trái -> vehicleSeat.
                 validatedMessages.Clear();
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit2));
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(kb.wKey);
+                Release(kb.dKey);
+                Release(kb.spaceKey);
+                Release(mouse.leftButton);
+                Press(kb.digit2Key);
                 heliCtrl.StepFrame(state, "me", me, heliCtrl.ReadControlInput(), 0.02f, 5200.0);
                 Assert.Contains(MessageNames.VehicleSeat, validatedMessages);
 
@@ -353,9 +355,8 @@ namespace TenTides.Tests.EditMode.Air
                 validatedMessages.Clear();
                 state.vehicles["h1"].driver = "";
                 state.vehicles["h1"].seats["1"] = "me";
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Release(kb.digit2Key);
+                Press(mouse.leftButton);
                 for (int i = 0; i < 7; i++)
                 {
                     heliCtrl.StepFrame(state, "me", me, heliCtrl.ReadControlInput(), 0.02f, 5300.0 + i * 20.0);
@@ -365,9 +366,8 @@ namespace TenTides.Tests.EditMode.Air
 
                 // 4. Nhấn F nhảy ra khỏi trực thăng -> vehicleExit.
                 validatedMessages.Clear();
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
+                Press(kb.fKey);
                 heliCtrl.StepFrame(state, "me", me, heliCtrl.ReadControlInput(), 0.02f, 5500.0);
                 Assert.Contains(MessageNames.VehicleExit, validatedMessages);
 
@@ -375,9 +375,8 @@ namespace TenTides.Tests.EditMode.Air
                 validatedMessages.Clear();
                 me.vehicle = "";
                 state.vehicles["h1"].seats.Remove("1");
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 2 }); // Right button
-                InputSystem.Update();
+                Release(kb.fKey);
+                Press(mouse.rightButton);
 
                 var camWeb = new V3(0, 1.55, 0);
                 var fwdWeb = new V3(0, (25.0 + 1.2 - 1.55) / 120.0, 1.0);
@@ -394,14 +393,13 @@ namespace TenTides.Tests.EditMode.Air
 
                 // 6. Chi viện trên không (K -> 1 gọi UAV) + lái TOW (towSteer).
                 validatedMessages.Clear();
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.K));
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.rightButton);
+                Press(kb.kKey);
                 streakCtrl.StepFrame(state, "me", me, streakCtrl.ReadControlInput(), in camWeb, in fwdWeb, 8000.0);
                 Assert.IsTrue(streakCtrl.IsMenuOpen);
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit1));
-                InputSystem.Update();
+                Release(kb.kKey);
+                Press(kb.digit1Key);
                 streakCtrl.StepFrame(state, "me", me, streakCtrl.ReadControlInput(), in camWeb, in fwdWeb, 8050.0);
                 Assert.Contains(MessageNames.Streak, validatedMessages);
 

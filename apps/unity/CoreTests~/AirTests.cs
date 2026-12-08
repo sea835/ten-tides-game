@@ -1,6 +1,6 @@
 // Kiểm Core/Air: kịch bản có tính tay (trực thăng lơ lửng, không quá tốc độ, rơi xuống đất, đâm tường, khoá IGLA cần thời
 // gian và đường ngắm, pháo sáng phá khoá / mồi tên lửa, máu, nạp đạn ở sân đỗ, cảnh báo, rocket, TOW, UAV). Mỗi kiểm tra ghi
-// dòng TS đối chiếu. Chưa có vector JSON (Vectors/air.json): xem báo cáo.
+// dòng TS đối chiếu. Vector JSON (Vectors/air.json, sinh bởi scripts/unity/vectors/air.ts) kiểm trong AirVectorTests.cs.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -382,6 +382,29 @@ namespace TenTides.Core.Air.Tests
             Assert.AreEqual(MissileSpec.Armor, (double)dmg[0].Args[1], Tol);
             Assert.AreEqual(HeliSpec.Hp - MissileSpec.Armor, sim.Vehicle("h1").Hp, Tol);
             Assert.AreEqual(1, Ev(sim, "explode").Count());
+        }
+
+        [TestCase(false, 0)]
+        [TestCase(true, 1)]
+        public void MissileFromTeammateDoesNotDamageHeliUnlessSolo(bool solo, int expectedDamage)
+        {
+            // TS vehicles.ts damage 585-586: cùng đội (không phải đấu đơn, không ngồi trên xe đó) thì bỏ qua sát thương.
+            // Khoá khi còn là địch (khoá đồng đội bị từ chối), rồi đổi đội người bắn trước khi tên lửa tới.
+            var sim = Scene(60, 30, 0);
+            sim.Solo = solo;
+            sim.Vehicle("h1").Flares = 0;
+            for (double t = 0; t <= 2400; t += 400) sim.Lock("s1", "h1", t);
+            sim.FireMissile("s1", new V3(0, 3.35, 0), new V3(1, 0.4, 0), 2400);
+            sim.Player("s1").Team = "red";
+            double now = 2400;
+            for (int i = 0; i < 120 && !Ev(sim, "explode").Any(); i++)
+            {
+                now += Dt * 1000;
+                sim.Tick(Dt, now);
+            }
+            Assert.AreEqual(1, Ev(sim, "explode").Count());
+            Assert.AreEqual(expectedDamage, Ev(sim, "damage").Count());
+            Assert.AreEqual(HeliSpec.Hp - expectedDamage * MissileSpec.Armor, sim.Vehicle("h1").Hp, Tol);
         }
 
         [Test]

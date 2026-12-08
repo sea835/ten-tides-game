@@ -14,28 +14,17 @@ using TenTides.Net.Schema;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 
 namespace TenTides.Tests.Gadgets
 {
-    public class GadgetsViewTests
+    public class GadgetsViewTests : InputTestFixture
     {
         private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
-        private readonly List<InputDevice> _devices = new List<InputDevice>();
 
         [TearDown]
-        public void TearDown()
+        public override void TearDown()
         {
-            for (int i = _devices.Count - 1; i >= 0; i--)
-            {
-                if (_devices[i] != null && _devices[i].added)
-                {
-                    InputSystem.RemoveDevice(_devices[i]);
-                }
-            }
-            _devices.Clear();
-
             for (int i = _created.Count - 1; i >= 0; i--)
             {
                 if (_created[i] != null)
@@ -44,6 +33,8 @@ namespace TenTides.Tests.Gadgets
                 }
             }
             _created.Clear();
+
+            base.TearDown();
         }
 
         private T Track<T>(T obj) where T : UnityEngine.Object
@@ -156,8 +147,6 @@ namespace TenTides.Tests.Gadgets
         {
             Keyboard kb = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
-            _devices.Add(kb);
-            _devices.Add(mouse);
 
             var sharedInput = new TenTidesInput();
             try
@@ -178,39 +167,32 @@ namespace TenTides.Tests.Gadgets
                 IslandState assaultState = MakeWarState("assault");
                 PlayerState assaultMe = assaultState.players["me"];
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit0));
-                InputSystem.Update();
+                Press(kb.digit0Key);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 1000.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.SwitchSlot && x.detail == "gadget1"));
 
                 sent.Clear();
                 assaultMe.kit.active = "gadget1";
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(kb.digit0Key);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 1100.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 1600.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "syringe"));
                 Assert.IsNull(MessageValidator.Validate(GadgetGate.Message("syringe")));
 
                 // Chuyển sang M203.
                 sent.Clear();
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit0));
-                InputSystem.Update();
+                Release(mouse.leftButton);
+                Press(kb.digit0Key);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 1700.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.SwitchSlot && x.detail == "gadget2"));
 
                 sent.Clear();
                 assaultMe.kit.active = "gadget2";
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.Update();
+                Release(kb.digit0Key);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 1800.0);
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(assaultState, "me", assaultMe, ctrl.ReadControlInput(), 2300.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "m203"));
 
@@ -222,12 +204,11 @@ namespace TenTides.Tests.Gadgets
                 reconMe.kit.active = "gadget1";
                 reconState.players["enemy_1"] = new PlayerState { alive = true, team = "red", x = 0, y = 0, z = -30 };
 
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
                 ctrl.StepFrame(reconState, "me", reconMe, ctrl.ReadControlInput(), 3000.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 3 }); // LMB + RMB
-                InputSystem.Update();
+                Press(mouse.rightButton);
+                Press(mouse.leftButton);
                 ctrl.StepFrame(reconState, "me", reconMe, ctrl.ReadControlInput(), 3500.0);
                 Assert.IsTrue(ctrl.IsAimingGadget);
                 Assert.IsTrue(ctrl.IsScopedGadget);
@@ -240,23 +221,20 @@ namespace TenTides.Tests.Gadgets
                 IslandState supState = MakeWarState("support");
                 PlayerState supMe = supState.players["me"];
                 supMe.kit.active = "gadget1";
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
+                Release(mouse.rightButton);
                 ctrl.StepFrame(supState, "me", supMe, ctrl.ReadControlInput(), 4000.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(supState, "me", supMe, ctrl.ReadControlInput(), 4500.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "ammobox"));
 
                 sent.Clear();
                 supMe.kit.active = "gadget2";
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
                 ctrl.StepFrame(supState, "me", supMe, ctrl.ReadControlInput(), 4600.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(supState, "me", supMe, ctrl.ReadControlInput(), 5100.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "sandbag"));
 
@@ -267,12 +245,10 @@ namespace TenTides.Tests.Gadgets
                 engState.vehicles["t1"] = new VehicleState { kind = "tank", team = "blue", x = 0, y = 0, z = 2.0, hp = 600 };
                 engMe.kit.active = "gadget1";
 
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 5500.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 6000.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "repair"));
                 Assert.AreEqual("t1", ctrl.ActiveRepairVehicleId);
@@ -280,42 +256,36 @@ namespace TenTides.Tests.Gadgets
 
                 sent.Clear();
                 engMe.kit.active = "gadget2";
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 6100.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(mouse.leftButton);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 6600.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Gadget && x.detail == "atmine"));
 
                 // 5. Dao (Key V) & Lựu đạn (Key 4 -> giữ + thả chuột) & PickClass.
                 sent.Clear();
                 engMe.kit.active = "primary1";
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.V));
-                InputSystem.Update();
+                Release(mouse.leftButton);
+                Press(kb.vKey);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 7200.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.Melee));
 
                 sent.Clear();
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit4));
-                InputSystem.Update();
+                Release(kb.vKey);
+                Press(kb.digit4Key);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 7300.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.SwitchSlot && x.detail == "frag"));
 
                 sent.Clear();
                 engMe.kit.active = "frag";
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.Update();
+                Release(kb.digit4Key);
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 7400.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 }); // cook
-                InputSystem.Update();
+                Press(mouse.leftButton); // cook
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 7900.0);
 
-                InputSystem.QueueStateEvent(mouse, new MouseState()); // release -> throw
-                InputSystem.Update();
+                Release(mouse.leftButton); // release -> throw
                 ctrl.StepFrame(engState, "me", engMe, ctrl.ReadControlInput(), 8000.0);
                 Assert.IsTrue(sent.Exists(x => x.name == MessageNames.BattleThrow && x.detail == "frag"));
 
@@ -467,7 +437,6 @@ namespace TenTides.Tests.Gadgets
         public void InputActions_VehicleEnterExit_UsesFOnly_AndGadgetUses0()
         {
             Keyboard kb = InputSystem.AddDevice<Keyboard>();
-            _devices.Add(kb);
 
             var input = new TenTidesInput();
             try
@@ -475,16 +444,15 @@ namespace TenTides.Tests.Gadgets
                 input.Player.Enable();
                 input.Vehicle.Enable();
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.E));
-                InputSystem.Update();
+                Press(kb.eKey);
                 Assert.IsFalse(input.Vehicle.EnterExit.WasPressedThisFrame(), "Key E must NOT trigger Vehicle/EnterExit (reserved for Lean)");
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-                InputSystem.Update();
+                Release(kb.eKey);
+                Press(kb.fKey);
                 Assert.IsTrue(input.Vehicle.EnterExit.WasPressedThisFrame(), "Key F must trigger Vehicle/EnterExit");
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit0));
-                InputSystem.Update();
+                Release(kb.fKey);
+                Press(kb.digit0Key);
                 Assert.IsTrue(input.Player.Gadget.WasPressedThisFrame(), "Digit0 must trigger Player/Gadget");
             }
             finally

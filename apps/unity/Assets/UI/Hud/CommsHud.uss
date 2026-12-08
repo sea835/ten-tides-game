@@ -1,0 +1,672 @@
+/* Comms HUD stylesheet matching apps/client/src/game/battle/comms.css and battle.css */
+
+.comms-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(243, 241, 234);
+}
+
+.comms-hud Label {
+    color: rgb(243, 241, 234);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Ping markers */
+.cm-marks {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.cm-mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    display: none;
+}
+
+.cm-icon {
+    position: absolute;
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border-width: 2px;
+    border-color: rgb(255, 210, 58);
+    background-color: rgba(255, 210, 58, 0.35);
+}
+
+.cm-arrow {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    display: none;
+}
+
+.cm-arrow-tip {
+    position: absolute;
+    right: -4px;
+    top: 9px;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    rotate: 45deg;
+    background-color: rgb(255, 210, 58);
+}
+
+.cm-mark.edge .cm-arrow {
+    display: flex;
+}
+
+.cm-mark.edge .cm-label {
+    display: none;
+}
+
+.cm-label {
+    position: absolute;
+    left: -110px;
+    bottom: 12px;
+    width: 220px;
+    font-size: 11.5px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 210, 58);
+    white-space: nowrap;
+}
+
+.cm-dist {
+    position: absolute;
+    left: -60px;
+    top: 11px;
+    width: 120px;
+    font-size: 10.5px;
+    -unity-text-align: middle-center;
+    color: rgb(243, 241, 234);
+    opacity: 0.92;
+}
+
+/* Ping colors by kind */
+.cm-mark.spot .cm-icon { border-color: rgb(74, 168, 255); background-color: rgba(74, 168, 255, 0.35); }
+.cm-mark.spot .cm-label { color: rgb(74, 168, 255); }
+.cm-mark.spot .cm-arrow-tip { background-color: rgb(74, 168, 255); }
+
+.cm-mark.enemy .cm-icon { border-color: rgb(255, 59, 48); background-color: rgba(255, 59, 48, 0.38); border-radius: 2px; rotate: 45deg; }
+.cm-mark.enemy .cm-label { color: rgb(255, 90, 80); }
+.cm-mark.enemy .cm-arrow-tip { background-color: rgb(255, 59, 48); }
+
+.cm-mark.spotted .cm-icon { border-color: rgb(255, 42, 26); background-color: rgb(255, 42, 26); border-radius: 2px; rotate: 45deg; }
+.cm-mark.spotted .cm-label { color: rgb(255, 72, 60); }
+.cm-mark.spotted .cm-arrow-tip { background-color: rgb(255, 42, 26); }
+
+.cm-mark.danger .cm-icon { border-color: rgb(255, 154, 31); background-color: rgba(255, 154, 31, 0.55); border-radius: 3px; }
+.cm-mark.danger .cm-label { color: rgb(255, 174, 66); }
+.cm-mark.danger .cm-arrow-tip { background-color: rgb(255, 154, 31); }
+
+.cm-mark.loot .cm-icon { border-color: rgb(255, 210, 58); background-color: rgba(255, 210, 58, 0.35); border-radius: 3px; }
+.cm-mark.loot .cm-label { color: rgb(255, 220, 88); }
+
+.cm-mark.attack .cm-icon { border-color: rgb(255, 107, 61); background-color: rgba(255, 107, 61, 0.35); }
+.cm-mark.attack .cm-label { color: rgb(255, 128, 86); }
+.cm-mark.attack .cm-arrow-tip { background-color: rgb(255, 107, 61); }
+
+.cm-mark.defend .cm-icon { border-color: rgb(56, 214, 160); background-color: rgba(56, 214, 160, 0.35); }
+.cm-mark.defend .cm-label { color: rgb(88, 228, 178); }
+.cm-mark.defend .cm-arrow-tip { background-color: rgb(56, 214, 160); }
+
+.cm-mark.coming .cm-icon { border-color: rgb(143, 227, 111); background-color: rgba(143, 227, 111, 0.35); }
+.cm-mark.coming .cm-label { color: rgb(143, 227, 111); }
+
+.cm-mark.armor .cm-icon { border-color: rgb(159, 210, 255); background-color: rgba(159, 210, 255, 0.35); }
+.cm-mark.armor .cm-label { color: rgb(159, 210, 255); }
+
+.cm-mark.seen .cm-icon { border-color: rgb(255, 59, 48); background-color: rgba(255, 59, 48, 0.38); border-radius: 2px; rotate: 45deg; }
+.cm-mark.seen .cm-label { color: rgb(255, 90, 80); }
+
+.cm-mark.careful .cm-icon { border-color: rgb(255, 154, 31); background-color: rgba(255, 154, 31, 0.38); border-radius: 2px; rotate: 45deg; }
+.cm-mark.careful .cm-label { color: rgb(255, 174, 66); }
+
+/* Radio feed (bottom-left above chat) */
+.cm-feed {
+    position: absolute;
+    left: 16px;
+    bottom: 246px;
+    max-width: 350px;
+    flex-direction: column;
+    display: none;
+}
+
+.cm-feed-row {
+    padding: 4px 10px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    background-color: rgba(18, 38, 22, 0.78);
+    border-left-width: 3px;
+    border-left-color: rgb(127, 211, 111);
+    display: none;
+}
+
+.cm-feed-row.mine {
+    border-left-color: rgb(255, 210, 58);
+}
+
+.cm-feed-text {
+    font-size: 12.5px;
+    color: rgb(224, 245, 218);
+}
+
+/* Team / Match chat (bottom-left) */
+.cm-chat {
+    position: absolute;
+    left: 16px;
+    bottom: 88px;
+    width: 350px;
+    flex-direction: column;
+}
+
+.cm-chat-feed {
+    flex-direction: column;
+    margin-bottom: 4px;
+}
+
+.cm-chat-row {
+    padding: 3px 9px;
+    margin-bottom: 3px;
+    border-radius: 5px;
+    background-color: rgba(10, 14, 18, 0.74);
+    border-left-width: 3px;
+    border-left-color: rgb(100, 175, 255);
+    display: none;
+}
+
+.cm-chat-row.mine {
+    border-left-color: rgb(255, 210, 122);
+}
+
+.cm-chat-text {
+    font-size: 12.5px;
+    white-space: normal;
+}
+
+.cm-chat-input-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background-color: rgba(10, 14, 18, 0.9);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+    display: none;
+}
+
+.cm-chat-channel {
+    font-size: 11px;
+    -unity-font-style: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba(74, 168, 255, 0.28);
+    color: rgb(165, 215, 255);
+    margin-right: 6px;
+}
+
+.cm-chat-input {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+}
+
+.cm-chat-input > .unity-base-field__input {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 0;
+    color: rgb(243, 241, 234);
+    padding: 3px 6px;
+    border-radius: 4px;
+}
+
+.cm-chat-hint {
+    font-size: 10.5px;
+    opacity: 0.65;
+    margin-left: 6px;
+}
+
+/* Radio & Ping wheels */
+.cm-wheel-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.cm-wheel {
+    position: relative;
+    width: 420px;
+    height: 420px;
+    border-radius: 210px;
+    background-color: rgba(8, 14, 20, 0.72);
+    border-width: 2px;
+    border-color: rgba(127, 211, 111, 0.45);
+}
+
+.cm-wheel.ping {
+    border-color: rgba(74, 168, 255, 0.5);
+}
+
+.cm-wheel-slices {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.cm-slice {
+    position: absolute;
+    width: 116px;
+    height: 56px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background-color: rgba(16, 24, 30, 0.78);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.cm-slice-icon {
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.cm-slice-text {
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.cm-slice.on {
+    background-color: rgba(127, 211, 111, 0.88);
+    border-color: rgb(255, 255, 255);
+    scale: 1.08 1.08;
+}
+
+.cm-wheel.ping .cm-slice.on {
+    background-color: rgba(74, 168, 255, 0.9);
+}
+
+.cm-slice.on Label {
+    color: rgb(11, 24, 13);
+    text-shadow: none;
+}
+
+.cm-wheel-hub {
+    position: absolute;
+    left: 140px;
+    top: 184px;
+    width: 140px;
+    height: 52px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    padding: 4px 8px;
+    border-radius: 26px;
+    background-color: rgba(8, 12, 16, 0.88);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Killcam overlay */
+.cm-killcam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+}
+
+.cm-kc-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background-color: rgba(0, 0, 0, 0.78);
+}
+
+.cm-kc-bar.top {
+    top: 0;
+}
+
+.cm-kc-bar.bottom {
+    bottom: 0;
+}
+
+.cm-kc-head-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 76px;
+    align-items: center;
+    justify-content: center;
+}
+
+.cm-kc-head {
+    min-width: 380px;
+    max-width: 720px;
+    padding: 8px 16px 12px 16px;
+    border-radius: 10px;
+    background-color: rgba(10, 16, 22, 0.86);
+    border-width: 1px;
+    border-color: rgba(255, 90, 70, 0.55);
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cm-kc-top-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cm-kc-tag {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 12px;
+}
+
+.cm-kc-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 5px;
+    background-color: rgb(255, 59, 47);
+    margin-right: 6px;
+}
+
+.cm-kc-tag-text {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 106, 85);
+}
+
+.cm-kc-who {
+    font-size: 13.5px;
+    -unity-font-style: bold;
+    flex-grow: 1;
+    margin-right: 12px;
+}
+
+.cm-kc-skip {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.1);
+    color: rgb(243, 241, 234);
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.cm-kc-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.cm-kc-progress-fill {
+    height: 100%;
+    width: 0%;
+    background-color: rgb(255, 106, 85);
+}
+
+/* Spectator bar */
+.cm-spectate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    display: none;
+}
+
+.cm-sp-who {
+    flex-direction: row;
+    align-items: center;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background-color: rgba(10, 16, 22, 0.84);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    margin-bottom: 6px;
+}
+
+.cm-sp-kicker {
+    font-size: 11px;
+    opacity: 0.72;
+    margin-right: 8px;
+}
+
+.cm-sp-name {
+    font-size: 14px;
+    -unity-font-style: bold;
+    margin-right: 10px;
+}
+
+.cm-sp-hp-track {
+    width: 110px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+    margin-right: 6px;
+}
+
+.cm-sp-hp-fill {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(110, 224, 120);
+}
+
+.cm-sp-hp-val {
+    font-size: 12px;
+    -unity-font-style: bold;
+    margin-right: 10px;
+}
+
+.cm-sp-gun {
+    font-size: 12.5px;
+    opacity: 0.88;
+}
+
+.cm-sp-keys {
+    font-size: 12px;
+    opacity: 0.88;
+}
+
+/* Tab Scoreboard (2 teams, K/D/Score, Ping) */
+.cm-sb-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.48);
+    display: none;
+}
+
+.cm-sb-panel {
+    width: 860px;
+    max-height: 760px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    background-color: rgba(12, 16, 20, 0.92);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    flex-direction: column;
+}
+
+.cm-sb-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.cm-sb-title {
+    font-size: 19px;
+    -unity-font-style: bold;
+}
+
+.cm-sb-meta {
+    font-size: 13px;
+    color: rgb(200, 198, 188);
+}
+
+.cm-sb-teams {
+    flex-direction: row;
+}
+
+.cm-sb-col {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cm-sb-col.red-col {
+    margin-left: 16px;
+}
+
+.cm-sb-team-hdr {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+}
+
+.cm-sb-team-hdr.blue {
+    background-color: rgba(47, 107, 255, 0.22);
+    border-left-width: 3px;
+    border-left-color: rgb(110, 162, 255);
+}
+
+.cm-sb-team-hdr.red {
+    background-color: rgba(224, 51, 43, 0.22);
+    border-left-width: 3px;
+    border-left-color: rgb(255, 130, 122);
+}
+
+.cm-sb-team-name {
+    font-size: 13.5px;
+    -unity-font-style: bold;
+}
+
+.blue-text {
+    color: rgb(143, 180, 255);
+}
+
+.red-text {
+    color: rgb(255, 154, 146);
+}
+
+.cm-sb-team-info {
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.cm-sb-cols-hdr {
+    flex-direction: row;
+    align-items: center;
+    padding: 3px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.cm-sb-ch {
+    font-size: 11px;
+    -unity-font-style: bold;
+    opacity: 0.68;
+}
+
+.cm-sb-body {
+    flex-direction: column;
+    max-height: 600px;
+    overflow: hidden;
+}
+
+.cm-sb-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+    display: none;
+}
+
+.cm-sb-row.me {
+    background-color: rgba(255, 210, 122, 0.14);
+}
+
+.cm-sb-row.me Label {
+    color: rgb(255, 210, 122);
+}
+
+.cm-sb-row.dead {
+    opacity: 0.52;
+}
+
+.cm-sb-cell {
+    font-size: 12.5px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.col-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 6px;
+}
+
+.col-num {
+    width: 38px;
+    -unity-text-align: middle-right;
+}
+
+.col-score {
+    width: 54px;
+    -unity-text-align: middle-right;
+}
+
+.col-ping {
+    width: 56px;
+    -unity-text-align: middle-right;
+}

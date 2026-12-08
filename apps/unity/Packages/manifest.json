@@ -47,5 +47,8 @@
     "com.unity.timeline": "1.8.13",
     "com.unity.ugui": "2.0.0",
     "io.colyseus.sdk": "https://github.com/colyseus/colyseus-unity-sdk.git#b7e379db6b57d91295047306f49c5d51fbb8a272"
-  }
+  },
+  "testables": [
+    "com.unity.inputsystem"
+  ]
 }

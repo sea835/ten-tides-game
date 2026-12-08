@@ -1,0 +1,23 @@
+{
+    "name": "TenTides.DestructionView",
+    "rootNamespace": "TenTides.DestructionView",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Player",
+        "TenTides.Input",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,84 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="StreakHud.uss" />
+    <ui:VisualElement name="streak-hud-root" class="streak-root" picking-mode="Ignore">
+        <!-- Killstreak Callout Banner (top-center) -->
+        <ui:VisualElement name="killstreak-callout" class="ks-callout" picking-mode="Ignore">
+            <ui:Label name="killstreak-title" text="DOUBLE KILL" class="ks-title" picking-mode="Ignore" />
+            <ui:Label name="killstreak-sub" text="Hạ kép" class="ks-sub" picking-mode="Ignore" />
+            <ui:Label name="killstreak-meta" text="Chuỗi 2 · Trong mạng: 2" class="ks-meta" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Tactical Streak Alert Banner -->
+        <ui:VisualElement name="streak-alert" class="st-alert" picking-mode="Ignore">
+            <ui:Label name="streak-alert-label" text="" class="st-alert-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Tactical Streaks Overlay (war / squad) -->
+        <ui:VisualElement name="streak-tactical-root" class="st-tactical" picking-mode="Ignore">
+            <!-- Bottom-left points, ready pips, active UAV timer, point feed -->
+            <ui:VisualElement name="streak-points-box" class="st-points" picking-mode="Ignore">
+                <ui:VisualElement class="st-points-head" picking-mode="Ignore">
+                    <ui:Label name="streak-tp-label" text="⚡ 0" class="st-tp" picking-mode="Ignore" />
+                    <ui:Label name="streak-key-hint" text="[K] Chi viện" class="st-key-hint" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="streak-pips" class="st-pips" picking-mode="Ignore">
+                    <ui:Label name="streak-pip-uav" text="[1] UAV 500" class="st-pip" picking-mode="Ignore" />
+                    <ui:Label name="streak-pip-artillery" text="[2] Pháo 1200" class="st-pip" picking-mode="Ignore" />
+                    <ui:Label name="streak-pip-airdrop" text="[3] Tiếp tế 2000" class="st-pip" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="streak-uav-label" text="" class="st-uav" picking-mode="Ignore" />
+
+                <ui:VisualElement class="st-feed" picking-mode="Ignore">
+                    <ui:Label name="streak-feed-0" text="" class="st-gain" picking-mode="Ignore" />
+                    <ui:Label name="streak-feed-1" text="" class="st-gain" picking-mode="Ignore" />
+                    <ui:Label name="streak-feed-2" text="" class="st-gain" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Streak Selection Menu (K) -->
+            <ui:VisualElement name="streak-menu" class="st-menu" picking-mode="Ignore">
+                <ui:Label name="streak-menu-title" text="Chi viện chiến thuật · ⚡ 0" class="st-menu-title" picking-mode="Ignore" />
+
+                <ui:VisualElement name="streak-item-1" class="st-item" picking-mode="Ignore">
+                    <ui:Label text="1" class="st-kbd" picking-mode="Ignore" />
+                    <ui:VisualElement class="st-item-info" picking-mode="Ignore">
+                        <ui:Label text="UAV Trinh Sát" class="st-item-name" picking-mode="Ignore" />
+                        <ui:Label text="Thấy mọi kẻ địch trên bản đồ 20s" class="st-item-desc" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="streak-item-1-cost" text="500" class="st-item-cost" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="streak-item-2" class="st-item" picking-mode="Ignore">
+                    <ui:Label text="2" class="st-kbd" picking-mode="Ignore" />
+                    <ui:VisualElement class="st-item-info" picking-mode="Ignore">
+                        <ui:Label text="Mưa Pháo Kích" class="st-item-name" picking-mode="Ignore" />
+                        <ui:Label text="5 loạt đạn pháo dội xuống quanh khói đỏ" class="st-item-desc" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="streak-item-2-cost" text="1200" class="st-item-cost" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="streak-item-3" class="st-item" picking-mode="Ignore">
+                    <ui:Label text="3" class="st-kbd" picking-mode="Ignore" />
+                    <ui:VisualElement class="st-item-info" picking-mode="Ignore">
+                        <ui:Label text="Hòm Tiếp Tế Siêu Cấp" class="st-item-name" picking-mode="Ignore" />
+                        <ui:Label text="Thả dù Juggernaut + Minigun hoặc TOW" class="st-item-desc" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="streak-item-3-cost" text="2000" class="st-item-cost" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="streak-menu-hint" text="[1]–[3] chọn · [K] / [Esc] đóng" class="st-menu-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Target Designation Prompt (Artillery / Airdrop) -->
+            <ui:VisualElement name="streak-target-box" class="st-target-box" picking-mode="Ignore">
+                <ui:Label name="streak-target-title" text="Chấm toạ độ: Mưa Pháo Kích" class="st-target-title" picking-mode="Ignore" />
+                <ui:Label name="streak-target-coords" text="Toạ độ (0, 0) · Cách 60 m" class="st-target-coords" picking-mode="Ignore" />
+                <ui:Label name="streak-target-pick" text="[Tab] Đồ thả: Giáp Juggernaut + Minigun" class="st-target-pick" picking-mode="Ignore" />
+                <ui:Label name="streak-target-status" text="Sẵn sàng gọi" class="st-target-status" picking-mode="Ignore" />
+                <ui:Label name="streak-target-hint" text="[Enter] / Chuột trái gọi · [Esc] huỷ" class="st-target-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

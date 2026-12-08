@@ -12,28 +12,17 @@ using TenTides.Net.Schema;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 
 namespace TenTides.Tests.EditMode.Naval
 {
-    public class NavalViewTests
+    public class NavalViewTests : InputTestFixture
     {
         private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
-        private readonly List<InputDevice> _devices = new List<InputDevice>();
 
         [TearDown]
-        public void TearDown()
+        public override void TearDown()
         {
-            for (int i = _devices.Count - 1; i >= 0; i--)
-            {
-                if (_devices[i] != null && _devices[i].added)
-                {
-                    InputSystem.RemoveDevice(_devices[i]);
-                }
-            }
-            _devices.Clear();
-
             for (int i = _created.Count - 1; i >= 0; i--)
             {
                 if (_created[i] != null)
@@ -42,6 +31,8 @@ namespace TenTides.Tests.EditMode.Naval
                 }
             }
             _created.Clear();
+
+            base.TearDown();
         }
 
         private T Track<T>(T obj) where T : UnityEngine.Object
@@ -221,8 +212,6 @@ namespace TenTides.Tests.EditMode.Naval
         {
             Keyboard kb = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
-            _devices.Add(kb);
-            _devices.Add(mouse);
 
             InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(NavalUtils.InputAssetPath);
             Assert.IsNotNull(asset, "Naval.inputactions must exist at Assets/Scripts/Naval/Naval.inputactions");
@@ -249,8 +238,7 @@ namespace TenTides.Tests.EditMode.Naval
             nw.ReconcileState(state);
 
             // 1. Đứng cạnh bàn thuyền trưởng, bấm F -> navalStation.
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-            InputSystem.Update();
+            Press(kb.fKey);
             ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 1f / 60f, 1.0);
             Assert.Contains(MessageNames.NavalStation, validated);
             Assert.IsNull(MessageValidator.Validate(new NavalStationMessage { station = 0 }));
@@ -260,8 +248,6 @@ namespace TenTides.Tests.EditMode.Naval
             state.naval.ships["blue"].fires["mid"] = 40;
             V3 firePt = NavalGeometry.FirePointOf(bb, "mid");
             me.x = firePt.X; me.y = firePt.Y; me.z = firePt.Z;
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-            InputSystem.Update();
             ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 1f / 60f, 2.0);
             Assert.Contains(MessageNames.NavalAct, validated);
             Assert.IsNull(MessageValidator.Validate(new NavalActMessage { act = NavalActMessage.ActValues.Extinguish }));
@@ -271,29 +257,28 @@ namespace TenTides.Tests.EditMode.Naval
             state.naval.ships["blue"].fires.Remove("mid");
             me.vehicle = "ship:blue:0";
             state.naval.ships["blue"].crew["0"] = "me";
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.W, Key.D));
-            InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-            InputSystem.Update();
+            Release(kb.fKey);
+            Press(kb.dKey);
+            Press(kb.wKey);
+            Press(mouse.leftButton);
             ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 1f / 60f, 3.0);
             Assert.Contains(MessageNames.NavalHelm, validated);
             Assert.Contains(MessageNames.NavalFire, validated);
 
             // 4. Pháo thủ chính (station 1): giữ aim & bấm chuột trái -> navalAim + navalFire("bbGun").
             validated.Clear();
-            InputSystem.QueueStateEvent(kb, new KeyboardState());
-            InputSystem.QueueStateEvent(mouse, new MouseState());
-            InputSystem.Update();
+            Release(kb.wKey);
+            Release(kb.dKey);
+            Release(mouse.leftButton);
             ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 1f / 60f, 3.5);
 
             me.vehicle = "ship:blue:1";
             state.naval.ships["blue"].crew["1"] = "me";
-            InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-            InputSystem.Update();
+            Press(mouse.leftButton);
             for (int i = 0; i < 10; i++)
             {
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 4.0 + i * 0.02);
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
             }
             Assert.Contains(MessageNames.NavalAim, validated);
             Assert.Contains(MessageNames.NavalFire, validated);
@@ -306,12 +291,14 @@ namespace TenTides.Tests.EditMode.Naval
                 kind = "plane", team = "blue", owner = "me", ship = "blue",
                 x = 0, y = 50, z = 100, yaw = 0, pitch = 0, roll = 0, speed = 80, hp = 260, bombs = 3, cluster = 2, torps = 1, rockets = 8,
             };
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit2, Key.W));
-            InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 3 }); // Left + Right
-            InputSystem.Update();
+            Press(kb.wKey);
+            Press(mouse.leftButton);
+            Press(kb.digit2Key, queueEventOnly: true);
+            Press(mouse.rightButton);
             for (int i = 0; i < 6; i++)
             {
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 5.0 + i * 0.02);
+                if (i == 0) InputSystem.Update();
             }
             Assert.AreEqual("cluster", ctrl.SelectedOrdnance);
             Assert.Contains(MessageNames.NavalUnit, validated);
@@ -319,9 +306,11 @@ namespace TenTides.Tests.EditMode.Naval
             Assert.Contains(MessageNames.NavalAct, validated);
 
             validated.Clear();
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-            InputSystem.QueueStateEvent(mouse, new MouseState());
-            InputSystem.Update();
+            Release(kb.digit2Key);
+            Release(kb.wKey);
+            Release(mouse.leftButton);
+            Release(mouse.rightButton);
+            Press(kb.fKey);
             ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 5.5);
             Assert.Contains(MessageNames.NavalAct, validated);
         }

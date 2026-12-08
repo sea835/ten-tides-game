@@ -480,6 +480,10 @@ namespace TenTides.Core.Air
         {
             var v = Vehicle(vid);
             if (v == null || v.Hp <= 0 || !Fighting) return;
+            // Không bắn hỏng xe của đội mình, trừ người trên chính xe đó (TS: 585-586; tổ lái = Driver hoặc ai có Vehicle == vid).
+            var a = string.IsNullOrEmpty(attacker) ? null : Player(attacker);
+            bool own = a != null && (v.Driver == attacker || a.Vehicle == vid);
+            if (a != null && a.Team != "" && a.Team == v.Team && !Solo && !own) return;
             v.Hp = VehicleRules.HpAfter(v.Hp, amount);
             Emit("damage", vid, amount, attacker, weapon);
         }

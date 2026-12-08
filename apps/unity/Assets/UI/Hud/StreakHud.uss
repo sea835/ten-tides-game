@@ -1,0 +1,331 @@
+/* Killstreak & Tactical Streak HUD stylesheet matching apps/client/src/game/battle/streaks.css */
+
+.streak-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(243, 241, 234);
+}
+
+.streak-root Label {
+    margin: 0;
+    padding: 0;
+    color: rgb(243, 241, 234);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Killstreak Callout Banner */
+.ks-callout {
+    position: absolute;
+    left: 50%;
+    top: 13%;
+    width: 440px;
+    margin-left: -220px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background-color: rgba(12, 18, 26, 0.78);
+    border-width: 1px;
+    border-color: rgba(255, 210, 58, 0.5);
+    align-items: center;
+    flex-direction: column;
+    display: none;
+}
+
+.ks-callout.tier-1 {
+    border-color: rgba(140, 210, 255, 0.65);
+}
+
+.ks-callout.tier-2 {
+    border-color: rgba(255, 210, 58, 0.75);
+}
+
+.ks-callout.tier-3 {
+    border-color: rgba(255, 145, 45, 0.85);
+    background-color: rgba(34, 18, 10, 0.82);
+}
+
+.ks-callout.tier-4 {
+    border-color: rgba(255, 85, 50, 0.92);
+    background-color: rgba(48, 12, 10, 0.86);
+}
+
+.ks-callout.tier-5 {
+    border-color: rgba(255, 225, 90, 1);
+    background-color: rgba(62, 16, 12, 0.9);
+}
+
+.ks-title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 216, 88);
+}
+
+.ks-sub {
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(243, 241, 234);
+    margin-top: 2px;
+}
+
+.ks-meta {
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    color: rgb(200, 212, 224);
+    margin-top: 2px;
+    opacity: 0.85;
+}
+
+/* Alert Banner */
+.st-alert {
+    position: absolute;
+    left: 50%;
+    top: 23%;
+    width: 480px;
+    margin-left: -240px;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background-color: rgba(10, 30, 50, 0.78);
+    border-width: 1px;
+    border-color: rgba(120, 200, 255, 0.5);
+    align-items: center;
+    display: none;
+}
+
+.st-alert.bad {
+    background-color: rgba(78, 10, 10, 0.84);
+    border-color: rgba(255, 78, 56, 0.78);
+}
+
+.st-alert-text {
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Tactical Root */
+.st-tactical {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+}
+
+.st-points {
+    position: absolute;
+    left: 18px;
+    bottom: 88px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background-color: rgba(10, 14, 18, 0.68);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+    flex-direction: column;
+}
+
+.st-points-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.st-tp {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 58);
+    margin-right: 10px;
+}
+
+.st-key-hint {
+    font-size: 11.5px;
+    opacity: 0.85;
+}
+
+.st-pips {
+    flex-direction: row;
+    margin-bottom: 3px;
+}
+
+.st-pip {
+    font-size: 11px;
+    padding: 2px 6px;
+    margin-right: 4px;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+    opacity: 0.48;
+}
+
+.st-pip.on {
+    opacity: 1;
+    color: rgb(255, 224, 110);
+    background-color: rgba(255, 195, 45, 0.24);
+    border-color: rgba(255, 210, 58, 0.72);
+    -unity-font-style: bold;
+}
+
+.st-pip.cd {
+    opacity: 0.68;
+    color: rgb(255, 165, 130);
+    border-color: rgba(255, 120, 80, 0.45);
+}
+
+.st-uav {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(255, 138, 122);
+    margin-top: 2px;
+    display: none;
+}
+
+.st-feed {
+    flex-direction: column;
+    margin-top: 2px;
+}
+
+.st-gain {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(255, 229, 138);
+    display: none;
+}
+
+/* Streak Selection Menu */
+.st-menu {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 440px;
+    margin-left: -220px;
+    margin-top: -130px;
+    padding: 14px;
+    border-radius: 12px;
+    background-color: rgba(10, 18, 24, 0.90);
+    border-width: 1px;
+    border-color: rgba(255, 210, 58, 0.48);
+    flex-direction: column;
+    display: none;
+}
+
+.st-menu-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 58);
+    margin-bottom: 10px;
+}
+
+.st-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.st-item.off {
+    opacity: 0.45;
+}
+
+.st-kbd {
+    min-width: 22px;
+    padding: 2px 6px;
+    margin-right: 10px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    text-shadow: none;
+}
+
+.st-item-info {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+.st-item-name {
+    font-size: 13.5px;
+    -unity-font-style: bold;
+}
+
+.st-item-desc {
+    font-size: 11px;
+    opacity: 0.78;
+}
+
+.st-item-cost {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 58);
+    margin-left: 8px;
+}
+
+.st-menu-hint {
+    font-size: 11.5px;
+    opacity: 0.78;
+    -unity-text-align: middle-center;
+    margin-top: 4px;
+}
+
+/* Target Designation Box */
+.st-target-box {
+    position: absolute;
+    left: 50%;
+    bottom: 168px;
+    width: 420px;
+    margin-left: -210px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: rgba(14, 20, 26, 0.88);
+    border-width: 1.5px;
+    border-color: rgba(255, 195, 70, 0.7);
+    flex-direction: column;
+    align-items: center;
+    display: none;
+}
+
+.st-target-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 58);
+}
+
+.st-target-coords {
+    font-size: 12.5px;
+    margin-top: 3px;
+}
+
+.st-target-pick {
+    font-size: 12px;
+    color: rgb(118, 200, 255);
+    margin-top: 3px;
+    display: none;
+}
+
+.st-target-status {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(135, 232, 150);
+    margin-top: 3px;
+}
+
+.st-target-status.warn {
+    color: rgb(255, 145, 130);
+}
+
+.st-target-hint {
+    font-size: 11px;
+    opacity: 0.78;
+    margin-top: 4px;
+}

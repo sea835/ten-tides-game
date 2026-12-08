@@ -15,28 +15,17 @@ using TenTides.VehiclesView;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 
 namespace TenTides.Tests.EditMode
 {
-    public class VehiclesViewTests
+    public class VehiclesViewTests : InputTestFixture
     {
         private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
-        private readonly List<InputDevice> _devices = new List<InputDevice>();
 
         [TearDown]
-        public void TearDown()
+        public override void TearDown()
         {
-            for (int i = _devices.Count - 1; i >= 0; i--)
-            {
-                if (_devices[i] != null && _devices[i].added)
-                {
-                    InputSystem.RemoveDevice(_devices[i]);
-                }
-            }
-            _devices.Clear();
-
             for (int i = _created.Count - 1; i >= 0; i--)
             {
                 if (_created[i] != null)
@@ -45,6 +34,8 @@ namespace TenTides.Tests.EditMode
                 }
             }
             _created.Clear();
+
+            base.TearDown();
         }
 
         private T Track<T>(T obj) where T : UnityEngine.Object
@@ -207,8 +198,6 @@ namespace TenTides.Tests.EditMode
         {
             Keyboard kb = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
-            _devices.Add(kb);
-            _devices.Add(mouse);
 
             var sharedInput = new TenTidesInput();
             try
@@ -235,8 +224,7 @@ namespace TenTides.Tests.EditMode
                 state.players["me"] = me;
                 vw.ReconcileState(state);
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-                InputSystem.Update();
+                Press(kb.fKey);
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 1f / 60f, 1000.0);
                 Assert.Contains(MessageNames.VehicleEnter, validatedMessages);
 
@@ -245,9 +233,10 @@ namespace TenTides.Tests.EditMode
                 me.vehicle = "t1";
                 state.vehicles["t1"].driver = "me";
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.W, Key.D));
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 }); // Left button
-                InputSystem.Update();
+                Release(kb.fKey);
+                Press(kb.wKey);
+                Press(kb.dKey);
+                Press(mouse.leftButton);
 
                 double nowMs = 2000.0;
                 for (int i = 0; i < 6; i++)
@@ -276,13 +265,12 @@ namespace TenTides.Tests.EditMode
                 state.vehicles["t1"].driver = "";
                 state.vehicles["j1"].driver = "me";
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(kb.wKey);
+                Release(kb.dKey);
+                Release(mouse.leftButton);
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 4100.0);
 
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit3));
-                InputSystem.Update();
+                Press(kb.digit3Key);
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 4200.0);
                 Assert.Contains(MessageNames.VehicleSeat, validatedMessages);
 
@@ -290,9 +278,8 @@ namespace TenTides.Tests.EditMode
                 validatedMessages.Clear();
                 state.vehicles["j1"].driver = "";
                 state.vehicles["j1"].seats["2"] = "me";
-                InputSystem.QueueStateEvent(kb, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Release(kb.digit3Key);
+                Press(mouse.leftButton);
                 for (int i = 0; i < 7; i++)
                 {
                     ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 4300.0 + i * 20.0);
@@ -301,29 +288,25 @@ namespace TenTides.Tests.EditMode
                 Assert.Contains(MessageNames.VehicleGun, validatedMessages);
 
                 // 4. Ngồi ụ cối: nhả chuột trước, rồi chỉnh góc (S) + nhấn chuột trái bắn -> mortarFire + vehicleAim hợp lệ.
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(mouse.leftButton);
 
                 validatedMessages.Clear();
                 me.vehicle = "m1";
                 state.vehicles["m1"].driver = "me";
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.S));
-                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-                InputSystem.Update();
+                Press(kb.sKey);
+                Press(mouse.leftButton);
                 for (int i = 0; i < 3; i++)
                 {
                     ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.05f, 5000.0 + i * 50.0);
-                    InputSystem.QueueStateEvent(mouse, new MouseState());
-                    InputSystem.Update();
+                    Release(mouse.leftButton);
                 }
                 Assert.Contains(MessageNames.MortarFire, validatedMessages);
                 Assert.Contains(MessageNames.VehicleAim, validatedMessages);
 
                 // 5. Nhấn F để xuống xe -> vehicleExit.
                 validatedMessages.Clear();
-                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F));
-                InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
+                Release(kb.sKey);
+                Press(kb.fKey);
                 ctrl.StepFrame(state, "me", me, ctrl.ReadControlInput(), 0.02f, 5100.0);
                 Assert.Contains(MessageNames.VehicleExit, validatedMessages);
             }

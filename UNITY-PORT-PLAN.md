@@ -85,15 +85,17 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
 - [x] P2.4 Lính khác: mô hình đủ, hoạt ảnh, nội suy, ragdoll khi chết.
 - [~] P2.5 HUD (UI Toolkit): máu, đạn, bản đồ nhỏ, bảng điểm, killfeed, đội hình. Đã có HudModel/HudView (Assets/UI/Hud,
       Assets/Scripts/UI) + HudDemo, chưa nối mạng/súng, chưa xem trong Play mode; thiếu bảng điểm Tab, HUD xe/tàu, ống ngắm.
-- [ ] P2.6 Lớp lính + gadget: assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
+- [x] P2.6 Lớp lính + gadget (Assets/Scripts/Gadgets, đã gắn cảnh; Vehicle/EnterExit = F như web): assault/recon/support/engineer; syringe, m203, binoculars, ammobox, sandbag, repair, atmine.
 - **Xong khi:** chơi được trận 50v50 đủ vòng đời với bot trên 1 map, cả người chơi web và Unity trong cùng phòng.
 
 ### P3 — Battle đầy đủ (8–10 tuần)
-- [~] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements). Assets/Scripts/Vehicles đã gắn vào P2_Battle; chưa thử lái thật trong Play mode.
-- [ ] P3.2 Trực thăng, máy bay, phòng không, pháo sáng.
-- [ ] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng.
-- [ ] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối.
-- [ ] P3.5 Comms (ping, radio), killcam, spectator, replay.
+- [~] P3.1 Xe mặt đất, xe tăng, ụ súng (emplacements). Assets/Scripts/Vehicles đã gắn vào P2_Battle; trận war thật sinh đủ 38 xe/ụ,
+      0 lỗi console; chưa thử lái bằng tay.
+- [~] P3.2 Trực thăng, phòng không, pháo sáng (Assets/Scripts/Air, đã gắn cảnh; Core/Air có vector TS air.json). AirStreakController
+      trùng chức năng với Destruction/StreakController nên KHÔNG gắn cảnh; cần gộp/xoá.
+- [~] P3.3 Hải quân: tàu, tàu sân bay, nước + sóng (Assets/Scripts/Naval, đã gắn cảnh; chưa chạy phòng naval thật).
+- [~] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối (Assets/Scripts/Destruction, đã gắn cảnh).
+- [~] P3.5 Comms (ping, radio), killcam, spectator, replay, bảng điểm Tab (Assets/Scripts/Comms, đã gắn cảnh).
 - [x] P3.6 Đủ map (nạp được cả 9 map): Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
 - [ ] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (bản URP của grade "war-drab" hiện tại).
 
