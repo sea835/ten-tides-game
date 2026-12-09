@@ -39,7 +39,7 @@ npx tsx scripts/unity/check-strings.ts                           # bảng chuỗ
 bash ~/.claude/skills/tentides-unity-verify/scripts/runtests.sh '{"mode":"EditMode"}'   # Editor chính qua MCP 127.0.0.1:8080
 bash ~/.claude/skills/tentides-unity-verify/scripts/live_match.sh <ảnh.png> storm night  # trận thật, server ws://localhost:2567
 ```
-Mốc hiện tại (10/12, sau wave D): EditMode 1310/1310, Core 580, pnpm 779 pass/1 skip, chuỗi 1096 khoá. Số test chỉ được tăng.
+Mốc hiện tại (10/12, sau wave E): EditMode 1335/1335, Core 580, pnpm 785 pass/1 skip, chuỗi 1118 khoá. Số test chỉ được tăng.
 
 ## Quy ước mã Unity
 - Core (`Assets/Scripts/Core`) là C# thuần, không phụ thuộc UnityEngine; phải biên dịch netstandard2.1; test trong `CoreTests~`.

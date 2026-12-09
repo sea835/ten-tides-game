@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~04:10 (Claude tạm dừng, Kiro làm orchestrator; wave D gộp xong, chờ commit)
+## E. Trạng thái bàn giao — 2026-12-10 ~04:20 (Claude tạm dừng, Kiro làm orchestrator; wave E gộp xong, chờ commit)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -333,7 +333,7 @@ Base `a3eeb5a`; cả 6 agent xong, gộp bằng `merge_wt.sh` không xung đột
 - Cổng sau gộp: EditMode 1270/1270 (trước 1163), Core 577, ns2.1 OK, typecheck OK, pnpm 763/1 skip (trước 748), generate --check 237 OK,
   check-strings 862 khoá (trước 659); trận thật bão/đêm + nắng/hoàng hôn: vào trận, console không lỗi.
 
-### E-2b. Wave D — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~03:00–04:10)
+### E-2b. Wave D — đã commit `9115207` (Kiro orchestrator, 10/12 ~03:00–04:10)
 Base `80b1220` (= HEAD `8339f90`, cây sạch). 5 agent, gộp bằng `merge_wt.sh`; worktree + nhánh `oc/*` đã gỡ. Patch + log:
 `~/tt-work/orch/wave-d/<tên>.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-d.md`.
 - **net-fire:** trường tuỳ chọn `t` (giờ server ước lượng lúc bắn) trong `FireMessage`; server tua theo `t − LAG_INTERP`, kẹp trong
@@ -354,27 +354,43 @@ Base `80b1220` (= HEAD `8339f90`, cây sạch). 5 agent, gộp bằng `merge_wt.
 - Cổng sau gộp: EditMode 1310/1310 (trước 1270), Core 580 (577), ns2.1 OK, typecheck OK, pnpm 779/1 skip (763/1), generate --check 237 OK,
   check-strings 1096 khoá (862), vector protocol/netSlack + `messages:unity` sinh lại giống hệt. Trận thật bão/đêm: vào trận, HUD en đúng.
 
+### E-2c. Wave E — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~03:50–04:20)
+Base `0c2dd78` (= HEAD `9115207`, cây sạch). 2 agent sonnet-5.5, gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh `oc/*` đã gỡ.
+Patch + log: `~/tt-work/orch/wave-e/<tên>.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-e.md`.
+- **loc-3:** `HeliController` (gợi ý lên trực thăng, phím phi công/xạ thủ/hành khách, tên camera), `AirGeometry.HeliSeatName(i)`,
+  `NavalFxPool` chữ nổi "FIRE!"/"DESTROYED: {0}" qua `Loc.Tr`. Server: `apps/server/src/battle/rejects.ts` (bảng `REJECTS`, `rejection()`),
+  mọi tin `rejected` trong BattleRoom/streaks có `code` + `args` tuỳ chọn, `reason` vi giữ nguyên (web đọc). 13 mã: `room.hostOnly`,
+  `buy.{soloNoLauncher,notForSale,noMoney,noGunForSight,cannotCarry}`, `streak.{noPoints,cooldown,outOfMap,uavActive,tooClose,dropTooFar,noDropSpace}`.
+  Client `Net/RejectedText.cs` + 1 dòng `NetClient.cs`: có khoá `server.<code>` thì dùng, không thì `Loc.Tr(reason)`; 3 mã streak ánh xạ sang khoá cũ.
+  `TenTides.Net.asmdef` thêm ref Localization (không vòng). `ServerMessages.g.cs` + vector `serverMessages.json` sinh lại. json dữ liệu không đổi
+  (vehicles/aircraft không có tên hiển thị; attachments đã dịch ở BuyCatalog/Gunsmith).
+- **smoke-2:** khói xác xe (`VehicleModelBuilder`) và máy bay/ụ AA (`AirModelBuilder`) từ 11 khối cầu unlit → 1 ParticleSystem billboard
+  (Mat_Fx_SmokeLit qua Resources, flipbook 4×4), vẫn 11 hạt. `StreakWorld` đã đi qua `DebrisPool.SpawnDust` nên chỉ bỏ mesh cầu thừa + hằng tốc độ.
+  `FxAssetGenerator.IsSoftSmokeMaterial`: Upgrade/GenerateAll bỏ qua vật liệu đã mềm. Ảnh Edit mode: `~/tt-work/orch/wave-e/smoke-2/*.png`.
+- Orchestrator khi gộp: nhập `pending/loc-3.csv` (22 dòng) vào `strings.csv`, xoá pending, dựng lại `LocalizationTable.asset`.
+- Cổng sau gộp: EditMode 1335/1335 (trước 1310), Core 580, ns2.1 OK, typecheck OK, pnpm 785/1 skip (779/1), check-strings 1118 khoá (1096),
+  `messages:unity`/`messages:unity:server`/vector serverMessages sinh lại giống hệt. Trận thật bão/đêm (server cũ cổng 2567): vào trận, HUD en, console 0 lỗi.
+
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
-- Chuỗi còn tiếng Việt khi en: `Air/HeliController.cs` (gợi ý lên trực thăng, phím trực thăng), `Air/AirGeometry.cs` (tên ghế),
-  `Naval/NavalFxPool.cs:369–379` ("CHÁY!", "PHÁ HỦY"), tên/mô tả trong `vehicles.json`/`aircraft.json`/`attachments.json`; lỗi lạ do server
-  chỉ gửi tiếng Việt (cần server gửi mã lỗi). Tên bot là tên riêng tiếng Việt (giữ).
-- Server trận thật chạy cổng 2567 là tiến trình có từ trước (không do orchestrator mở) nên CHƯA chạy code server mới (`t`) — cần khởi động lại
-  server rồi bắn thử ở `-netsim p150/p200`. Client gửi `t` được server cũ bỏ qua (zod bỏ khoá lạ), trận vẫn chạy.
-- Khói mới chưa xem trong trận (lựu đạn khói ngược sáng, sập nhà, khói xe/tàu, mức Thấp); `StreakWorld`, `AirModelBuilder`,
-  `VehicleModelBuilder` còn khói khối cầu; `FxAssetGenerator.UpgradeSmokeMaterialsToLit` ghi đè vật liệu mềm nếu chạy riêng.
+- Chuỗi còn tiếng Việt khi en (sau wave E): lỗi vào phòng `throw new Error` (`BattleRoom.ts` ~685/687/2057; "Không tạo được mã phòng mới"
+  chưa dịch), `IslandRoom.ts:788` (chế độ bỏ). Tên bot là tên riêng tiếng Việt (giữ).
+- Server trận thật chạy cổng 2567 là tiến trình có từ trước (không do orchestrator mở) nên CHƯA chạy code server mới (`t` của wave D, `code`
+  của wave E) — cần khởi động lại server rồi bắn thử ở `-netsim p150/p200`, thử mua khi hết tiền / gọi UAV 2 lần ở en. Client gửi `t` được server cũ bỏ qua (zod bỏ khoá lạ), trận vẫn chạy.
+- Khói mới chưa xem trong trận (lựu đạn khói ngược sáng, sập nhà, khói xác xe/máy bay, cột pháo kích, mức Thấp). Khói xác máy bay (wave E)
+  trông thưa/nhỏ hơn khối cầu cũ. Với xe, `VehicleFxPool` tắt renderer dưới `WreckFireRoot` nên khói builder không hiện (khói Shuriken của pool thay).
+  AirModelBuilder/VehicleModelBuilder có ~90 dòng hệ hạt trùng nhau (có thể gom helper).
 - Perf: GC ~20 KB/khung, p95 14–19 ms ở Frontier đồi, khựng 100–190 ms 4 giây đầu.
 - `ServerHits.Resolve` chưa được client gọi lúc chạy (chỉ có test). Số mạng vẫn là mô phỏng.
 - Chưa kiểm trong trận: skin trên súng (cần DB), bảng voice Esc, phím 8/9, god rays + TAA, đổi ngôn ngữ giữa trận (cửa hàng dựng lại, hồ sơ).
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi — wave E (chỉ bắt đầu khi wave D đã commit; credit Kiro 52,2% lúc gộp xong, ≥55% thì không chạy agent mới)
-Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên:
-1. loc-3 (haiku/sonnet): các chuỗi còn sót ở E-3 + mã lỗi server → client dịch.
-2. smoke-2: StreakWorld/AirModelBuilder/VehicleModelBuilder sang khói mềm; FxAssetGenerator không ghi đè.
-3. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
-4. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
-5. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
+### E-4. Hàng đợi — wave F (chỉ bắt đầu khi wave E đã commit; credit Kiro 53,6% lúc gộp xong, ≥55% thì KHÔNG chạy agent mới)
+Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
+1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
+2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
+3. Nhỏ: mã lỗi cho lỗi vào phòng (E-3); gom helper khói xác.
+4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
 
 ### E-5. Cần chủ dự án
 Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;

@@ -4619,3 +4619,102 @@ MonoBehaviour:
     vi: "Alt ph\u1EA3i"
     en: Right Alt
     source: apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:79
+  - key: hud.air.boardPrompt
+    vi: "[E / F] L\xEAn tr\u1EF1c th\u0103ng \xB7 {0}"
+    en: "[E / F] Board helicopter \xB7 {0}"
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:701
+  - key: hud.air.seatLeftGun
+    vi: "S\xFAng m\xE1y c\u1EEDa tr\xE1i"
+    en: Left door gun
+    source: apps/unity/Assets/Scripts/Air/AirGeometry.cs:28
+  - key: hud.air.seatRightGun
+    vi: "S\xFAng m\xE1y c\u1EEDa ph\u1EA3i"
+    en: Right door gun
+    source: apps/unity/Assets/Scripts/Air/AirGeometry.cs:29
+  - key: hud.air.seatCopilot
+    vi: "Gh\u1EBF ph\u1EE5"
+    en: Co-pilot seat
+    source: apps/unity/Assets/Scripts/Air/AirGeometry.cs:30
+  - key: hud.air.camRear
+    vi: "camera sau \u0111u\xF4i"
+    en: rear camera
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:708
+  - key: hud.air.camCockpit
+    vi: "camera bu\u1ED3ng l\xE1i"
+    en: cockpit camera
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:708
+  - key: hud.air.hintPilot
+    vi: "W/S ch\xFAc m\u0169i \xB7 Chu\u1ED9t/A/D quay (Alt t\u1EF1 do) \xB7 Q/E
+      nghi\xEAng \xB7 Space/Shift l\xEAn/xu\u1ED1ng \xB7 LMB rocket \xB7 X ph\xE1o
+      s\xE1ng \xB7 C {0} \xB7 1-4 gh\u1EBF \xB7 F nh\u1EA3y ra"
+    en: "W/S pitch \xB7 Mouse/A/D turn (Alt free look) \xB7 Q/E roll \xB7 Space/Shift
+      up/down \xB7 LMB rocket \xB7 X flares \xB7 C {0} \xB7 1-4 seats \xB7 F jump
+      out"
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:709
+  - key: hud.air.hintGunner
+    vi: "Chu\u1ED9t xoay s\xFAng c\u1EEDa \xB7 LMB b\u1EAFn \xB7 RMB ng\u1EAFm g\u1EA7n
+      \xB7 1-4 \u0111\u1ED5i gh\u1EBF \xB7 F nh\u1EA3y ra"
+    en: "Mouse aims the door gun \xB7 LMB fire \xB7 RMB zoom \xB7 1-4 switch seat
+      \xB7 F jump out"
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:713
+  - key: hud.air.hintPassenger
+    vi: "Chu\u1ED9t nh\xECn quanh \xB7 1-4 \u0111\u1ED5i gh\u1EBF \xB7 F nh\u1EA3y
+      ra"
+    en: "Mouse looks around \xB7 1-4 switch seat \xB7 F jump out"
+    source: apps/unity/Assets/Scripts/Air/HeliController.cs:715
+  - key: hud.naval.floatFire
+    vi: "CH\xC1Y!"
+    en: FIRE!
+    source: apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:859
+  - key: hud.naval.floatWreck
+    vi: "PH\xC1 H\u1EE6Y"
+    en: DESTROYED
+    source: apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:863
+  - key: hud.naval.floatWreckPart
+    vi: "PH\xC1 H\u1EE6Y: {0}"
+    en: 'DESTROYED: {0}'
+    source: apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:863
+  - key: server.room.hostOnly
+    vi: "Ch\u1EC9 ch\u1EE7 ph\xF2ng m\u1EDBi l\xE0m \u0111\u01B0\u1EE3c vi\u1EC7c
+      n\xE0y."
+    en: Only the room host can do this.
+    source: apps/server/src/battle/rejects.ts:9
+  - key: server.buy.soloNoLauncher
+    vi: "Ch\u1EBF \u0111\u1ED9 sinh t\u1ED3n kh\xF4ng c\xF3 xe t\u0103ng, kh\xF4ng
+      b\xE1n s\xFAng ch\u1ED1ng t\u0103ng."
+    en: Survival mode has no tanks, so anti-tank weapons are not sold.
+    source: apps/server/src/battle/rejects.ts:10
+  - key: server.buy.notForSale
+    vi: "M\xF3n n\xE0y kh\xF4ng b\xE1n."
+    en: This item is not for sale.
+    source: apps/server/src/battle/rejects.ts:11
+  - key: server.buy.noMoney
+    vi: "Kh\xF4ng \u0111\u1EE7 ti\u1EC1n."
+    en: Not enough money.
+    source: apps/server/src/battle/rejects.ts:12
+  - key: server.buy.noGunForSight
+    vi: "Ch\u01B0a c\xF3 s\xFAng n\xE0o l\u1EAFp \u0111\u01B0\u1EE3c \u1ED1ng ng\u1EAFm
+      n\xE0y."
+    en: None of your guns can take this sight.
+    source: apps/server/src/battle/rejects.ts:13
+  - key: server.buy.cannotCarry
+    vi: "Kh\xF4ng mang th\xEAm \u0111\u01B0\u1EE3c."
+    en: You cannot carry any more.
+    source: apps/server/src/battle/rejects.ts:14
+  - key: server.streak.uavActive
+    vi: "UAV c\u1EE7a phe m\xECnh \u0111ang bay."
+    en: Your team already has a UAV flying.
+    source: apps/server/src/battle/rejects.ts:18
+  - key: server.streak.tooClose
+    vi: "Qu\xE1 g\u1EA7n v\u1ECB tr\xED c\u1EE7a m\xECnh (t\u1ED1i thi\u1EC3u {0}
+      m)."
+    en: Too close to your own position (minimum {0} m).
+    source: apps/server/src/battle/rejects.ts:19
+  - key: server.streak.dropTooFar
+    vi: "Ch\u1ED7 th\u1EA3 qu\xE1 xa (t\u1ED1i \u0111a {0} m)."
+    en: Drop point is too far (maximum {0} m).
+    source: apps/server/src/battle/rejects.ts:20
+  - key: server.streak.noDropSpace
+    vi: "Kh\xF4ng c\xF3 ch\u1ED7 tr\u1ED1ng \u0111\u1EC3 th\u1EA3 d\xF9 \u1EDF \u0111\xF3."
+    en: No clear space to parachute a drop there.
+    source: apps/server/src/battle/rejects.ts:21

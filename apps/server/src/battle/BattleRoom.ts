@@ -4,6 +4,7 @@ import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessa
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
+import { rejection, REJECTS, type RejectDef } from "./rejects.ts";
 import { Gadgets, SANDBAG_SLOTS } from "./gadgets.ts";
 import {
   ARMOR,
@@ -1635,13 +1636,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const p = this.state.players.get(id);
     if (!p || !p.alive) return;
     if (this.state.phase === "ended") return;
-    if (this.state.battleMode === "solo" && WEAPON.get(item)?.class === "launcher" && item !== "igla") return this.reject(client, "Chế độ sinh tồn không có xe tăng, không bán súng chống tăng.");
+    if (this.state.battleMode === "solo" && WEAPON.get(item)?.class === "launcher" && item !== "igla") return this.reject(client, REJECTS.buySoloNoLauncher);
     const price = priceOf(item);
-    if (price === null) return this.reject(client, "Món này không bán.");
-    if (p.kit.money < price) return this.reject(client, "Không đủ tiền.");
+    if (price === null) return this.reject(client, REJECTS.buyNotForSale);
+    if (p.kit.money < price) return this.reject(client, REJECTS.buyNoMoney);
     const dropped: string[] = [];
     const weapon = WEAPON.get(item);
-    if (!receive(p.kit, item, dropped)) return this.reject(client, item.startsWith("sight:") ? "Chưa có súng nào lắp được ống ngắm này." : "Không mang thêm được.");
+    if (!receive(p.kit, item, dropped)) return this.reject(client, item.startsWith("sight:") ? REJECTS.buyNoGunForSight : REJECTS.buyCannotCarry);
     p.kit.money -= price;
     // Mua súng được tặng kèm một hộp đạn.
     if (weapon) addAmmo(p.kit, weapon.ammo, weapon.mag * 2);
@@ -2024,12 +2025,12 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
   private hostOnly(client: Client): boolean {
     if (this.playerOf(client) === this.state.hostId) return true;
-    this.reject(client, "Chỉ chủ phòng mới làm được việc này.");
+    this.reject(client, REJECTS.hostOnly);
     return false;
   }
 
-  private reject(client: Client, reason: string) {
-    client.send(Messages.rejected, { reason });
+  private reject(client: Client, def: RejectDef, ...args: (string | number)[]) {
+    client.send(Messages.rejected, rejection(def, ...args));
   }
 
   pickColor(): string {

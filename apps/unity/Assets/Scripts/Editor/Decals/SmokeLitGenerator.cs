@@ -81,7 +81,8 @@ namespace TenTides.FxEditor
         /// <summary>
         /// Đưa Mat_Fx_Smoke (khói súng, xe, máy bay) và Mat_Fx_Dust (bụi) về cùng texture khói mềm + normal map + cách vẽ
         /// với Mat_Fx_SmokeLit. Hạt nhỏ sát đất nên vùng soft particle ngắn hơn khói bom (0,7 m / 0,45 m so với 1,6 m).
-        /// Chạy sau <c>FxAssetGenerator.UpgradeSmokeMaterialsToLit</c> (hàm đó trả texture về flipbook cũ mép cứng).
+        /// Chạy sau <c>FxAssetGenerator.UpgradeSmokeMaterialsToLit</c>: lần đầu hàm đó đưa vật liệu về flipbook cũ mép cứng, còn khi vật liệu
+        /// đã là khói mềm thì nó bỏ qua (<c>FxAssetGenerator.IsSoftSmokeMaterial</c>), nên chạy lại không làm mất atlas/normal/soft particles.
         /// </summary>
         public static void ApplySoftToWeaponMaterials()
         {

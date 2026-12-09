@@ -992,6 +992,10 @@ export const INTERACT_RADIUS = 3;
 /** Server báo khi từ chối một hành động (vd. đứng quá xa điểm sự kiện). */
 export interface RejectedMessage {
   reason: string;
+  /** Mã lỗi ổn định (vd `buy.noMoney`) để client tự dịch: client Unity tra khoá `server.<code>`. Thiếu thì dùng `reason`. */
+  code?: string;
+  /** Đối số cho mẫu `{0}`, `{1}` của khoá `server.<code>` (số đã đổi sang chuỗi). */
+  args?: string[];
 }
 
 // ---------------------------------------------------------------------------- Battleground

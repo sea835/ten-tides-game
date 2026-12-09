@@ -27,6 +27,7 @@ import {
   type StreakId,
   type WeaponDef,
 } from "@tentides/content";
+import { rejection, REJECTS, type RejectDef } from "./rejects.ts";
 import { Messages, ProjectileState, TrapState, type PlayerState, type PointsMessage, type ShotMessage, type StreakFxMessage, type StreakMessage, type TowSteerMessage } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { GUN_SLOTS, addAmmo, giveWeapon, setMag } from "./kit.ts";
@@ -131,8 +132,8 @@ export class Streaks {
     this.room.clientOf(id)?.send(Messages.points, { kind, amount, total } satisfies PointsMessage);
   }
 
-  private reject(id: string, reason: string) {
-    this.room.clientOf(id)?.send(Messages.rejected, { reason });
+  private reject(id: string, def: RejectDef, ...args: (string | number)[]) {
+    this.room.clientOf(id)?.send(Messages.rejected, rejection(def, ...args));
   }
 
   /** Cộng điểm cho một sự kiện (chỉ người thật, đang đánh, chế độ có chi viện). Trả về số điểm đã cộng. */
@@ -164,14 +165,14 @@ export class Streaks {
     const def = STREAKS[m.kind as StreakId];
     if (!def) return false;
     if (p.gear.tp < def.cost) {
-      this.reject(id, `Chưa đủ điểm chiến thuật (cần ${def.cost}).`);
+      this.reject(id, REJECTS.streakNoPoints, def.cost);
       return false;
     }
     const now = this.now();
     const key = `${id}|${def.id}`;
     const ready = this.ready.get(key) ?? 0;
     if (now < ready) {
-      this.reject(id, `${def.name}: chờ thêm ${Math.ceil((ready - now) / 1000)} giây.`);
+      this.reject(id, REJECTS.streakCooldown, def.name, Math.ceil((ready - now) / 1000));
       return false;
     }
     const side = this.sideOf(id, p);
@@ -181,7 +182,7 @@ export class Streaks {
       if (m.x === undefined || m.z === undefined) return false;
       const half = room.map.half ?? 240;
       if (!Number.isFinite(m.x) || !Number.isFinite(m.z) || Math.abs(m.x) > half || Math.abs(m.z) > half) {
-        this.reject(id, "Toạ độ nằm ngoài bản đồ.");
+        this.reject(id, REJECTS.streakOutOfMap);
         return false;
       }
       if (def.id === "artillery") ok = this.artillery(id, p, m.x, m.z);
@@ -201,7 +202,7 @@ export class Streaks {
   private uav(id: string, side: string): boolean {
     for (const u of this.uavs.values())
       if (u.team === side) {
-        this.reject(id, "UAV của phe mình đang bay.");
+        this.reject(id, REJECTS.streakUavActive);
         return false;
       }
     const key = `uav${++this.seq}`;
@@ -220,7 +221,7 @@ export class Streaks {
 
   private artillery(id: string, p: PlayerState, x: number, z: number): boolean {
     if (Math.hypot(x - p.x, z - p.z) < ARTILLERY.minRange) {
-      this.reject(id, `Quá gần vị trí của mình (tối thiểu ${ARTILLERY.minRange} m).`);
+      this.reject(id, REJECTS.streakTooClose, ARTILLERY.minRange);
       return false;
     }
     const map = this.room.map;
@@ -253,13 +254,13 @@ export class Streaks {
 
   private airdrop(id: string, p: PlayerState, x: number, z: number, pick: "jugg" | "tow"): boolean {
     if (Math.hypot(x - p.x, z - p.z) > SPECIAL_DROP.range) {
-      this.reject(id, `Chỗ thả quá xa (tối đa ${SPECIAL_DROP.range} m).`);
+      this.reject(id, REJECTS.streakDropTooFar, SPECIAL_DROP.range);
       return false;
     }
     const map = this.room.map;
     const spot = airdropClear(map, x, z) ? { x, y: map.world.heightAt(x, z), z } : airdropSpot(map, { x, z, r: SPECIAL_DROP.search }, () => this.random());
     if (!spot) {
-      this.reject(id, "Không có chỗ trống để thả dù ở đó.");
+      this.reject(id, REJECTS.streakNoDropSpace);
       return false;
     }
     if (!this.room.airdrops.dropAt(spot.x, spot.y, spot.z, [...SPECIAL_LOOT[pick]])) return false;

@@ -1095,3 +1095,25 @@ hud.loading.firstTimeHint,Lần đầu vào bản đồ có thể mất vài gi�
 hud.loading.mapName,Bản đồ: {0},Map: {0},apps/unity/Assets/Scripts/UI/Battle/MapLoadingScreen.cs:223
 voice.key.altLeft,Alt trái,Left Alt,apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:78
 voice.key.altRight,Alt phải,Right Alt,apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:79
+hud.air.boardPrompt,[E / F] Lên trực thăng · {0},[E / F] Board helicopter · {0},apps/unity/Assets/Scripts/Air/HeliController.cs:701
+hud.air.seatLeftGun,Súng máy cửa trái,Left door gun,apps/unity/Assets/Scripts/Air/AirGeometry.cs:28
+hud.air.seatRightGun,Súng máy cửa phải,Right door gun,apps/unity/Assets/Scripts/Air/AirGeometry.cs:29
+hud.air.seatCopilot,Ghế phụ,Co-pilot seat,apps/unity/Assets/Scripts/Air/AirGeometry.cs:30
+hud.air.camRear,camera sau đuôi,rear camera,apps/unity/Assets/Scripts/Air/HeliController.cs:708
+hud.air.camCockpit,camera buồng lái,cockpit camera,apps/unity/Assets/Scripts/Air/HeliController.cs:708
+hud.air.hintPilot,W/S chúc mũi · Chuột/A/D quay (Alt tự do) · Q/E nghiêng · Space/Shift lên/xuống · LMB rocket · X pháo sáng · C {0} · 1-4 ghế · F nhảy ra,W/S pitch · Mouse/A/D turn (Alt free look) · Q/E roll · Space/Shift up/down · LMB rocket · X flares · C {0} · 1-4 seats · F jump out,apps/unity/Assets/Scripts/Air/HeliController.cs:709
+hud.air.hintGunner,Chuột xoay súng cửa · LMB bắn · RMB ngắm gần · 1-4 đổi ghế · F nhảy ra,Mouse aims the door gun · LMB fire · RMB zoom · 1-4 switch seat · F jump out,apps/unity/Assets/Scripts/Air/HeliController.cs:713
+hud.air.hintPassenger,Chuột nhìn quanh · 1-4 đổi ghế · F nhảy ra,Mouse looks around · 1-4 switch seat · F jump out,apps/unity/Assets/Scripts/Air/HeliController.cs:715
+hud.naval.floatFire,CHÁY!,FIRE!,apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:859
+hud.naval.floatWreck,PHÁ HỦY,DESTROYED,apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:863
+hud.naval.floatWreckPart,PHÁ HỦY: {0},DESTROYED: {0},apps/unity/Assets/Scripts/Naval/NavalFxPool.cs:863
+server.room.hostOnly,Chỉ chủ phòng mới làm được việc này.,Only the room host can do this.,apps/server/src/battle/rejects.ts:9
+server.buy.soloNoLauncher,"Chế độ sinh tồn không có xe tăng, không bán súng chống tăng.","Survival mode has no tanks, so anti-tank weapons are not sold.",apps/server/src/battle/rejects.ts:10
+server.buy.notForSale,Món này không bán.,This item is not for sale.,apps/server/src/battle/rejects.ts:11
+server.buy.noMoney,Không đủ tiền.,Not enough money.,apps/server/src/battle/rejects.ts:12
+server.buy.noGunForSight,Chưa có súng nào lắp được ống ngắm này.,None of your guns can take this sight.,apps/server/src/battle/rejects.ts:13
+server.buy.cannotCarry,Không mang thêm được.,You cannot carry any more.,apps/server/src/battle/rejects.ts:14
+server.streak.uavActive,UAV của phe mình đang bay.,Your team already has a UAV flying.,apps/server/src/battle/rejects.ts:18
+server.streak.tooClose,Quá gần vị trí của mình (tối thiểu {0} m).,Too close to your own position (minimum {0} m).,apps/server/src/battle/rejects.ts:19
+server.streak.dropTooFar,Chỗ thả quá xa (tối đa {0} m).,Drop point is too far (maximum {0} m).,apps/server/src/battle/rejects.ts:20
+server.streak.noDropSpace,Không có chỗ trống để thả dù ở đó.,No clear space to parachute a drop there.,apps/server/src/battle/rejects.ts:21

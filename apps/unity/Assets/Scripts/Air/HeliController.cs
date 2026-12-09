@@ -8,6 +8,7 @@ using TenTides.Core.Fire;
 using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
 using TenTides.Input;
+using TenTides.Localization;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
@@ -215,7 +216,7 @@ namespace TenTides.AirView
                 {
                     Active = false,
                     PromptText = !string.IsNullOrEmpty(nearId)
-                        ? $"[E / F] Lên trực thăng · {AirGeometry.HeliSeatNames[Mathf.Clamp(nearSeat, 0, AirGeometry.HeliSeatNames.Length - 1)]}"
+                        ? BoardPromptText(nearSeat)
                         : "",
                 });
                 return;
@@ -688,24 +689,30 @@ namespace TenTides.AirView
                     who = p.name;
                 }
                 if (i == mySeat) _seatsSb.Append('*');
-                _seatsSb.Append('[').Append(i + 1).Append("] ").Append(AirGeometry.HeliSeatNames[i]);
+                _seatsSb.Append('[').Append(i + 1).Append("] ").Append(AirGeometry.HeliSeatName(i));
                 if (!string.IsNullOrEmpty(who)) _seatsSb.Append(" (").Append(who).Append(')');
             }
             return _seatsSb.ToString();
+        }
+
+        /// <summary>Gợi ý lên trực thăng ở ghế trống gần nhất, theo ngôn ngữ hiện tại.</summary>
+        public static string BoardPromptText(int seat)
+        {
+            return Loc.Tr("[E / F] Lên trực thăng · {0}", AirGeometry.HeliSeatName(seat));
         }
 
         private static string BuildHintText(int seat, bool isGunner, bool cockpit)
         {
             if (seat == 0)
             {
-                string cam = cockpit ? "camera sau đuôi" : "camera buồng lái";
-                return $"W/S chúc mũi · Chuột/A/D quay (Alt tự do) · Q/E nghiêng · Space/Shift lên/xuống · LMB rocket · X pháo sáng · C {cam} · 1-4 ghế · F nhảy ra";
+                string cam = Loc.Tr(cockpit ? "camera sau đuôi" : "camera buồng lái");
+                return Loc.Tr("W/S chúc mũi · Chuột/A/D quay (Alt tự do) · Q/E nghiêng · Space/Shift lên/xuống · LMB rocket · X pháo sáng · C {0} · 1-4 ghế · F nhảy ra", cam);
             }
             if (isGunner)
             {
-                return "Chuột xoay súng cửa · LMB bắn · RMB ngắm gần · 1-4 đổi ghế · F nhảy ra";
+                return Loc.Tr("Chuột xoay súng cửa · LMB bắn · RMB ngắm gần · 1-4 đổi ghế · F nhảy ra");
             }
-            return "Chuột nhìn quanh · 1-4 đổi ghế · F nhảy ra";
+            return Loc.Tr("Chuột nhìn quanh · 1-4 đổi ghế · F nhảy ra");
         }
 
         public void SendEnterVehicle()

@@ -368,17 +368,17 @@ namespace TenTides.NavalView
                     break;
                 }
                 case "fire":
-                    AddFloatingText(NavalUtils.WebToUnityPos(m.x, m.y, m.z), "CHÁY!", "fire", (float)nowSec, 1.0f);
+                    AddFloatingText(NavalUtils.WebToUnityPos(m.x, m.y, m.z), FireLabel(), "fire", (float)nowSec, 1.0f);
                     SpawnFlash(NavalUtils.WebToUnityPos(m.x, m.y, m.z), (float)nowSec, 1.8f, 0.3f);
                     break;
                 case "wreck":
                 {
-                    string label = "PHÁ HỦY";
+                    string label = WreckLabel(null);
                     if (!string.IsNullOrEmpty(m.ship) && navalState?.ships != null && navalState.ships.TryGetValue(m.ship, out ShipState s) && s != null)
                     {
                         ShipClass cls = NavalShips.Get(s.cls);
                         ShipPart part = cls.Parts.Find(p => p.Id == m.part);
-                        if (part != null) label = $"PHÁ HỦY: {part.Name}";
+                        if (part != null) label = WreckLabel(part);
                         ShipPose? pose = shipPoseLookup?.Invoke(m.ship) ?? new ShipPose(s.x, s.y, s.z, s.rotY);
                         if (part != null)
                         {
@@ -854,6 +854,13 @@ namespace TenTides.NavalView
             slot.Go.transform.rotation = Quaternion.LookRotation(-wn, Vector3.up);
             slot.Go.SetActive(true);
         }
+
+        /// <summary>Chữ nổi khi một bộ phận bốc cháy, theo ngôn ngữ hiện tại.</summary>
+        public static string FireLabel() => TenTides.Localization.Loc.Tr("CHÁY!");
+
+        /// <summary>Chữ nổi khi tàu/bộ phận bị phá hủy (part null thì chỉ chữ chung), theo ngôn ngữ hiện tại.</summary>
+        public static string WreckLabel(ShipPart part) =>
+            part == null ? TenTides.Localization.Loc.Tr("PHÁ HỦY") : TenTides.Localization.Loc.Tr("PHÁ HỦY: {0}", NavalUtils.PartName(part));
 
         private void AddFloatingText(Vector3 worldPos, string text, string kind, float nowSec, float size)
         {

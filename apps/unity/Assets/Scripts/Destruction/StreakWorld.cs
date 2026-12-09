@@ -16,6 +16,8 @@ namespace TenTides.DestructionView
     /// - UAV trinh sát (trap defId == "uav"): máy bay không người lái bay vòng ở độ cao UavSpec.Height, bán kính UavSpec.Orbit, đèn đỏ nháy.
     /// - Mưa pháo kích (trap defId == "artillery"): pháo sáng đỏ + cột khói đỏ đánh dấu.
     /// - Tên lửa TOW (projectile itemId == "tow"): thân ô liu + lửa đuôi + vệt khói xám.
+    /// Mọi khói ở đây đi qua <see cref="DebrisPool.SpawnDust"/> (hạt billboard Mat_Fx_SmokeLit mép mềm, soft particles, trần 160 hạt
+    /// dùng chung); lớp này không tự dựng khối cầu khói nào.
     /// </summary>
     public sealed class StreakWorld : MonoBehaviour
     {
@@ -40,6 +42,11 @@ namespace TenTides.DestructionView
             public float SmokeAccum;
         }
 
+        /// <summary>Số hạt khói đỏ mỗi giây của cọc đánh dấu pháo kích (7 hạt/s; TS: apps/client/src/game/battle/StreakWorld.tsx dòng 109).</summary>
+        public const float ArtillerySmokeRate = 7f;
+        /// <summary>Số hạt khói xám mỗi giây của vệt khói tên lửa TOW (24 hạt/s, không đổi so với bản khối cầu).</summary>
+        public const float TowSmokeRate = 24f;
+
         [Header("References")]
         [SerializeField] private NetClient netClient;
         [SerializeField] private DebrisPool debrisPool;
@@ -52,7 +59,6 @@ namespace TenTides.DestructionView
 
         private Mesh _cylMesh;
         private Mesh _boxMesh;
-        private Mesh _sphereMesh;
         private Material _uavGreyMat;
         private Material _blinkMat;
         private Material _flareMat;
@@ -186,7 +192,7 @@ namespace TenTides.DestructionView
                     if (debrisPool != null && dt > 0f)
                     {
                         m.SmokeAccum += dt;
-                        const float interval = 1f / 7f;
+                        const float interval = 1f / ArtillerySmokeRate;
                         while (m.SmokeAccum >= interval)
                         {
                             m.SmokeAccum -= interval;
@@ -224,7 +230,7 @@ namespace TenTides.DestructionView
                     if (debrisPool != null && dt > 0f)
                     {
                         te.SmokeAccum += dt;
-                        const float interval = 1f / 24f;
+                        const float interval = 1f / TowSmokeRate;
                         while (te.SmokeAccum >= interval)
                         {
                             te.SmokeAccum -= interval;
@@ -406,10 +412,8 @@ namespace TenTides.DestructionView
 
             _cylMesh = CopyPrimitiveMesh(PrimitiveType.Cylinder, "StreakCyl");
             _boxMesh = CopyPrimitiveMesh(PrimitiveType.Cube, "StreakBox");
-            _sphereMesh = CopyPrimitiveMesh(PrimitiveType.Sphere, "StreakSphere");
             _ownedAssets.Add(_cylMesh);
             _ownedAssets.Add(_boxMesh);
-            _ownedAssets.Add(_sphereMesh);
 
             _uavGreyMat = DestructionUtils.CreateUrpMaterial(new Color(0.302f, 0.333f, 0.361f, 1f), 0.4f, 0.3f);
             _blinkMat = DestructionUtils.CreateUrpMaterial(new Color(1f, 0.165f, 0.102f, 1f), 0f, 0f);

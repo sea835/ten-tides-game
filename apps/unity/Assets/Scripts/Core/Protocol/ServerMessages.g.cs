@@ -74,7 +74,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Payload BoomMessage.</summary>
-    /// <remarks>Message "boom" (Messages.boom). Server gửi: battle/BattleRoom.ts:1831, battle/BattleRoom.ts:1842, battle/BattleRoom.ts:1862, battle/vehicles.ts:599.</remarks>
+    /// <remarks>Message "boom" (Messages.boom). Server gửi: battle/BattleRoom.ts:1860, battle/BattleRoom.ts:1871, battle/BattleRoom.ts:1891, battle/vehicles.ts:599.</remarks>
     [Serializable]
     public sealed class BoomMessage
     {
@@ -100,7 +100,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server chuyển tin nhắn tới đúng những người được nghe.</summary>
-    /// <remarks>Message "chat" (Messages.chat). Server gửi: battle/BattleRoom.ts:631, IslandRoom.ts:404.</remarks>
+    /// <remarks>Message "chat" (Messages.chat). Server gửi: battle/BattleRoom.ts:636, IslandRoom.ts:404.</remarks>
     [Serializable]
     public sealed class ChatBroadcast
     {
@@ -143,7 +143,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server gửi xuống khi từ chối một vị trí: client phải dịch về đúng chỗ này.</summary>
-    /// <remarks>Message "correct" (Messages.correct). Server gửi: battle/air.ts:113, battle/BattleRoom.ts:295, battle/BattleRoom.ts:648, battle/BattleRoom.ts:798, battle/BattleRoom.ts:926, battle/BattleRoom.ts:997, battle/naval.ts:381, battle/naval.ts:427, battle/naval.ts:995, battle/vehicles.ts:219, battle/vehicles.ts:319, battle/vehicles.ts:414, battle/war.ts:209, IslandRoom.ts:180, playRoom.ts:329.</remarks>
+    /// <remarks>Message "correct" (Messages.correct). Server gửi: battle/air.ts:113, battle/BattleRoom.ts:1002, battle/BattleRoom.ts:300, battle/BattleRoom.ts:653, battle/BattleRoom.ts:803, battle/BattleRoom.ts:931, battle/naval.ts:381, battle/naval.ts:427, battle/naval.ts:995, battle/vehicles.ts:219, battle/vehicles.ts:319, battle/vehicles.ts:414, battle/war.ts:209, IslandRoom.ts:180, playRoom.ts:329.</remarks>
     [Serializable]
     public sealed class CorrectMessage
     {
@@ -220,7 +220,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Payload FlagPayload.</summary>
-    /// <remarks>Message "flag" (Messages.flag). Server gửi: battle/BattleRoom.ts:1043 (payload suy từ mã server, không có kiểu tên).</remarks>
+    /// <remarks>Message "flag" (Messages.flag). Server gửi: battle/BattleRoom.ts:1048 (payload suy từ mã server, không có kiểu tên).</remarks>
     [Serializable]
     public sealed class FlagPayload
     {
@@ -287,7 +287,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo riêng người bắn: trúng thân, trúng đầu, hạ gục, trúng giáp.</summary>
-    /// <remarks>Message "hit" (Messages.hit). Server gửi: battle/BattleRoom.ts:1421, battle/BattleRoom.ts:1747, battle/BattleRoom.ts:1888, battle/BattleRoom.ts:260, battle/naval.ts:1102, battle/naval.ts:1535, battle/vehicles.ts:589, battle/vehicles.ts:754.</remarks>
+    /// <remarks>Message "hit" (Messages.hit). Server gửi: battle/BattleRoom.ts:1445, battle/BattleRoom.ts:1776, battle/BattleRoom.ts:1917, battle/BattleRoom.ts:265, battle/naval.ts:1102, battle/naval.ts:1535, battle/vehicles.ts:589, battle/vehicles.ts:754.</remarks>
     [Serializable]
     public sealed class HitMessage
     {
@@ -313,7 +313,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo riêng người bị trúng: từ hướng nào, mất bao nhiêu.</summary>
-    /// <remarks>Message "hurt" (Messages.hurt). Server gửi: battle/BattleRoom.ts:1526.</remarks>
+    /// <remarks>Message "hurt" (Messages.hurt). Server gửi: battle/BattleRoom.ts:1555.</remarks>
     [Serializable]
     public sealed class HurtMessage
     {
@@ -328,7 +328,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server gửi riêng cho người bị đánh: bị đẩy lùi theo hướng này.</summary>
-    /// <remarks>Message "knock" (Messages.knock). Server gửi: battle/BattleRoom.ts:1887, IslandRoom.ts:612, IslandRoom.ts:654, playRoom.ts:263, playRoom.ts:668.</remarks>
+    /// <remarks>Message "knock" (Messages.knock). Server gửi: battle/BattleRoom.ts:1916, IslandRoom.ts:612, IslandRoom.ts:654, playRoom.ts:263, playRoom.ts:668.</remarks>
     [Serializable]
     public sealed class KnockMessage
     {
@@ -341,7 +341,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Hết trận: chế độ, bên thắng (id người, id đội hay phe), MVP từng hạng mục (thiếu là không ai đạt), bảng điểm đã xếp.</summary>
-    /// <remarks>Message "matchSummary" (Messages.matchSummary). Server gửi: battle/BattleRoom.ts:1034, battle/BattleRoom.ts:1038.</remarks>
+    /// <remarks>Message "matchSummary" (Messages.matchSummary). Server gửi: battle/BattleRoom.ts:1039, battle/BattleRoom.ts:1043.</remarks>
     [Serializable]
     public sealed class MatchSummaryMessage
     {
@@ -411,7 +411,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Payload MineClickPayload.</summary>
-    /// <remarks>Message "mineClick" (Messages.mineClick). Server gửi: battle/BattleRoom.ts:1947, battle/BattleRoom.ts:1957 (payload suy từ mã server, không có kiểu tên).</remarks>
+    /// <remarks>Message "mineClick" (Messages.mineClick). Server gửi: battle/BattleRoom.ts:1976, battle/BattleRoom.ts:1986 (payload suy từ mã server, không có kiểu tên).</remarks>
     [Serializable]
     public sealed class MineClickPayload
     {
@@ -457,7 +457,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Payload MyMinesPayload.</summary>
-    /// <remarks>Message "myMines" (Messages.myMines). Server gửi: battle/BattleRoom.ts:1921 (payload suy từ mã server, không có kiểu tên).</remarks>
+    /// <remarks>Message "myMines" (Messages.myMines). Server gửi: battle/BattleRoom.ts:1950 (payload suy từ mã server, không có kiểu tên).</remarks>
     /// <remarks>Payload là MẢNG: đọc bằng OnMessage&lt;MyMinesPayload[]&gt;.</remarks>
     [Serializable]
     public sealed class MyMinesPayload
@@ -542,7 +542,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo riêng: vừa được (hay vừa tiêu, `amount` âm) điểm chiến thuật; `total` là số điểm hiện có.</summary>
-    /// <remarks>Message "points" (Messages.points). Server gửi: battle/streaks.ts:131.</remarks>
+    /// <remarks>Message "points" (Messages.points). Server gửi: battle/streaks.ts:132.</remarks>
     [Serializable]
     public sealed class PointsMessage
     {
@@ -800,16 +800,20 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo khi từ chối một hành động (vd. đứng quá xa điểm sự kiện).</summary>
-    /// <remarks>Message "rejected" (Messages.rejected). Server gửi: battle/BattleRoom.ts:2004, battle/streaks.ts:135, IslandRoom.ts:788.</remarks>
+    /// <remarks>Message "rejected" (Messages.rejected). Server gửi: battle/BattleRoom.ts:2033, battle/streaks.ts:136, IslandRoom.ts:788.</remarks>
     [Serializable]
     public sealed class RejectedMessage
     {
         /// <summary>reason</summary>
         public string reason;
+        /// <summary>Mã lỗi ổn định (vd `buy.noMoney`) để client tự dịch: client Unity tra khoá `server.&lt;code&gt;`. Thiếu thì dùng `reason`.</summary>
+        public string code;
+        /// <summary>Đối số cho mẫu `{0}`, `{1}` của khoá `server.&lt;code&gt;` (số đã đổi sang chuỗi).</summary>
+        public string[] args;
     }
 
     /// <summary>Payload RttPayload.</summary>
-    /// <remarks>Message "rtt" (Messages.rtt). Server gửi: battle/BattleRoom.ts:1165 (payload suy từ mã server, không có kiểu tên).</remarks>
+    /// <remarks>Message "rtt" (Messages.rtt). Server gửi: battle/BattleRoom.ts:1170 (payload suy từ mã server, không có kiểu tên).</remarks>
     [Serializable]
     public sealed class RttPayload
     {
@@ -818,7 +822,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo mọi người: một phát bắn (để vẽ vệt đạn, chớp lửa, phát tiếng). `e` là điểm cuối từng tia.</summary>
-    /// <remarks>Message "shot" (Messages.shot). Server gửi: battle/BattleRoom.ts:1402, battle/streaks.ts:376, battle/vehicles.ts:575.</remarks>
+    /// <remarks>Message "shot" (Messages.shot). Server gửi: battle/BattleRoom.ts:1421, battle/streaks.ts:377, battle/vehicles.ts:575.</remarks>
     [Serializable]
     public sealed class ShotMessage
     {
@@ -844,7 +848,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo mọi người một chi viện vừa được gọi: UAV (phe `team` thấy địch trong `t` giây), mưa pháo (chỗ chấm, còn `t` giây tới loạt đầu), loạt pháo sắp rơi ("salvo": các điểm rơi `pts`, còn `t` giây — tiếng rít), thùng chi viện.</summary>
-    /// <remarks>Message "streakFx" (Messages.streakFx). Server gửi: battle/streaks.ts:198.</remarks>
+    /// <remarks>Message "streakFx" (Messages.streakFx). Server gửi: battle/streaks.ts:199.</remarks>
     [Serializable]
     public sealed class StreakFxMessage
     {
@@ -981,7 +985,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Vừa được cộng XP: loại sự kiện (XpKind trong content), số XP, tổng XP trận này, quân hàm hiện tại.</summary>
-    /// <remarks>Message "xp" (Messages.xp). Server gửi: battle/BattleRoom.ts:224.</remarks>
+    /// <remarks>Message "xp" (Messages.xp). Server gửi: battle/BattleRoom.ts:229.</remarks>
     [Serializable]
     public sealed class XpMessage
     {

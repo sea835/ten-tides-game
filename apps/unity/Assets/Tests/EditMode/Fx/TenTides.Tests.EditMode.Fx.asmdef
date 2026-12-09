@@ -11,6 +11,9 @@
         "TenTides.NavalView",
         "TenTides.GadgetsView",
         "TenTides.Fx.Editor",
+        "TenTides.VFX.Editor",
+        "TenTides.Net",
+        "ColyseusSDK",
         "TenTides.Settings",
         "TenTides.Audio",
         "TenTides.Core"

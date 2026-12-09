@@ -19,6 +19,23 @@ namespace TenTides.EditorTools.Shots
 
         public static void GenerateAndShoot() => Invoke("GenerateAndShoot");
 
+        /// <summary>
+        /// SMOKE-2: khói xác xe/trực thăng và khói StreakWorld (pháo kích + TOW), xuôi và ngược sáng, kèm ảnh "trước" bằng khối cầu.
+        /// Phần chụp nằm ở TenTides.Smoke2.Editor (Editor/Smoke2/Smoke2ShotsImpl.cs, tham chiếu được Vehicles/Air/Destruction).
+        /// Chạy: TT_SHOT_DIR=… unity_exec.sh &lt;worktree&gt; TenTides.EditorTools.Shots.SmokeShots.Smoke2
+        /// </summary>
+        public static void Smoke2()
+        {
+            Type t = Type.GetType("TenTides.Smoke2Editor.Smoke2ShotsImpl, TenTides.Smoke2.Editor");
+            MethodInfo m = t?.GetMethod("All", BindingFlags.Public | BindingFlags.Static);
+            if (m == null)
+            {
+                Debug.LogError("[SmokeShots] không thấy TenTides.Smoke2Editor.Smoke2ShotsImpl.All");
+                return;
+            }
+            m.Invoke(null, null);
+        }
+
         private static void Invoke(string method)
         {
             Type t = Type.GetType("TenTides.FxEditor.SmokeShotsImpl, TenTides.Fx.Editor");

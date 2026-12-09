@@ -5,7 +5,8 @@
         "ColyseusSDK",
         "Unity.InputSystem",
         "TenTides.Input",
-        "TenTides.Core"
+        "TenTides.Core",
+        "TenTides.Localization"
     ],
     "autoReferenced": true
 }

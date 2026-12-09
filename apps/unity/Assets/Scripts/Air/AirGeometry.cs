@@ -2,6 +2,7 @@ using System;
 using TenTides.Core;
 using TenTides.Core.Air;
 using TenTides.Core.Vehicles;
+using TenTides.Localization;
 
 namespace TenTides.AirView
 {
@@ -20,6 +21,7 @@ namespace TenTides.AirView
             new V3(-0.4, 0.95, 1.2),  // 3: Ghế phụ
         };
 
+        /// <summary>Tên ghế gốc tiếng Việt (khoá tra bảng); hiển thị qua <see cref="HeliSeatName"/>.</summary>
         public static readonly string[] HeliSeatNames =
         {
             "Phi công",
@@ -27,6 +29,12 @@ namespace TenTides.AirView
             "Súng máy cửa phải",
             "Ghế phụ",
         };
+
+        /// <summary>Tên ghế đã dịch theo ngôn ngữ hiện tại (chỉ số ngoài khoảng thì kẹp vào 0–3).</summary>
+        public static string HeliSeatName(int seat)
+        {
+            return Loc.Tr(HeliSeatNames[Math.Max(0, Math.Min(seat, HeliSeatNames.Length - 1))]);
+        }
 
         /// <summary>Trụ xoay súng máy cửa trái (ghế 1) và cửa phải (ghế 2) theo hệ riêng trực thăng.</summary>
         public static readonly V3 DoorMountLeft = new V3(1.45, 1.35, 0.35);

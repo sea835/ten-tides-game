@@ -514,6 +514,7 @@ namespace TenTides.Net
                 if (m != null)
                 {
                     Debug.LogWarning($"[Net] rejected: {NetLog.Scrub(m.reason, GuestToken)}");
+                    m.reason = RejectedText.Resolve(m) ?? m.reason; // LOC-3: các màn đọc m.reason đã theo ngôn ngữ hiện tại
                     OnRejectedReceived?.Invoke(m);
                 }
             });

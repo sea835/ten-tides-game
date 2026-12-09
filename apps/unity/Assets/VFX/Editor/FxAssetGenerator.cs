@@ -97,8 +97,8 @@ namespace TenTides.VFX.Editor
             Texture2D legacyMuzzleTex = AssetDatabase.LoadAssetAtPath<Texture2D>(LegacyMuzzleTexPath);
 
             // B-VIS-10: khói và bụi dùng Particles/Lit (nhận nắng, bóng, ánh môi trường) thay Unlit.
-            CreateOrUpdateParticleMat(SmokeMatPath, LitParticleShader, smokeTex, Color.white, additive: false, flipbook: true, softParticles: true, doubleSided: true);
-            CreateOrUpdateParticleMat(DustMatPath, LitParticleShader, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f), additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            UpdateSmokeMatKeepingSoft(SmokeMatPath, smokeTex, Color.white);
+            UpdateSmokeMatKeepingSoft(DustMatPath, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f));
             CreateOrUpdateParticleMat(FireMatPath, "Universal Render Pipeline/Particles/Unlit", fireTex, new Color(2.4f, 1.55f, 0.85f, 1f), additive: true, flipbook: true, softParticles: true, doubleSided: true);
             CreateOrUpdateParticleMat(MuzzleStarMatPath, "Universal Render Pipeline/Particles/Unlit", muzzleTex, new Color(2.8f, 1.85f, 0.9f, 1f), additive: true, flipbook: false, softParticles: false, doubleSided: true);
             CreateOrUpdateParticleMat(SparkMatPath, "Universal Render Pipeline/Particles/Unlit", sparkTex, new Color(3.6f, 2.2f, 0.95f, 1f), additive: true, flipbook: false, softParticles: false, doubleSided: true);
@@ -120,15 +120,41 @@ namespace TenTides.VFX.Editor
 
         private const string LitParticleShader = "Universal Render Pipeline/Particles/Lit";
 
+        /// <summary>Texture khói mềm (atlas 4×4 mép trong suốt) do <c>SmokeLitGenerator</c> sinh; trùng <c>SmokeLitGenerator.TexPath</c> (có test đối chiếu).</summary>
+        public const string SoftSmokeTexPath = TexDir + "/fx_smoke_billow.png";
+        /// <summary>Normal map đi kèm khói mềm; trùng <c>SmokeLitGenerator.NormalPath</c>.</summary>
+        public const string SoftSmokeNormalPath = TexDir + "/fx_smoke_billow_n.png";
+
+        /// <summary>
+        /// Vật liệu đã là khói mềm (B-VIS-10): _BaseMap là atlas fx_smoke_billow và có normal map. Generator này không được
+        /// ghi đè lên vật liệu như vậy (sẽ trả texture về flipbook cũ mép cứng và mất normal map).
+        /// </summary>
+        public static bool IsSoftSmokeMaterial(Material m)
+        {
+            if (m == null || !m.HasProperty("_BaseMap") || !m.HasProperty("_BumpMap")) return false;
+            Texture baseMap = m.GetTexture("_BaseMap");
+            Texture bump = m.GetTexture("_BumpMap");
+            if (baseMap == null || bump == null) return false;
+            return AssetDatabase.GetAssetPath(baseMap) == SoftSmokeTexPath && AssetDatabase.GetAssetPath(bump) == SoftSmokeNormalPath;
+        }
+
+        /// <summary>Cập nhật Mat_Fx_Smoke/Dust về Particles/Lit với flipbook cũ, trừ khi vật liệu đã là khói mềm (giữ nguyên).</summary>
+        private static void UpdateSmokeMatKeepingSoft(string path, Texture2D flipbookTex, Color tint)
+        {
+            if (IsSoftSmokeMaterial(AssetDatabase.LoadAssetAtPath<Material>(path))) return;
+            CreateOrUpdateParticleMat(path, LitParticleShader, flipbookTex, tint, additive: false, flipbook: true, softParticles: true, doubleSided: true);
+        }
+
         /// <summary>
         /// Chỉ chuyển Mat_Fx_Smoke và Mat_Fx_Dust sang Particles/Lit (giữ GUID, texture cũ), không sinh lại ảnh khác.
+        /// Vật liệu đã là khói mềm (<see cref="IsSoftSmokeMaterial"/>) được bỏ qua nên chạy lại hàm này không làm mất atlas/normal/soft particles.
         /// Các pool súng/xe/trực thăng đã có luồng Normal trong vertex stream nên khói được chiếu sáng đúng.
         /// </summary>
         public static void UpgradeSmokeMaterialsToLit()
         {
             Texture2D smokeTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SmokeTexPath);
-            CreateOrUpdateParticleMat(SmokeMatPath, LitParticleShader, smokeTex, Color.white, additive: false, flipbook: true, softParticles: true, doubleSided: true);
-            CreateOrUpdateParticleMat(DustMatPath, LitParticleShader, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f), additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            UpdateSmokeMatKeepingSoft(SmokeMatPath, smokeTex, Color.white);
+            UpdateSmokeMatKeepingSoft(DustMatPath, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f));
             AssetDatabase.SaveAssets();
         }
 

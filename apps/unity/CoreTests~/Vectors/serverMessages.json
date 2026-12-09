@@ -1761,10 +1761,31 @@
      "csharp": "string",
      "optional": false,
      "nullable": false
+    },
+    {
+     "name": "code",
+     "kind": "string",
+     "csharp": "string",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "args",
+     "kind": "array",
+     "item": {
+      "kind": "string",
+      "csharp": "string"
+     },
+     "optional": true,
+     "nullable": false
     }
    ],
    "sample": {
-    "reason": "Đứng quá xa điểm này."
+    "reason": "Đứng quá xa điểm này.",
+    "code": "mẫu",
+    "args": [
+     "mẫu"
+    ]
    }
   },
   "rtt": {

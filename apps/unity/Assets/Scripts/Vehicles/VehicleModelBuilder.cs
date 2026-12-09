@@ -34,7 +34,10 @@ namespace TenTides.VehiclesView
         public GameObject WreckFireRoot;
         public Transform SmokeGroup;
         public Transform FlameGroup;
-        public Transform[] SmokePuffs;
+        /// <summary>Hệ hạt billboard khói xác (Mat_Fx_SmokeLit); null nếu chưa sinh asset khói mềm.</summary>
+        public ParticleSystem SmokePs;
+        /// <summary>Bộ đệm hạt dựng lại mỗi khung (không cấp phát).</summary>
+        public ParticleSystem.Particle[] SmokeParticles;
         public Transform[] FlameTongues;
         public float[] WreckSeeds;
 
@@ -55,8 +58,13 @@ namespace TenTides.VehiclesView
     /// </summary>
     public sealed class VehicleModelBuilder : IDisposable
     {
-        private const int WreckPuffCount = 11;
+        /// <summary>Số cụm khói xác mỗi xe (không đổi so với 11 khối cầu cũ).</summary>
+        public const int WreckPuffCount = 11;
         private const int WreckTongueCount = 5;
+        /// <summary>Tên Resources của khói mềm dùng chung (cùng Mat_Fx_SmokeLit với Debris/Gadget/Naval).</summary>
+        public const string SmokeResourceName = "Mat_Fx_SmokeLit";
+        /// <summary>Đường kính khối cầu cũ → cạnh quad billboard (hình khói chiếm khoảng 0,7 quad, như DebrisPool.DustQuadScale).</summary>
+        public const float WreckQuadScale = 1.5f;
 
         private readonly List<UnityEngine.Object> _ownedAssets = new List<UnityEngine.Object>();
         private readonly Dictionary<string, Material> _teamMaterials = new Dictionary<string, Material>(StringComparer.Ordinal);
@@ -69,8 +77,8 @@ namespace TenTides.VehiclesView
         private Material _glassMat;
         private Material _skinMat;
         private Material _wreckMat;
-        private Material _smokeMat;
-        private Material _smokeLightMat;
+        /// <summary>Khói mềm dùng chung (tài sản trong Resources, không thuộc _ownedAssets nên không bị huỷ theo builder).</summary>
+        private Material _smokeLitMat;
         private Material _flameMat;
         private Material _flameCoreMat;
         private Mesh _coneMesh;
@@ -242,23 +250,7 @@ namespace TenTides.VehiclesView
             float burn = (float)Math.Max(0.15, 1.0 - age / VehicleTimers.WreckSeconds);
             float t = (float)nowSec;
 
-            if (refs.SmokePuffs != null)
-            {
-                for (int i = 0; i < refs.SmokePuffs.Length; i++)
-                {
-                    Transform p = refs.SmokePuffs[i];
-                    if (p == null) continue;
-                    float seed = refs.WreckSeeds[i];
-                    float u = (t * 0.18f + (float)i / refs.SmokePuffs.Length + seed * 0.05f) % 1f;
-                    float drift = u * u * 4f;
-                    p.localPosition = new Vector3(
-                        Mathf.Sin(i * 2.1f + t * 0.3f) * (0.3f + u) * size + drift * 0.6f,
-                        top + u * 14f * size,
-                        Mathf.Cos(i * 1.7f + t * 0.2f) * (0.3f + u) * size + drift * 0.3f);
-                    float s = (0.7f + u * 3.2f) * size * (0.6f + 0.4f * burn);
-                    p.localScale = new Vector3(s, s, s);
-                }
-            }
+            StepWreckSmoke(refs, size, top, burn, t);
 
             if (refs.FlameTongues != null)
             {
@@ -273,6 +265,100 @@ namespace TenTides.VehiclesView
                     if (f.gameObject.activeSelf != vis) f.gameObject.SetActive(vis);
                 }
             }
+        }
+
+        /// <summary>
+        /// Dựng lại 11 hạt khói xác: cùng quỹ đạo/kích cỡ như khối cầu cũ, nhưng là billboard Mat_Fx_SmokeLit (mép mềm, soft particles).
+        /// Đầu và cuối vòng đời mỗi cụm mờ dần nên không "nhảy" khi quay về đáy. Bỏ qua khi renderer đã bị pool hiệu ứng tắt
+        /// (VehicleFxPool tắt mọi Renderer dưới WreckFireRoot và tự phát khói Shuriken).
+        /// </summary>
+        private static void StepWreckSmoke(VehicleVisualRefs refs, float size, float top, float burn, float t)
+        {
+            ParticleSystem ps = refs.SmokePs;
+            if (ps == null || refs.SmokeParticles == null) return;
+            if (!ps.GetComponent<ParticleSystemRenderer>().enabled) return;
+            if (!ps.isPlaying) ps.Play(true);
+
+            ParticleSystem.Particle[] arr = refs.SmokeParticles;
+            for (int i = 0; i < arr.Length; i++)
+            {
+                float seed = refs.WreckSeeds[i];
+                float u = (t * 0.18f + (float)i / arr.Length + seed * 0.05f) % 1f;
+                float drift = u * u * 4f;
+                float s = (0.7f + u * 3.2f) * size * (0.6f + 0.4f * burn);
+                Color c = (i % 3 == 2) ? new Color(0.30f, 0.29f, 0.27f, 0.55f) : new Color(0.10f, 0.10f, 0.10f, 0.75f);
+                c.a *= Mathf.Clamp01(u / 0.1f) * Mathf.Clamp01((1f - u) / 0.3f);
+                ref ParticleSystem.Particle p = ref arr[i];
+                p.position = new Vector3(
+                    Mathf.Sin(i * 2.1f + t * 0.3f) * (0.3f + u) * size + drift * 0.6f,
+                    top + u * 14f * size,
+                    Mathf.Cos(i * 1.7f + t * 0.2f) * (0.3f + u) * size + drift * 0.3f);
+                p.velocity = Vector3.zero;
+                p.startSize = s * WreckQuadScale;
+                p.startColor = c;
+                p.rotation = seed * 360f + t * (i % 2 == 0 ? 5f : -5f);
+                p.randomSeed = (uint)(i * 7919 + 17);
+                p.startLifetime = 1000f;
+                p.remainingLifetime = 1000f;
+            }
+            ps.SetParticles(arr, arr.Length);
+        }
+
+        /// <summary>
+        /// Hệ hạt billboard một cái cho khói xác: Mat_Fx_SmokeLit (flipbook 4×4 mép mềm, normal map, soft particles), mô phỏng local
+        /// theo thân xe, tự dựng từng khung (xem <see cref="StepWreckSmoke"/>). Trả về null nếu thiếu vật liệu khói mềm.
+        /// </summary>
+        private ParticleSystem BuildWreckSmoke(GameObject go, VehicleVisualRefs refs)
+        {
+            if (_smokeLitMat == null) return null;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.maxParticles = WreckPuffCount;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startSpeed = 0f;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            var em = ps.emission;
+            em.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            // Khung flipbook cố định theo randomSeed của hạt (frameOverTime = 0): mỗi cụm một hình.
+            var tsa = ps.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Grid;
+            tsa.numTilesX = 4;
+            tsa.numTilesY = 4;
+            tsa.animation = ParticleSystemAnimationType.WholeSheet;
+            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);
+            tsa.cycleCount = 1;
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
+            psr.sharedMaterial = _smokeLitMat;
+            psr.sortMode = ParticleSystemSortMode.Distance;
+            psr.shadowCastingMode = ShadowCastingMode.Off;
+            psr.receiveShadows = true;
+            psr.maxParticleSize = 4f;
+            psr.minParticleSize = 0f;
+            psr.alignment = ParticleSystemRenderSpace.View;
+            psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position,
+                ParticleSystemVertexStream.Normal,
+                ParticleSystemVertexStream.Tangent,
+                ParticleSystemVertexStream.Color,
+                ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.UV2,
+                ParticleSystemVertexStream.AnimBlend,
+            });
+            refs.SmokeParticles = new ParticleSystem.Particle[WreckPuffCount];
+            return ps;
         }
 
         private void BuildTank(VehicleVisualRefs refs)
@@ -484,19 +570,7 @@ namespace TenTides.VehiclesView
             var smokeGroup = new GameObject("Smoke").transform;
             smokeGroup.SetParent(root.transform, false);
             refs.SmokeGroup = smokeGroup;
-            refs.SmokePuffs = new Transform[WreckPuffCount];
-            for (int i = 0; i < WreckPuffCount; i++)
-            {
-                var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                puff.name = $"Smoke_{i}";
-                DestroyCollider(puff.GetComponent<Collider>());
-                puff.transform.SetParent(smokeGroup, false);
-                var mr = puff.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = i % 3 == 2 ? _smokeLightMat : _smokeMat;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-                refs.SmokePuffs[i] = puff.transform;
-            }
+            refs.SmokePs = BuildWreckSmoke(smokeGroup.gameObject, refs);
 
             var flameGroup = new GameObject("Flames").transform;
             flameGroup.SetParent(root.transform, false);
@@ -601,8 +675,7 @@ namespace TenTides.VehiclesView
             _skinMat = VehicleTextureAtlas.CreateLitMaterial(_litShader, "Veh_Skin", new Color(0.788f, 0.627f, 0.478f, 1f), 0.2f, 0f);
             _ownedAssets.Add(_skinMat);
 
-            _smokeMat = CreateUnlitTransparent("Veh_Smoke", new Color(0.09f, 0.09f, 0.09f, 0.5f));
-            _smokeLightMat = CreateUnlitTransparent("Veh_SmokeLight", new Color(0.23f, 0.22f, 0.20f, 0.32f));
+            _smokeLitMat = Resources.Load<Material>(SmokeResourceName);
             _flameMat = CreateUnlitTransparent("Veh_Flame", new Color(1f, 0.48f, 0.10f, 0.85f));
             _flameCoreMat = CreateUnlitTransparent("Veh_FlameCore", new Color(1f, 0.83f, 0.42f, 0.90f));
         }
