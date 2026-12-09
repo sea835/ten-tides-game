@@ -36,7 +36,7 @@ namespace TenTides.Account.Meta
         public static string T(string key, params object[] args)
         {
             if (!ByKey.TryGetValue(key, out Entry e)) return key;
-            string s = Language == "en" ? e.En : e.Vi;
+            string s = Pick(e);
             return args == null || args.Length == 0 ? s : string.Format(CultureInfo.InvariantCulture, s, args);
         }
 
@@ -251,6 +251,20 @@ namespace TenTides.Account.Meta
             E("meta.gs.unsaved", "Chưa lưu", "Unsaved");
             E("meta.gs.noModel", "Chưa có mô hình 3D cho khẩu này.", "No 3D model for this gun yet.");
             E("meta.gs.weapons", "Chọn súng", "Choose gun");
+        }
+
+        // ------------------------------------------------------------------ nối vào bảng chung (U4, ghi cuối tệp để không lệch số dòng nguồn của strings.csv)
+
+        /// <summary>
+        /// Tra chuỗi theo (khoá, ngôn ngữ) từ bảng chung Localization/strings.csv; gắn bởi TenTides.Localization.Bridge lúc chạy.
+        /// Trả null/rỗng nếu bảng không có khoá thì dùng chuỗi khai báo trong tệp này.
+        /// </summary>
+        public static System.Func<string, string, string> Resolver;
+
+        private static string Pick(Entry e)
+        {
+            string r = Resolver?.Invoke(e.Key, Language);
+            return string.IsNullOrEmpty(r) ? (Language == "en" ? e.En : e.Vi) : r;
         }
     }
 }

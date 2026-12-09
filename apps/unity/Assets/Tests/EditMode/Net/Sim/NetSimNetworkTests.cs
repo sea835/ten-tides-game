@@ -32,7 +32,8 @@ namespace TenTides.Tests.EditMode.NetSim
             return JsonUtility.FromJson<LagVectorDto>(File.ReadAllText(path)).lagInterp;
         }
 
-        private static List<NetSimRunResult> RunSeeds(NetSimProfile profile, double? lagInterp = null, NetSimLossMode mode = NetSimLossMode.Reliable, double selfSpeed = 8.6)
+        private static List<NetSimRunResult> RunSeeds(NetSimProfile profile, double? lagInterp = null, NetSimLossMode mode = NetSimLossMode.Reliable, double selfSpeed = 8.6,
+            bool legacyClock = false, bool legacyServer = false)
         {
             var list = new List<NetSimRunResult>();
             foreach (uint seed in Seeds)
@@ -44,6 +45,8 @@ namespace TenTides.Tests.EditMode.NetSim
                     PatchMode = mode,
                     SelfSpeed = selfSpeed,
                     ServerLagInterp = lagInterp ?? ServerLagInterp(),
+                    LegacyClock = legacyClock,
+                    LegacyServer = legacyServer,
                 }));
             }
 
@@ -92,15 +95,17 @@ namespace TenTides.Tests.EditMode.NetSim
         [Test]
         public void InterpolationError_StaysBounded_AtEveryProfile()
         {
-            // Số đo (5 hạt giống, 60 s): TB 0,04 / 0,05 / 0,17 / 0,34 / 0,55 / 0,91 m; max mọi ca ≤ 4,1 m (nghẽn gói mất kéo dài).
-            double[] meanLimit = { 0.08, 0.08, 0.30, 0.48, 0.75, 1.15 };
+            // Số đo (5 hạt giống, 60 s, PatchClock nhanh): TB 0,01 / 0,05 / 0,05 / 0,09 / 0,14 / 0,30 m; max mọi ca ≤ 4,9 m (nghẽn gói mất kéo dài).
+            // Bản web cũ: TB 0,04 / 0,05 / 0,17 / 0,34 / 0,55 / 0,91 m. Khung ngoại suy tăng (5% → 12% ở 200 ms/5%) vì đồng hồ không còn chạy trước giờ thật:
+            // trong lúc nghẽn thật sự hết gói thì băng cạn, và sai số TB / p95 giảm nhiều so với trước.
+            double[] meanLimit = { 0.08, 0.08, 0.12, 0.20, 0.30, 0.55 };
             for (int i = 0; i < NetSimProfile.Presets.Count; i++)
             {
                 NetSimProfile p = NetSimProfile.Presets[i];
                 List<NetSimRunResult> rs = RunSeeds(p);
                 Assert.Less(Worst(rs, r => r.InterpMean), meanLimit[i], $"{p.Name} nội suy TB");
-                Assert.Less(Worst(rs, r => r.InterpMax), 5.0, $"{p.Name} nội suy max");
-                Assert.Less(Worst(rs, r => r.StarvedFraction), 0.10, $"{p.Name} khung ngoại suy");
+                Assert.Less(Worst(rs, r => r.InterpMax), 6.0, $"{p.Name} nội suy max");
+                Assert.Less(Worst(rs, r => r.StarvedFraction), 0.20, $"{p.Name} khung ngoại suy");
                 foreach (NetSimRunResult r in rs)
                 {
                     Assert.IsFalse(double.IsNaN(r.InterpMean) || double.IsInfinity(r.InterpMax), p.Name);
@@ -111,8 +116,8 @@ namespace TenTides.Tests.EditMode.NetSim
         [Test]
         public void ShotAcceptance_DegradesMonotonically_AndStaysAboveGuard()
         {
-            // Số đo TB 5 hạt giống: 100% / 100% / 91,1% / 78,4% / 63,6% / 30,8%.
-            double[] guard = { 0.999, 0.99, 0.85, 0.70, 0.55, 0.20 };
+            // Số đo TB 5 hạt giống (server mới + PatchClock nhanh): 100% / 100% / 99,1% / 97,4% / 95,2% / 89,0%. Trước khi sửa: 100% / 100% / 91,1% / 78,4% / 63,6% / 30,8%.
+            double[] guard = { 0.999, 0.99, 0.96, 0.94, 0.92, 0.85 };
             double prev = 2.0;
             for (int i = 0; i < NetSimProfile.Presets.Count; i++)
             {
@@ -121,6 +126,53 @@ namespace TenTides.Tests.EditMode.NetSim
                 Assert.GreaterOrEqual(acc, guard[i], $"{p.Name} tỉ lệ bắn được nhận");
                 Assert.LessOrEqual(acc, prev + 1e-9, $"{p.Name} phải không tốt hơn mức nhẹ hơn");
                 prev = acc;
+            }
+        }
+
+        [Test]
+        public void ServerLagFix_MeetsTheTargets_AtP150AndP200()
+        {
+            // Mục tiêu SERVER-LAG: ≥ 95% ở 150 ms/2%, ≥ 85% ở 200 ms/3% (số đo mô hình ghi ở PrintResultTable).
+            Assert.GreaterOrEqual(Avg(RunSeeds(NetSimProfile.P150), r => r.AcceptRatio), 0.95, "p150");
+            Assert.GreaterOrEqual(Avg(RunSeeds(NetSimProfile.P200), r => r.AcceptRatio), 0.85, "p200");
+        }
+
+        [Test]
+        public void LegacyServerAndClock_ReproduceTheBug_SoTheFixIsMeasuredAgainstSomething()
+        {
+            // Server cũ (rtt trung bình trượt, dung sai cố định, nhịp bắn cứng) + PatchClock bản web: số cũ trong docs/NET-REAL.md §3.1.
+            double p150 = Avg(RunSeeds(NetSimProfile.P150, legacyClock: true, legacyServer: true), r => r.AcceptRatio);
+            double p200 = Avg(RunSeeds(NetSimProfile.P200, legacyClock: true, legacyServer: true), r => r.AcceptRatio);
+            Assert.Less(p150, 0.85, "p150 cũ");
+            Assert.Less(p200, 0.70, "p200 cũ");
+            Assert.Greater(Avg(RunSeeds(NetSimProfile.P150), r => r.AcceptRatio), p150 + 0.10);
+            Assert.Greater(Avg(RunSeeds(NetSimProfile.P200), r => r.AcceptRatio), p200 + 0.15);
+        }
+
+        [Test]
+        public void EachFixHelpsOnItsOwn_AtP200()
+        {
+            double legacy = Avg(RunSeeds(NetSimProfile.P200, legacyClock: true, legacyServer: true), r => r.AcceptRatio);
+            double serverOnly = Avg(RunSeeds(NetSimProfile.P200, legacyClock: true, legacyServer: false), r => r.AcceptRatio);
+            double clockOnly = Avg(RunSeeds(NetSimProfile.P200, legacyClock: false, legacyServer: true), r => r.AcceptRatio);
+            double both = Avg(RunSeeds(NetSimProfile.P200), r => r.AcceptRatio);
+            Assert.Greater(serverOnly, legacy + 0.05, "chỉ sửa server");
+            Assert.Greater(clockOnly, legacy + 0.05, "chỉ sửa đồng hồ client");
+            Assert.GreaterOrEqual(both, Math.Max(serverOnly, clockOnly) - 0.01, "sửa cả hai không tệ hơn sửa một");
+        }
+
+        [Test]
+        public void Rewind_NeverExceedsTheCap_AtAnyProfile_EvenAfterCongestionSpikes()
+        {
+            // Không cho bắn xuyên thời gian vô lý: tua lại tối đa 0,6 s như cũ; trung vị còn chặt hơn (mẫu nghẽn bị bỏ) nên thực tế thấp hơn.
+            foreach (NetSimProfile p in NetSimProfile.Presets)
+            {
+                List<NetSimRunResult> rs = RunSeeds(p);
+                Assert.LessOrEqual(Worst(rs, r => r.RewindMaxMs), NetSimScenario.LagMaxRewind * 1000.0 + 1e-9, p.Name);
+                List<NetSimRunResult> old = RunSeeds(p, legacyClock: true, legacyServer: true);
+                // Có mất gói: trung vị không bao giờ tua lùi hơn trung bình trượt cũ. Không mất gói: hai cách ngang nhau (lệch vài ms do mẫu).
+                double tolerance = p.LossPercent > 0 ? 1e-9 : 5.0;
+                Assert.LessOrEqual(Worst(rs, r => r.RewindMaxMs), Worst(old, r => r.RewindMaxMs) + tolerance, $"{p.Name}: tua lại tối đa không lớn hơn server cũ");
             }
         }
 
@@ -210,6 +262,7 @@ namespace TenTides.Tests.EditMode.NetSim
                     MissP95 = Avg(rs, r => r.MissP95),
                     MissMax = Worst(rs, r => r.MissMax),
                     RttEstimateMeanMs = Avg(rs, r => r.RttEstimateMeanMs),
+                    RewindMaxMs = Worst(rs, r => r.RewindMaxMs),
                     Rejected = (int)Worst(rs, r => r.Rejected),
                     Moves = (int)Avg(rs, r => r.Moves),
                     MoveMarginMax = Worst(rs, r => r.MoveMarginMax),

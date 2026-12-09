@@ -1,5 +1,4 @@
 using System;
-using TenTides.Audio;
 using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -419,10 +418,7 @@ namespace TenTides.CommsView
             {
                 _ = room.Send(MessageNames.WarCommand, msg.ToWire());
             }
-            if (Application.isPlaying && AudioEngine.Instance != null)
-            {
-                AudioEngine.Instance.PlaySample("radio", bus: Bus.Ui);
-            }
+            RadioAudio.PlayRadioLine();
             return true;
         }
 

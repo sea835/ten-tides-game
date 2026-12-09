@@ -56,27 +56,9 @@ namespace TenTides.AirView
         }
     }
 
-    public sealed class AirdropVisualRefs
-    {
-        public GameObject Root;
-        public Transform CrateGroup;
-        public Transform ChuteGroup;
-        public GameObject LinesGroup;
-        public BoxCollider CrateCollider;
-        public float ChuteOpen = 1f;
-        public bool? WasLanded;
-    }
-
-    public sealed class UavVisualRefs
-    {
-        public GameObject Root;
-        public GameObject BlinkLight;
-        public float Phase;
-    }
-
     /// <summary>
     /// Xây dựng mô hình thủ tục chi tiết (mesh gộp theo vật liệu, vật liệu PBR atlas có cạnh mòn &amp; decal)
-    /// cho trực thăng (HeliSpec), ụ AA (AaEmplacementSpec), UAV, thùng chi viện và tên lửa TOW.
+    /// cho trực thăng (HeliSpec) và ụ AA (AaEmplacementSpec). UAV, thùng chi viện, TOW do StreakModelKit (StreakModels) dựng.
     /// Mọi collider phụ trên primitive đều bị xoá, chỉ giữ một BoxCollider đúng kích thước trên layer World.
     /// </summary>
     public sealed class AirModelBuilder : IDisposable
@@ -96,15 +78,6 @@ namespace TenTides.AirView
         private Material _skinMat;
         private Material _wreckMat;
         private Texture2D _rotorDiscTex;
-        private Material _uavGreyMat;
-        private Material _uavBlinkMat;
-        private Material _woodMat;
-        private Material _redBandMat;
-        private Material _canopyRedMat;
-        private Material _canopyWhiteMat;
-        private Material _lineMat;
-        private Material _towMat;
-        private Material _towFlameMat;
         private Material _smokeMat;
         private Material _smokeLightMat;
         private Material _flameMat;
@@ -117,7 +90,6 @@ namespace TenTides.AirView
 
         private AirVehicleMeshes.HeliSet _heliMeshes;
         private AirVehicleMeshes.AaSet _aaMeshes;
-        private StreakModelKit _streakKit;
 
         public AirModelBuilder()
         {
@@ -232,64 +204,6 @@ namespace TenTides.AirView
             BuildWreckFire(refs, 0.55f, 1.2f);
             ApplyWreckAndTeam(refs, wreck, team ?? "", force: true);
             return refs;
-        }
-
-        public UavVisualRefs BuildUav(string id)
-        {
-            EnsureMaterials();
-            var root = new GameObject($"Air_uav_{id}");
-            _streakKit ??= StreakModelKit.Create(_ownedAssets);
-            GameObject blink = _streakKit.BuildUavInto(root.transform);
-            return new UavVisualRefs
-            {
-                Root = root,
-                BlinkLight = blink,
-                Phase = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
-            };
-        }
-
-        public AirdropVisualRefs BuildAirdrop(string id)
-        {
-            EnsureMaterials();
-            var root = new GameObject($"Air_airdrop_{id}");
-            if (_worldLayer >= 0) root.layer = _worldLayer;
-
-            BoxCollider col = root.AddComponent<BoxCollider>();
-            col.size = new Vector3(1.2f, 1.0f, 1.2f);
-            col.center = new Vector3(0f, 0.5f, 0f);
-            col.enabled = false;
-
-            var crate = new GameObject("CrateGroup").transform;
-            crate.SetParent(root.transform, false);
-            crate.localPosition = new Vector3(0f, 0.5f, 0f);
-
-            var chute = new GameObject("ChuteGroup").transform;
-            chute.SetParent(root.transform, false);
-            chute.localPosition = new Vector3(0f, 7.0f, 0f);
-
-            var lines = new GameObject("LinesGroup");
-            lines.transform.SetParent(root.transform, false);
-
-            _streakKit ??= StreakModelKit.Create(_ownedAssets);
-            _streakKit.BuildAirdropInto(crate, chute, lines.transform, 7.0f, 0.5f);
-
-            return new AirdropVisualRefs
-            {
-                Root = root,
-                CrateGroup = crate,
-                ChuteGroup = chute,
-                LinesGroup = lines,
-                CrateCollider = col,
-            };
-        }
-
-        public GameObject BuildTowMissile(string id)
-        {
-            EnsureMaterials();
-            var root = new GameObject($"Air_tow_{id}");
-            _streakKit ??= StreakModelKit.Create(_ownedAssets);
-            _streakKit.BuildTowInto(root.transform);
-            return root;
         }
 
         public void ApplyWreckAndTeam(AirVisualRefs refs, bool wreck, string team, bool force = false)
@@ -600,15 +514,6 @@ namespace TenTides.AirView
             _steelMat = CreateLitMaterial("Air_Steel", "#26282a", 0.50f, 0.70f);
             _skinMat = CreateLitMaterial("Air_Skin", "#c9a07a", 0.20f, 0f);
 
-            _uavGreyMat = CreateLitMaterial("Air_UavGrey", "#4d555c", 0.40f, 0.30f);
-            _uavBlinkMat = CreateUnlitOpaque("Air_UavBlink", new Color(1f, 0.16f, 0.10f, 1f));
-            _woodMat = CreateLitMaterial("Air_Wood", "#7a5a32", 0.15f, 0f);
-            _redBandMat = CreateLitMaterial("Air_RedBand", "#d8342a", 0.40f, 0.10f);
-            _canopyRedMat = CreateLitMaterial("Air_CanopyRed", "#e84a3a", 0.15f, 0f);
-            _canopyWhiteMat = CreateLitMaterial("Air_CanopyWhite", "#f2efe6", 0.15f, 0f);
-            _lineMat = CreateLitMaterial("Air_Line", "#222222", 0f, 0f);
-            _towMat = CreateLitMaterial("Air_Tow", "#5d6650", 0.40f, 0.40f);
-            _towFlameMat = CreateUnlitOpaque("Air_TowFlame", new Color(1f, 0.70f, 0.28f, 1f));
 
             _smokeMat = CreateUnlitTransparent("Air_Smoke", new Color(0.09f, 0.09f, 0.09f, 0.5f));
             _smokeLightMat = CreateUnlitTransparent("Air_SmokeLight", new Color(0.23f, 0.22f, 0.20f, 0.32f));
@@ -620,15 +525,6 @@ namespace TenTides.AirView
         {
             Color c = ColorUtility.TryParseHtmlString(hex, out Color parsed) ? parsed : Color.gray;
             Material mat = AirTextureAtlas.CreateLitMaterial(_litShader, name, c, smoothness, metallic);
-            _ownedAssets.Add(mat);
-            return mat;
-        }
-
-        private Material CreateUnlitOpaque(string name, Color color)
-        {
-            var mat = new Material(_unlitShader) { name = name };
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            else mat.color = color;
             _ownedAssets.Add(mat);
             return mat;
         }

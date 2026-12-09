@@ -269,8 +269,8 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
 
-### E-1. Đã xong (gộp vào cây làm việc `feat/unity`, CHƯA COMMIT — chờ chủ dự án nói "commit đi")
-Commit cuối: `0406932`. Mọi thứ dưới đây nằm trong working tree, cổng xanh: EditMode 1163/1163, Core 577, ns2.1 OK, typecheck OK,
+### E-1. Đã xong — commit `47eb866` trên feat/unity (chưa push)
+Cổng lúc commit: EditMode 1163/1163, Core 577, ns2.1 OK, typecheck OK,
 pnpm 748/1 skip, `generate.mjs --check` OK (237 tệp), check-strings OK (659 khoá); trận thật trời bão: OK, console không lỗi.
 - **Wave A (12 agent):** U9 nền âm thanh (96 voice, DSP 512, AudioLab, tiếng trúng/hạ, SMAA/FXAA/TAA, netgraph F3), K6 acoustics (Core),
   A-NET (bỏ Shader.Find → ShaderLibrary), A-SFX (226 mẫu tự sinh), A-WAR (bản đồ chỉ huy M, tường vùng), A-ACC (đăng nhập/đăng ký/hồ sơ;
@@ -283,37 +283,42 @@ pnpm 748/1 skip, `generate.mjs --check` OK (237 tệp), check-strings OK (659 kh
   VOICE (U8, com.unity.webrtc 3.0.0-pre.8), NET-REAL (B-NET-3, đo mạng xấu — `docs/NET-REAL.md`).
 - Hạ tầng: hub `partial`, `Localization/pending` (đã nhập hết, thư mục đã xoá), `merge_wt.sh`, `make_base.sh`, `launch_agent.sh`.
 
-### E-2. Đang chạy lúc bàn giao — wave C (6 agent Kiro, claude-sonnet-5.5, base `a3eeb5a32cb99eb332e172ca3b89a0031cc47526`)
-Spec bản lưu: `~/.claude/skills/tentides-delegate/waves/wave-c/*.md`. Worktree + log nằm trong thư mục tạm của phiên Claude
-(MẤT khi khởi động lại máy!): `/private/tmp/claude-501/-Users-haingo-ten-tides-game/584dca68-44aa-413d-8d59-d12aad54e962/scratchpad/wt3/<tên>`,
-log `.../scratchpad/par3/<tên>/out.txt`, xong khi `.../par3/<tên>.launch.log` có `DONE <tên>`.
-
-| Tên | Việc | Vùng chính |
-|---|---|---|
-| server-lag | lagComp dùng RTT trung vị/min + LAG_SLACK; PatchClock bắt kịp; chạy lại NET-REAL (mục tiêu ≥95% @150ms/2%, ≥85% @200ms/3%) | apps/server, Net/, docs/NET-REAL.md |
-| glue | nối các đề xuất "ngoài vùng" của wave B (AudioLab trang mới, radio/ping, công tắc ù tai, nút giọng nói ở Esc, micro macOS, dấu voice trên bảng điểm, EmitVehicleImpact, dọn code chết Air, âm mua/dao, che khuất số thực, duck ambience) | nhiều tệp nhỏ |
-| skins | skin đã lắp trong trận (góc 1 + 3), thẻ tên/huy hiệu trên bảng điểm + băng "bị hạ bởi", nút Gunsmith | WeaponViewModel, Account/Meta, MatchFlow |
-| perf | U6: đo trên build Mac IL2CPP, giảm chi phí sương/nước, 40–50 bot, 0 vật liệu hồng ở 9 map → `docs/PERF.md` | Bench, Build, HeightFog, Water |
-| vis-sky | B-VIS-6 bình minh/hoàng hôn + god rays, cây lắc theo `_TT_Wind`, tuyết phủ cho FootFx, sông Normandy | Atmosphere, Shaders/Sky, Vegetation |
-| loc | U4: đổi ngôn ngữ vi/en từ strings.csv lúc chạy, chọn trong Cài đặt, mặc định theo OS | Localization/ (mới), Settings |
-
-Khi mỗi agent xong: gộp theo `CLAUDE.md` → "Quy trình điều phối" bước 4–7. Nếu máy đã khởi động lại và worktree mất: tạo base mới bằng
-`make_base.sh` và chạy lại agent đó bằng `launch_agent.sh` với spec trong `waves/wave-c/` (đã có sẵn).
-Thứ tự gộp gợi ý (ít xung đột trước): server-lag → vis-sky → perf → skins → loc → glue (glue đụng nhiều tệp nhất).
+### E-2. Wave C — ĐÃ GỘP vào cây làm việc (CHƯA COMMIT), 10/12 ~03:00, Kiro orchestrator
+Base `a3eeb5a`; cả 6 agent xong, gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh `oc/*` đã gỡ. Patch + log lưu ở
+`~/tt-work/orch/wave-c/<tên>.patch|.out.txt`. Báo cáo chi tiết: `~/tt-work/orch/REPORT-wave-c.md`.
+- **server-lag:** `lagComp.ts` rtt trung vị 9 mẫu (chặn 0,5 s), dung sai 0,5 m + vận tốc×0,1 s (tối đa 0,8 m); BattleRoom xô nhịp bắn 0,15 s;
+  `PatchClock(true)` kéo 50% khi gói sớm (NetClient). Mô phỏng bot: 150 ms/2% 79,7→97,0%, 200 ms/3% 63,9→95,5%. `docs/NET-REAL.md` cập nhật.
+- **vis-sky:** god rays (Render Graph, nửa độ phân giải, tắt ở mức Thấp), `SkyPaintMath` màu trời bình minh/hoàng hôn, cây lắc theo `_TT_Wind`,
+  tuyết cho hạt chân qua `_SnowCover`. Normandy không có sông trong dữ liệu web nên bỏ mục sông.
+- **perf (U6):** đo build Mac IL2CPP → `docs/PERF.md`; sửa terrain không hiện trong build (`drawInstanced = Application.isEditor`, MapLoader).
+- **skins:** skin súng góc 1 + 3 (`SkinMaterials`, shader `TenTidesSkinSurface` qua Resources), bảng tổng kết MVP, thẻ kẻ hạ, nút Kho Quân Nhu.
+- **loc (U4 phần ngôn ngữ):** `Assets/Scripts/Localization` (bảng asset + bộ dịch quét cây UI), tab Cài đặt "Chung", mặc định theo OS, 183 khoá mới.
+- **glue:** AudioLab 7 trang mới, radio/ping, công tắc ù tai, nút "Giọng nói…" ở Esc, `microphoneUsageDescription`, dấu voice bảng điểm,
+  `EmitVehicleImpact`, xoá code chết Air, âm mua/dao, che khuất số thực.
+- Orchestrator tự sửa khi gộp: nhập 3 tệp pending (204 dòng) vào `strings.csv`, khoá trùng `match.col.score` → dùng lại `match.summary.score`,
+  test `MatchMetaViewTests.ChuoiDungLai…` chấp nhận trạng thái sau khi đã nhập pending (trước đó đọc thẳng tệp pending nên hỏng sau gộp),
+  dựng lại `LocalizationTable.asset` (menu TenTides/Localization/Rebuild table).
+- Cổng sau gộp: EditMode 1270/1270 (trước 1163), Core 577, ns2.1 OK, typecheck OK, pnpm 763/1 skip (trước 748), generate --check 237 OK,
+  check-strings 862 khoá (trước 659); trận thật bão/đêm + nắng/hoàng hôn: vào trận, console không lỗi.
 
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
-- Hiệu năng: A-ENV đo trong Editor sương +25–28 ms GPU, nước +13 ms — cần số trên build (agent perf).
-- Mạng: trúng bị bỏ khi mạng xấu (83% / 63%) — agent server-lag.
-- VOICE chưa thử thật giữa 2 máy; `microphoneUsageDescription` macOS trống (glue làm).
-- Chưa ai NGHE các âm mới (cần chủ dự án đeo tai nghe mở AudioLab: cảnh `AudioLab`, phím số/trang). Đổi DSP 512 cần khởi động lại Editor.
-- Tài khoản chưa thử thật (server local không có DB: `/api/status` → `accounts:false`).
+- Chuỗi động còn tiếng Việt khi en: tên gadget/đồ ("Bơm tiêm Adrenaline", "Phóng lựu M203"), gợi ý "[E / F] Vào ổ đại liên", gợi ý phím
+  xe/trực thăng/tàu, tên dữ liệu trong Core (cần đợt K4 thứ hai). Máy chủ dự án mặc định ra en (theo OS).
+- Perf: GC ~20 KB/khung, p95 14–19 ms ở Frontier đồi (p50 2–3,5 ms), khựng 100–190 ms 4 giây đầu; khói là đĩa tròn mép cứng.
+- Mạng: phần trúng còn bị bỏ do nghẽn chiều đi; cần giờ gửi trong tin `fire` (đổi giao thức). AirWorld/VehicleWorld vẫn `PatchClock()` cũ.
+  `Core/Fire/ServerHits.cs` LagSlack 0,5 cố định. Số mạng là mô phỏng, chưa qua mạng thật.
+- `pnpm test`: `comms.test.ts` "Lệnh lên xe tăng" hỏng 1/3 lần chạy đầy đủ khi Editor bận, chạy riêng 3/3 qua (chập chờn theo tải).
+- Chưa kiểm trong trận: skin trên súng (cần tài khoản có DB), bảng voice Esc, phím 8/9 băng bó, god rays khi quay quanh mặt trời/TAA, đổi ngôn ngữ giữa trận.
+- Skin chưa có cho súng góc 3 của người chơi cục bộ; `SoldierGunSkin` tìm người chơi theo tên GameObject.
+- VOICE chưa thử thật giữa 2 máy; build mac cần entitlement micro (hardened runtime).
+- Chưa ai NGHE các âm mới (AudioLab, giờ có thêm 7 trang). Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi sau wave C
+### E-4. Hàng đợi sau wave C (chỉ bắt đầu khi Claude đã commit wave C)
 1. Docs: đánh dấu xong các dòng trong §A/§B ở file này và `docs/PARITY-CHECKLIST.md` theo E-1/E-2 (haiku, không cần Unity).
 2. U7: chốt parity, B-NET-2.
 3. Các mục §B chưa ai làm: B-GUN-4/5/6, B-VIS-7/9/10, B-UI-1/2, B-MOV-5, B-VEH còn lại, B-AUD-11/19 (xem lại từng mục với E-1 trước khi giao).
 4. Để sau: B-REL-1 build Windows (chưa cài module Windows), nhạc B-AUD-14 (chủ dự án: "nhạc để sau").
 
 ### E-5. Cần chủ dự án
-Nói "commit đi" để commit toàn bộ (không push); nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;
+Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;
 BLENDSWAP_KEY trong env nếu muốn thêm súng GLB.

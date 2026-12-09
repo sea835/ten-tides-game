@@ -11,6 +11,12 @@ namespace TenTides.Audio
     public interface IAudioWorldProbe
     {
         int CountWallBlockers(Vector3 listenerPos, Vector3 sourcePos);
+
+        /// <summary>
+        /// Độ mất che khuất số thực (đơn vị tường) giữa tai và nguồn. Mặc định là số tường nguyên; BudgetedOcclusionProbe trả
+        /// <see cref="OcclusionSample.Loss"/> theo vật liệu và độ dày.
+        /// </summary>
+        float MeasureOcclusionLoss(Vector3 listenerPos, Vector3 sourcePos) => CountWallBlockers(listenerPos, sourcePos);
         AcousticEnvironment ProbeEnvironment(Vector3 listenerPos, float roofProbeDistance, float wallProbeDistance);
     }
 
@@ -354,6 +360,12 @@ namespace TenTides.Audio
         public int CountWallBlockers(Vector3 listenerPos, Vector3 sourcePos)
         {
             return Sample(listenerPos, sourcePos).Walls;
+        }
+
+        /// <summary>Độ mất số thực (không làm tròn thành số tường) cho AudioEngine.</summary>
+        public float MeasureOcclusionLoss(Vector3 listenerPos, Vector3 sourcePos)
+        {
+            return Sample(listenerPos, sourcePos).Loss;
         }
 
         /// <summary>Đo (hoặc lấy từ bộ nhớ) che khuất giữa tai và nguồn, tôn trọng ngân sách tia.</summary>

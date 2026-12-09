@@ -446,7 +446,9 @@ namespace TenTides.Map
             terrainGo.transform.position = meta.unity.terrainPosition.ToVector3();
 
             Terrain terrain = terrainGo.GetComponent<Terrain>();
-            terrain.drawInstanced = true;
+            // Bản build (IL2CPP, Mac/Metal): địa hình vẽ instanced không hiện gì (cả shader SnowLit lẫn URP Terrain/Lit), chỉ Editor vẽ được.
+            // Tắt instancing ngoài Editor để địa hình hiện (đo U6, docs/PERF.md). Editor giữ instanced như trước.
+            terrain.drawInstanced = Application.isEditor;
             terrain.heightmapPixelError = 5f;
             terrain.basemapDistance = 500f;
 

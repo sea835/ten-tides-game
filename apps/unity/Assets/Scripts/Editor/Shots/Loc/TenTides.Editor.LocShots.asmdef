@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Editor.LocShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Localization",
+        "TenTides.Localization.Bridge",
+        "TenTides.UI",
+        "TenTides.UI.Battle",
+        "TenTides.UI.Settings",
+        "TenTides.LobbyView",
+        "TenTides.AccountView",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Weapons",
+        "TenTides.Game",
+        "TenTides.Settings",
+        "TenTides.Input",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

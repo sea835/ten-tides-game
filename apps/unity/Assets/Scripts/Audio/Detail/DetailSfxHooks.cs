@@ -72,10 +72,10 @@ namespace TenTides.Audio.Detail
             Engine()?.PlayDetail(DetailEvent.KnifeSwing);
         }
 
-        /// <summary>Dao trúng. TS: Shooter.tsx dòng 477</summary>
-        public static void KnifeHit(Vector3 at, bool flesh)
+        /// <summary>Dao trúng; `delay` (giây) là độ trễ sau nhát vung (web: 0,14 s). TS: Shooter.tsx dòng 477</summary>
+        public static void KnifeHit(Vector3 at, bool flesh, float delay = 0f)
         {
-            Engine()?.PlayDetail(flesh ? DetailEvent.KnifeHitFlesh : DetailEvent.KnifeHitHard, at);
+            Engine()?.PlayDetail(flesh ? DetailEvent.KnifeHitFlesh : DetailEvent.KnifeHitHard, at, 1f, null, delay);
         }
 
         /// <summary>Server báo mìn bíp (mìn gài / sắp nổ). TS: Effects.tsx dòng 650</summary>

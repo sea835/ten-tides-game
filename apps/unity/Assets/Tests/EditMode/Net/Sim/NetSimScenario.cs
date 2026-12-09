@@ -35,6 +35,10 @@ namespace TenTides.Tests.EditMode.NetSim
         public double Rpm = 700.0;
         /// <summary>LAG_INTERP của server (lagComp.ts): test truyền giá trị đọc từ vector netLag.json. Client vẽ lùi NetInterp.INTERP_DELAY.</summary>
         public double ServerLagInterp = 0.1;
+        /// <summary>true: PatchClock bản web (kéo 10% mọi hướng); false: bản Unity mới (NetClient: <c>new PatchClock(true)</c>).</summary>
+        public bool LegacyClock;
+        /// <summary>true: server cũ (rtt trung bình trượt 0,7/0,3, dung sai cố định 0,5 m, nhịp bắn cứng); false: server mới (lagComp.ts: rtt trung vị, dung sai theo vận tốc, nhịp bắn có xô).</summary>
+        public bool LegacyServer;
     }
 
     /// <summary>Kết quả một lần chạy. Mọi khoảng cách tính bằng mét trên mặt ngang.</summary>
@@ -53,6 +57,8 @@ namespace TenTides.Tests.EditMode.NetSim
         public double MissMean, MissP95, MissMax;
         /// <summary>Trung bình rtt đã làm mượt của server (ms) lúc bắn.</summary>
         public double RttEstimateMeanMs;
+        /// <summary>Tua lại lớn nhất server đã dùng (ms); không bao giờ vượt LagMaxRewind × 1000.</summary>
+        public double RewindMaxMs;
         public int Moves, Rejected;
         public double MeasuredSeconds;
         /// <summary>Quãng đã đi / quãng tối đa server cho phép, lớn nhất trong các gói move (≥ 1 = bị `correct`).</summary>
@@ -71,10 +77,19 @@ namespace TenTides.Tests.EditMode.NetSim
     /// </summary>
     public static class NetSimScenario
     {
-        // TS: apps/server/src/battle/lagComp.ts dòng 14–20.
+        // TS: apps/server/src/battle/lagComp.ts (LAG_MAX_REWIND, LAG_WINDOW, DEFAULT_RTT, LAG_SLACK, LAG_SLACK_RUN_TIME, LAG_SLACK_RUN_MAX,
+        // LAG_RTT_SAMPLES, LAG_RTT_CAP, LAG_FIRE_BURST).
         public const double LagMaxRewind = 0.6;
         public const double LagWindow = 1.0;
         public const double DefaultRtt = 0.1;
+        public const double LagSlack = 0.5;
+        public const double LagSlackRunTime = 0.1;
+        public const double LagSlackRunMax = 0.8;
+        public const int LagRttSamples = 9;
+        public const double LagRttCap = 0.5;
+        public const double LagFireBurst = 0.15;
+        /// <summary>Đo vận tốc ngang của người bị bắn trên quãng này (lagComp.ts SPEED_WINDOW).</summary>
+        public const double SpeedWindow = 0.1;
 
         private enum UpKind { Move, Rtt, Shot }
 
@@ -108,7 +123,7 @@ namespace TenTides.Tests.EditMode.NetSim
         {
             var down = new NetSimQueue<DownEvent>(new NetLinkSim(cfg.Profile, cfg.Seed, cfg.PatchMode));
             var up = new NetSimQueue<UpEvent>(new NetLinkSim(cfg.Profile, cfg.Seed ^ 0x9E3779B9u, NetSimLossMode.Reliable));
-            var clock = new PatchClock();
+            var clock = new PatchClock(!cfg.LegacyClock);
             var track = new Track();
 
             double frameDt = 1.0 / cfg.FrameHz;
@@ -228,6 +243,8 @@ namespace TenTides.Tests.EditMode.NetSim
             }
 
             double? rtt = null;
+            var rttRing = new List<double>();
+            double lastShotTheory = 0.0;
             double tickDt = 1.0 / cfg.PatchHz;
             V3 serverPos = Circle(0.0, cfg.SelfSpeed, cfg.SelfRadius, out _);
             double? lastMoveAt = null;
@@ -243,10 +260,25 @@ namespace TenTides.Tests.EditMode.NetSim
                 {
                     case UpKind.Rtt:
                     {
-                        // TS: lagComp.ts noteRtt dòng 62–66.
+                        // TS: lagComp.ts noteRtt.
                         double ms = (e.Due - e.RttSentAtServer) * 1000.0;
-                        double s = Math.Min(1.0, ms / 1000.0);
-                        rtt = rtt.HasValue ? rtt.Value * 0.7 + s * 0.3 : s;
+                        if (cfg.LegacyServer)
+                        {
+                            // Server cũ: trung bình trượt 0,7 cũ + 0,3 mới, mẫu chặn ở 1 s.
+                            double s = Math.Min(1.0, ms / 1000.0);
+                            rtt = rtt.HasValue ? rtt.Value * 0.7 + s * 0.3 : s;
+                        }
+                        else
+                        {
+                            rttRing.Add(Math.Min(LagRttCap, ms / 1000.0));
+                            if (rttRing.Count > LagRttSamples)
+                            {
+                                rttRing.RemoveAt(0);
+                            }
+
+                            rtt = LowerMedian(rttRing);
+                        }
+
                         break;
                     }
                     case UpKind.Move:
@@ -279,8 +311,9 @@ namespace TenTides.Tests.EditMode.NetSim
                     case UpKind.Shot:
                     {
                         r.Shots++;
-                        // TS: BattleRoom.ts dòng 1226 (nhịp bắn) và 1245 (gốc tia trong 4 m quanh chỗ server biết).
-                        if (lastShotAt.HasValue && e.Due - lastShotAt.Value < minShotGap)
+                        // TS: BattleRoom.ts fire(): nhịp bắn (xô token LAG_FIRE_BURST) và gốc tia trong 4 m quanh chỗ server biết.
+                        double burst = cfg.LegacyServer ? 0.0 : LagFireBurst;
+                        if (cfg.LegacyServer ? lastShotAt.HasValue && e.Due - lastShotAt.Value < minShotGap : e.Due - lastShotTheory < minShotGap - burst)
                         {
                             r.RateRejected++;
                             break;
@@ -293,26 +326,26 @@ namespace TenTides.Tests.EditMode.NetSim
                         }
 
                         lastShotAt = e.Due;
-                        // TS: BattleRoom.ts dòng 1373–1380: tua lại min(0,6, rtt + LAG_INTERP), dò ở tư thế cũ với dung sai LAG_SLACK.
+                        lastShotTheory = Math.Max(lastShotTheory + minShotGap, e.Due);
+                        // TS: BattleRoom.ts fire(): tua lại min(0,6, rtt + LAG_INTERP), dò ở tư thế cũ; dung sai LAG_SLACK + quãng đi được trong
+                        // LAG_SLACK_RUN_TIME (tối đa LAG_SLACK_RUN_MAX) theo vận tốc ngang của mục tiêu (lagComp.ts slackAt).
                         double rewind = Math.Min(LagMaxRewind, (rtt ?? DefaultRtt) + cfg.ServerLagInterp);
+                        r.RewindMaxMs = Math.Max(r.RewindMaxMs, rewind * 1000.0);
                         double tr = e.Due - rewind;
                         double lastTick = Math.Floor(e.Due / tickDt + 1e-9) * tickDt;
-                        double clamped = Math.Min(tr, lastTick);
-                        double ia = Math.Floor(clamped / tickDt + 1e-9);
-                        double ta = ia * tickDt;
-                        double tb = ta + tickDt;
-                        double k = Math.Min(1.0, Math.Max(0.0, (clamped - ta) / (tb - ta)));
-                        V3 a = Circle(ta, cfg.TargetSpeed, cfg.TargetRadius, out double yawA);
-                        V3 b = Circle(tb, cfg.TargetSpeed, cfg.TargetRadius, out _);
+                        V3 now = RingPose(cfg, Math.Min(tr, lastTick), tickDt, out double yawA);
+                        V3 before = RingPose(cfg, Math.Min(tr - SpeedWindow, lastTick), tickDt, out _);
                         var body = new BodyPose
                         {
-                            X = a.X + (b.X - a.X) * k,
+                            X = now.X,
                             Y = 0.0,
-                            Z = a.Z + (b.Z - a.Z) * k,
+                            Z = now.Z,
                             RotY = yawA,
                         };
+                        double speed = Math.Sqrt((now.X - before.X) * (now.X - before.X) + (now.Z - before.Z) * (now.Z - before.Z)) / SpeedWindow;
+                        double slack = cfg.LegacyServer ? LagSlack : LagSlack + Math.Min(LagSlackRunMax, speed * LagSlackRunTime);
                         double miss = Math.Sqrt((e.Pos.X - body.X) * (e.Pos.X - body.X) + (e.Pos.Z - body.Z) * (e.Pos.Z - body.Z));
-                        PointCheck? check = HitBody.CheckBodyPoint(new V3(e.Pos.X, 1.0, e.Pos.Z), body, false, 0.5);
+                        PointCheck? check = HitBody.CheckBodyPoint(new V3(e.Pos.X, 1.0, e.Pos.Z), body, false, slack);
                         misses.Add(miss);
                         rttSum += (rtt ?? DefaultRtt) * 1000.0;
                         if (check.HasValue)
@@ -367,6 +400,26 @@ namespace TenTides.Tests.EditMode.NetSim
             return r;
         }
 
+        /// <summary>Tư thế mục tiêu trong vòng đệm server (mỗi tick một mẫu), nội suy tuyến tính giữa hai mẫu (lagComp.ts poseAt).</summary>
+        private static V3 RingPose(NetSimRunConfig cfg, double t, double tickDt, out double yaw)
+        {
+            double ia = Math.Floor(t / tickDt + 1e-9);
+            double ta = ia * tickDt;
+            double tb = ta + tickDt;
+            double k = Math.Min(1.0, Math.Max(0.0, (t - ta) / (tb - ta)));
+            V3 a = Circle(ta, cfg.TargetSpeed, cfg.TargetRadius, out yaw);
+            V3 b = Circle(tb, cfg.TargetSpeed, cfg.TargetRadius, out _);
+            return new V3(a.X + (b.X - a.X) * k, 0.0, a.Z + (b.Z - a.Z) * k);
+        }
+
+        /// <summary>Trung vị dưới (lagComp.ts rttOf): mẫu ở chỉ số (n−1)/2 sau khi sắp xếp.</summary>
+        public static double LowerMedian(List<double> xs)
+        {
+            var sorted = new List<double>(xs);
+            sorted.Sort();
+            return sorted[(sorted.Count - 1) >> 1];
+        }
+
         public static double Mean(List<double> xs)
         {
             double s = 0.0;
@@ -395,16 +448,16 @@ namespace TenTides.Tests.EditMode.NetSim
         public static string FormatTable(IReadOnlyList<NetSimRunResult> rows)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("| mức | nội suy TB / p95 / max (m) | khung ngoại suy | bắn được nhận | bỏ vì nhịp / gốc tia | lệch dò trúng TB / p95 / max (m) | rtt server TB (ms) | move bị từ chối | dư địa move | lệch vị trí mình TB / p95 / max (m) |");
+            sb.AppendLine("| mức | nội suy TB / p95 / max (m) | khung ngoại suy | bắn được nhận | bỏ vì nhịp / gốc tia | lệch dò trúng TB / p95 / max (m) | rtt server TB / tua lại max (ms) | move bị từ chối | dư địa move | lệch vị trí mình TB / p95 / max (m) |");
             sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
             foreach (NetSimRunResult r in rows)
             {
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                    "| {0} | {1:0.000} / {2:0.000} / {3:0.00} | {4:0.0}% | {5}/{6} ({7:0.0}%) | {8} / {9} | {10:0.000} / {11:0.00} / {12:0.00} | {13:0} | {14}/{15} | {16:0.00} | {17:0.00} / {18:0.00} / {19:0.00} |",
+                    "| {0} | {1:0.000} / {2:0.000} / {3:0.00} | {4:0.0}% | {5}/{6} ({7:0.0}%) | {8} / {9} | {10:0.000} / {11:0.00} / {12:0.00} | {13:0} / {20:0} | {14}/{15} | {16:0.00} | {17:0.00} / {18:0.00} / {19:0.00} |",
                     r.Name, r.InterpMean, r.InterpP95, r.InterpMax, r.StarvedFraction * 100.0,
                     r.ShotsAccepted, r.Shots, r.AcceptRatio * 100.0, r.RateRejected, r.OriginRejected,
                     r.MissMean, r.MissP95, r.MissMax,
-                    r.RttEstimateMeanMs, r.Rejected, r.Moves, r.MoveMarginMax, r.OwnDevMean, r.OwnDevP95, r.OwnDevMax));
+                    r.RttEstimateMeanMs, r.Rejected, r.Moves, r.MoveMarginMax, r.OwnDevMean, r.OwnDevP95, r.OwnDevMax, r.RewindMaxMs));
             }
 
             return sb.ToString();

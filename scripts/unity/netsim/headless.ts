@@ -2,12 +2,12 @@
 // bot đi qua bộ giả lập mạng xấu (cùng thuật toán với Unity: NetLinkSim, bọc ở mức gói byte của kết nối), chạy N giây rồi ghi số liệu.
 //
 // Bot bắt chước client Unity (NetClient): gửi `move` 15 Hz, dội `rtt`, xử lý `correct` bằng cách đặt thẳng về chỗ server, nội suy người
-// khác bằng đúng PatchClock/Track của client web (đã đối chiếu vector với bản C#), bắn vào chỗ NHÌN THẤY (đã nội suy) mỗi 0,25 s.
+// khác bằng Track của client web + PatchClock của Unity (patchClock.ts; cả hai đã đối chiếu vector với bản C#), bắn vào chỗ NHÌN THẤY (đã nội suy) mỗi 0,25 s.
 // Đối thủ là một người chơi "dummy" do harness lái theo vòng tròn ở độ cao 260 m (không tường, không đồi chắn đạn),
 // cập nhật ngay trước mỗi tick của phòng nên vị trí thật tại mọi tick biết chính xác (đúng như một máy chạy server-side).
 //
 // Chạy (Node ≥ 22; dùng Node 24):  cd apps/server && npx tsx ../../scripts/unity/netsim/headless.ts --profile p150 --secs 60
-//   --profile off|p50|p100|p150|p200|p200l5|RTT/jitter/mất%   --secs 60   --seed 1   --warmup 5   --json out.json
+//   --profile off|p50|p100|p150|p200|p200l5|RTT/jitter/mất%   --secs 60   --seed 1   --warmup 5   --clock fast|legacy   --json out.json
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +19,8 @@ import { BATTLE_ROOM_NAME, IslandState, Messages } from "../../../packages/proto
 import { BattleRoom } from "../../../apps/server/src/battle/BattleRoom.ts";
 import { receive, setMag } from "../../../apps/server/src/battle/kit.ts";
 import { PlayerState } from "../../../packages/protocol/src/index.ts";
-import { INTERP_DELAY, PatchClock, Track } from "../../../apps/client/src/game/netInterp.ts";
+import { INTERP_DELAY, Track } from "../../../apps/client/src/game/netInterp.ts";
+import { FAST, LEGACY, PatchClock } from "./patchClock.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // @colyseus/* nằm trong apps/server/node_modules: nạp bản ESM đúng đường dẫn thật để dùng chung một thể hiện với BattleRoom.ts.
@@ -39,6 +40,8 @@ const { values } = parseArgs({
     json: { type: "string", default: "" },
     "self-speed": { type: "string", default: "8.6" },
     "target-speed": { type: "string", default: "5.6" },
+    // Đồng hồ gói của client: fast = Unity mới (mặc định), legacy = bản web cũ (để so trước/sau).
+    clock: { type: "string", default: "fast" },
   },
 });
 const profile: NetSimProfile = parseProfile(values.profile!);
@@ -78,6 +81,9 @@ const stats = {
   starved: 0,
   frames: 0,
   rttServerMs: [] as number[],
+  rewindMs: [] as number[],
+  /** Chẩn đoán từng phát: tua lại đã dùng, tua lại lý tưởng (khớp chỗ khai trúng nhất), sai lệch ngang ở tua lại đã dùng. */
+  diag: [] as { used: number; ideal: number; missM: number; accepted: boolean }[],
   unknownMsgs: new Map<string, number>(),
 };
 
@@ -163,7 +169,35 @@ try {
   };
   const origFire = sr.fire.bind(sr);
   sr.fire = (...a: unknown[]) => {
-    if (a[0] === myId) serverStats.fireCalls++;
+    if (a[0] === myId) {
+      serverStats.fireCalls++;
+      if (measuring) {
+        stats.rewindMs.push(sr.lag.rewind(myId) * 1000);
+        const o = a[2] as number[];
+        const ray = (a[3] as number[][])[0]!;
+        const d = (a[4] as { d: number }[])[0]!.d;
+        const claim = { x: o[0]! + ray[0]! * d, z: o[2]! + ray[2]! * d };
+        const used = sr.lag.rewind(myId);
+        const now = nowS();
+        const miss = (tau: number) => {
+          const g = targetAt(now - tau);
+          return Math.hypot(g.x - claim.x, g.z - claim.z);
+        };
+        let best = 0;
+        let bestM = Infinity;
+        for (let tau = 0; tau <= 1.2; tau += 0.005) {
+          const m = miss(tau);
+          if (m < bestM) {
+            bestM = m;
+            best = tau;
+          }
+        }
+        const before = serverStats.damaged;
+        const r = origFire(...a);
+        stats.diag.push({ used, ideal: best, missM: miss(used), accepted: serverStats.damaged > before });
+        return r;
+      }
+    }
     return origFire(...a);
   };
   const origShoot = sr.shootRays.bind(sr);
@@ -178,7 +212,7 @@ try {
   };
 
   // ---- client: nhận tin
-  const clock = new PatchClock();
+  const clock = new PatchClock(values.clock === "legacy" ? LEGACY : FAST);
   const track = new Track();
   let measuring = false;
   let selfX = selfPos().x;
@@ -273,8 +307,7 @@ try {
             stats.shotsFired++;
           }
         }
-        const r = sr.lag?.rtt?.get?.(myId);
-        if (r !== undefined && frame % 30 === 0) stats.rttServerMs.push(r * 1000);
+        if (frame % 30 === 0) stats.rttServerMs.push((sr.lag.rttOf ? sr.lag.rttOf(myId) : (sr.lag.rtt.get(myId) ?? 0.1)) * 1000);
       }
     }
 
@@ -307,6 +340,8 @@ try {
       rejectedByLagComp: serverStats.shootRays - serverStats.damaged,
     },
     serverRttEstimateMs: { mean: mean(stats.rttServerMs), max: max(stats.rttServerMs) },
+    diag: stats.diag,
+    serverRewindMs: { mean: mean(stats.rewindMs), p95: pct(stats.rewindMs, 0.95), max: max(stats.rewindMs) },
     link: { inRetransmitted: pipeIn.link.retransmitted, outRetransmitted: pipeOut.link.retransmitted, inSent: pipeIn.link.sent, outSent: pipeOut.link.sent },
     patches: stats.patches,
     otherMessages: Object.fromEntries(stats.unknownMsgs),

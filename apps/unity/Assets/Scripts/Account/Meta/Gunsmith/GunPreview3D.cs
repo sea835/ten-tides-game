@@ -1,9 +1,8 @@
 // Xem trước súng 3D trong Gunsmith: dựng mô hình súng (GLB), ống ngắm và phụ kiện đầu nòng đã chọn, phủ skin, xoay 360° bằng chuột,
 // cuộn để phóng to, vẽ vào RenderTexture bằng camera riêng. Sân khấu đặt xa gốc toạ độ, chỉ camera xem trước thấy (layer riêng),
-// đèn điểm tầm ngắn nên không ảnh hưởng cảnh sảnh. Hủy khi đóng màn.
+// đèn điểm tầm ngắn nên không ảnh hưởng cảnh sảnh. Hủy khi đóng màn. Vật liệu skin do SkinMaterialSet dựng (dùng chung với súng trong trận).
 // TS: apps/client/src/gunsmith/GunsmithScreen.tsx dòng 24–93 (Centered, GunStage)
 using System;
-using System.Collections.Generic;
 using TenTides.Core.Meta;
 using TenTides.Core.Weapons;
 using TenTides.Weapons;
@@ -39,10 +38,7 @@ namespace TenTides.Account.Meta.Gunsmith
         private readonly Camera _camera;
         private readonly Transform _modelHolder;
         private readonly RenderTexture _rt;
-        private readonly List<Material> _created = new List<Material>();
-        private readonly List<Material> _neon = new List<Material>();
-        private readonly List<Color> _neonBase = new List<Color>();
-        private readonly Dictionary<string, Texture2D> _tiles = new Dictionary<string, Texture2D>();
+        private readonly SkinMaterialSet _skins;
         private GameObject _model;
         private float _yaw = 35f;
         private float _pitch = 14f;
@@ -54,6 +50,7 @@ namespace TenTides.Account.Meta.Gunsmith
         {
             _db = db;
             _tables = tables;
+            _skins = new SkinMaterialSet(URPTemplate);
             _rt = new RenderTexture(TextureWidth, TextureHeight, 24, RenderTextureFormat.ARGB32) { name = "GunsmithPreviewRT", antiAliasing = 4 };
             _rt.Create();
             _stage = new GameObject("GunsmithPreviewStage") { hideFlags = HideFlags.HideAndDontSave };
@@ -224,104 +221,10 @@ namespace TenTides.Account.Meta.Gunsmith
             _modelHolder.position = StagePos - (b.center - _modelHolder.position) * k;
         }
 
+        /// <summary>Phủ skin lên thân súng bằng vật liệu dùng chung (SkinMaterialSet); trả số renderer được phủ.</summary>
         private int ApplySkin(Transform body, string skinId)
         {
-            ReleaseMaterials();
-            if (string.IsNullOrEmpty(skinId) || !Skins.ById.TryGetValue(skinId, out SkinDef skin)) return 0;
-            int n = 0;
-            foreach (Renderer r in body.GetComponentsInChildren<Renderer>())
-            {
-                Material[] mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    Material m = MakeSkinMaterial(mats[i], skin);
-                    if (m != null) mats[i] = m;
-                }
-
-                r.sharedMaterials = mats;
-                n++;
-            }
-
-            return n;
-        }
-
-        private Material MakeSkinMaterial(Material source, SkinDef skin)
-        {
-            if (source == null) return null;
-            // Vật liệu của GLB dùng shader glTF (không có _BaseColor...): lấy vật liệu URP Lit của kho vũ khí làm khuôn.
-            Material template = URPTemplate() ?? source;
-            var m = new Material(template) { name = "skin_" + skin.Id, hideFlags = HideFlags.HideAndDontSave };
-            _created.Add(m);
-            SkinFinish f = skin.Finish;
-            Color baseColor = Color.white;
-            float metallic = 0.3f, smooth = 0.45f;
-            Texture2D tile = null;
-            switch (f.Kind)
-            {
-                case SkinFinishKind.Solid:
-                    baseColor = MetaColor.Hex(f.Color);
-                    metallic = (float)f.Metalness;
-                    smooth = 1f - (float)f.Roughness;
-                    break;
-                case SkinFinishKind.Gold:
-                    baseColor = new Color(0.96f, 0.76f, 0.26f);
-                    metallic = 1f;
-                    smooth = 0.82f;
-                    break;
-                case SkinFinishKind.Chrome:
-                    baseColor = new Color(0.9f, 0.92f, 0.95f);
-                    metallic = 1f;
-                    smooth = 0.95f;
-                    break;
-                case SkinFinishKind.Neon:
-                    baseColor = new Color(0.04f, 0.05f, 0.07f);
-                    metallic = 0.5f;
-                    smooth = 0.6f;
-                    break;
-                default:
-                    if (!_tiles.TryGetValue(skin.Id, out tile))
-                    {
-                        tile = SkinArt.BakeTile(f);
-                        _tiles[skin.Id] = tile;
-                    }
-
-                    break;
-            }
-
-            SetColor(m, "_BaseColor", baseColor);
-            SetColor(m, "_Color", baseColor);
-            if (tile != null)
-            {
-                if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", tile); m.SetTextureScale("_BaseMap", new Vector2(3f, 3f)); }
-                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tile);
-            }
-            else
-            {
-                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
-            }
-
-            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
-            if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
-            if (f.Kind == SkinFinishKind.Neon && m.HasProperty("_EmissionColor"))
-            {
-                Color glow = MetaColor.Hex(f.Color) * (float)Math.Max(0.3, f.Glow * 0.28);
-                // Thân tối pha ít màu skin để còn thấy hình khối dưới ánh sáng.
-                Color tint = MetaColor.Hex(f.Color);
-                SetColor(m, "_BaseColor", new Color(tint.r * 0.12f + 0.02f, tint.g * 0.12f + 0.02f, tint.b * 0.12f + 0.03f, 1f));
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                m.SetColor("_EmissionColor", glow);
-                if (m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", null);
-                _neon.Add(m);
-                _neonBase.Add(glow);
-            }
-            else if (m.HasProperty("_EmissionColor"))
-            {
-                m.SetColor("_EmissionColor", Color.black);
-            }
-
-            return m;
+            return _skins.Bind(body, skinId).Count;
         }
 
         private Material URPTemplate()
@@ -332,26 +235,11 @@ namespace TenTides.Account.Meta.Gunsmith
             return null;
         }
 
-        private static void SetColor(Material m, string prop, Color c)
-        {
-            if (m.HasProperty(prop)) m.SetColor(prop, c);
-        }
-
-        private void ReleaseMaterials()
-        {
-            foreach (Material m in _created)
-                if (m != null) Object.DestroyImmediate(m);
-            _created.Clear();
-            _neon.Clear();
-            _neonBase.Clear();
-        }
-
         private void ClearModel()
         {
             if (_model != null) Object.DestroyImmediate(_model);
             _model = null;
             SkinnedRenderers = 0;
-            ReleaseMaterials();
         }
 
         // ------------------------------------------------------------------ điều khiển
@@ -375,13 +263,7 @@ namespace TenTides.Account.Meta.Gunsmith
             if (_disposed) return;
             _clock += dt;
             if (autoRotate) _yaw = Mathf.Repeat(_yaw + 5.4f * dt, 360f);
-            if (_neon.Count > 0)
-            {
-                // Nhịp sáng skin neon (pulseNeon của bản web): 0,75–1,25 lần.
-                float k = 1f + 0.25f * Mathf.Sin(_clock * 3.1f);
-                for (int i = 0; i < _neon.Count; i++) if (_neon[i] != null) _neon[i].SetColor("_EmissionColor", _neonBase[i] * k);
-            }
-
+            // Nhịp sáng skin neon (0,75–1,25 lần) do shader tính theo _Time.
             Render();
         }
 
@@ -401,9 +283,7 @@ namespace TenTides.Account.Meta.Gunsmith
             if (_disposed) return;
             _disposed = true;
             ClearModel();
-            foreach (Texture2D t in _tiles.Values)
-                if (t != null) Object.DestroyImmediate(t);
-            _tiles.Clear();
+            _skins.Dispose();
             if (_camera != null) _camera.targetTexture = null;
             if (_stage != null) Object.DestroyImmediate(_stage);
             if (_rt != null)

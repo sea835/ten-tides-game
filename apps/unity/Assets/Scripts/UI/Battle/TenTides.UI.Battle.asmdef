@@ -3,6 +3,7 @@
     "rootNamespace": "TenTides.UI.Battle",
     "references": [
         "TenTides.UI",
+        "TenTides.Audio",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Player",

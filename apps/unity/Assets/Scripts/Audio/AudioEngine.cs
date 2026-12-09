@@ -37,7 +37,7 @@ namespace TenTides.Audio
             public float BaseVolume;
             public float HearingRange;
             public float RefDistance;
-            public int OcclusionWalls;
+            public float OcclusionLoss;
             public float TargetGain;
             public float TargetPan;
             public float TargetCutoff;
@@ -89,7 +89,7 @@ namespace TenTides.Audio
                 UseGunshotCurve = useGunshotCurve;
                 UseDistantCutoff = useDistantCutoff;
                 RefDistance = refDistance;
-                OcclusionWalls = 0;
+                OcclusionLoss = 0f;
                 TargetGain = (float)level;
                 TargetPan = 0f;
                 TargetCutoff = AudioMath.UnfilteredCutoffHz;
@@ -115,7 +115,7 @@ namespace TenTides.Audio
                 IsPositional = false;
                 UseGunshotCurve = false;
                 UseDistantCutoff = false;
-                OcclusionWalls = 0;
+                OcclusionLoss = 0f;
                 TargetGain = 0f;
                 TargetPan = 0f;
                 TargetCutoff = AudioMath.UnfilteredCutoffHz;
@@ -1252,7 +1252,7 @@ namespace TenTides.Audio
             float cutoff = AudioMath.UnfilteredCutoffHz;
             float resQ = 1f;
             float itdSec = 0f;
-            int occlusionWalls = 0;
+            float occlusionLoss = 0f;
             float? dist = null;
 
             if (position.HasValue)
@@ -1281,15 +1281,15 @@ namespace TenTides.Audio
                 float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
                 if (_worldProbe != null && d > 1.5f && _raycastsThisFrame < _maxRaycastsPerFrame)
                 {
-                    occlusionWalls = _worldProbe.CountWallBlockers(listenerPos, position.Value);
+                    occlusionLoss = _worldProbe.MeasureOcclusionLoss(listenerPos, position.Value);
                     _raycastsThisFrame++;
                 }
 
-                float occGain = AudioMath.OcclusionGain(occlusionWalls);
+                float occGain = AudioMath.OcclusionGain(occlusionLoss);
                 gain *= distGain * dirGain * occGain;
                 cutoff = Mathf.Min(
                     maxCutoffOverride,
-                    AudioMath.CombinedCutoffHz(d, frontDot, upDot, occlusionWalls, useDistantCutoff));
+                    AudioMath.CombinedCutoffHz(d, frontDot, upDot, occlusionLoss, useDistantCutoff));
                 resQ = AudioMath.DirectionalResonanceQ(upDot);
                 itdSec = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
             }
@@ -1336,7 +1336,7 @@ namespace TenTides.Audio
                 useGunshotCurve,
                 useDistantCutoff,
                 refDistance);
-            slot.OcclusionWalls = occlusionWalls;
+            slot.OcclusionLoss = occlusionLoss;
             slot.TargetGain = gain;
             slot.TargetPan = pan;
             slot.TargetCutoff = cutoff;
@@ -1420,7 +1420,7 @@ namespace TenTides.Audio
                     PooledVoice v = _pool[idx];
                     if (v.Active && v.IsPositional)
                     {
-                        v.OcclusionWalls = _worldProbe.CountWallBlockers(listenerPos, v.WorldPosition);
+                        v.OcclusionLoss = _worldProbe.MeasureOcclusionLoss(listenerPos, v.WorldPosition);
                         _raycastsThisFrame++;
                     }
                 }
@@ -1429,8 +1429,8 @@ namespace TenTides.Audio
                     SampleLoop loop = _loops[idx - oneShotCount];
                     if (loop != null && loop.IsPositional)
                     {
-                        int walls = _worldProbe.CountWallBlockers(listenerPos, loop.WorldPosition);
-                        loop.SetOcclusionWalls(walls);
+                        float loss = _worldProbe.MeasureOcclusionLoss(listenerPos, loop.WorldPosition);
+                        loop.SetOcclusionLoss(loss);
                         _raycastsThisFrame++;
                     }
                 }
@@ -1457,11 +1457,11 @@ namespace TenTides.Audio
 
             AudioMath.ComputeDirectionalDots(v.WorldPosition, listenerPos, listenerFwd, listenerRight, listenerUp, out float frontDot, out float rightDot, out float upDot);
             float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
-            float occGain = AudioMath.OcclusionGain(v.OcclusionWalls);
+            float occGain = AudioMath.OcclusionGain(v.OcclusionLoss);
 
             v.TargetGain = v.BaseVolume * distGain * dirGain * occGain;
             v.TargetPan = AudioMath.StereoPan(v.WorldPosition, listenerPos, listenerRight);
-            v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, v.OcclusionWalls, v.UseDistantCutoff);
+            v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, v.OcclusionLoss, v.UseDistantCutoff);
             v.TargetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
             v.TargetItdSeconds = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
 

@@ -1,0 +1,18 @@
+{
+    "name": "TenTides.Localization.Bridge",
+    "rootNamespace": "TenTides.Localization.Bridge",
+    "references": [
+        "TenTides.Localization",
+        "TenTides.AccountView",
+        "TenTides.Voice"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

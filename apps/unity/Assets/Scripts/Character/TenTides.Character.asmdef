@@ -6,7 +6,9 @@
         "TenTides.Net",
         "TenTides.Map",
         "TenTides.Settings",
-        "TenTides.Audio"
+        "TenTides.Audio",
+        "TenTides.AccountView",
+        "ColyseusSDK"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -9,7 +9,8 @@ namespace TenTides.AtmosphereView
     /// Gió cho cây/cỏ cao/đồ vặt (B-VIS-5): MapVegetation tạo vật liệu TenTides/Vegetation/Instanced lúc nạp với biên độ
     /// _WindStrength cố định; lớp này ghi lại biên độ gốc của các vật liệu đó (một lần mỗi bản đồ) rồi nhân theo gió
     /// tức thời (WindMath.VegetationScale × cơn giật). Không đổi _WindSpeed: shader tính pha = thời gian × tốc độ, đổi
-    /// tốc độ giữa chừng sẽ làm cây giật cục. Hướng lắc của cây do shader cố định (+x, +0,5z) — xem báo cáo.
+    /// tốc độ giữa chừng sẽ làm cây giật cục. Hướng lắc do shader tự đọc từ biến toàn cục _TT_Wind (AtmosphereController đặt theo
+    /// hướng gió), nên lớp này chỉ lo biên độ.
     /// Chỉ đụng vật liệu tạo lúc chạy (asset .mat không bị sửa).
     /// </summary>
     public sealed class VegetationWind

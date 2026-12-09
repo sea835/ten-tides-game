@@ -75,7 +75,8 @@ namespace TenTides.Net
         [SerializeField] private int maxReconnectRetries = 15;
         [SerializeField] private float logIntervalSeconds = 1f;
 
-        private readonly PatchClock _clock = new PatchClock();
+        // Bám giờ thật nhanh sau đợt gói dồn cục (PatchClock chế độ nhanh): dò trúng có tua lại cần hình người khác đúng giờ.
+        private readonly PatchClock _clock = new PatchClock(true);
         private readonly Dictionary<string, Track> _playerTracks = new Dictionary<string, Track>();
         private readonly List<string> _pruneBuffer = new List<string>();
         private readonly CancellationTokenSource _lifetimeCts = new CancellationTokenSource();

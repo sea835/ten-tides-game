@@ -31,7 +31,7 @@ namespace TenTides.Audio.Lab
 
         /// <summary>
         /// Các âm phương tiện / hoả lực nặng (B-AUD-4/5) để nghe thử: phát bằng AudioEngine.PlayLabVehicleSound(variant, pos, distance).
-        /// Chưa gắn phím trong AudioLabController (xem báo cáo AUD-VEH); test kiểm mọi mục đều có mẫu.
+        /// Nghe ở trang 2 của AudioLab (PageDown; AudioLabPages, AudioLabController.Pages.cs); test kiểm mọi mục đều có mẫu.
         /// </summary>
         public static readonly string[] VehicleVariants = VehicleLabVariants.All;
 

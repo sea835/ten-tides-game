@@ -4,12 +4,13 @@
 // tập {n} của vi và en khớp; cùng một cặp (vi, en) chỉ dùng một khoá (cùng vi nhưng en khác = hai nghĩa, vd "Hoàng hôn" Dusk/Sunset);
 // tệp:dòng nguồn tồn tại.
 // Parser CSV theo RFC 4180, không thư viện ngoài.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CSV_PATH = resolve(ROOT, "apps/unity/Localization/strings.csv");
+const PENDING_DIR = resolve(ROOT, "apps/unity/Localization/pending");
 const HEADER = ["key", "vi", "en", "source"];
 const KEY_RE = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*){2}$/;
 
@@ -75,6 +76,54 @@ function placeholders(s: string): string[] {
   return [...new Set([...s.matchAll(/\{(\d+)\}/g)].map((m) => m[1]))].sort();
 }
 
+// Các tệp chờ gộp Localization/pending/*.csv (chuỗi UI mới của từng việc): cùng luật với bảng chính, thêm
+// "khoá đã có ở strings.csv thì vi/en phải y hệt" và "cặp (vi, en) đã có ở strings.csv thì dùng lại khoá cũ".
+function checkPending(mainRows: string[][], errors: string[]): number {
+  if (!existsSync(PENDING_DIR)) return 0;
+  const mainByKey = new Map<string, string[]>();
+  const mainByPair = new Map<string, string>();
+  for (const r of mainRows.slice(1)) {
+    mainByKey.set(r[0], r);
+    mainByPair.set(`${r[1]}" / "${r[2]}`, r[0]);
+  }
+  let count = 0;
+  const seen = new Map<string, string>();
+  for (const file of readdirSync(PENDING_DIR).filter((f) => f.endsWith(".csv")).sort()) {
+    const rows = parseCsv(readFileSync(resolve(PENDING_DIR, file), "utf8"));
+    if ((rows[0] ?? []).join(",") !== HEADER.join(",")) errors.push(`pending/${file}: header sai`);
+    rows.slice(1).forEach((r, idx) => {
+      const where = `pending/${file} dòng ${idx + 2}`;
+      if (r.length !== HEADER.length) {
+        errors.push(`${where}: có ${r.length} cột, cần ${HEADER.length}`);
+        return;
+      }
+      count++;
+      const [key, vi, en, source] = r;
+      if (!KEY_RE.test(key)) errors.push(`${where}: khoá "${key}" không đúng dạng <màn>.<phần>.<mục>`);
+      if (seen.has(key)) errors.push(`${where}: khoá "${key}" trùng với pending/${seen.get(key)}`);
+      seen.set(key, file);
+      if (vi.trim() === "" || en.trim() === "" || source.trim() === "") errors.push(`${where} (${key}): có ô rỗng`);
+      if (placeholders(vi).join(",") !== placeholders(en).join(",")) errors.push(`${where} (${key}): {n} không khớp`);
+      const main = mainByKey.get(key);
+      if (main) {
+        if (main[1] !== vi || main[2] !== en) errors.push(`${where}: khoá "${key}" đã có ở strings.csv với chuỗi khác`);
+      } else {
+        const other = mainByPair.get(`${vi}" / "${en}`);
+        if (other) errors.push(`${where}: cặp "${vi}" / "${en}" đã có ở strings.csv (khoá ${other}), dùng lại khoá cũ`);
+      }
+      const cut = source.lastIndexOf(":");
+      const path = cut > 0 ? source.slice(0, cut) : source;
+      const lineNo = Number(cut > 0 ? source.slice(cut + 1) : NaN);
+      if (!existsSync(resolve(ROOT, path))) errors.push(`${where} (${key}): không thấy tệp nguồn "${path}"`);
+      else {
+        const total = readFileSync(resolve(ROOT, path), "utf8").split("\n").length;
+        if (!Number.isInteger(lineNo) || lineNo < 1 || lineNo > total) errors.push(`${where} (${key}): dòng nguồn "${source}" nằm ngoài tệp`);
+      }
+    });
+  }
+  return count;
+}
+
 function main(): number {
   const errors: string[] = [];
   const rows = parseCsv(readFileSync(CSV_PATH, "utf8"));
@@ -131,12 +180,15 @@ function main(): number {
     if (keys.size > 1) errors.push(`chuỗi "${vi}" dùng nhiều khoá: ${[...keys].join(", ")}`);
   }
 
+  const pendingCount = checkPending(rows, errors);
+
   if (errors.length > 0) {
-    console.error(`Có ${errors.length} lỗi trong strings.csv:`);
+    console.error(`Có ${errors.length} lỗi trong strings.csv / pending:`);
     for (const e of errors) console.error(`  - ${e}`);
     return 1;
   }
   console.log(`strings.csv: ${body.length} dòng dữ liệu, ${keyLine.size} khoá duy nhất, không lỗi.`);
+  if (pendingCount > 0) console.log(`pending/*.csv: ${pendingCount} dòng, không lỗi.`);
   return 0;
 }
 

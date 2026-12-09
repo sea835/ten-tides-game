@@ -31,6 +31,8 @@ namespace TenTides.AtmosphereView
         [SerializeField] private ReflectionProbe reflectionProbe;
         [Tooltip("Hidden/TenTides/HeightFog (sương theo độ cao); trống thì nạp Resources/TenTidesHeightFog.mat")]
         [SerializeField] private Shader heightFogShader;
+        [Tooltip("Hidden/TenTides/GodRays (tia nắng); trống thì nạp Resources/TenTidesGodRays.mat")]
+        [SerializeField] private Shader godRaysShader;
 
         /// <summary>
         /// Nhân độ sáng mặt trời/trăng của web khi đưa vào URP: AgX LUT nắn vùng sáng cao (cát/nắng) mềm hơn
@@ -83,6 +85,9 @@ namespace TenTides.AtmosphereView
         private bool _hasManualMap;
         private bool _fogHooked;
         private bool _fogTried;
+        private bool _raysHooked;
+        private bool _raysTried;
+        private SkyPaint _paint;
         private float _wetness;
         private float _windTime;
         private WindSample _wind;
@@ -124,6 +129,10 @@ namespace TenTides.AtmosphereView
         public VegetationWind VegetationWind => _vegetationWind;
         /// <summary>Sương theo độ cao đang thay sương Linear cho vật đục (pass Render Graph đã cắm).</summary>
         public bool HeightFogActive => _fogHooked && HeightFogHook.Enabled;
+        /// <summary>Tia nắng đã cắm vào URP (độ mạnh theo giờ/thời tiết/hướng nhìn: <see cref="GodRaysHook.LastStrength"/>).</summary>
+        public bool GodRaysActive => _raysHooked && GodRaysHook.Enabled;
+        /// <summary>Phần vẽ thêm của trời bình minh/hoàng hôn đang áp (B-VIS-6).</summary>
+        public SkyPaint Paint => _paint;
 
         private void OnEnable()
         {
@@ -144,6 +153,12 @@ namespace TenTides.AtmosphereView
                 _fogHooked = false;
             }
             _fogTried = false;
+            if (_raysHooked)
+            {
+                GodRaysHook.Unregister();
+                _raysHooked = false;
+            }
+            _raysTried = false;
             _wetSurfaces.Restore();
             _vegetationWind.Restore();
         }
@@ -168,6 +183,11 @@ namespace TenTides.AtmosphereView
             {
                 _fogTried = true;
                 _fogHooked = HeightFogHook.Register(heightFogShader);
+            }
+            if (!_raysHooked && !_raysTried)
+            {
+                _raysTried = true;
+                _raysHooked = GodRaysHook.Register(godRaysShader);
             }
             if (_wired) return;
             _wired = true;
@@ -367,6 +387,8 @@ namespace TenTides.AtmosphereView
         private void ApplyInternal(in AtmosphereSnapshot s, in WeatherLevels w, float exposure, bool forceProbes)
         {
             float flash = LightningFlash;
+            // Phần vẽ thêm của bình minh/hoàng hôn: màu nắng đậm dần, quầng trời, bóng nhạt, tia nắng.
+            _paint = SkyPaintMath.Compute(in s);
 
             if (sun != null)
             {
@@ -376,7 +398,7 @@ namespace TenTides.AtmosphereView
                 // Đêm: làm dịu bớt màu xanh gắt của ánh trăng để mặt đất không bị loá lơ, vẫn giữ tương phản với lửa nổ/đầu nòng.
                 Color baseCol = s.Night > 0.001f
                     ? Color.Lerp(s.SunColor, new Color(0.76f, 0.84f, 0.96f), s.Night * 0.45f)
-                    : s.SunColor;
+                    : _paint.SunColor;
                 float nightAtten = s.Night > 0.001f ? Mathf.Lerp(1f, 0.68f, s.Night) : 1f;
                 float baseInt = s.SunIntensity * SunGain * nightAtten;
 
@@ -385,6 +407,15 @@ namespace TenTides.AtmosphereView
                     : baseCol;
                 sun.intensity = baseInt + flash * 2.8f;
                 sun.transform.rotation = Quaternion.LookRotation(-toLight);
+                // Nắng thấp: bóng dài nhạt và mềm (ánh trời lấp vào), sát chân trời thì tắt hẳn.
+                if (sun.shadows != LightShadows.None) sun.shadowStrength = _paint.ShadowStrength;
+            }
+            if (_raysHooked)
+            {
+                Vector3 raySun = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z);
+                // Sét loé: tia nắng tắt (không có nắng chiếu); trời đêm/mây kín đã về 0 trong BaseStrength.
+                float rayBase = GodRaysMath.BaseStrength(in s, in w) * (1f - Mathf.Clamp01(flash * 2f));
+                GodRaysHook.SetSun(raySun, _paint.SunColor, rayBase, GodRaysMath.LowSun(s.SunDir.y));
             }
             if (_sunFlare != null)
             {
@@ -406,6 +437,7 @@ namespace TenTides.AtmosphereView
             _vegetationWind.Bind(map);
             float seaLevel = map != null && map.Meta != null ? map.Meta.seaLevel : 0f;
             _fog = AtmosphereFog.Build(in s, in w, seaLevel);
+            _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w);
             bool heightFog = HeightFogActive;
             AtmosphereFog.PushGlobals(in _fog, heightFog);
 
@@ -426,6 +458,12 @@ namespace TenTides.AtmosphereView
                     _sky.SetFloat("_Storm", Mathf.Max(w.Storm, w.Rain * 0.6f));
                     _sky.SetFloat(SkyFlashId, flash);
                     _sky.SetFloat("_CloudDrift", _cloudDrift);
+                    if (_sky.HasProperty("_SunGlow"))
+                    {
+                        _sky.SetFloat("_SunGlow", _paint.Golden);
+                        _sky.SetColor("_GlowColor", _paint.GlowColor);
+                        _sky.SetColor("_AntiColor", _paint.AntiColor);
+                    }
                 }
                 else
                 {

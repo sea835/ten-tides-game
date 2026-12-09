@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Colyseus;
-using TenTides.Audio;
 using TenTides.Core.Comms;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -486,6 +485,8 @@ namespace TenTides.CommsView
         {
             if (msg == null) return;
             commsWorld?.AddPing(msg, myId, nowMs);
+            // Bíp theo loại ping. TS: CommsHud.tsx dòng 27–30.
+            RadioAudio.PlayPing(msg.kind);
         }
 
         /// <summary>Gọi khi nhận RadioBroadcast (cả trong game thật lẫn test giả).</summary>
@@ -494,10 +495,8 @@ namespace TenTides.CommsView
             if (msg == null) return;
             if (string.IsNullOrEmpty(msg.line) || !CommsRules.RadioText.ContainsKey(msg.line)) return;
             _radioFeed.Push(msg, myId ?? "", nowMs);
-            if (Application.isPlaying && AudioEngine.Instance != null)
-            {
-                AudioEngine.Instance.PlaySample("radio", bus: Bus.Ui);
-            }
+            // Qua RadioChannel (lọc bộ đàm, xè bấm/nhả) thay vì mẫu "radio" thẳng ra bus UI. TS: CommsHud.tsx dòng 33–34.
+            RadioAudio.PlayRadioLine();
         }
 
         /// <summary>Gọi khi nhận ChatBroadcast (cả trong game thật lẫn test giả).</summary>

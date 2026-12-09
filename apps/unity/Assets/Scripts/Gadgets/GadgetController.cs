@@ -551,6 +551,22 @@ namespace TenTides.GadgetsView
             }
         }
 
+        /// <summary>
+        /// Tiếng dao trúng người (đầu ra của ClientPick): trễ 0,14 s sau nhát vung, ở ngực mục tiêu (cao 1,2 m), nghe như đâm vào thịt.
+        /// TS: apps/client/src/game/battle/Shooter.tsx dòng 474–478 (playKnifeHit sau setTimeout 140 ms).
+        /// </summary>
+        private void PlayKnifeHitSfx(string target)
+        {
+            if (string.IsNullOrEmpty(target)) return;
+            for (int i = 0; i < _meleeBodies.Count; i++)
+            {
+                Melee.Body b = _meleeBodies[i];
+                if (b.Id != target) continue;
+                DetailSfxHooks.KnifeHit(NetClient.WebToUnityPosition(b.X, b.Y + 1.2, b.Z), flesh: true, delay: 0.14f);
+                return;
+            }
+        }
+
         private bool TryTriggerMelee(IslandState state, string myId, PlayerState me, double nowMs)
         {
             if (!Melee.CooldownPassed(nowMs, _lastMeleeAtMs))
@@ -565,6 +581,7 @@ namespace TenTides.GadgetsView
             if (TrySendMelee(msg))
             {
                 DetailSfxHooks.KnifeSwing(); // âm thanh: vung dao (B-AUD-8)
+                PlayKnifeHitSfx(target);
                 playerMotor?.NotifyWeaponFire(nowMs, viewYawWeb);
                 return true;
             }

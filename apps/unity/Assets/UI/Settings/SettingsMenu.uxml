@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="SettingsMenu.uss" />
+    <Style src="SettingsMenu.uss" /><ui:Template name="GeneralTab" src="GeneralTab.uxml" />
     <ui:VisualElement name="settings-overlay" class="st-overlay" picking-mode="Ignore">
         <ui:VisualElement name="settings-modal" class="st-modal">
             <!-- Header -->
@@ -19,7 +19,7 @@
                 <ui:Button name="tab-graphics" text="Đồ hoạ" class="st-tab" />
                 <ui:Button name="tab-audio" text="Âm thanh" class="st-tab" />
                 <ui:Button name="tab-keys" text="Phím" class="st-tab" />
-                <ui:Button name="tab-accessibility" text="Trợ năng" class="st-tab" />
+                <ui:Button name="tab-accessibility" text="Trợ năng" class="st-tab" /><ui:Button name="tab-general" text="Chung" class="st-tab" />
             </ui:VisualElement>
 
             <!-- Conflict Banner (Phím tab) -->
@@ -442,6 +442,17 @@
                             <ui:Label name="aud-ui-val" text="100%" class="st-val-badge" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Ù tai sau nổ gần" class="st-row-title" />
+                            <ui:Label text="Tắt để bỏ tiếng rít trong tai khi nổ rất gần (vẫn nghe bí tiếng một lúc)." class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="aud-tinnitus" class="st-toggle" />
+                            <ui:Label name="aud-tinnitus-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- TAB 4: PHÍM -->
@@ -506,7 +517,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
-            </ui:ScrollView>
+            <ui:Instance template="GeneralTab" /></ui:ScrollView>
 
             <!-- Footer -->
             <ui:VisualElement class="st-footer">

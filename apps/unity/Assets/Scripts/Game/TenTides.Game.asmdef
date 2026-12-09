@@ -5,6 +5,7 @@
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.UI",
+        "TenTides.AccountView",
         "TenTides.Weapons",
         "TenTides.Player",
         "TenTides.Input",
@@ -12,7 +13,8 @@
         "TenTides.CommsView",
         "TenTides.Settings",
         "ColyseusSDK",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "TenTides.Bench"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,0 +1,18 @@
+{
+    "name": "TenTides.Editor.Localization",
+    "rootNamespace": "TenTides.EditorTools.Localization",
+    "references": [
+        "TenTides.Localization"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

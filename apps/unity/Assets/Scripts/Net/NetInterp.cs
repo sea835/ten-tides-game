@@ -13,15 +13,40 @@ namespace TenTides.Net
 
     /// <summary>
     /// Đồng hồ nhịp gói: thời điểm (giây) của từng gói, làm mượt quanh nhịp đều của server.
-    /// Port từ apps/client/src/game/netInterp.ts.
+    /// Port từ apps/client/src/game/netInterp.ts dòng 21–47, thêm chế độ bám nhanh (<c>fastCatchUp</c>).
+    /// <para>
+    /// Sau một quãng nghẽn (TCP gửi lại sau RTO ≥ 200 ms) các gói tới dồn cục; mỗi gói dồn được đẩy thêm một nhịp, nên đồng hồ chạy
+    /// TRƯỚC giờ thật và hình người khác bị vẽ lệch (thấy chỗ cũ/mới sai) nhiều giây trong lúc kéo 10% mỗi gói. Chế độ nhanh: gói đến
+    /// SỚM hơn dự đoán (đồng hồ đang chạy trước) thì kéo 50% mỗi gói; gói đến muộn vẫn kéo 10% (có thể chỉ là một lần nghẽn,
+    /// không để một gói muộn kéo hình về sau). Đo bằng scripts/unity/netsim ở 150 ms/2% mất gói: tỉ lệ phát bắn được server nhận
+    /// 77,8 → 92,8% (dung sai cũ) và 95,4 → 97,8% (dung sai theo vận tốc của server mới), xem docs/NET-REAL.md §5.
+    /// </para>
     /// </summary>
     public sealed class PatchClock
     {
+        /// <summary>Hệ số kéo về giờ đến thật mỗi gói (bản web).</summary>
+        public const double PullGain = 0.1;
+        /// <summary>Hệ số kéo khi gói đến sớm hơn dự đoán, chế độ bám nhanh.</summary>
+        public const double EarlyPullGain = 0.5;
+        /// <summary>Lệch quá ngưỡng này (s) thì đặt thẳng về giờ đến.</summary>
+        public const double SnapError = 0.25;
+
         public double Time { get; private set; } = double.NegativeInfinity;
         public double Interval { get; private set; } = 0.05;
         public int Count { get; private set; }
+        /// <summary>true: kéo nhanh khi gói đến sớm hơn dự đoán. false: đúng bản web (vector netInterp.json).</summary>
+        public bool FastCatchUp { get; }
 
         private double _raw = double.NegativeInfinity;
+
+        public PatchClock() : this(false)
+        {
+        }
+
+        public PatchClock(bool fastCatchUp)
+        {
+            FastCatchUp = fastCatchUp;
+        }
 
         public void Reset()
         {
@@ -50,7 +75,8 @@ namespace TenTides.Net
 
             double predicted = Time + Interval;
             double err = now - predicted;
-            Time = Math.Abs(err) > 0.25 ? now : predicted + err * 0.1;
+            double gain = FastCatchUp && err < 0.0 ? EarlyPullGain : PullGain;
+            Time = Math.Abs(err) > SnapError ? now : predicted + err * gain;
             return Time;
         }
     }

@@ -1,0 +1,33 @@
+{
+    "name": "TenTides.Tests.EditMode.Localization",
+    "rootNamespace": "TenTides.Tests.EditMode.Localization",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Localization",
+        "TenTides.Localization.Bridge",
+        "TenTides.Editor.Localization",
+        "TenTides.AccountView",
+        "TenTides.Voice",
+        "TenTides.Settings",
+        "TenTides.Input",
+        "TenTides.UI.Settings",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

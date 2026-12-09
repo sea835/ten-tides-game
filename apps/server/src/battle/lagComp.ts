@@ -14,10 +14,31 @@ export const LAG_WINDOW = 1;
 export const LAG_INTERP = 0.1;
 /** Tua lại tối đa chừng này giây (chống khai trễ giả để bắn vào chỗ người ta đã rời đi). */
 export const LAG_MAX_REWIND = 0.6;
-/** Dung sai ngang khi đã tua lại (m); không có lịch sử thì dùng dung sai cũ của checkBodyPoint. */
+/** Dung sai ngang khi đã tua lại (m) cho người đứng yên; không có lịch sử thì dùng dung sai cũ của checkBodyPoint. */
 export const LAG_SLACK = 0.5;
+/**
+ * Người đang chạy được nới thêm dung sai bằng quãng họ đi trong chừng này giây: phát bắn bị nghẽn mạng (TCP gửi lại sau RTO ≥ 200 ms)
+ * tới server muộn hơn rtt đã đo, và người chạy 5,6 m/s lệch 0,5 m chỉ sau 89 ms. Người đứng yên không được nới.
+ */
+export const LAG_SLACK_RUN_TIME = 0.1;
+/** Phần nới thêm tối đa (m): chạy nước rút 8,6 m/s cũng chỉ nới tới mức này. */
+export const LAG_SLACK_RUN_MAX = 0.8;
+/** Đo vận tốc ngang của người bị bắn trên quãng này (giây). */
+const SPEED_WINDOW = 0.1;
+/**
+ * Sau một quãng nghẽn mạng các phát bắn tới dồn cục. Giới hạn tốc độ bắn tính kiểu "xô token" (GCRA): một phát được tới sớm hơn
+ * nhịp tối đa chừng này giây, nhưng nợ được ghi lại nên tốc độ trung bình vẫn không vượt rpm (chỉ cho thêm ~2 phát bắn dồn cục).
+ */
+export const LAG_FIRE_BURST = 0.15;
 /** Chưa đo được rtt thì giả định chừng này giây. */
 const DEFAULT_RTT = 0.1;
+/**
+ * Ước lượng rtt lấy TRUNG VỊ của chừng này mẫu gần nhất (mẫu đến mỗi giây, nên nhớ ~9 s). Một lần nghẽn (TCP gửi lại sau RTO ≥ 200 ms)
+ * chỉ làm hỏng một hai mẫu; trung bình trượt cũ (0,7 / 0,3) mang số đó thêm 3–5 s, trung vị thì bỏ hẳn nó.
+ */
+export const LAG_RTT_SAMPLES = 9;
+/** Một mẫu rtt chỉ được tính tối đa chừng này giây (khớp LAG_MAX_REWIND − LAG_INTERP): chặn mẫu khổng lồ và khai trễ giả. */
+export const LAG_RTT_CAP = 0.5;
 
 /** Phần của PlayerState dùng để dò đạn. */
 export interface PlayerPose {
@@ -39,8 +60,8 @@ const angleLerp = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b
 
 export class LagComp {
   private rings = new Map<string, Sample[]>();
-  /** rtt làm mượt (giây) của từng người chơi thật (máy không có). */
-  private rtt = new Map<string, number>();
+  /** Vài mẫu rtt gần nhất (giây, đã chặn trên) của từng người chơi thật (máy không có). */
+  private rtt = new Map<string, number[]>();
 
   /** Ghi tư thế hiện tại của mọi người (gọi mỗi tick); bỏ người đã rời phòng. */
   record(players: Iterable<[string, PlayerPose]>, nowMs: number) {
@@ -56,12 +77,24 @@ export class LagComp {
     for (const id of this.rings.keys()) if (!seen.has(id)) this.rings.delete(id);
   }
 
-  /** Ghi một lần đo rtt (ms), làm mượt dần. */
+  /** Ghi một lần đo rtt (ms): giữ LAG_RTT_SAMPLES mẫu gần nhất, mỗi mẫu bị chặn ở LAG_RTT_CAP. */
   noteRtt(id: string, ms: number) {
     if (!Number.isFinite(ms) || ms < 0) return;
-    const s = Math.min(1, ms / 1000);
-    const prev = this.rtt.get(id);
-    this.rtt.set(id, prev === undefined ? s : prev * 0.7 + s * 0.3);
+    let ring = this.rtt.get(id);
+    if (!ring) this.rtt.set(id, (ring = []));
+    ring.push(Math.min(LAG_RTT_CAP, ms / 1000));
+    if (ring.length > LAG_RTT_SAMPLES) ring.shift();
+  }
+
+  /**
+   * rtt bền (giây) của `id`: trung vị các mẫu gần nhất. Chưa đủ ba mẫu thì lấy mẫu nhỏ hơn (trung vị dưới), vì một mẫu đầu bị
+   * nghẽn không được kéo tua lại ra xa; chưa có mẫu nào thì DEFAULT_RTT.
+   */
+  rttOf(id: string): number {
+    const ring = this.rtt.get(id);
+    if (!ring || ring.length === 0) return DEFAULT_RTT;
+    const sorted = [...ring].sort((a, b) => a - b);
+    return sorted[(sorted.length - 1) >> 1]!;
   }
 
   forget(id: string) {
@@ -71,7 +104,19 @@ export class LagComp {
 
   /** Cần tua lại bao nhiêu giây cho phát bắn của `shooter`. */
   rewind(shooter: string): number {
-    return Math.min(LAG_MAX_REWIND, (this.rtt.get(shooter) ?? DEFAULT_RTT) + LAG_INTERP);
+    return Math.min(LAG_MAX_REWIND, this.rttOf(shooter) + LAG_INTERP);
+  }
+
+  /**
+   * Dung sai ngang (m) khi dò phát bắn vào `id` ở giây `t`: LAG_SLACK, cộng quãng người đó đi trong LAG_SLACK_RUN_TIME giây
+   * (vận tốc ngang đo trên SPEED_WINDOW quanh `t`), tối đa LAG_SLACK_RUN_MAX. Người đứng yên hay chưa đủ lịch sử: LAG_SLACK.
+   */
+  slackAt(id: string, t: number): number {
+    const a = this.poseAt(id, t - SPEED_WINDOW);
+    const b = this.poseAt(id, t);
+    if (!a || !b) return LAG_SLACK;
+    const speed = Math.hypot(b.x - a.x, b.z - a.z) / SPEED_WINDOW;
+    return LAG_SLACK + Math.min(LAG_SLACK_RUN_MAX, speed * LAG_SLACK_RUN_TIME);
   }
 
   /**

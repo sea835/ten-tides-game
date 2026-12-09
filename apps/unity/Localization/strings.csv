@@ -658,3 +658,206 @@ voice.settings.nobody,Chưa có ai khác trong phòng để nghe.,Nobody else is
 voice.settings.peers,Người trong phòng,Players in the room,apps/unity/Assets/Scripts/Voice/VoiceText.cs:41
 voice.settings.mute,Tắt tiếng người này,Mute this player,apps/unity/Assets/Scripts/Voice/VoiceText.cs:42
 voice.settings.unmute,Bật lại tiếng,Unmute,apps/unity/Assets/Scripts/Voice/VoiceText.cs:43
+hud.pause.voice,Giọng nói…,Voice chat…,apps/unity/Assets/UI/Hud/BattleHud.uxml:324
+settings.tab.general,Chung,General,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:22
+settings.general.head,NGÔN NGỮ,LANGUAGE,apps/unity/Assets/UI/Settings/GeneralTab.uxml:4
+settings.general.language,Ngôn ngữ giao diện,Interface language,apps/unity/Assets/UI/Settings/GeneralTab.uxml:8
+settings.general.languageDesc,"Đổi ngay, không cần vào lại trận. Mặc định theo ngôn ngữ của máy.","Applies instantly, no need to rejoin the match. Defaults to your system language.",apps/unity/Assets/UI/Settings/GeneralTab.uxml:9
+hud.buy.title,Cửa hàng,Shop,apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:69
+hud.buy.footer,B hoặc Esc để đóng · bấm ra ngoài để điều khiển tiếp,B or Esc to close · click outside to resume control,apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:109
+hud.buy.tabGuns,Súng,Guns,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:147
+hud.buy.tabSights,Ống ngắm,Scopes,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:148
+hud.buy.tabAttachments,Phụ kiện,Attachments,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:149
+hud.buy.tabAmmo,Đạn,Ammo,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:150
+hud.buy.tabGear,Giáp · ném · hồi máu,Armor · throwables · healing,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:151
+hud.buy.tabOutfit,Trang phục,Outfit,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:152
+hud.buy.classPistol,Súng lục,Pistol,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:130
+hud.buy.classSmg,Tiểu liên,SMG,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:131
+hud.buy.classAr,Súng trường,Rifle,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:132
+hud.buy.classLmg,Súng máy,Machine gun,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:133
+hud.buy.classDmr,Súng bắn tỉa bán tự động,Designated marksman rifle,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:134
+hud.buy.classSniper,Súng bắn tỉa,Sniper rifle,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:135
+hud.buy.classLauncher,Chống tăng,Anti-tank,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:137
+hud.buy.noteGuns,"M249, AWM và giáp, mũ cấp 3 chỉ có trong Kho vũ khí, trên tàu và ở bãi mìn. Mua súng được tặng 2 băng đạn.","The M249, AWM and level 3 armor and helmets are only found in the Armory, on ships and in minefields. Buying a gun includes 2 magazines.",apps/unity/Assets/Scripts/UI/BuyCatalog.cs:162
+hud.buy.noteAttachments,"Mua hay nhặt phụ kiện thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp còn trống chỗ), món cũ cùng chỗ rơi xuống đất. Băng mở rộng thay nhanh chỉ nhặt được ở kho vũ khí.",Buying or picking up an attachment fits it to the gun you are holding (or a compatible gun with a free slot); the old part in that slot drops to the ground. The quick-swap extended magazine can only be picked up in the Armory.,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:164
+hud.buy.noteSights,"Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Shift khi nhìn qua ống để nín thở (giữ vững tay). Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).","Buying or picking up a scope fits it to the gun you are holding (or the best-fitting gun); the old scope drops to the ground. The 8x scope can only be picked up in the Armory, on ships. The 15x scope fits long-range sniper rifles (DMR and above), the 20x scope fits sniper rifles only; rifles and machine guns take up to 8x. Hold Shift while looking through a scope to hold your breath (steady your aim). With a lens scope, PageUp/PageDown adjusts the zeroing range (bullets drop along a trajectory, so aim higher at long range or use the holdover marks).",apps/unity/Assets/Scripts/UI/BuyCatalog.cs:166
+hud.buy.secArmor,Giáp và mũ,Armor and helmets,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:369
+hud.buy.secThrow,"Ném, gài",Throwables and traps,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:393
+hud.buy.secHeal,Hồi máu,Healing,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:403
+hud.buy.subDamage,{0} sát thương,{0} damage,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+hud.buy.subRpm,{0} phát/phút,{0} rounds/min,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+hud.buy.subMag,băng {0},mag {0},apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+hud.buy.subVelocity,đạn bay {0} m/s,bullet speed {0} m/s,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+hud.buy.subZoom,phóng {0}x,{0}x zoom,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+hud.buy.subScope,ống kính,scope lens,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+hud.buy.subReflex,kính phản xạ,reflex sight,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+hud.buy.subFits,lắp cho {0},fits {0},apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+hud.buy.subFitsAll,mọi súng,all guns,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:281
+hud.buy.subRecoilV,giảm {0}% giật dọc,{0}% less vertical recoil,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:323
+hud.buy.subRecoilH,giảm {0}% giật ngang,{0}% less horizontal recoil,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:324
+hud.buy.subSpread,chụm hơn {0}%,{0}% tighter spread,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:325
+hud.buy.subMagBonus,thêm khoảng {0}% đạn mỗi băng,about {0}% more rounds per magazine,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:326
+hud.buy.subReload,thay đạn nhanh hơn {0}%,{0}% faster reload,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:327
+hud.buy.subProne,nằm sấp giảm {0}% giật,{0}% less recoil when prone,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:328
+hud.buy.subQuiet,tiếng súng nhỏ,quiet shots,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:329
+hud.buy.subFlashless,không loé lửa,no muzzle flash,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:330
+hud.buy.subDualMag,lật băng nhanh gấp đôi,twice as fast magazine flip,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:331
+hud.buy.subAttachment,phụ kiện,attachment,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:332
+hud.buy.subPack,{0} viên · dùng cho {1},{0} rounds · for {1},apps/unity/Assets/Scripts/UI/BuyCatalog.cs:353
+hud.buy.subBlockBody,chặn {0}% sát thương thân,blocks {0}% of body damage,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:370
+hud.buy.subBlockHead,chặn {0}% sát thương đầu,blocks {0}% of head damage,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:385
+hud.buy.subWornArmor,đang mặc,worn,apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:271
+hud.buy.subWornHelmet,đang đội,worn,apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:272
+hud.buy.subCarry,mang tối đa {0},carry up to {0},apps/unity/Assets/Scripts/UI/BuyCatalog.cs:393
+hud.buy.subHeal,+{0} máu (tối đa {1}),+{0} HP (max {1}),apps/unity/Assets/Scripts/UI/BuyCatalog.cs:404
+hud.buy.outfitDesert,Sa mạc,Desert,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:113
+hud.buy.outfitUrban,Thành phố,Urban,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:114
+hud.buy.outfitDigital,Kỹ thuật số,Digital,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:115
+hud.buy.outfitGhillie,Ghillie (nấp cỏ),Ghillie (grass camo),apps/unity/Assets/Scripts/UI/BuyCatalog.cs:117
+hud.buy.weaponIgla,Tên lửa vác vai IGLA,IGLA shoulder-fired missile,apps/unity/Assets/Data/Tables/weapons.json:401
+hud.battle.quickCount4,4 NỔ ×{0},4 FRAG ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1432
+hud.battle.quickCount5,5 KHÓI ×{0},5 SMOKE ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1433
+hud.battle.quickCount6,6 CHOÁNG ×{0},6 STUN ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1434
+hud.battle.quickCount7,7 MÌN ×{0},7 MINE ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1435
+hud.battle.quickCount8,8 BĂNG ×{0},8 BANDAGE ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1436
+hud.battle.quickCount9,9 TÚI Y TẾ ×{0},9 MEDKIT ×{0},apps/unity/Assets/Scripts/UI/HudView.cs:1437
+account.panel.title,TÀI KHOẢN,ACCOUNT,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:7
+account.panel.login,Đăng nhập,Sign in,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:15
+account.panel.register,Đăng ký,Register,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:16
+account.panel.username,Tên đăng nhập,Username,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:18
+account.panel.password,Mật khẩu,Password,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:20
+account.panel.guest,Chơi khách,Play as guest,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:24
+account.panel.skinsOwned,Skin đang có,Skins owned,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:50
+account.panel.pityEpic,Bảo hiểm Sử thi,Epic pity,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:54
+account.panel.pityLegend,Bảo hiểm Huyền thoại,Legendary pity,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:58
+account.panel.logout,Đăng xuất,Sign out,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:65
+account.panel.retry,Thử lại,Retry,apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:71
+account.status.connecting,Đang kết nối...,Connecting...,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:183
+account.status.connectingServer,Đang kết nối tới server...,Connecting to the server...,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:229
+settings.keys.mouseLeft,Chuột trái,Left mouse button,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:269
+settings.keys.mouseRight,Chuột phải,Right mouse button,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:270
+settings.keys.mouseMiddle,Chuột giữa,Middle mouse button,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:271
+settings.keys.mouseForward,Chuột phụ 1,Mouse button 4,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:272
+settings.keys.mouseBack,Chuột phụ 2,Mouse button 5,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:273
+settings.keys.mouseWheel,Cuộn chuột,Mouse wheel,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:274
+hud.class.assault,Đột Kích,Assault,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:62
+hud.class.support,Quân Nhu,Support,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:76
+hud.class.engineer,Kỹ Thuật,Engineer,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:83
+hud.class.recon,Bắn Tỉa,Sniper,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:69
+hud.buy.sightName,Ống {0}x,{0}x scope,apps/unity/Assets/Data/Tables/sights.json:44
+war.command.title,BẢN ĐỒ CHỈ HUY,COMMAND MAP,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:6
+war.command.selected,{0} lính đã chọn,{0} soldiers selected,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:10
+war.command.helpSelect,[Kéo chuột trái] chọn,[Drag left mouse] select,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:11
+war.command.helpAttack,[Chuột phải] đánh chiếm (kéo để tô vùng),[Right click] attack and capture (drag to paint an area),apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:12
+war.command.helpHold,[Shift]+[Chuột phải] nấp giữ,[Shift]+[Right click] take cover and hold,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:13
+war.command.helpGroups,[A] tất cả · [Q] tổ mình · [X] thả tự do,[A] all · [Q] my squad · [X] free roam,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:14
+war.command.close,[M] đóng,[M] close,apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:15
+lobby.account.chip,Tài khoản,Account,apps/unity/Assets/UI/Lobby/Lobby.uxml:10
+account.chip.signIn,Đăng nhập / Đăng ký,Sign in / Register,apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:160
+account.chip.offline,Ngoại tuyến,Offline,apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:166
+account.chip.nameLocked,Đã đăng nhập: dùng tên tài khoản,Signed in: using your account name,apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:188
+account.err.timeout,Hết thời gian,Timed out,apps/unity/Assets/Scripts/Account/AccountMessages.cs:21
+account.err.noAnswer,Server không trả lời kịp. Thử lại sau.,The server did not answer in time. Try again later.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:22
+account.err.unexpected,Có lỗi không mong muốn. Thử lại sau.,Something unexpected went wrong. Try again later.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:25
+account.err.server,Lỗi server (mã {0}),Server error (code {0}),apps/unity/Assets/Scripts/Account/AccountMessages.cs:32
+account.err.notJson,Dữ liệu không phải JSON.,The data is not JSON.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:42
+account.err.badData,Dữ liệu không hợp lệ.,The data is not valid.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:43
+account.err.tooLarge,Dữ liệu gửi lên quá lớn.,The data sent is too large.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:44
+account.err.noSession,Chưa đăng nhập hoặc phiên đã hết hạn.,"Not signed in, or the session has expired.",apps/unity/Assets/Scripts/Account/AccountMessages.cs:45
+account.err.noRoute,Không có đường này.,No such route.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:46
+account.err.rateLimit,"Thử quá nhiều lần, đợi một phút rồi thử lại.",Too many attempts. Wait a minute and try again.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:47
+account.err.noDatabase,Server chưa bật tài khoản (chưa có database).,The server has accounts turned off (no database).,apps/unity/Assets/Scripts/Account/AccountMessages.cs:48
+account.err.serverFault,"Server gặp lỗi, thử lại sau.",The server hit an error. Try again later.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:49
+account.err.nameTaken,Tên này đã có người dùng.,This name is already taken.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:50
+account.err.badLogin,Sai tên đăng nhập hoặc mật khẩu.,Wrong username or password.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:51
+account.err.locked,Mục này chưa mở khoá.,This item is not unlocked yet.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:52
+account.err.skinNoFit,Skin này không lắp được lên khẩu đó.,This skin does not fit that gun.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:53
+account.err.skinNotOwned,Bạn chưa có skin này.,You do not own this skin.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:54
+account.err.noCoins,Không đủ xu.,Not enough coins.,apps/unity/Assets/Scripts/Account/AccountMessages.cs:55
+account.panel.create,Tạo tài khoản,Create account,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:134
+account.panel.registerHint,"3–20 ký tự (chữ, số, . _ -), mật khẩu từ 6 ký tự. Tài khoản mới được 1000 xu.","3–20 characters (letters, digits, . _ -), password of at least 6 characters. New accounts get 1000 coins.",apps/unity/Assets/Scripts/Account/AccountPanelController.cs:135
+account.status.creating,Đang tạo tài khoản...,Creating account...,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:146
+account.status.signingIn,Đang đăng nhập...,Signing in...,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:146
+account.status.signingOut,Đang đăng xuất...,Signing out...,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:168
+account.status.disabled,Server chưa bật tài khoản hoặc không kết nối được. Bạn vẫn chơi khách được; xu và skin chỉ lưu khi đăng nhập.,The server has accounts turned off or cannot be reached. You can still play as a guest; coins and skins are only saved when signed in.,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:230
+account.panel.maxRank,{0} XP · cấp tối đa,{0} XP · max rank,apps/unity/Assets/Scripts/Account/AccountPanelController.cs:247
+account.valid.userMin,Tên đăng nhập phải từ {0} ký tự.,Username must be at least {0} characters.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:56
+account.valid.userMax,Tên đăng nhập tối đa {0} ký tự.,Username can be at most {0} characters.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:57
+account.valid.userChars,"Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang.","Use only letters, digits, dots, underscores and hyphens.",apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:58
+account.valid.passMin,Mật khẩu phải từ {0} ký tự.,Password must be at least {0} characters.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:66
+account.valid.passMax,Mật khẩu quá dài.,Password is too long.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:67
+account.valid.userEmpty,Nhập tên đăng nhập.,Enter a username.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:79
+settings.keys.unbound,Chưa gán,Unbound,apps/unity/Assets/Scripts/Input/InputRebindStore.cs:249
+hud.loading.prepare,Đang chuẩn bị trận…,Preparing the match…,apps/unity/Assets/Scripts/UI/LoadProgress.cs:90
+hud.loading.shaders,Đang làm nóng shader…,Warming up shaders…,apps/unity/Assets/Scripts/UI/LoadProgress.cs:91
+hud.loading.map,Đang dựng bản đồ…,Building the map…,apps/unity/Assets/Scripts/UI/LoadProgress.cs:92
+hud.loading.vegetation,"Đang gắn cây, cỏ, ánh sáng…","Placing trees, grass and lighting…",apps/unity/Assets/Scripts/UI/LoadProgress.cs:93
+match.flow.captureMine,Phe mình chiếm {0},Your team captured {0},apps/unity/Assets/Scripts/Game/MatchFlow.cs:377
+match.flow.captureOther,{0} chiếm {1},{0} captured {1},apps/unity/Assets/Scripts/Game/MatchFlow.cs:377
+match.flow.joining,Đang vào phòng…,Joining the room…,apps/unity/Assets/Scripts/Game/MatchFlow.cs:454
+match.flow.left,Đã rời phòng,You left the room,apps/unity/Assets/Scripts/Game/MatchFlow.cs:457
+match.flow.lobbyInfo,Chế độ: {0} · Chủ phòng: {1},Mode: {0} · Host: {1},apps/unity/Assets/Scripts/Game/MatchFlow.cs:479
+match.flow.waitHost,Chờ chủ phòng bắt đầu trận,Waiting for the host to start the match,apps/unity/Assets/Scripts/Game/MatchFlow.cs:480
+match.deploy.pick,Chọn chỗ hồi sinh,Choose where to respawn,apps/unity/Assets/Scripts/Game/MatchFlow.cs:502
+match.deploy.respawnIn,Hồi sinh sau {0}s,Respawn in {0}s,apps/unity/Assets/Scripts/Game/MatchFlow.cs:502
+match.deploy.go,Xuất kích (Enter),Deploy (Enter),apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
+match.deploy.wait,Chờ {0}s…,Wait {0}s…,apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
+match.deploy.hint,Không chọn thì tự hồi sinh ở căn cứ sau ít giây.,"If you do not choose, you respawn at the base in a few seconds.",apps/unity/Assets/Scripts/Game/MatchFlow.cs:514
+match.deploy.base,Căn cứ,Base,apps/unity/Assets/Scripts/Game/MatchFlow.cs:536
+match.dead.killedBy,{0} đã hạ bạn · {1}. Chờ hết trận hoặc rời phòng.,{0} killed you · {1}. Wait for the match to end or leave the room.,apps/unity/Assets/Scripts/Game/MatchFlow.cs:573
+match.dead.wait,Chờ hết trận hoặc rời phòng.,Wait for the match to end or leave the room.,apps/unity/Assets/Scripts/Game/MatchFlow.cs:574
+match.summary.noTeam,Không đội,No team,apps/unity/Assets/Scripts/Game/MatchFlow.cs:589
+match.summary.tallying,Đang tổng kết…,Tallying results…,apps/unity/Assets/Scripts/Game/MatchFlow.cs:612
+match.summary.deaths,Chết,Deaths,apps/unity/Assets/Scripts/Game/MatchFlow.cs:634
+match.summary.assists,Hỗ trợ,Assists,apps/unity/Assets/Scripts/Game/MatchFlow.cs:635
+match.summary.captures,Cứ điểm,Points,apps/unity/Assets/Scripts/Game/MatchFlow.cs:636
+match.summary.supplies,Tiếp tế,Supplies,apps/unity/Assets/Scripts/Game/MatchFlow.cs:637
+match.summary.score,Điểm,Score,apps/unity/Assets/Scripts/Game/MatchFlow.cs:638
+match.rules.tanker,Lái tăng,Tank driver,apps/unity/Assets/Scripts/Game/MatchRules.cs:84
+match.rules.tankerHint,"Lên xe tăng trống ở căn cứ · mỏ lết, mìn chống tăng","Board an empty tank at the base · wrench, anti-tank mines",apps/unity/Assets/Scripts/Game/MatchRules.cs:88
+match.rules.alive,còn sống,alive,apps/unity/Assets/Scripts/Game/MatchRules.cs:127
+match.rules.down,đã gục,down,apps/unity/Assets/Scripts/Game/MatchRules.cs:127
+match.rules.noSurvivors,Không ai sống sót,No survivors,apps/unity/Assets/Scripts/Game/MatchRules.cs:176
+match.rules.wins,{0} chiến thắng,{0} wins,apps/unity/Assets/Scripts/Game/MatchRules.cs:177
+match.rules.awardKills,Hạ gục nhiều nhất,Most kills,apps/unity/Assets/Scripts/Game/MatchRules.cs:185
+match.rules.awardCaptures,Chiếm cứ điểm nhiều nhất,Most points captured,apps/unity/Assets/Scripts/Game/MatchRules.cs:186
+match.rules.awardSupport,Hỗ trợ nhiều nhất,Most assists,apps/unity/Assets/Scripts/Game/MatchRules.cs:187
+war.command.toastPickFirst,Chọn lính trước: kéo chuột trái khoanh vùng (A: chọn tất cả),Select soldiers first: drag the left mouse button over an area (A: select all),apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:157
+war.command.orderFree,{0} lính: tự do tác chiến,{0} soldiers: free to engage,apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:401
+war.command.orderHold,{0} lính: vào nấp giữ vùng,{0} soldiers: taking cover to hold the area,apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:402
+war.command.orderAttack,{0} lính: đánh chiếm vùng,{0} soldiers: attacking to capture the area,apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:402
+hud.streak.repair,Sửa xe,Repair vehicle,apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:94
+hud.streak.destroy,Phá huỷ xe địch,Destroy enemy vehicle,apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:96
+hud.streak.uavInfo,Cả đội thấy mọi kẻ địch trên bản đồ nhỏ trong 20 giây.,Your whole team sees every enemy on the minimap for 20 seconds.,apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:115
+hud.streak.artilleryInfo,Chấm toạ độ: 5 loạt đạn pháo dội xuống quanh khói đỏ.,Mark coordinates: 5 artillery salvos rain down around the red smoke.,apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:116
+hud.streak.juggernautInfo,Thả dù giáp Juggernaut + Minigun hoặc tên lửa TOW dẫn đường.,"Parachute drop: Juggernaut armor + Minigun, or a guided TOW missile.",apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:117
+hud.streak.tooClose,Quá gần mình (tối thiểu {0} m).,Too close to you (minimum {0} m).,apps/unity/Assets/Scripts/Destruction/StreakController.cs:272
+hud.streak.tooFar,Quá xa (tối đa {0} m).,Too far (maximum {0} m).,apps/unity/Assets/Scripts/Destruction/StreakController.cs:276
+hud.streak.ready,{0} sẵn sàng · bấm K,{0} ready · press K,apps/unity/Assets/Scripts/Destruction/StreakController.cs:364
+hud.streak.uavMine,UAV của {0}: thấy mọi kẻ địch trên bản đồ {1} giây,{0} UAV: every enemy is visible on the map for {1} seconds,apps/unity/Assets/Scripts/Destruction/StreakController.cs:389
+hud.streak.uavEnemy,Địch đã phóng UAV — vị trí của bạn bị lộ!,The enemy launched a UAV — your position is exposed!,apps/unity/Assets/Scripts/Destruction/StreakController.cs:390
+hud.streak.barrage,PHÁO KÍCH! Chạy khỏi khói đỏ ngay!,ARTILLERY! Run from the red smoke now!,apps/unity/Assets/Scripts/Destruction/StreakController.cs:399
+hud.streak.barrageSoon,Mưa pháo của {0} sắp rơi (cách {1} m),{0} artillery barrage incoming ({1} m away),apps/unity/Assets/Scripts/Destruction/StreakController.cs:405
+hud.streak.crateMine,Hòm tiếp tế siêu cấp của {0} đang rơi (cách {1} m),{0} super supply crate is dropping ({1} m away),apps/unity/Assets/Scripts/Destruction/StreakController.cs:413
+hud.streak.crateEnemy,Địch thả hòm tiếp tế siêu cấp (cách {0} m)!,The enemy dropped a super supply crate ({0} m away)!,apps/unity/Assets/Scripts/Destruction/StreakController.cs:414
+hud.streak.needPoints,Chưa đủ điểm chiến thuật (cần {0}).,Not enough tactical points ({0} needed).,apps/unity/Assets/Scripts/Destruction/StreakController.cs:486
+hud.streak.cooldown,{0}: chờ thêm {1} giây.,{0}: wait {1} more seconds.,apps/unity/Assets/Scripts/Destruction/StreakController.cs:495
+match.mvp.kills,MVP Hạ gục,Kills MVP,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:30
+match.mvp.captures,MVP Chiếm cứ điểm,Captures MVP,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:31
+match.mvp.support,MVP Hỗ trợ,Support MVP,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:32
+match.mvp.valueCaptures,{0} lần chiếm,{0} captures,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:33
+match.mvp.valueSupport,{0} lượt hỗ trợ,{0} support actions,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:34
+match.mvp.none,Chưa ai đạt,Nobody yet,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:35
+match.mvp.line,{0} hạ · {1} trợ giúp · {2} gục,{0} K · {1} A · {2} D,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:36
+match.row.bot,Máy,Bot,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:37
+match.row.guest,Khách,Guest,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:38
+match.col.kills,Hạ,K,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:39
+match.col.assists,Trợ,A,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:40
+match.col.deaths,Gục,D,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:41
+match.col.captures,Cứ điểm,Caps,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:42
+match.col.support,Hỗ trợ,Supp,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:43
+match.col.place,#,#,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:45
+match.summary.showAll,Xem cả {0} người,Show all {0} players,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:46
+match.summary.collapse,Thu gọn,Collapse,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:47
+lobby.armory.title,Kho Quân Nhu (Gunsmith),Armory (Gunsmith),apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:48
+lobby.armory.sub,"Tháo lắp ống ngắm, nòng, băng đạn, sơn skin","Swap sights, muzzles, mags, skin paint",apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:49

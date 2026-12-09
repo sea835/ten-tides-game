@@ -256,37 +256,53 @@ namespace TenTides.Audio
             return clamped >= 0f ? itd : -itd;
         }
 
+        /// <summary>Dưới mức này (đơn vị tường) coi như không che: khỏi áp sàn lọc thấp vì nhiễu số.</summary>
+        public const float OcclusionEpsilon = 0.02f;
+
         /// <summary>Gain multiplier for N obstructing walls between listener and source.</summary>
-        public static float OcclusionGain(int wallCount)
+        public static float OcclusionGain(int wallCount) => OcclusionGain((float)wallCount);
+
+        /// <summary>
+        /// Hệ số gain cho độ mất che khuất `loss` (số thực, đơn vị tường: <see cref="OcclusionSample.Loss"/>). Liên tục: gỗ mỏng
+        /// (0,45) chỉ giảm nhẹ, bê tông (≥ 1) giảm cả bức tường. Với số nguyên cho kết quả đúng bản đếm tường cũ.
+        /// </summary>
+        public static float OcclusionGain(float loss)
         {
-            if (wallCount <= 0)
+            if (!(loss > OcclusionEpsilon))
             {
                 return 1f;
             }
 
-            int clamped = wallCount > MaxOcclusionWalls ? MaxOcclusionWalls : wallCount;
+            float clamped = loss > MaxOcclusionWalls ? MaxOcclusionWalls : loss;
             return Mathf.Clamp(Mathf.Pow(OcclusionGainPerWall, clamped), MinOcclusionGain, 1f);
         }
 
         /// <summary>Lowpass cutoff multiplier for N obstructing walls between listener and source.</summary>
-        public static float OcclusionCutoffFactor(int wallCount)
+        public static float OcclusionCutoffFactor(int wallCount) => OcclusionCutoffFactor((float)wallCount);
+
+        /// <summary>Hệ số cutoff lọc thấp cho độ mất che khuất `loss` (số thực, cùng quy ước <see cref="OcclusionGain(float)"/>).</summary>
+        public static float OcclusionCutoffFactor(float loss)
         {
-            if (wallCount <= 0)
+            if (!(loss > OcclusionEpsilon))
             {
                 return 1f;
             }
 
-            int clamped = wallCount > MaxOcclusionWalls ? MaxOcclusionWalls : wallCount;
+            float clamped = loss > MaxOcclusionWalls ? MaxOcclusionWalls : loss;
             return Mathf.Clamp(Mathf.Pow(OcclusionCutoffPerWall, clamped), MinOcclusionCutoffFactor, 1f);
         }
 
         /// <summary>Combined lowpass cutoff from distance, directional elevation/front-back, and wall occlusion.</summary>
         public static float CombinedCutoffHz(float distance, float frontDot, float upDot, int wallCount, bool distantCurve = false)
+            => CombinedCutoffHz(distance, frontDot, upDot, (float)wallCount, distantCurve);
+
+        /// <summary>Như bản số tường nhưng nhận độ mất che khuất số thực (<see cref="OcclusionSample.Loss"/>).</summary>
+        public static float CombinedCutoffHz(float distance, float frontDot, float upDot, float occlusionLoss, bool distantCurve = false)
         {
             float baseHz = distantCurve ? DistantGunCutoff(distance) : LowpassCutoff(distance);
             float dirFactor = DirectionalCutoffFactor(frontDot, upDot);
-            float occFactor = OcclusionCutoffFactor(wallCount);
-            float minHz = wallCount > 0 ? MinOccludedCutoffHz : (distantCurve ? 380f : MinLowpassCutoffHz);
+            float occFactor = OcclusionCutoffFactor(occlusionLoss);
+            float minHz = occlusionLoss > OcclusionEpsilon ? MinOccludedCutoffHz : (distantCurve ? 380f : MinLowpassCutoffHz);
             return Mathf.Clamp(baseHz * dirFactor * occFactor, minHz, UnfilteredCutoffHz);
         }
 

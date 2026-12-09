@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using TenTides.Bench;
 using TenTides.Core.Protocol;
 using TenTides.Map;
 using TenTides.Net;
+using TenTides.Settings;
 using UnityEngine;
 
 namespace TenTides.Game
@@ -26,6 +28,26 @@ namespace TenTides.Game
         public float MeasureSeconds = 30f;
         /// <summary>Tiền tố tệp ảnh chụp (rỗng = không chụp). Ghi ra {prefix}_{giây}s.png.</summary>
         public string ShotPrefix = "";
+        /// <summary>low | medium | high (rỗng = giữ mức đã lưu). Áp qua GameSettings như màn cài đặt.</summary>
+        public string Quality = "";
+        /// <summary>Độ phân giải cửa sổ (0 = giữ). Áp dạng cửa sổ để không phụ thuộc màn hình.</summary>
+        public int ResW;
+        public int ResH;
+        /// <summary>Địa chỉ server Colyseus (vd. ws://localhost:2677). Rỗng = mặc định trong cảnh (ws://localhost:2567).</summary>
+        public string Server = "";
+        /// <summary>Camera cố định sau khi map nạp: hill | shore | river | auto (rỗng = camera người chơi).</summary>
+        public string View = "";
+        /// <summary>Danh sách hệ tắt lần lượt để đo A/B (xem SmokeToggles.Known). Cửa sổ đầu là "base".</summary>
+        public string[] Ab = new string[0];
+        public float AbSeconds = 8f;
+        /// <summary>Số xác xe cháy đặt trước camera (tải nặng giả).</summary>
+        public int Stress;
+        /// <summary>Quét vật liệu hồng và đếm điểm ảnh magenta của ảnh chụp.</summary>
+        public bool Pink;
+        /// <summary>Ẩn giao diện (UI Toolkit) để ảnh chụp chỉ còn cảnh.</summary>
+        public bool HideUi;
+        /// <summary>Thử nghiệm địa hình (chẩn đoán bản build): noinst | lit | none.</summary>
+        public string TerrainTest = "";
 
         private static readonly HashSet<string> Weathers = new HashSet<string> { "sunny", "cloudy", "fog", "rain", "snow", "storm" };
         private static readonly HashSet<string> Times = new HashSet<string> { "dawn", "day", "dusk", "night" };
@@ -55,6 +77,31 @@ namespace TenTides.Game
                         if (next != null) i++;
                         break;
                     case "-tt-shot": if (next != null) { o.ShotPrefix = next; i++; } break;
+                    case "-tt-quality": if (next != null) { o.Quality = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-res":
+                        if (next != null)
+                        {
+                            string[] wh = next.Split('x');
+                            if (wh.Length == 2 && int.TryParse(wh[0], out int rw) && int.TryParse(wh[1], out int rh)) { o.ResW = rw; o.ResH = rh; }
+                            i++;
+                        }
+                        break;
+                    case "-tt-server": if (next != null) { o.Server = next; i++; } break;
+                    case "-tt-view": if (next != null) { o.View = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-ab":
+                        if (next != null) { o.Ab = next.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries); i++; }
+                        break;
+                    case "-tt-ab-seconds":
+                        if (next != null && float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float ab)) o.AbSeconds = Mathf.Clamp(ab, 4f, 60f);
+                        if (next != null) i++;
+                        break;
+                    case "-tt-stress":
+                        if (next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int st)) o.Stress = Mathf.Clamp(st, 0, 40);
+                        if (next != null) i++;
+                        break;
+                    case "-tt-pink": o.Pink = true; break;
+                    case "-tt-hideui": o.HideUi = true; break;
+                    case "-tt-terrain": if (next != null) { o.TerrainTest = next; i++; } break;
                 }
             }
             return o;
@@ -73,31 +120,6 @@ namespace TenTides.Game
         /// <summary>Cửa sổ "vào trận": từ lúc gửi thiết lập (bản đồ nạp, 40 người xuất hiện) đến hết giây này.</summary>
         private const float EntrySeconds = 20f;
 
-        /// <summary>Thống kê khung hình trong một cửa sổ.</summary>
-        private sealed class FrameWindow
-        {
-            private int _frames;
-            private float _sum;
-            private float _max;
-            private int _over100;
-            private int _over33;
-
-            public void Add(float dt)
-            {
-                _frames++;
-                _sum += dt;
-                if (dt > _max) _max = dt;
-                if (dt > 0.1f) _over100++;
-                if (dt > 0.033f) _over33++;
-            }
-
-            public override string ToString()
-            {
-                float avg = _sum > 0f ? _frames / _sum : 0f;
-                return $"frames={_frames} avgFps={avg:F1} worstFrame={_max * 1000f:F0}ms framesOver33ms={_over33} framesOver100ms={_over100}";
-            }
-        }
-
         private SmokeOptions _opt;
         private NetClient _net;
         private RoomMapLoader _maps;
@@ -106,8 +128,24 @@ namespace TenTides.Game
         private float _stepAt;
         private float _t0;
         private bool _respawned;
-        private readonly FrameWindow _entry = new FrameWindow();
-        private readonly FrameWindow _steady = new FrameWindow();
+        /// <summary>Cửa sổ A/B bắt đầu muộn hơn cửa sổ vào trận 8 s để bot đã vào chỗ và hạt/decal đã ổn định.</summary>
+        private const float AbStart = EntrySeconds + 8f;
+
+        private SmokeRecorders _rec;
+        private SmokeWindow _entry;
+        private SmokeWindow _steady;
+        private SmokeWindow _abWin;
+        private string _abLabel = "";
+        private int _abIndex = -1;
+        private float _endAt;
+        private bool _viewDone;
+        private bool _terrainLogged;
+        private bool _stressDone;
+        private bool _pinkDone;
+        private float _nextHideUi;
+        private Vector3 _viewPos;
+        private Vector3 _viewLook;
+        private bool _viewSet;
         private readonly List<string> _hitches = new List<string>(12);
         private readonly List<float> _shotTimes = new List<float>();
         private int _shotIndex;
@@ -126,10 +164,18 @@ namespace TenTides.Game
         private void Start()
         {
             Application.targetFrameRate = -1;
+            Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
-            _shotTimes.Add(EntrySeconds + 5f);
-            _shotTimes.Add(_opt.MeasureSeconds * 0.8f);
-            Log($"start mode={_opt.Mode} map={_opt.Map} weather={_opt.Weather} time={_opt.Time} bots={_opt.Bots} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height}");
+            _rec = new SmokeRecorders();
+            _entry = new SmokeWindow(_rec.AudioNames);
+            _steady = new SmokeWindow(_rec.AudioNames);
+            _endAt = _opt.MeasureSeconds;
+            if (_opt.Ab.Length > 0) _endAt = Mathf.Max(_endAt, AbStart + _opt.AbSeconds * (2 * _opt.Ab.Length + 1) + 1f);
+            _shotTimes.Add(EntrySeconds + (_opt.Pink || _opt.HideUi ? 6f : 5f));
+            if (_opt.Ab.Length == 0) _shotTimes.Add(_endAt * 0.8f);
+            Log($"start mode={_opt.Mode} map={_opt.Map} weather={_opt.Weather} time={_opt.Time} bots={_opt.Bots} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} " +
+                $"gpu='{SystemInfo.graphicsDeviceName}' cpu='{SystemInfo.processorType}' quality={_opt.Quality} view={_opt.View} ab=[{string.Join(",", _opt.Ab)}] stress={_opt.Stress}");
+            Log(_rec.Describe());
         }
 
         private void Update()
@@ -150,6 +196,7 @@ namespace TenTides.Game
                     _maps = FindFirstObjectByType<RoomMapLoader>();
                     _flow = FindFirstObjectByType<MatchFlow>();
                     if (_net == null || _maps == null) { Fail("thiếu NetClient/RoomMapLoader trong cảnh"); return; }
+                    ApplyDisplayAndServer();
                     _ = _net.Create();
                     Go(Step.WaitConnect);
                     break;
@@ -176,12 +223,13 @@ namespace TenTides.Game
                 case Step.Measure:
                     TryRespawn();
                     float t = Time.realtimeSinceStartup - _t0;
+                    TickExtras(t);
                     if (_shotIndex < _shotTimes.Count && t >= _shotTimes[_shotIndex])
                     {
                         Shot(_shotTimes[_shotIndex]);
                         _shotIndex++;
                     }
-                    if (t >= _opt.MeasureSeconds)
+                    if (t >= _endAt)
                     {
                         Report();
                         Go(Step.Done);
@@ -223,8 +271,173 @@ namespace TenTides.Game
         private void RecordFrame(float dt)
         {
             float t = Time.realtimeSinceStartup - _t0;
-            (t < EntrySeconds ? _entry : _steady).Add(dt);
+            SmokeSample sample = _rec.Sample();
+            if (t < EntrySeconds)
+            {
+                _entry.Add(dt, sample);
+            }
+            else
+            {
+                _steady.Add(dt, sample);
+                // Cửa sổ A/B bỏ 1,5 s đầu (FindObjects, đổi trạng thái hệ gây một nhịp giật không thuộc chi phí cần đo).
+                if (_abWin != null && t >= AbStart + _abIndex * _opt.AbSeconds + 1.5f) _abWin.Add(dt, sample);
+            }
             if (dt > 0.1f && _hitches.Count < 12) _hitches.Add($"{dt * 1000f:F0}ms@{t:F1}s");
+        }
+
+        /// <summary>Server, chất lượng, độ phân giải: áp trước khi tạo phòng. Giữ đúng cách người chơi đổi (GameSettings), không ghi PlayerPrefs.</summary>
+        private void ApplyDisplayAndServer()
+        {
+            if (!string.IsNullOrEmpty(_opt.Server))
+            {
+                System.Reflection.FieldInfo f = typeof(NetClient).GetField("serverUrl", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (f != null) f.SetValue(_net, _opt.Server);
+                else Log("không đặt được serverUrl (NetClient.serverUrl không còn)");
+                Environment.SetEnvironmentVariable("TENTIDES_SERVER_URL", _opt.Server);
+            }
+
+            GameSettingsData d = GameSettings.Current;
+            switch (_opt.Quality)
+            {
+                case "low": d.quality = GraphicsQuality.Low; break;
+                case "medium": d.quality = GraphicsQuality.Medium; break;
+                case "high": d.quality = GraphicsQuality.High; break;
+            }
+            d.vsync = false;
+            d.fpsCap = 0;
+            if (_opt.ResW > 0 && _opt.ResH > 0)
+            {
+                d.resolutionWidth = _opt.ResW;
+                d.resolutionHeight = _opt.ResH;
+                d.fullscreenMode = FullScreenMode.Windowed;
+            }
+            GameSettings.Set(d, save: false, applyToEngine: true);
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 0;
+            Log($"display: quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} requested={_opt.ResW}x{_opt.ResH} screen={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
+        }
+
+        /// <summary>Camera cố định, xác xe cháy, ẩn UI, cửa sổ A/B và quét vật liệu hồng. Chỉ bật khi có cờ tương ứng.</summary>
+        private void TickExtras(float t)
+        {
+            if (SmokeStress.Count > 0) SmokeStress.Tick(Time.timeAsDouble);
+
+            if (!_terrainLogged && _maps.CurrentMap != null && t >= 10f)
+            {
+                _terrainLogged = true;
+                LogTerrain(_maps.CurrentMap);
+                ApplyTerrainTest(_maps.CurrentMap.Terrain);
+            }
+
+            if (!_viewDone && !string.IsNullOrEmpty(_opt.View) && t >= 8f && _maps.CurrentMap != null)
+            {
+                _viewDone = true;
+                Camera cam = Camera.main;
+                string why = "không có camera";
+                Vector3 pos = Vector3.zero;
+                Vector3 look = Vector3.zero;
+                if (cam != null && SmokeViews.TryPick(_opt.View, _maps.CurrentMap, out pos, out look, out why))
+                {
+                    SmokeCameraRig.Install(cam, pos, look);
+                    _viewSet = true;
+                    _viewPos = pos;
+                    _viewLook = look;
+                    Log($"view {_opt.View} map={_maps.CurrentMap.MapId} pos={pos} look={look}");
+                }
+                else
+                {
+                    Log($"view {_opt.View}: không đặt được ({why})");
+                }
+            }
+
+            if (!_stressDone && _opt.Stress > 0 && t >= EntrySeconds - 2f && _maps.CurrentMap != null)
+            {
+                _stressDone = true;
+                Camera cam = Camera.main;
+                Vector3 center = _viewSet ? _viewPos : (cam != null ? cam.transform.position : Vector3.zero);
+                Vector3 fwd = _viewSet ? _viewLook - _viewPos : (cam != null ? cam.transform.forward : Vector3.forward);
+                SmokeStress.SpawnWrecks(_opt.Stress, center, fwd, _maps.CurrentMap.Terrain);
+                Log($"stress: {SmokeStress.Count} xác xe cháy quanh {center}");
+            }
+
+            if (_opt.HideUi && Time.realtimeSinceStartup >= _nextHideUi)
+            {
+                _nextHideUi = Time.realtimeSinceStartup + 0.5f;
+                SmokeToggles.Set("ui", true);
+            }
+
+            if (_opt.Pink && !_pinkDone && t >= EntrySeconds + 3f)
+            {
+                _pinkDone = true;
+                var samples = new List<string>();
+                int bad = SmokePink.Scan(samples, out int total, out int nullMat);
+                Log($"pink: renderers={total} badMaterials={bad} nullMaterialSlots={nullMat} map={_maps.CurrentMap?.MapId}");
+                foreach (string smp in samples) Log("pink-sample: " + smp);
+            }
+
+            if (_opt.Ab.Length > 0 && t >= AbStart)
+            {
+                if (_abIndex < 0) Log("census: " + SmokeToggles.Census());
+                int idx = Mathf.Min((int)((t - AbStart) / _opt.AbSeconds), 2 * _opt.Ab.Length + 1);
+                if (idx != _abIndex) SwitchAb(idx);
+            }
+        }
+
+        /// <summary>Chẩn đoán: địa hình có được vẽ trong bản build không (trạng thái Terrain, shader, độ cao, lớp).</summary>
+        private void LogTerrain(LoadedMap map)
+        {
+            Terrain tr = map.Terrain;
+            if (tr == null) { Log("terrain: null"); return; }
+            Material mt = tr.materialTemplate;
+            Camera cam = Camera.main;
+            Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
+            Log($"terrain: enabled={tr.enabled} active={tr.gameObject.activeInHierarchy} layer={tr.gameObject.layer} pos={tr.GetPosition()} size={tr.terrainData.size} " +
+                $"drawHeightmap={tr.drawHeightmap} instanced={tr.drawInstanced} mat={(mt != null ? mt.shader.name : "null")} supported={(mt != null && mt.shader.isSupported)} " +
+                $"layers={tr.terrainData.terrainLayers.Length} camPos={cp} groundAtCam={tr.SampleHeight(cp) + tr.GetPosition().y:F1} cullMask={(cam != null ? cam.cullingMask : 0)} " +
+                $"keywords=[{(mt != null ? string.Join(",", mt.shaderKeywords) : "")}] passes={(mt != null ? mt.passCount : 0)} sea={map.Meta.seaLevel} water={(map.WaterObject != null ? map.WaterObject.transform.position.y.ToString("F1") : "none")}");
+        }
+
+        private void ApplyTerrainTest(Terrain tr)
+        {
+            if (tr == null || string.IsNullOrEmpty(_opt.TerrainTest)) return;
+            switch (_opt.TerrainTest)
+            {
+                case "noinst": tr.drawInstanced = false; break;
+                case "lit": tr.materialTemplate = new Material(ShaderLibrary.Find("Universal Render Pipeline/Terrain/Lit")); break;
+                case "none": tr.materialTemplate = null; break;
+            }
+            Log("terrain-test " + _opt.TerrainTest);
+        }
+
+        /// <summary>Cửa sổ A/B xen kẽ: chẵn = nền (base), lẻ = tắt hệ thứ (idx-1)/2. Xen kẽ để trôi tải theo thời gian không dồn vào một hệ.</summary>
+        private string AbName(int idx)
+        {
+            return idx >= 1 && idx <= 2 * _opt.Ab.Length && (idx & 1) == 1 ? _opt.Ab[(idx - 1) / 2] : null;
+        }
+
+        private void SwitchAb(int idx)
+        {
+            CloseAb();
+            string prev = AbName(_abIndex);
+            if (prev != null) SmokeToggles.Set(prev, false);
+            _abIndex = idx;
+            string name = AbName(idx);
+            if (name != null)
+            {
+                if (!SmokeToggles.Set(name, true)) Log("ab: công tắc lạ " + name);
+                _abLabel = "off:" + name;
+            }
+            else
+            {
+                _abLabel = idx <= 2 * _opt.Ab.Length ? "base" : "";
+            }
+            _abWin = idx <= 2 * _opt.Ab.Length ? new SmokeWindow(_rec.AudioNames) : null;
+        }
+
+        private void CloseAb()
+        {
+            if (_abWin != null && _abWin.Frames > 0) Log($"ab[{_abLabel}] {_abWin}");
+            _abWin = null;
         }
 
         private void Shot(float at)
@@ -233,12 +446,24 @@ namespace TenTides.Game
             string path = $"{_opt.ShotPrefix}_{at:F0}s.png";
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            ScreenCapture.CaptureScreenshot(path);
-            Log("shot " + path);
+            StartCoroutine(ShotAtEndOfFrame(path));
+        }
+
+        private System.Collections.IEnumerator ShotAtEndOfFrame(string path)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture();
+            if (tex == null) { Log("shot lỗi " + path); yield break; }
+            float magenta = _opt.Pink ? SmokePink.MagentaFraction(tex) : -1f;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Log($"shot {path} size={tex.width}x{tex.height}" + (magenta >= 0f ? $" magentaFraction={magenta:P3}" : ""));
+            Destroy(tex);
         }
 
         private void Report()
         {
+            CloseAb();
+            if (AbName(_abIndex) != null) SmokeToggles.Set(AbName(_abIndex), false);
             Log($"entry(0-{EntrySeconds:F0}s after settings): {_entry}");
             Log($"steady({EntrySeconds:F0}s-end): {_steady}");
             Log($"hitches>100ms=[{string.Join(", ", _hitches)}]");

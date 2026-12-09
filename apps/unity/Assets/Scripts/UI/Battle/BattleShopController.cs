@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio.Detail;
 using TenTides.Core.Protocol;
 using TenTides.Input;
 using TenTides.Net;
@@ -12,7 +13,8 @@ using UnityEngine.InputSystem;
 namespace TenTides.UI.Battle
 {
     /// <summary>
-    /// Cửa hàng trong trận (phím B, gửi <c>battleBuy</c>) và băng bó / túi y tế (phím 8, 9, gửi <c>heal</c>).
+    /// Cửa hàng trong trận (phím B, gửi <c>battleBuy</c>) và băng bó / túi y tế (phím 8, 9, gửi <c>heal</c>; đây là NƠI DUY NHẤT
+    /// đọc phím 8/9, rồi gọi <c>WeaponController.BeginHeal</c> để súng bắt đầu đồng hồ băng bó).
     /// Luật mở và mua lấy từ web (BuyRules); server vẫn là nơi quyết, lý do từ chối (message <c>rejected</c>) hiện ngay trong cửa hàng.
     /// // TS: apps/client/src/game/battle/BattleHud.tsx dòng 757–884 (BuyMenu), Shooter.tsx dòng 301–317, 510–521.
     /// Message trong web là <c>battleBuy</c> {item}; message <c>buy</c> {itemId} là của chế độ Island cũ, BattleRoom không nghe.
@@ -295,6 +297,8 @@ namespace TenTides.UI.Battle
                 _ = netClient.Room.Send(MessageNames.BattleBuy, wire);
             }
 
+            // TS: BattleHud.tsx dòng 781 (tiếng mua phát ngay khi bấm, không đợi server).
+            DetailSfxHooks.Buy();
             return true;
         }
 
@@ -354,6 +358,8 @@ namespace TenTides.UI.Battle
                 _ = netClient.Room.Send(MessageNames.Heal, wire);
             }
 
+            // Phím 8/9 chỉ đọc ở đây; đồng hồ băng bó (huỷ nạp đạn, chặn bắn) của súng khởi động từ cùng một lần bấm.
+            weapon?.BeginHeal(kind, alive, inVehicle, have, hp);
             return true;
         }
     }

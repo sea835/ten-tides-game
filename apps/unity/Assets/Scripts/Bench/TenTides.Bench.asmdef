@@ -7,7 +7,13 @@
         "TenTides.Input",
         "TenTides.Net",
         "TenTides.Core",
-        "ColyseusSDK"
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Core.Runtime",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "TenTides.AtmosphereView",
+        "TenTides.GrassView",
+        "TenTides.VehiclesView"
     ],
     "autoReferenced": true
 }

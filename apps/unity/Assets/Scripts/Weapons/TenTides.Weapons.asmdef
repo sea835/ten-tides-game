@@ -9,6 +9,7 @@
         "TenTides.Map",
         "TenTides.Settings",
         "TenTides.Audio",
+        "TenTides.AccountView",
         "TenTides.UI",
         "ColyseusSDK",
         "Unity.InputSystem",

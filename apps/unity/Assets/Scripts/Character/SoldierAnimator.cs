@@ -1726,6 +1726,7 @@ namespace TenTides.Character
                 {
                     gunGo = Instantiate(prefab, _rig.Body, false);
                     gunGo.name = $"Weapon_{weaponId}";
+                    SoldierGunSkin.For(gameObject).Register(weaponId, gunGo); // skin súng của người chơi (SoldierGunSkin.cs)
                 }
                 _pooledGuns[weaponId] = gunGo;
             }

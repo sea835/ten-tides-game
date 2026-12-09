@@ -1,0 +1,31 @@
+{
+    "name": "TenTides.Tests.Skins",
+    "rootNamespace": "TenTides.Tests.SkinsInGame",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Core",
+        "TenTides.AccountView",
+        "TenTides.MetaGunsmith",
+        "TenTides.Weapons",
+        "TenTides.Character",
+        "TenTides.Net",
+        "TenTides.Editor.MetaShots",
+        "TenTides.Editor.SkinsShots"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

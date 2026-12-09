@@ -1,0 +1,287 @@
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using TenTides.AtmosphereView;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TenTides.Tests.Atmosphere
+{
+    /// <summary>
+    /// Trời bình minh/hoàng hôn (B-VIS-6): tia nắng (GodRaysMath/GodRaysHook), màu trời/nắng/sương theo giờ (SkyPaintMath),
+    /// cây lắc theo hướng gió (shader), vật liệu/shader có trong Resources.
+    /// </summary>
+    public class SkyTests
+    {
+        private readonly List<Object> _created = new List<Object>();
+        private Vector4 _wind;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _wind = Shader.GetGlobalVector("_TT_Wind");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int i = _created.Count - 1; i >= 0; i--)
+            {
+                if (_created[i] != null) Object.DestroyImmediate(_created[i]);
+            }
+            _created.Clear();
+            Shader.SetGlobalVector("_TT_Wind", _wind);
+            GodRaysHook.SampleOverride = 0;
+            GodRaysHook.Enabled = true;
+            GodRaysHook.SetSun(Vector3.up, Color.white, 0f, 0f);
+        }
+
+        private T Track<T>(T o) where T : Object
+        {
+            _created.Add(o);
+            return o;
+        }
+
+        private static AtmosphereSnapshot At(double clock, string weather = "sunny") => AtmosphereMath.Compute(clock, weather, "temperate");
+
+        // ------------------------------------------------------------------ tia nắng: phần số
+
+        [Test]
+        public void GodRays_StrongerWhenSunIsLow()
+        {
+            AtmosphereSnapshot dawn = At(0.04);
+            AtmosphereSnapshot noon = At(0.42);
+            float dawnS = GodRaysMath.BaseStrength(in dawn, in dawn.Weather);
+            float noonS = GodRaysMath.BaseStrength(in noon, in noon.Weather);
+            Assert.That(dawnS, Is.GreaterThan(0.8f), "bình minh trời quang: gần tối đa");
+            Assert.That(noonS, Is.InRange(0.2f, 0.3f), "trưa vẫn còn 25 %");
+            Assert.That(dawnS, Is.GreaterThan(noonS * 2.5f));
+        }
+
+        [Test]
+        public void GodRays_OffAtNightCloudAndFog()
+        {
+            AtmosphereSnapshot night = At(0.9);
+            Assert.That(GodRaysMath.BaseStrength(in night, in night.Weather), Is.EqualTo(0f).Within(1e-5f), "đêm");
+
+            AtmosphereSnapshot sunny = At(0.04);
+            AtmosphereSnapshot storm = At(0.04, "storm");
+            AtmosphereSnapshot fog = At(0.04, "fog");
+            float s0 = GodRaysMath.BaseStrength(in sunny, in sunny.Weather);
+            Assert.That(GodRaysMath.BaseStrength(in storm, in storm.Weather), Is.LessThan(0.15f * s0), "mây kín");
+            Assert.That(GodRaysMath.BaseStrength(in fog, in fog.Weather), Is.LessThan(0.8f * s0), "sương");
+        }
+
+        [Test]
+        public void GodRays_StrengthNeedsSunInFrontAndFadesOffEdge()
+        {
+            Assert.That(GodRaysMath.Strength(1f, -0.5f, new Vector2(0.5f, 0.5f)), Is.EqualTo(0f), "mặt trời sau lưng");
+            Assert.That(GodRaysMath.Strength(1f, 0.04f, new Vector2(0.5f, 0.5f)), Is.EqualTo(0f), "ngưỡng hướng nhìn");
+            Assert.That(GodRaysMath.Strength(1f, 0.9f, new Vector2(0.5f, 0.5f)), Is.EqualTo(GodRaysMath.Gain).Within(1e-5f));
+            float half = GodRaysMath.Strength(1f, 0.9f, new Vector2(1.175f, 0.5f));
+            Assert.That(half, Is.InRange(0.3f * GodRaysMath.Gain, 0.7f * GodRaysMath.Gain), "ra nửa đường tắt");
+            Assert.That(GodRaysMath.Strength(1f, 0.9f, new Vector2(1.4f, 0.5f)), Is.EqualTo(0f).Within(1e-5f), "xa mép 0,35 khung thì tắt");
+        }
+
+        [Test]
+        public void GodRays_ColorWarmsWhenLowAndSamplesFollowQuality()
+        {
+            Color noon = GodRaysMath.RayColor(Color.white, 0f);
+            Color low = GodRaysMath.RayColor(Color.white, 1f);
+            Assert.That(noon.b, Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(low.b, Is.LessThan(noon.b), "nắng thấp ngả cam");
+            Assert.That(GodRaysMath.SamplesFor(TenTides.Settings.GraphicsQuality.High), Is.EqualTo(32));
+            Assert.That(GodRaysMath.SamplesFor(TenTides.Settings.GraphicsQuality.Medium), Is.EqualTo(20));
+            Assert.That(GodRaysMath.SamplesFor(TenTides.Settings.GraphicsQuality.Low), Is.EqualTo(0), "đồ hoạ thấp không có hậu kỳ: không tia");
+            Assert.That(GodRaysMath.Falloff(0f), Is.EqualTo(1f));
+            Assert.That(GodRaysMath.Falloff(1f), Is.LessThan(GodRaysMath.Falloff(0.5f)));
+        }
+
+        // ------------------------------------------------------------------ tia nắng: hook + shader
+
+        [Test]
+        public void GodRaysHook_StrengthForCameraFacingSun()
+        {
+            var go = Track(new GameObject("RaysCam"));
+            Camera cam = go.AddComponent<Camera>();
+            Vector3 sunDir = new Vector3(0.3f, 0.2f, 0.9f).normalized;
+            GodRaysHook.SetSun(sunDir, Color.white, 1f, 1f);
+
+            go.transform.rotation = Quaternion.LookRotation(sunDir, Vector3.up);
+            Assert.That(GodRaysHook.StrengthFor(cam), Is.EqualTo(GodRaysMath.Gain).Within(1e-3f), "nhìn thẳng vào mặt trời");
+
+            go.transform.rotation = Quaternion.LookRotation(-sunDir, Vector3.up);
+            Assert.That(GodRaysHook.StrengthFor(cam), Is.EqualTo(0f), "quay lưng với mặt trời");
+
+            GodRaysHook.SetSun(sunDir, Color.white, 0f, 1f);
+            go.transform.rotation = Quaternion.LookRotation(sunDir, Vector3.up);
+            Assert.That(GodRaysHook.StrengthFor(cam), Is.EqualTo(0f), "độ mạnh nền 0 (trưa/đêm/mây)");
+        }
+
+        [Test]
+        public void GodRaysHook_SamplesOverrideBeatsQuality()
+        {
+            GodRaysHook.SampleOverride = 7;
+            Assert.That(GodRaysHook.Samples(), Is.EqualTo(7));
+        }
+
+        [Test]
+        public void GodRays_ShaderAndResourcesMaterialExistForBuilds()
+        {
+            Material m = Resources.Load<Material>("TenTidesGodRays");
+            Assert.That(m, Is.Not.Null, "Resources/TenTidesGodRays.mat giữ shader trong bản build");
+            Assert.That(m.shader.name, Is.EqualTo("Hidden/TenTides/GodRays"));
+            Assert.That(m.shader.isSupported, Is.True, "shader tia nắng biên dịch được");
+            Assert.That(m.shader.passCount, Is.EqualTo(2), "pass tính tia + pass cộng");
+        }
+
+        [Test]
+        public void GodRaysHook_RegistersAndUnregistersByRefCount()
+        {
+            bool before = GodRaysHook.Registered;
+            Assert.That(GodRaysHook.Register(null), Is.True);
+            Assert.That(GodRaysHook.Register(null), Is.True);
+            GodRaysHook.Unregister();
+            Assert.That(GodRaysHook.Registered, Is.True, "còn một người dùng");
+            GodRaysHook.Unregister();
+            Assert.That(GodRaysHook.Registered, Is.EqualTo(before));
+        }
+
+        // ------------------------------------------------------------------ màu trời/nắng/sương theo giờ
+
+        [Test]
+        public void SkyPaint_GoldenHourOnlyWhenSunIsLow()
+        {
+            AtmosphereSnapshot dawn = At(0.04);
+            AtmosphereSnapshot dusk = At(0.79);
+            AtmosphereSnapshot noon = At(0.42);
+            AtmosphereSnapshot night = At(0.9);
+            Assert.That(SkyPaintMath.Compute(in dawn).Golden, Is.GreaterThan(0.6f));
+            Assert.That(SkyPaintMath.Compute(in dusk).Golden, Is.GreaterThan(0.6f));
+            Assert.That(SkyPaintMath.Compute(in noon).Golden, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(SkyPaintMath.Compute(in night).Golden, Is.EqualTo(0f).Within(1e-5f));
+            AtmosphereSnapshot cloudy = At(0.04, "storm");
+            Assert.That(SkyPaintMath.Compute(in cloudy).Golden, Is.LessThan(0.5f * SkyPaintMath.Compute(in dawn).Golden), "mây kín mất giờ vàng");
+        }
+
+        [Test]
+        public void SkyPaint_DawnIsPinkerThanDusk_SunGetsDeeper()
+        {
+            AtmosphereSnapshot dawn = At(0.04);
+            AtmosphereSnapshot dusk = At(0.79);
+            SkyPaint d = SkyPaintMath.Compute(in dawn);
+            SkyPaint e = SkyPaintMath.Compute(in dusk);
+            Assert.That(d.GlowColor.g, Is.GreaterThan(e.GlowColor.g), "bình minh hồng, hoàng hôn cam đỏ");
+            Assert.That(d.SunColor.b, Is.LessThan(dawn.SunColor.b), "nắng thấp đậm hơn");
+            AtmosphereSnapshot noon = At(0.42);
+            SkyPaint n = SkyPaintMath.Compute(in noon);
+            Assert.That(n.SunColor.r, Is.EqualTo(noon.SunColor.r).Within(1e-5f), "trưa giữ nguyên màu web");
+            Assert.That(n.SunColor.b, Is.EqualTo(noon.SunColor.b).Within(1e-5f));
+        }
+
+        [Test]
+        public void SkyPaint_ShadowsSoftenWhenLowAndKeepNoonStrength()
+        {
+            AtmosphereSnapshot noon = At(0.42);
+            AtmosphereSnapshot dusk = At(0.79);
+            AtmosphereSnapshot night = At(0.9);
+            Assert.That(SkyPaintMath.Compute(in noon).ShadowStrength, Is.EqualTo(SkyPaintMath.ShadowDay).Within(1e-4f));
+            float low = SkyPaintMath.Compute(in dusk).ShadowStrength;
+            Assert.That(low, Is.LessThan(0.8f).And.GreaterThan(0.5f), "bóng dài nhạt hơn");
+            Assert.That(SkyPaintMath.Compute(in night).ShadowStrength, Is.EqualTo(SkyPaintMath.ShadowDay).Within(1e-4f), "đêm giữ như cũ");
+        }
+
+        [Test]
+        public void SkyPaint_FogScatterWarmsOnlyAtGoldenHour()
+        {
+            AtmosphereSnapshot dusk = At(0.79);
+            AtmosphereSnapshot noon = At(0.42);
+            SkyPaint pd = SkyPaintMath.Compute(in dusk);
+            SkyPaint pn = SkyPaintMath.Compute(in noon);
+            var basis = new Color(0.1f, 0.1f, 0.1f, 1f);
+            Color warm = SkyPaintMath.FogSunScatter(basis, in pd, in dusk.Weather);
+            Color cool = SkyPaintMath.FogSunScatter(basis, in pn, in noon.Weather);
+            Assert.That(warm.r, Is.GreaterThan(basis.r + 0.02f));
+            Assert.That(warm.r - basis.r, Is.GreaterThan(warm.b - basis.b), "thêm ấm (đỏ nhiều hơn xanh)");
+            Assert.That(cool.r, Is.EqualTo(basis.r).Within(1e-5f));
+            WeatherLevels fogged = At(0.79, "fog").Weather;
+            Assert.That(SkyPaintMath.FogSunScatter(basis, in pd, in fogged).r, Is.LessThan(warm.r), "sương dày nuốt ánh nắng ấm");
+        }
+
+        [Test]
+        public void SkyShader_HasGoldenHourProperties()
+        {
+            Shader sky = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/Sky/TenTidesSky.shader");
+            Assert.That(sky, Is.Not.Null);
+            var m = Track(new Material(sky));
+            Assert.That(m.HasProperty("_SunGlow"), Is.True);
+            Assert.That(m.HasProperty("_GlowColor"), Is.True);
+            Assert.That(m.HasProperty("_AntiColor"), Is.True);
+        }
+
+        [Test]
+        public void Controller_PaintsGoldenHourOnSkyAndSunShadow()
+        {
+            var root = Track(new GameObject("SkyPaintTest"));
+            root.SetActive(false);
+            Light sun = Track(root.AddComponent<Light>());
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.85f;
+            var camGo = Track(new GameObject("SkyPaintCam"));
+            camGo.transform.SetParent(root.transform, false);
+            Camera cam = camGo.AddComponent<Camera>();
+            var c = root.AddComponent<AtmosphereController>();
+            var so = new SerializedObject(c);
+            so.FindProperty("sun").objectReferenceValue = sun;
+            so.FindProperty("viewCamera").objectReferenceValue = cam;
+            so.FindProperty("skyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/Sky/TenTidesSky.shader");
+            so.ApplyModifiedProperties();
+            root.SetActive(true);
+
+            c.Snap(0.79, "sunny", "temperate");
+            Assert.That(c.Paint.Golden, Is.GreaterThan(0.6f));
+            Assert.That(RenderSettings.skybox.GetFloat("_SunGlow"), Is.EqualTo(c.Paint.Golden).Within(1e-4f));
+            Assert.That(sun.shadowStrength, Is.LessThan(0.8f), "bóng chiều nhạt hơn");
+            Assert.That(c.GodRaysActive, Is.True, "tia nắng đã cắm vào URP");
+
+            c.Snap(0.42, "sunny", "temperate");
+            Assert.That(c.Paint.Golden, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(sun.shadowStrength, Is.EqualTo(SkyPaintMath.ShadowDay).Within(1e-4f));
+            Assert.That(RenderSettings.skybox.GetFloat("_SunGlow"), Is.EqualTo(0f).Within(1e-4f));
+        }
+
+        // ------------------------------------------------------------------ cây lắc theo hướng gió
+
+        [Test]
+        public void VegetationShader_ReadsWindDirectionFromGlobal()
+        {
+            string path = Path.Combine(Application.dataPath, "Shaders/Vegetation/TenTidesInstanced.shader");
+            string src = File.ReadAllText(path);
+            Assert.That(src, Does.Contain("_TT_Wind"), "đọc biến gió toàn cục của AtmosphereController");
+            Assert.That(src, Does.Contain("TT_WindDir()"));
+            Assert.That(src, Does.Not.Contain("posWS.z += sway * 0.5"), "không còn hướng cố định (+x, +0,5 z)");
+            // Cả pass vẽ lẫn pass đổ bóng phải lắc cùng hướng, không thì bóng lệch khỏi cây.
+            Assert.That(CountOf(src, "posWS.xz += sway * TT_WindDir();"), Is.EqualTo(2), "ForwardLit và ShadowCaster");
+        }
+
+        [Test]
+        public void Controller_PublishesWindVectorForVegetation()
+        {
+            var root = Track(new GameObject("WindDirTest"));
+            var c = root.AddComponent<AtmosphereController>();
+            c.Snap(0.42, "storm", "temperate");
+            Vector4 w = Shader.GetGlobalVector("_TT_Wind");
+            Assert.That(new Vector2(w.x, w.y).magnitude, Is.GreaterThan(1f), "gió bão có vận tốc");
+            Assert.That(new Vector2(w.x, w.y).normalized.x, Is.EqualTo(c.Wind.Dir.x).Within(1e-3f), "hướng khớp WindSample.Dir");
+        }
+
+        private static int CountOf(string text, string needle)
+        {
+            int n = 0, i = 0;
+            while ((i = text.IndexOf(needle, i, System.StringComparison.Ordinal)) >= 0) { n++; i += needle.Length; }
+            return n;
+        }
+    }
+}

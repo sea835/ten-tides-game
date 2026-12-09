@@ -1,0 +1,37 @@
+{
+    "name": "TenTides.Tests.EditMode.Glue",
+    "rootNamespace": "TenTides.Tests.EditMode.Glue",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.Cinemachine",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Settings",
+        "TenTides.Input",
+        "TenTides.Audio",
+        "TenTides.Camera",
+        "TenTides.CommsView",
+        "TenTides.Voice",
+        "TenTides.UI",
+        "TenTides.UI.Settings",
+        "TenTides.Weapons",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

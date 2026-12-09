@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Account.Meta;
 using TenTides.Core.Fire;
 using TenTides.Core.Weapons;
+using TenTides.Net;
+using TenTides.Net.Schema;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -88,6 +91,21 @@ namespace TenTides.Weapons
         private readonly RaycastHit[] _wallHits = new RaycastHit[8];
         private readonly Dictionary<string, Material> _gearMats = new Dictionary<string, Material>();
 
+        // Skin súng đang lắp (gacha): đọc từ state server (PlayerState.skins: id súng → id skin), phủ lên thân súng khi dựng lại mô hình.
+        private SkinMaterialSet _skinSet;
+        private SkinBinding _skinBinding;
+        private NetClient _net;
+        private float _nextNetFind;
+
+        /// <summary>Đặt tay id skin cho mọi súng (test, ảnh chụp trong Edit mode, xem thử); null thì đọc từ state server.</summary>
+        public string SkinOverride { get; set; }
+
+        /// <summary>Skin đang phủ trên súng trước mặt ("" là súng mặc định).</summary>
+        public string AppliedSkin { get; private set; } = "";
+
+        /// <summary>Số renderer của thân súng đã được phủ skin (cho test).</summary>
+        public int SkinnedRenderers => _skinBinding != null ? _skinBinding.Count : 0;
+
         public bool HasValidMuzzle { get; private set; }
         public Vector3 WorldMuzzlePos { get; private set; }
         public bool HasValidEject { get; private set; }
@@ -166,10 +184,11 @@ namespace TenTides.Weapons
             _hadPos = true;
 
             string wId = def != null ? def.Id : "";
-            string key = $"{wId}|{sightId}|{atts}";
+            string skinId = ResolveSkinId(wId);
+            string key = $"{wId}|{sightId}|{atts}|{skinId}";
             if (key != _builtKey)
             {
-                RebuildWeaponVisual(def, sightId, atts);
+                RebuildWeaponVisual(def, sightId, atts, skinId);
                 _builtKey = key;
             }
 
@@ -455,14 +474,41 @@ namespace TenTides.Weapons
             return 0f;
         }
 
+        /// <summary>Phủ skin lên thân súng (chưa gắn ống ngắm, đầu nòng nên chúng giữ vật liệu gốc, như bản web).</summary>
+        private void ApplyGunSkin(Transform body, string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId)) return;
+            _skinSet ??= new SkinMaterialSet(() => _procGunMat);
+            _skinBinding = _skinSet.Bind(body, skinId);
+            AppliedSkin = _skinBinding.SkinId;
+        }
+
         private void SpecWrapper(string weaponId, out float muzzleZ, out string wClass)
         {
             muzzleZ = GunSpecs.Get(weaponId).Muzzle.z;
             wClass = _tables != null && _tables.Catalog.Weapons.TryGetValue(weaponId, out WeaponDef d) ? d.Class : "";
         }
 
-        private void RebuildWeaponVisual(WeaponDef def, string sightId, string atts)
+        /// <summary>Id skin đang lắp cho khẩu này: bản đặt tay, hoặc từ PlayerState.skins của mình trong state server.</summary>
+        private string ResolveSkinId(string weaponId)
         {
+            if (string.IsNullOrEmpty(weaponId)) return "";
+            if (SkinOverride != null) return SkinOverride;
+            if (_net == null && Time.unscaledTime >= _nextNetFind)
+            {
+                _nextNetFind = Time.unscaledTime + 2f;
+                _net = FindFirstObjectByType<NetClient>();
+            }
+
+            if (_net != null && _net.TryGetMyServerPlayer(out PlayerState me) && me != null && me.skins != null && me.skins.TryGetValue(weaponId, out string id))
+                return id ?? "";
+            return "";
+        }
+
+        private void RebuildWeaponVisual(WeaponDef def, string sightId, string atts, string skinId)
+        {
+            _skinBinding = null;
+            AppliedSkin = "";
             if (_armsRig != null)
             {
                 _armsRig.Destroy();
@@ -515,10 +561,12 @@ namespace TenTides.Weapons
                 _magTransform = FindChildByName(inst.transform, "mag");
                 _actionTransform = FindChildByName(inst.transform, "action");
                 usedRealGun = true;
+                ApplyGunSkin(inst.transform, skinId);
             }
             else
             {
                 GunSpecs.BuildProceduralGun(_gunVisualRoot, _weaponId, _weaponClass, _procGunMat, out _magTransform, out _actionTransform, key => ResolveGearMaterial("gear:" + key));
+                ApplyGunSkin(_gunVisualRoot, skinId);
             }
 
             if (_magTransform != null)
@@ -1009,6 +1057,9 @@ namespace TenTides.Weapons
 
         private void OnDestroy()
         {
+            _skinBinding = null;
+            _skinSet?.Dispose();
+            _skinSet = null;
             if (_armsRig != null)
             {
                 _armsRig.Destroy();

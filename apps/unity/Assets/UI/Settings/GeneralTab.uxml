@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- TAB 6: CHUNG (ngôn ngữ). Tách tệp riêng để không làm lệch số dòng nguồn của strings.csv trong SettingsMenu.uxml. -->
+    <ui:VisualElement name="page-general" class="st-page">
+        <ui:Label text="NGÔN NGỮ" class="st-section-head first" />
+
+        <ui:VisualElement class="st-row">
+            <ui:VisualElement class="st-row-label-col">
+                <ui:Label text="Ngôn ngữ giao diện" class="st-row-title" />
+                <ui:Label text="Đổi ngay, không cần vào lại trận. Mặc định theo ngôn ngữ của máy." class="st-row-desc" />
+            </ui:VisualElement>
+            <ui:VisualElement class="st-row-ctrl">
+                <ui:VisualElement class="st-chip-row">
+                    <ui:Button name="gen-lang-vi" text="Tiếng Việt" class="st-chip" />
+                    <ui:Button name="gen-lang-en" text="English" class="st-chip" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

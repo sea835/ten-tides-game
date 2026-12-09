@@ -28,6 +28,20 @@ Shader "TenTides/Vegetation/Instanced"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
         LOD 100
 
+        HLSLINCLUDE
+        // Gió toàn cục do AtmosphereController đặt (A-ENV): xy = vận tốc gió (m/s) trên mặt phẳng x-z Unity, z = tốc độ, w = hệ số giật.
+        // Ngoài CBUFFER vật liệu nên không phá SRP Batcher. Chưa ai đặt (xy = 0) thì quay về hướng cũ (+x, +0,5 z).
+        float4 _TT_Wind;
+
+        // Hướng lắc, độ dài 1,118 như hướng cố định cũ (1; 0,5) nên biên độ lắc không đổi.
+        float2 TT_WindDir()
+        {
+            float len = length(_TT_Wind.xy);
+            float2 dir = len > 1e-3 ? _TT_Wind.xy / len : float2(0.8944272, 0.4472136);
+            return dir * 1.118034;
+        }
+        ENDHLSL
+
         Pass
         {
             Name "ForwardLit"
@@ -100,8 +114,7 @@ Shader "TenTides/Vegetation/Instanced"
                 float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
                 float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
                 float sway = IN.color.a * _WindStrength * gust;
-                posWS.x += sway;
-                posWS.z += sway * 0.5;
+                posWS.xz += sway * TT_WindDir();
 
                 OUT.positionWS = posWS;
                 OUT.positionCS = TransformWorldToHClip(posWS);
@@ -238,8 +251,7 @@ Shader "TenTides/Vegetation/Instanced"
                 float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
                 float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
                 float sway = IN.color.a * _WindStrength * gust;
-                posWS.x += sway;
-                posWS.z += sway * 0.5;
+                posWS.xz += sway * TT_WindDir();
                 float3 normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normalWS, _LightDirection));
 #if UNITY_REVERSED_Z

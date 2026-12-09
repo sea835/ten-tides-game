@@ -3,7 +3,6 @@ using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using TenTides.AirView;
 using TenTides.DestructionView;
 using TenTides.StreakModels;
 using TenTides.Net.Schema;
@@ -14,20 +13,21 @@ using AirAtlas = TenTides.StreakModels.StreakModelAtlas;
 namespace TenTides.Tests.EditMode.Models
 {
     /// <summary>
-    /// Kiểm mô hình chi viện dựng bằng code (UAV, thùng thả dù, tên lửa TOW) ở cả hai nơi dựng (AirView và DestructionView):
-    /// dựng không lỗi, đủ điểm gắn cũ, giữ kích thước/collider, vật liệu atlas PBR, ≤ 6 draw call mỗi vật.
+    /// Kiểm mô hình chi viện dựng bằng code (UAV, thùng thả dù, tên lửa TOW) qua StreakModelKit và hai nơi dùng thật
+    /// (StreakWorld, AirdropModelBuilder của DestructionView): dựng không lỗi, đủ điểm gắn cũ, giữ kích thước/collider, vật liệu atlas PBR, ≤ 6 draw call mỗi vật.
     /// </summary>
     public sealed class StreakModelKitTests
     {
         private const int MaxDrawCalls = 6;
         private readonly List<Object> _created = new List<Object>();
-        private AirModelBuilder _air;
+        private readonly List<Object> _kitAssets = new List<Object>();
+        private StreakModelKit _kit;
         private AirdropModelBuilder _drop;
 
         [SetUp]
         public void SetUp()
         {
-            _air = new AirModelBuilder();
+            _kit = StreakModelKit.Create(_kitAssets);
             _drop = new AirdropModelBuilder();
         }
 
@@ -39,9 +39,13 @@ namespace TenTides.Tests.EditMode.Models
                 if (_created[i] != null) Object.DestroyImmediate(_created[i]);
             }
             _created.Clear();
-            _air?.Dispose();
+            for (int i = _kitAssets.Count - 1; i >= 0; i--)
+            {
+                if (_kitAssets[i] != null) Object.DestroyImmediate(_kitAssets[i]);
+            }
+            _kitAssets.Clear();
+            _kit = null;
             _drop?.Dispose();
-            _air = null;
             _drop = null;
         }
 
@@ -175,28 +179,41 @@ namespace TenTides.Tests.EditMode.Models
         }
 
         [Test]
-        public void AirBuilder_Uav_KeepsBeaconSizeAndDrawBudget()
+        public void Kit_Uav_KeepsBeaconSizeAndDrawBudget()
         {
-            UavVisualRefs refs = _air.BuildUav("t");
-            Track(refs.Root);
-            AssertUav(refs.Root, refs.BlinkLight);
-            Debug.Log($"[StreakModelKitTests] atlas {AirAtlas.LastBuildMs:F0} ms, UAV {DrawCalls(refs.Root)} draw");
+            GameObject root = Track(new GameObject("kit_uav"));
+            GameObject blink = _kit.BuildUavInto(root.transform);
+            AssertUav(root, blink);
+            Debug.Log($"[StreakModelKitTests] atlas {AirAtlas.LastBuildMs:F0} ms, UAV {DrawCalls(root)} draw");
         }
 
         [Test]
-        public void AirBuilder_Tow_KeepsSizeAndDrawBudget()
+        public void Kit_Tow_KeepsSizeAndDrawBudget()
         {
-            GameObject root = Track(_air.BuildTowMissile("t"));
+            GameObject root = Track(new GameObject("kit_tow"));
+            _kit.BuildTowInto(root.transform);
             AssertTow(root);
             Assert.IsNotNull(root.transform.Find(AirKit.FlameName), "thiếu lửa đuôi");
         }
 
         [Test]
-        public void AirBuilder_Airdrop_KeepsGroupsColliderAndDrawBudget()
+        public void Kit_Airdrop_KeepsGroupsColliderAndDrawBudget()
         {
-            AirdropVisualRefs refs = _air.BuildAirdrop("t");
-            Track(refs.Root);
-            AssertAirdrop(refs.Root, refs.CrateGroup, refs.ChuteGroup, refs.LinesGroup, refs.CrateCollider);
+            GameObject root = Track(new GameObject("kit_airdrop"));
+            BoxCollider col = root.AddComponent<BoxCollider>();
+            col.size = new Vector3(1.2f, 1.0f, 1.2f);
+            col.center = new Vector3(0f, 0.5f, 0f);
+            col.enabled = false;
+            Transform crate = new GameObject("CrateGroup").transform;
+            crate.SetParent(root.transform, false);
+            crate.localPosition = new Vector3(0f, 0.5f, 0f);
+            Transform chute = new GameObject("ChuteGroup").transform;
+            chute.SetParent(root.transform, false);
+            chute.localPosition = new Vector3(0f, 7.0f, 0f);
+            var lines = new GameObject("LinesGroup");
+            lines.transform.SetParent(root.transform, false);
+            _kit.BuildAirdropInto(crate, chute, lines.transform, 7.0f, 0.5f);
+            AssertAirdrop(root, crate, chute, lines, col);
         }
 
         [Test]
@@ -240,12 +257,12 @@ namespace TenTides.Tests.EditMode.Models
         [Test]
         public void Kit_ReusesMeshesAcrossInstances()
         {
-            UavVisualRefs a = _air.BuildUav("a");
-            UavVisualRefs b = _air.BuildUav("b");
-            Track(a.Root);
-            Track(b.Root);
-            Mesh ma = a.Root.transform.Find("UavBody").GetComponent<MeshFilter>().sharedMesh;
-            Mesh mb = b.Root.transform.Find("UavBody").GetComponent<MeshFilter>().sharedMesh;
+            GameObject a = Track(new GameObject("a"));
+            GameObject b = Track(new GameObject("b"));
+            _kit.BuildUavInto(a.transform);
+            _kit.BuildUavInto(b.transform);
+            Mesh ma = a.transform.Find("UavBody").GetComponent<MeshFilter>().sharedMesh;
+            Mesh mb = b.transform.Find("UavBody").GetComponent<MeshFilter>().sharedMesh;
             Assert.AreSame(ma, mb, "mỗi UAV phải dùng chung mesh, không sinh lại");
             Assert.Less(ma.vertexCount, 20000);
         }

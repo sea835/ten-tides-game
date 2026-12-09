@@ -11,7 +11,7 @@ namespace TenTides.EditorTools.Shots
     /// Chụp ảnh cận mô hình chi viện (UAV, thùng thả dù, tên lửa TOW) trong Edit mode, không cần map hay Play mode.
     /// Chạy: unity_exec.sh &lt;worktree&gt; TenTides.EditorTools.Shots.ModelShots.CaptureStreakModels
     /// Thư mục ảnh lấy từ biến môi trường TT_SHOTS_DIR (mặc định &lt;project&gt;/.shots). Asmdef TenTides.Editor không tham chiếu
-    /// AirView/DestructionView nên gọi các builder qua reflection (tránh sửa asmdef dùng chung).
+    /// DestructionView nên gọi các builder qua reflection (tránh sửa asmdef dùng chung).
     /// </summary>
     public static class ModelShots
     {
@@ -39,20 +39,6 @@ namespace TenTides.EditorTools.Shots
             try
             {
                 var subjects = new List<Subject>();
-
-                object airBuilder = Create("TenTides.AirView.AirModelBuilder, TenTides.AirView");
-                if (airBuilder is IDisposable d1) disposables.Add(d1);
-                if (airBuilder != null)
-                {
-                    GameObject uav = GetRoot(Invoke(airBuilder, "BuildUav", "shot"));
-                    GameObject drop = GetRoot(Invoke(airBuilder, "BuildAirdrop", "shot"));
-                    GameObject tow = Invoke(airBuilder, "BuildTowMissile", "shot") as GameObject;
-                    Add(subjects, "air_uav", uav, 1f, new Vector3(-0.8f, 0.45f, 0.9f), new Vector3(0.7f, -0.35f, -0.9f));
-                    Add(subjects, "air_airdrop", drop, 1f, new Vector3(-0.9f, 0.25f, 0.8f), new Vector3(0.6f, -0.6f, 0.7f));
-                    Add(subjects, "air_airdrop_crate", drop != null ? drop.transform.Find("CrateGroup")?.gameObject : null, 1f,
-                        new Vector3(-0.9f, 0.55f, 0.8f));
-                    Add(subjects, "air_tow", tow, 1f, new Vector3(-0.9f, 0.35f, 0.6f), new Vector3(0.6f, 0.25f, -0.9f));
-                }
 
                 object dropBuilder = Create("TenTides.DestructionView.AirdropModelBuilder, TenTides.DestructionView");
                 if (dropBuilder is IDisposable d2) disposables.Add(d2);

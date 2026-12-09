@@ -5,7 +5,7 @@ using TenTides.UI;
 namespace TenTides.Weapons
 {
     /// <summary>
-    /// Băng bó / túi y tế (phím 8, 9, gói <c>heal</c> do BattleShopController gửi) phải huỷ lần nạp đạn đang dở như web:
+    /// Băng bó / túi y tế (phím 8, 9 do BattleShopController đọc và gửi gói <c>heal</c>, rồi gọi <see cref="BeginHeal"/>) phải huỷ lần nạp đạn đang dở như web:
     /// server bỏ nạp khi băng bó, máy mình bỏ theo để hoạt ảnh/chặn bắn khớp. Bị thương thì hết băng bó.
     /// // TS: apps/client/src/game/battle/Shooter.tsx dòng 301–317 (phím 8/9), 425–428 (bị thương), 510–521 (heal).
     /// </summary>
@@ -43,8 +43,17 @@ namespace TenTides.Weapons
         }
 
         /// <summary>
-        /// Gọi mỗi khung từ Update (sau HandleInputActions). Cùng phím và cùng luật với BattleShopController.TryHeal
-        /// (khi cửa hàng mở, nhóm Player bị tắt nên không bấm được).
+        /// BattleShopController gọi sau khi gửi <c>heal</c> (nơi duy nhất đọc phím 8/9): bắt đầu đồng hồ băng bó và bỏ lần nạp dở.
+        /// Trả true nếu đã bắt đầu.
+        /// </summary>
+        public bool BeginHeal(string kind, bool alive, bool inVehicle, int have, double hp)
+        {
+            return TryStartHeal(_fireState, kind, alive, inVehicle, have, hp, UnityEngine.Time.realtimeSinceStartupAsDouble * 1000.0);
+        }
+
+        /// <summary>
+        /// Gọi mỗi khung từ Update (sau HandleInputActions): chỉ theo dõi máu để bị thương thì hết băng bó. Phím 8/9 không đọc ở đây
+        /// (xem <see cref="BeginHeal"/>).
         /// </summary>
         private void HealStep(double nowMs, PlayerState me)
         {
@@ -56,19 +65,6 @@ namespace TenTides.Weapons
 
             CancelHealIfHurt(_fireState, _healLastHp, me.hp, nowMs);
             _healLastHp = me.hp;
-
-            var input = playerMotor != null ? playerMotor.Input : null;
-            if (input == null) return;
-
-            bool inVehicle = !string.IsNullOrEmpty(me.vehicle);
-            if (input.Player.Slot8.WasPressedThisFrame())
-            {
-                TryStartHeal(_fireState, BuyRules.KindBandage, me.alive, inVehicle, me.kit.bandage, me.hp, nowMs);
-            }
-            else if (input.Player.Slot9.WasPressedThisFrame())
-            {
-                TryStartHeal(_fireState, BuyRules.KindMedkit, me.alive, inVehicle, me.kit.medkit, me.hp, nowMs);
-            }
         }
     }
 }

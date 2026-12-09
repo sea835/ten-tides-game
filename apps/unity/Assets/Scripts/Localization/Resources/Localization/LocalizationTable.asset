@@ -1,0 +1,3582 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef826d0d5c9ce41bc8241e47b18abfbc, type: 3}
+  m_Name: LocalizationTable
+  m_EditorClassIdentifier: TenTides.Localization::TenTides.Localization.LocalizationTable
+  entries:
+  - key: common.team.blue
+    vi: Phe Xanh
+    en: Blue Team
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:20
+  - key: common.team.red
+    vi: "Phe \u0110\u1ECF"
+    en: Red Team
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:38
+  - key: common.label.team
+    vi: "\u0110\u1ED9i"
+    en: Team
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:13
+  - key: common.label.room
+    vi: "Ph\xF2ng"
+    en: Room
+    source: apps/unity/Assets/Scripts/Comms/CommsController.cs:456
+  - key: common.label.ready
+    vi: "S\u1EB5n s\xE0ng"
+    en: Ready
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:238
+  - key: common.label.scoreboard
+    vi: "B\u1EA2NG \u0110I\u1EC2M"
+    en: SCOREBOARD
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:254
+  - key: common.label.leaveRoom
+    vi: "R\u1EDDi ph\xF2ng"
+    en: Leave room
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:282
+  - key: common.label.mode
+    vi: "Ch\u1EBF \u0111\u1ED9"
+    en: Mode
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:290
+  - key: common.label.startMatch
+    vi: "B\u1EAFt \u0111\u1EA7u tr\u1EADn"
+    en: Start match
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:301
+  - key: common.label.resume
+    vi: "Ti\u1EBFp t\u1EE5c"
+    en: Resume
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:322
+  - key: common.label.settings
+    vi: "C\xE0i \u0111\u1EB7t"
+    en: Settings
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:323
+  - key: common.label.youDied
+    vi: "B\u1EA1n \u0111\xE3 g\u1EE5c"
+    en: You are down
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:280
+  - key: common.label.off
+    vi: "T\u1EAFt"
+    en: Off
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:80
+  - key: common.label.on
+    vi: "B\u1EADt"
+    en: On
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:292
+  - key: common.label.default
+    vi: "M\u1EB7c \u0111\u1ECBnh"
+    en: Default
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:208
+  - key: common.label.unlimited
+    vi: "Kh\xF4ng gi\u1EDBi h\u1EA1n"
+    en: Unlimited
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:848
+  - key: common.level.low
+    vi: "Th\u1EA5p"
+    en: Low
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:142
+  - key: common.level.medium
+    vi: "Trung b\xECnh"
+    en: Medium
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:143
+  - key: common.level.high
+    vi: Cao
+    en: High
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:144
+  - key: common.label.random
+    vi: "Ng\u1EABu nhi\xEAn"
+    en: Random
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:93
+  - key: common.mode.battle50
+    vi: "Chi\u1EBFn tr\u01B0\u1EDDng 50 vs 50"
+    en: Battlefield 50 vs 50
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:293
+  - key: common.mode.naval
+    vi: "H\u1EA3i chi\u1EBFn"
+    en: Naval battle
+    source: apps/unity/Assets/Scripts/Comms/CommsScoreboard.cs:233
+  - key: common.mode.solo
+    vi: "\u0110\u1EA5u \u0111\u01A1n (Solo)"
+    en: Solo duel
+    source: apps/unity/Assets/Scripts/Comms/CommsScoreboard.cs:234
+  - key: common.item.grenade
+    vi: "L\u1EF1u \u0111\u1EA1n"
+    en: Grenade
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:35
+  - key: common.item.bandage
+    vi: "B\u0103ng g\u1EA1c"
+    en: Bandage
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:39
+  - key: common.compass.n
+    vi: B
+    en: N
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1723
+  - key: common.compass.e
+    vi: "\u0110"
+    en: E
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1726
+  - key: hud.battle.alivePlaceholder
+    vi: "100 c\xF2n s\u1ED1ng"
+    en: 100 alive
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:45
+  - key: hud.battle.killsPlaceholder
+    vi: "0 h\u1EA1 g\u1EE5c"
+    en: 0 kills
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:48
+  - key: hud.battle.zoneShrinkPlaceholder
+    vi: "V\xF9ng thu h\u1EB9p sau 60s"
+    en: Zone shrinks in 60s
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:54
+  - key: hud.battle.zoneCapturingPlaceholder
+    vi: "\u0110\u1ED3n A \xB7 \u0110ang chi\u1EBFm\u2026"
+    en: "Outpost A \xB7 Capturing\u2026"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:64
+  - key: hud.battle.capsPlaceholder
+    vi: "0 xanh \xB7 0 \u0111\u1ECF"
+    en: "0 blue \xB7 0 red"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:71
+  - key: hud.battle.alive
+    vi: "{0} c\xF2n s\u1ED1ng"
+    en: '{0} alive'
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:870
+  - key: hud.battle.kills
+    vi: "{0} h\u1EA1 g\u1EE5c"
+    en: '{0} kills'
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:879
+  - key: hud.battle.prep
+    vi: "Chu\u1EA9n b\u1ECB \xB7 {0}s \xB7 B c\u1EEDa h\xE0ng"
+    en: "Prepare \xB7 {0}s \xB7 B shop"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:900
+  - key: hud.battle.zoneShrinking
+    vi: "V\xF9ng an to\xE0n \u0111ang thu h\u1EB9p \xB7 {0}s"
+    en: "Safe zone shrinking \xB7 {0}s"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:904
+  - key: hud.battle.zoneShrinkIn
+    vi: "V\xF9ng thu h\u1EB9p sau {0}s"
+    en: Zone shrinks in {0}s
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:908
+  - key: hud.battle.ammoCrateRefill
+    vi: "H\xF2m \u0111\u1EA1n d\xE3 chi\u1EBFn \xB7 \u0111ang ti\u1EBFp \u0111\u1EA1n"
+    en: "Field ammo crate \xB7 resupplying"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1011
+  - key: hud.battle.contested
+    vi: "{0} \xB7 \u0110ang gi\u1EB1ng co!"
+    en: "{0} \xB7 Contested!"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1015
+  - key: hud.battle.capOwned
+    vi: "{0} \xB7 Phe m\xECnh \u0111ang gi\u1EEF"
+    en: "{0} \xB7 Held by your team"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1019
+  - key: hud.battle.capLowering
+    vi: "{0} \xB7 \u0110ang h\u1EA1 c\u1EDD \u0111\u1ECBch\u2026"
+    en: "{0} \xB7 Taking down enemy flag\u2026"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1023
+  - key: hud.battle.capturing
+    vi: "{0} \xB7 \u0110ang chi\u1EBFm\u2026"
+    en: "{0} \xB7 Capturing\u2026"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1027
+  - key: hud.battle.capCount
+    vi: "{0} xanh \xB7 {1} \u0111\u1ECF"
+    en: "{0} blue \xB7 {1} red"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1061
+  - key: hud.battle.hpInVehicle
+    vi: "T\u0102NG"
+    en: TANK
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1210
+  - key: hud.battle.armorLevel
+    vi: "GI\xC1P Lv.{0}"
+    en: ARMOR Lv.{0}
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1379
+  - key: hud.battle.armorNone
+    vi: "GI\xC1P \u2013"
+    en: "ARMOR \u2013"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:140
+  - key: hud.battle.helmetLevel
+    vi: "M\u0168 Lv.{0}"
+    en: HELMET Lv.{0}
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1405
+  - key: hud.battle.helmetNone
+    vi: "M\u0168 \u2013"
+    en: "HELMET \u2013"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:146
+  - key: hud.battle.quickSlot4
+    vi: "4 N\u1ED4 \xD70"
+    en: "4 FRAG \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:159
+  - key: hud.battle.quickSlot5
+    vi: "5 KH\xD3I \xD70"
+    en: "5 SMOKE \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:160
+  - key: hud.battle.quickSlot6
+    vi: "6 CHO\xC1NG \xD70"
+    en: "6 STUN \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:161
+  - key: hud.battle.quickSlot7
+    vi: "7 M\xCCN \xD70"
+    en: "7 MINE \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:162
+  - key: hud.battle.quickSlot8
+    vi: "8 B\u0102NG \xD70"
+    en: "8 BANDAGE \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:163
+  - key: hud.battle.quickSlot9
+    vi: "9 T\xDAI Y T\u1EBE \xD70"
+    en: "9 MEDKIT \xD70"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:164
+  - key: hud.battle.quickName4
+    vi: "4 N\u1ED4"
+    en: 4 FRAG
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1421
+  - key: hud.battle.quickName5
+    vi: "5 KH\xD3I"
+    en: 5 SMOKE
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1422
+  - key: hud.battle.quickName6
+    vi: "6 CHO\xC1NG"
+    en: 6 STUN
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1423
+  - key: hud.battle.quickName7
+    vi: "7 M\xCCN"
+    en: 7 MINE
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1424
+  - key: hud.battle.quickName8
+    vi: "8 B\u0102NG"
+    en: 8 BANDAGE
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1425
+  - key: hud.battle.quickName9
+    vi: "9 T\xDAI Y T\u1EBE"
+    en: 9 MEDKIT
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1426
+  - key: hud.battle.weaponStatic
+    vi: "M416 \xB7 LI\xCAN THANH \xB7 5.56mm"
+    en: "M416 \xB7 AUTO \xB7 5.56mm"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:189
+  - key: hud.battle.fireAuto
+    vi: "LI\xCAN THANH"
+    en: AUTO
+    source: apps/unity/Assets/Scripts/UI/HudModel.cs:356
+  - key: hud.battle.fireSingle
+    vi: "PH\xD3NG T\u1EEANG QU\u1EA2"
+    en: SINGLE
+    source: apps/unity/Assets/Scripts/UI/HudModel.cs:358
+  - key: hud.battle.fireSemi
+    vi: "B\xC1N T\u1EF0 \u0110\u1ED8NG"
+    en: SEMI-AUTO
+    source: apps/unity/Assets/Scripts/UI/HudModel.cs:360
+  - key: hud.battle.squad
+    vi: "\u0110\u1ED9i h\xECnh"
+    en: Squad
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:89
+  - key: hud.battle.killedBy
+    vi: "B\u1EA0N B\u1ECA H\u1EA0 B\u1EDEI"
+    en: KILLED BY
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:123
+  - key: hud.battle.shopHint
+    vi: "[B] c\u1EEDa h\xE0ng"
+    en: '[B] shop'
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:132
+  - key: hud.battle.healing
+    vi: "\u0110ang h\u1ED3i m\xE1u\u2026"
+    en: "Healing\u2026"
+    source: apps/unity/Assets/Scripts/Game/HudBinder.cs:199
+  - key: hud.battle.yourTeam
+    vi: "\u0110\u1ED9i c\u1EE7a b\u1EA1n"
+    en: Your team
+    source: apps/unity/Assets/Scripts/Game/HudBinder.cs:338
+  - key: hud.battle.respawn
+    vi: "H\u1ED3i sinh"
+    en: Respawn
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:261
+  - key: hud.battle.pickClass
+    vi: "Ch\u1ECDn l\u1EDBp l\xEDnh (ph\xEDm 1\u20135)"
+    en: "Choose class (keys 1\u20135)"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:262
+  - key: hud.battle.spawnPoint
+    vi: "\u0110i\u1EC3m h\u1ED3i sinh"
+    en: Spawn point
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:271
+  - key: hud.battle.deploy
+    vi: "Xu\u1EA5t k\xEDch"
+    en: Deploy
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:273
+  - key: hud.battle.lobbyTitle
+    vi: "S\u1EA2NH CH\u1EDC"
+    en: LOBBY
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:288
+  - key: hud.battle.matchOver
+    vi: "K\u1EBET TH\xDAC TR\u1EACN"
+    en: MATCH OVER
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:308
+  - key: hud.battle.newMatch
+    vi: "Ch\u01A1i tr\u1EADn m\u1EDBi"
+    en: New match
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:313
+  - key: hud.battle.paused
+    vi: "T\u1EA0M D\u1EEANG"
+    en: PAUSED
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:321
+  - key: hud.battle.pauseHint
+    vi: "Esc: ti\u1EBFp t\u1EE5c \xB7 Tab: b\u1EA3ng \u0111i\u1EC3m"
+    en: "Esc: resume \xB7 Tab: scoreboard"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:325
+  - key: hud.battle.joinRoom
+    vi: "V\xE0o ph\xF2ng"
+    en: Join room
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:332
+  - key: hud.battle.headshot
+    vi: "Ph\xE1t v\xE0o \u0111\u1EA7u"
+    en: Headshot
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1618
+  - key: hud.battle.headshotSub
+    vi: "{0} \xB7 ph\xE1t v\xE0o \u0111\u1EA7u"
+    en: "{0} \xB7 headshot"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1618
+  - key: hud.battle.outsideZone
+    vi: "B\u1EA1n \u0111ang \u1EDF ngo\xE0i v\xF9ng an to\xE0n \xB7 c\xE1ch {0} m
+      \xB7 ch\u1EA1y v\xE0o trong v\xF2ng!"
+    en: "You are outside the safe zone \xB7 {0} m away \xB7 run back inside!"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1588
+  - key: hud.vehicle.tank
+    vi: "Xe t\u0103ng"
+    en: Tank
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:210
+  - key: hud.vehicle.armor
+    vi: "Gi\xE1p"
+    en: Armor
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:226
+  - key: hud.vehicle.gun105
+    vi: "Ph\xE1o 105mm"
+    en: 105mm gun
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:234
+  - key: hud.vehicle.turretMax
+    vi: "Gi\xE1 s\xFAng \u0111\xE3 xoay h\u1EBFt c\u1EE1"
+    en: Turret at full traverse
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:204
+  - key: hud.vehicle.enterTankPrompt
+    vi: "[E / F] L\xEAn xe t\u0103ng"
+    en: '[E / F] Enter tank'
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:196
+  - key: hud.vehicle.mortarShell
+    vi: "\u0110\u1EA1n c\u1ED1i"
+    en: Mortar shell
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:271
+  - key: hud.vehicle.m2mg
+    vi: "\u0110\u1EA1i li\xEAn M2"
+    en: M2 machine gun
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:271
+  - key: hud.vehicle.tracksBroken
+    vi: "\u26A0 \u0110\u1EE9t x\xEDch \u2014 ch\u1EC9 quay t\u1EA1i ch\u1ED7 ({0}s)"
+    en: "\u26A0 Tracks broken \u2014 can only pivot in place ({0}s)"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:301
+  - key: hud.vehicle.mortarInfo
+    vi: "G\xF3c ng\u1EA9ng {0}\xB0 \xB7 H\u01B0\u1EDBng {1}\xB0 \xB7 T\u1EA7m {2}
+      m \xB7 Bay {3} s"
+    en: "Elevation {0}\xB0 \xB7 Bearing {1}\xB0 \xB7 Range {2} m \xB7 Flight {3}
+      s"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:319
+  - key: hud.vehicle.kindRecon
+    vi: "Xe trinh s\xE1t"
+    en: Recon vehicle
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:95
+  - key: hud.vehicle.kindPatrol
+    vi: "Thuy\u1EC1n tu\u1EA7n tra"
+    en: Patrol boat
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:96
+  - key: hud.vehicle.kindRhib
+    vi: "Xu\u1ED3ng cao t\u1ED1c"
+    en: RHIB
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:97
+  - key: hud.vehicle.kindHmg
+    vi: "\u1ED4 \u0111\u1EA1i li\xEAn"
+    en: Machine-gun nest
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:98
+  - key: hud.vehicle.kindMortar
+    vi: "C\u1ED1i 82mm"
+    en: 82mm mortar
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:99
+  - key: hud.vehicle.seatDriver
+    vi: "L\xE1i xe"
+    en: Driver
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+  - key: hud.vehicle.seatCoDriver
+    vi: "Ph\u1EE5 xe"
+    en: Co-driver
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+  - key: hud.vehicle.seatGunner
+    vi: "X\u1EA1 th\u1EE7"
+    en: Gunner
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+  - key: hud.vehicle.seatRear
+    vi: "Gh\u1EBF sau"
+    en: Rear seat
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+  - key: hud.vehicle.seatBoatDriver
+    vi: "L\xE1i thuy\u1EC1n"
+    en: Boat driver
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+  - key: hud.vehicle.seatBowGunner
+    vi: "X\u1EA1 th\u1EE7 m\u0169i"
+    en: Bow gunner
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+  - key: hud.vehicle.seatStarboard
+    vi: "M\u1EA1n ph\u1EA3i"
+    en: Starboard
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+  - key: hud.vehicle.seatPort
+    vi: "M\u1EA1n tr\xE1i"
+    en: Port
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+  - key: hud.vehicle.seatAft
+    vi: Khoang sau
+    en: Aft cabin
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+  - key: hud.vehicle.seatRhibDriver
+    vi: "L\xE1i xu\u1ED3ng"
+    en: RHIB driver
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:110
+  - key: hud.vehicle.seatMgGunner
+    vi: "X\u1EA1 th\u1EE7 \u0111\u1EA1i li\xEAn"
+    en: Machine gunner
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:111
+  - key: hud.vehicle.seatMortarCrew
+    vi: "Ph\xE1o th\u1EE7 c\u1ED1i"
+    en: Mortar crew
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:112
+  - key: hud.vehicle.seatCommander
+    vi: "Ch\u1EC9 huy & Ph\xE1o th\u1EE7"
+    en: Commander & gunner
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:113
+  - key: hud.vehicle.enterMg
+    vi: "V\xE0o \u1ED5 \u0111\u1EA1i li\xEAn"
+    en: Enter machine-gun nest
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:121
+  - key: hud.vehicle.enterMortar
+    vi: "V\xE0o v\u1ECB tr\xED c\u1ED1i 82mm"
+    en: Take position at 82mm mortar
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:122
+  - key: hud.vehicle.enterTank
+    vi: "L\xEAn xe t\u0103ng"
+    en: Board tank
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:123
+  - key: hud.vehicle.enterFormat
+    vi: "L\xEAn {0} \xB7 {1}"
+    en: "Board {0} \xB7 {1}"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:127
+  - key: hud.air.enterPrompt
+    vi: "[E / F] L\xEAn tr\u1EF1c th\u0103ng \xB7 Phi c\xF4ng"
+    en: "[E / F] Board helicopter \xB7 Pilot"
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:7
+  - key: hud.air.title
+    vi: "Tr\u1EF1c th\u0103ng"
+    en: Helicopter
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:24
+  - key: hud.air.altitudePlaceholder
+    vi: "\u0110\u1ED9 cao 0 m"
+    en: Altitude 0 m
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:26
+  - key: hud.air.altitude
+    vi: "\u0110\u1ED9 cao {0} m"
+    en: Altitude {0} m
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:239
+  - key: hud.air.airframe
+    vi: "Th\xE2n m\xE1y bay"
+    en: Airframe
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:33
+  - key: hud.air.flares
+    vi: "Ph\xE1o s\xE1ng 6/6"
+    en: Flares 6/6
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:42
+  - key: hud.air.flaresLive
+    vi: "Ph\xE1o s\xE1ng {0}/{1}{2}"
+    en: Flares {0}/{1}{2}
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:293
+  - key: hud.air.waiting
+    vi: " (ch\u1EDD)"
+    en: ' (waiting)'
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:292
+  - key: hud.air.aimHint
+    vi: "Ng\u1EAFm (chu\u1ED9t ph\u1EA3i) gi\u1EEF t\xE2m l\xEAn tr\u1EF1c th\u0103ng
+      \u0111\u1ECBch \u0111\u1EC3 kho\xE1"
+    en: Aim (right mouse) and hold the reticle on an enemy helicopter to lock
+    source: apps/unity/Assets/UI/Hud/AirHud.uxml:55
+  - key: hud.air.locked
+    vi: "\u0110\xC3 KHO\xC1 \u2014 B\u1EAEN!"
+    en: "LOCKED \u2014 FIRE!"
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:357
+  - key: hud.air.locking
+    vi: "\u0110ang kho\xE1\u2026 {0}%"
+    en: "Locking\u2026 {0}%"
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:359
+  - key: hud.comms.radioHint
+    vi: "B\u1ED9 \u0111\xE0m \xB7 th\u1EA3 ~ \u0111\u1EC3 n\xF3i"
+    en: "Radio \xB7 release ~ to talk"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:23
+  - key: hud.comms.pingHint
+    vi: "\u0110\xE1nh d\u1EA5u \xB7 th\u1EA3 chu\u1ED9t gi\u1EEFa"
+    en: "Mark \xB7 release middle mouse"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:31
+  - key: hud.comms.killcam
+    vi: "K\u1EBB h\u1EA1 \xB7 S\xFAng \xB7 0 m"
+    en: "Killer \xB7 Gun \xB7 0 m"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:46
+  - key: hud.comms.skipKillcam
+    vi: "B\u1ECF qua [Space]"
+    en: 'Skip [Space]'
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:47
+  - key: hud.comms.spectating
+    vi: "\u0110ang xem"
+    en: Spectating
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:59
+  - key: hud.comms.teammates
+    vi: "\u0110\u1ED3ng \u0111\u1ED9i"
+    en: Teammates
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:60
+  - key: hud.comms.spectateHint
+    vi: "Q/E ho\u1EB7c chu\u1ED9t tr\xE1i/ph\u1EA3i: \u0111\u1ED5i ng\u01B0\u1EDDi
+      \xB7 Space: camera t\u1EF1 do"
+    en: "Q/E or left/right click: switch player \xB7 Space: free camera"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:67
+  - key: hud.comms.freeCamHint
+    vi: "Q/E ho\u1EB7c chu\u1ED9t tr\xE1i/ph\u1EA3i: \u0111\u1ED5i ng\u01B0\u1EDDi
+      \xB7 Space th\xF4i bay \xB7 WASD bay, Shift nhanh"
+    en: "Q/E or left/right click: switch player \xB7 Space stop flying \xB7 WASD
+      to fly, Shift to go faster"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:597
+  - key: hud.comms.spectateHintSquad
+    vi: "Q/E ho\u1EB7c chu\u1ED9t tr\xE1i/ph\u1EA3i: \u0111\u1ED5i ng\u01B0\u1EDDi{0}
+      \xB7 Space camera t\u1EF1 do"
+    en: "Q/E or left/right click: switch player{0} \xB7 Space free camera"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:598
+  - key: hud.comms.squadMine
+    vi: " (\u0111\u1ED9i m\xECnh)"
+    en: ' (your squad)'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:598
+  - key: hud.comms.scoreboardSub
+    vi: "Chi\u1EBFn tr\u01B0\u1EDDng 50 vs 50 \xB7 10:00"
+    en: "Battlefield 50 vs 50 \xB7 10:00"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:75
+  - key: hud.comms.blueTitle
+    vi: PHE XANH
+    en: BLUE TEAM
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:81
+  - key: hud.comms.redTitle
+    vi: "PHE \u0110\u1ECE"
+    en: RED TEAM
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:97
+  - key: hud.comms.playersTitle
+    vi: "NG\u01AF\u1EDCI CH\u01A0I"
+    en: PLAYERS
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:628
+  - key: hud.comms.blueStats
+    vi: "V\xE9: 300 \xB7 S\u1ED1ng: 0"
+    en: "Tickets: 300 \xB7 Alive: 0"
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:82
+  - key: hud.comms.ticketsAlive
+    vi: "V\xE9: {0} \xB7 S\u1ED1ng: {1}"
+    en: "Tickets: {0} \xB7 Alive: {1}"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:634
+  - key: hud.comms.alive
+    vi: "S\u1ED1ng: {0}"
+    en: 'Alive: {0}'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:635
+  - key: hud.comms.colName
+    vi: "T\xCAN"
+    en: NAME
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:85
+  - key: hud.comms.colScore
+    vi: "\u0110I\u1EC2M"
+    en: SCORE
+    source: apps/unity/Assets/UI/Hud/CommsHud.uxml:88
+  - key: hud.comms.channelSquadRoom
+    vi: "\u0110\u1ED9i / Ph\xF2ng"
+    en: Squad / Room
+    source: apps/unity/Assets/Scripts/Comms/CommsHudSnapshot.cs:77
+  - key: hud.comms.channelSquadMatch
+    vi: "\u0110\u1ED9i / Tr\u1EADn"
+    en: Squad / Match
+    source: apps/unity/Assets/Scripts/Comms/CommsController.cs:456
+  - key: hud.comms.chanGhost
+    vi: "[H\u1ED3n ma]"
+    en: '[Ghost]'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+  - key: hud.comms.chanCamp
+    vi: "[Tr\u1EA1i]"
+    en: '[Camp]'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+  - key: hud.comms.chanTeam
+    vi: "[\u0110\u1ED9i]"
+    en: '[Team]'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+  - key: hud.comms.headshotSuffix
+    vi: " \xB7 v\xE0o \u0111\u1EA7u"
+    en: " \xB7 headshot"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:529
+  - key: hud.comms.spectatingMatch
+    vi: "\u0110ang xem tr\u1EADn"
+    en: Watching match
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:562
+  - key: hud.comms.freeCam
+    vi: "Camera t\u1EF1 do"
+    en: Free camera
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:563
+  - key: hud.comms.noOneToWatch
+    vi: "Kh\xF4ng c\xF2n ai \u0111\u1EC3 xem"
+    en: No one left to watch
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:563
+  - key: hud.comms.armorSuffix
+    vi: " \xB7 gi\xE1p {0}"
+    en: " \xB7 armor {0}"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:587
+  - key: hud.comms.helmetSuffix
+    vi: " \xB7 m\u0169 {0}"
+    en: " \xB7 helmet {0}"
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:588
+  - key: hud.comms.youSuffix
+    vi: " (b\u1EA1n)"
+    en: ' (you)'
+    source: apps/unity/Assets/Scripts/Comms/CommsHudController.cs:665
+  - key: hud.comms.causeGas
+    vi: "v\xF9ng \u0111\u1ED9c"
+    en: gas zone
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:23
+  - key: hud.comms.causeMine
+    vi: "m\xECn"
+    en: mine
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:24
+  - key: hud.comms.causeGrenade
+    vi: "l\u1EF1u \u0111\u1EA1n"
+    en: grenade
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:25
+  - key: hud.comms.causeTankShell
+    vi: "ph\xE1o xe t\u0103ng"
+    en: tank shell
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:27
+  - key: hud.comms.causeCollapse
+    vi: "nh\xE0 s\u1EADp"
+    en: collapsed building
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:28
+  - key: hud.comms.causeArtillery
+    vi: "m\u01B0a ph\xE1o"
+    en: artillery barrage
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:29
+  - key: hud.comms.itemJuggernaut
+    vi: "Gi\xE1p Juggernaut"
+    en: Juggernaut armor
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:34
+  - key: hud.comms.itemSmoke
+    vi: "Bom kh\xF3i"
+    en: Smoke grenade
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:36
+  - key: hud.comms.itemStun
+    vi: "Bom cho\xE1ng"
+    en: Stun grenade
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:37
+  - key: hud.comms.itemMine
+    vi: "M\xECn"
+    en: Mine
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:38
+  - key: hud.comms.itemMedkit
+    vi: "H\u1ED9p c\u1EE9u th\u01B0\u01A1ng"
+    en: Medkit
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:40
+  - key: hud.comms.armorLv1
+    vi: "\xC1o gi\xE1p c\u1EA5p 1"
+    en: Armor Lv 1
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+  - key: hud.comms.armorLv2
+    vi: "\xC1o gi\xE1p c\u1EA5p 2"
+    en: Armor Lv 2
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+  - key: hud.comms.armorLv3
+    vi: "\xC1o gi\xE1p c\u1EA5p 3"
+    en: Armor Lv 3
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+  - key: hud.comms.helmetLv1
+    vi: "M\u0169 c\u1EA5p 1"
+    en: Helmet Lv 1
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+  - key: hud.comms.helmetLv2
+    vi: "M\u0169 c\u1EA5p 2"
+    en: Helmet Lv 2
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+  - key: hud.comms.helmetLv3
+    vi: "M\u0169 c\u1EA5p 3"
+    en: Helmet Lv 3
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+  - key: hud.gadget.spotHint
+    vi: "\xD74 \xB7 Chu\u1ED9t tr\xE1i: \u0111\xE1nh d\u1EA5u \u0111\u1ECBch, xe
+      \u0111\u1ECBch cho c\u1EA3 \u0111\u1ED9i (15 gi\xE2y)"
+    en: "\xD74 \xB7 Left click: mark enemies and enemy vehicles for the whole squad
+      (15 s)"
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:11
+  - key: hud.gadget.spotHintDyn
+    vi: "\xD7{0} \xB7 Chu\u1ED9t tr\xE1i: \u0111\xE1nh d\u1EA5u \u0111\u1ECBch, xe
+      \u0111\u1ECBch cho c\u1EA3 \u0111\u1ED9i ({1} gi\xE2y)"
+    en: "\xD7{0} \xB7 Left click: mark enemies and enemy vehicles for the whole squad
+      ({1} s)"
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:184
+  - key: hud.gadget.receivingAmmo
+    vi: "\u25A4 \u0110ang nh\u1EADn ti\u1EBFp t\u1EBF \u0111\u1EA1n d\u01B0\u1EE3c"
+    en: "\u25A4 Receiving ammo resupply"
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:24
+  - key: hud.gadget.repairHint
+    vi: "\U0001F527 \u0110\u1EE9ng s\xE1t xe phe m\xECnh b\u1ECB h\u01B0 \u0111\u1EC3
+      s\u1EEDa"
+    en: "\U0001F527 Stand next to a damaged friendly vehicle to repair it"
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:29
+  - key: hud.gadget.assault
+    vi: "\u25B2 \u0110\u1ED9t K\xEDch"
+    en: "\u25B2 Assault"
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:40
+  - key: hud.gadget.adrenalineSyringe
+    vi: "B\u01A1m ti\xEAm Adrenaline"
+    en: Adrenaline syringe
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:44
+  - key: hud.gadget.m203
+    vi: "Ph\xF3ng l\u1EF1u M203"
+    en: M203 grenade launcher
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:51
+  - key: hud.gadget.unequipHint
+    vi: "Ph\xEDm 0: r\xFAt kh\xED t\xE0i"
+    en: 'Key 0: unequip gadget'
+    source: apps/unity/Assets/UI/Hud/GadgetHud.uxml:56
+  - key: hud.gadget.repairing
+    vi: "\U0001F527 \u0110ang s\u1EEDa xe"
+    en: "\U0001F527 Repairing vehicle"
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:233
+  - key: hud.gadget.repairHold
+    vi: "\U0001F527 Gi\u1EEF chu\u1ED9t tr\xE1i \u0111\u1EC3 s\u1EEDa xe"
+    en: "\U0001F527 Hold left click to repair vehicle"
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:233
+  - key: hud.gadget.placeHint
+    vi: "Chu\u1ED9t tr\xE1i: \u0111\u1EB7t xu\u1ED1ng"
+    en: 'Left click: place'
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:272
+  - key: hud.gadget.invalidSpot
+    vi: "V\u1ECB tr\xED \u0111\u1EB7t kh\xF4ng h\u1EE3p l\u1EC7"
+    en: Invalid placement spot
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:272
+  - key: hud.naval.blueFleet
+    vi: "H\u1EA1m \u0111\u1ED9i Xanh \xB7 Thi\u1EBFt gi\xE1p h\u1EA1m"
+    en: "Blue Fleet \xB7 Battleship"
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:7
+  - key: hud.naval.redFleet
+    vi: "H\u1EA1m \u0111\u1ED9i \u0110\u1ECF \xB7 T\xE0u khu tr\u1EE5c"
+    en: "Red Fleet \xB7 Destroyer"
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:20
+  - key: hud.naval.battleshipStatic
+    vi: "Thi\u1EBFt gi\xE1p h\u1EA1m \xB7 0 hl/g \xB7 m\xE1y 0%"
+    en: "Battleship \xB7 0 hl/g \xB7 engine 0%"
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:31
+  - key: hud.naval.onFire
+    vi: "T\xE0u \u0111ang ch\xE1y: t\u1EDBi \u0111\xE1m ch\xE1y, gi\u1EEF F \u0111\u1EC3
+      d\u1EADp."
+    en: 'Ship on fire: go to the fire, hold F to put it out.'
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:33
+  - key: hud.naval.captain
+    vi: "Thuy\u1EC1n tr\u01B0\u1EDFng"
+    en: Captain
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:38
+  - key: hud.naval.throttleFullReverse
+    vi: "L\xF9i h\u1EBFt"
+    en: Full reverse
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:43
+  - key: hud.naval.throttleReverse
+    vi: "L\xF9i"
+    en: Reverse
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:44
+  - key: hud.naval.throttleStop
+    vi: "D\u1EEBng"
+    en: Stop
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:45
+  - key: hud.naval.throttleSlow
+    vi: "Ch\u1EADm"
+    en: Slow
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:46
+  - key: hud.naval.throttleHalf
+    vi: "N\u1EEDa"
+    en: Half
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:47
+  - key: hud.naval.throttleFull
+    vi: "M\u1EA1nh"
+    en: Full
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:48
+  - key: hud.naval.throttleMax
+    vi: "H\u1EBFt"
+    en: Max
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:49
+  - key: hud.naval.helmHint
+    vi: "\u0110i t\u1EDBi b\xE0n \u0111i\u1EC1u khi\u1EC3n (v\xF2ng s\xE1ng tr\xEAn
+      boong) r\u1ED3i b\u1EA5m F \u0111\u1EC3 v\xE0o v\u1ECB tr\xED. Gi\u1EEF F c\u1EA1nh
+      \u0111\xE1m ch\xE1y \u0111\u1EC3 d\u1EADp l\u1EEDa."
+    en: Walk to the helm (light ring on deck) and press F to take position. Hold
+      F next to a fire to put it out.
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:73
+  - key: hud.naval.respawnStatic
+    vi: "H\u1ED3i sinh tr\xEAn t\xE0u sau 9 gi\xE2y"
+    en: Respawn on the ship after 9 seconds
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:77
+  - key: hud.naval.leadTarget
+    vi: "\u0111\xF3n \u0111\u1EA7u"
+    en: lead
+    source: apps/unity/Assets/UI/Hud/NavalHud.uxml:86
+  - key: hud.naval.prepare
+    vi: "Chu\u1EA9n b\u1ECB"
+    en: Preparing
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:111
+  - key: hud.naval.ownShipSunk
+    vi: "T\xE0u m\xECnh \u0111\xE3 ch\xECm"
+    en: Your ship has sunk
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:167
+  - key: hud.naval.respawnCountdown
+    vi: "H\u1ED3i sinh tr\xEAn t\xE0u sau {0} gi\xE2y"
+    en: Respawn on the ship after {0} s
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:168
+  - key: hud.naval.ownShipTag
+    vi: " (t\xE0u m\xECnh)"
+    en: ' (own ship)'
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:329
+  - key: hud.naval.sunk
+    vi: "\u0110\xC3 CH\xCCM"
+    en: SUNK
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:340
+  - key: hud.naval.fireCount
+    vi: "Ch\xE1y ({0})"
+    en: Fire ({0})
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:344
+  - key: hud.naval.submerged
+    vi: "\u0111ang l\u1EB7n"
+    en: submerged
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:345
+  - key: hud.naval.decoy
+    vi: "m\u1ED3i nh\u1EED"
+    en: decoy
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:346
+  - key: hud.streak.doubleKill
+    vi: "H\u1EA1 k\xE9p"
+    en: Double kill
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:7
+  - key: hud.streak.chainStatic
+    vi: "Chu\u1ED7i 2 \xB7 Trong m\u1EA1ng: 2"
+    en: "Chain 2 \xB7 Life kills: 2"
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:8
+  - key: hud.streak.supportHint
+    vi: "[K] Chi vi\u1EC7n"
+    en: '[K] Support'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:22
+  - key: hud.streak.artillery1200
+    vi: "[2] Ph\xE1o 1200"
+    en: '[2] Artillery 1200'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:27
+  - key: hud.streak.resupply2000
+    vi: "[3] Ti\u1EBFp t\u1EBF 2000"
+    en: '[3] Resupply 2000'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:28
+  - key: hud.streak.tacticalStatic
+    vi: "Chi vi\u1EC7n chi\u1EBFn thu\u1EADt \xB7 \u26A1 0"
+    en: "Tactical support \xB7 \u26A1 0"
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:42
+  - key: hud.streak.tacticalPoints
+    vi: "Chi vi\u1EC7n chi\u1EBFn thu\u1EADt \xB7 \u26A1 {0}"
+    en: "Tactical support \xB7 \u26A1 {0}"
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:145
+  - key: hud.streak.uavName
+    vi: "UAV Trinh S\xE1t"
+    en: Recon UAV
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:47
+  - key: hud.streak.uavDesc
+    vi: "Th\u1EA5y m\u1ECDi k\u1EBB \u0111\u1ECBch tr\xEAn b\u1EA3n \u0111\u1ED3
+      20s"
+    en: Spot every enemy on the map for 20s
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:48
+  - key: hud.streak.artilleryName
+    vi: "M\u01B0a Ph\xE1o K\xEDch"
+    en: Artillery Barrage
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:56
+  - key: hud.streak.artilleryDesc
+    vi: "5 lo\u1EA1t \u0111\u1EA1n ph\xE1o d\u1ED9i xu\u1ED1ng quanh kh\xF3i \u0111\u1ECF"
+    en: 5 shell salvos land around the red smoke
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:57
+  - key: hud.streak.supplyName
+    vi: "H\xF2m Ti\u1EBFp T\u1EBF Si\xEAu C\u1EA5p"
+    en: Super Resupply Crate
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:65
+  - key: hud.streak.supplyDesc
+    vi: "Th\u1EA3 d\xF9 Juggernaut + Minigun ho\u1EB7c TOW"
+    en: 'Parachute drop: Juggernaut + Minigun or TOW'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:66
+  - key: hud.streak.pickHint
+    vi: "[1]\u2013[3] ch\u1ECDn \xB7 [K] / [Esc] \u0111\xF3ng"
+    en: "[1]\u2013[3] select \xB7 [K] / [Esc] close"
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:71
+  - key: hud.streak.targetStatic
+    vi: "Ch\u1EA5m to\u1EA1 \u0111\u1ED9: M\u01B0a Ph\xE1o K\xEDch"
+    en: 'Mark coordinates: Artillery Barrage'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:76
+  - key: hud.streak.targetPrompt
+    vi: "Ch\u1EA5m to\u1EA1 \u0111\u1ED9: {0}"
+    en: 'Mark coordinates: {0}'
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:285
+  - key: hud.streak.coordStatic
+    vi: "To\u1EA1 \u0111\u1ED9 (0, 0) \xB7 C\xE1ch 60 m"
+    en: "Coordinates (0, 0) \xB7 60 m away"
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:77
+  - key: hud.streak.dropStatic
+    vi: "[Tab] \u0110\u1ED3 th\u1EA3: Gi\xE1p Juggernaut + Minigun"
+    en: '[Tab] Drop: Juggernaut armor + Minigun'
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:78
+  - key: hud.streak.readyToCall
+    vi: "S\u1EB5n s\xE0ng g\u1ECDi"
+    en: Ready to call
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:79
+  - key: hud.streak.confirmHint
+    vi: "[Enter] / Chu\u1ED9t tr\xE1i g\u1ECDi \xB7 [Esc] hu\u1EF7"
+    en: "[Enter] / Left click to call \xB7 [Esc] cancel"
+    source: apps/unity/Assets/UI/Hud/StreakHud.uxml:80
+  - key: hud.streak.artilleryPip
+    vi: "[2] Ph\xE1o"
+    en: '[2] Artillery'
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:149
+  - key: hud.streak.resupplyPip
+    vi: "[3] Ti\u1EBFp t\u1EBF"
+    en: '[3] Resupply'
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:150
+  - key: hud.streak.uavFlying
+    vi: "UAV Trinh S\xE1t \u0111ang bay \xB7 {0}s"
+    en: "Recon UAV flying \xB7 {0}s"
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:157
+  - key: hud.streak.chainLive
+    vi: "Chu\u1ED7i {0} \xB7 Trong m\u1EA1ng: {1}"
+    en: "Chain {0} \xB7 Life kills: {1}"
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:197
+  - key: hud.streak.towDesc
+    vi: "T\xEAn l\u1EEDa TOW d\u1EABn \u0111\u01B0\u1EDDng"
+    en: Guided TOW missile
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:297
+  - key: hud.streak.juggMinigun
+    vi: "Gi\xE1p Juggernaut + Minigun"
+    en: Juggernaut armor + Minigun
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:298
+  - key: hud.streak.dropPick
+    vi: "[Tab] \u0110\u1ED3 th\u1EA3: {0}"
+    en: '[Tab] Drop: {0}'
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:299
+  - key: hud.streak.coordLive
+    vi: "To\u1EA1 \u0111\u1ED9 ({0}, {1}) \xB7 C\xE1ch {2} m"
+    en: "Coordinates ({0}, {1}) \xB7 {2} m away"
+    source: apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:310
+  - key: hud.demo.feedCapture
+    vi: "Phe m\xECnh chi\u1EBFm C\u1EE9 \u0111i\u1EC3m B"
+    en: Your team captured Outpost B
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:132
+  - key: hud.demo.squad
+    vi: "T\u1ED5 Alfa \xB7 Ti\u1EBFn c\xF4ng B"
+    en: "Squad Alfa \xB7 Attack B"
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:135
+  - key: hud.demo.locPort
+    vi: "C\u1EA3ng T\xE2y"
+    en: West Harbor
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:142
+  - key: hud.demo.locRadar
+    vi: "\u0110\u1ED3i Radar"
+    en: Radar Hill
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:143
+  - key: hud.demo.locCrossroads
+    vi: "Ng\xE3 Ba"
+    en: Crossroads
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:144
+  - key: hud.demo.locAmmo
+    vi: "Kho \u0110\u1EA1n"
+    en: Ammo Depot
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:145
+  - key: hud.demo.locDock
+    vi: "B\u1EBFn T\xE0u"
+    en: Docks
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:146
+  - key: hud.demo.soldier1
+    vi: "Minh \u0110\u1ED9t K\xEDch"
+    en: "Minh \u0110\u1ED9t K\xEDch"
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:164
+  - key: hud.demo.soldier2
+    vi: "Lan B\u1EAFn T\u1EC9a"
+    en: "Lan B\u1EAFn T\u1EC9a"
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:165
+  - key: hud.demo.soldier3
+    vi: "H\xF9ng Qu\xE2n Nhu"
+    en: "H\xF9ng Qu\xE2n Nhu"
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:166
+  - key: hud.demo.soldier4
+    vi: "T\xFA K\u1EF9 Thu\u1EADt"
+    en: "T\xFA K\u1EF9 Thu\u1EADt"
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:167
+  - key: hud.demo.you
+    vi: "B\u1EA1n"
+    en: You
+    source: apps/unity/Assets/Scripts/UI/HudDemo.cs:170
+  - key: lobby.header.tagline
+    vi: "B\u1EAFn s\xFAng nhi\u1EC1u ng\u01B0\u1EDDi ch\u01A1i"
+    en: Multiplayer shooter
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:9
+  - key: lobby.form.nameLabel
+    vi: "T\xEAn chi\u1EBFn s\u0129"
+    en: Soldier name
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:11
+  - key: lobby.room.createRoom
+    vi: "T\u1EA1o ph\xF2ng m\u1EDBi"
+    en: Create new room
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:14
+  - key: lobby.room.joinByCode
+    vi: "V\xE0o ph\xF2ng b\u1EB1ng m\xE3"
+    en: Join room by code
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:18
+  - key: lobby.room.join
+    vi: "V\xE0o"
+    en: Join
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:21
+  - key: lobby.room.rejoin
+    vi: "V\xE0o l\u1EA1i ph\xF2ng c\u0169"
+    en: Rejoin previous room
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:24
+  - key: lobby.room.copyTip
+    vi: "B\u1EA5m \u0111\u1EC3 ch\xE9p m\xE3 ph\xF2ng"
+    en: Click to copy room code
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:35
+  - key: lobby.player.players
+    vi: "Ng\u01B0\u1EDDi ch\u01A1i"
+    en: Players
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:44
+  - key: lobby.match.map
+    vi: "B\u1EA3n \u0111\u1ED3 chi\u1EBFn tr\u01B0\u1EDDng"
+    en: Battlefield map
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:54
+  - key: lobby.player.botCount
+    vi: "S\u1ED1 m\xE1y"
+    en: Bots
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:60
+  - key: lobby.match.tickets
+    vi: "V\xE9 qu\xE2n"
+    en: Tickets
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:66
+  - key: lobby.match.weather
+    vi: "Th\u1EDDi ti\u1EBFt"
+    en: Weather
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:73
+  - key: lobby.match.timeOfDay
+    vi: "Gi\u1EDD trong ng\xE0y"
+    en: Time of day
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:76
+  - key: lobby.match.vehicles
+    vi: "Xe c\u01A1 gi\u1EDBi (xe t\u0103ng, jeep, thuy\u1EC1n, tr\u1EF1c th\u0103ng)"
+    en: Vehicles (tanks, jeeps, boats, helicopters)
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:79
+  - key: lobby.match.pickTeam
+    vi: "Ch\u1ECDn phe"
+    en: Pick team
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:82
+  - key: lobby.match.classRespawn
+    vi: "L\u1EDBp l\xEDnh (h\u1ED3i sinh t\u1EDBi)"
+    en: Soldier class (next respawn)
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:87
+  - key: lobby.mode.survival
+    vi: "Sinh t\u1ED3n sa tr\u01B0\u1EDDng"
+    en: Battlefield survival
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:81
+  - key: lobby.mode.squadCommand
+    vi: "Ch\u1EC9 huy ti\u1EC3u \u0111\u1ED9i"
+    en: Squad command
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:82
+  - key: lobby.mode.battle50v50
+    vi: "\u0110\u1EA1i chi\u1EBFn 50v50"
+    en: Grand battle 50v50
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:83
+  - key: lobby.mode.naval3v3
+    vi: "H\u1EA3i chi\u1EBFn 3v3"
+    en: Naval battle 3v3
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:84
+  - key: lobby.weather.sunny
+    vi: "N\u1EAFng"
+    en: Sunny
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:94
+  - key: lobby.weather.cloudy
+    vi: "Nhi\u1EC1u m\xE2y"
+    en: Cloudy
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:95
+  - key: lobby.weather.rain
+    vi: "M\u01B0a"
+    en: Rain
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:96
+  - key: lobby.weather.fog
+    vi: "S\u01B0\u01A1ng m\xF9"
+    en: Fog
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:97
+  - key: lobby.weather.storm
+    vi: "B\xE3o"
+    en: Storm
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:98
+  - key: lobby.weather.snow
+    vi: "Tuy\u1EBFt"
+    en: Snow
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:99
+  - key: lobby.time.dawn
+    vi: "B\xECnh minh"
+    en: Dawn
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:109
+  - key: lobby.time.day
+    vi: "Ban ng\xE0y"
+    en: Day
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:110
+  - key: lobby.time.dusk
+    vi: "Ho\xE0ng h\xF4n"
+    en: Dusk
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:111
+  - key: lobby.time.night
+    vi: "Ban \u0111\xEAm"
+    en: Night
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:112
+  - key: lobby.map.songXanh
+    vi: "Ti\u1EC1n Tuy\u1EBFn S\xF4ng Xanh"
+    en: "Ti\u1EC1n Tuy\u1EBFn S\xF4ng Xanh"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:121
+  - key: lobby.map.dienBien
+    vi: "L\xF2ng Ch\u1EA3o \u0110i\u1EC7n Bi\xEAn"
+    en: "L\xF2ng Ch\u1EA3o \u0110i\u1EC7n Bi\xEAn"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:122
+  - key: lobby.map.omaha
+    vi: "B\xE3i Omaha"
+    en: "B\xE3i Omaha"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:123
+  - key: lobby.map.verdun
+    vi: "\u0110\u1ECBa Ng\u1EE5c Verdun"
+    en: "\u0110\u1ECBa Ng\u1EE5c Verdun"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:124
+  - key: lobby.map.stalingrad
+    vi: "Th\xE0nh Ph\u1ED1 Stalingrad"
+    en: "Th\xE0nh Ph\u1ED1 Stalingrad"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:125
+  - key: lobby.map.elAlamein
+    vi: "Sa M\u1EA1c El Alamein"
+    en: "Sa M\u1EA1c El Alamein"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:126
+  - key: lobby.map.phaDin
+    vi: "S\u1ED1ng N\xFAi Pha \u0110in"
+    en: "S\u1ED1ng N\xFAi Pha \u0110in"
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:127
+  - key: lobby.err.notFound
+    vi: "Kh\xF4ng t\xECm th\u1EA5y ph\xF2ng v\u1EDBi m\xE3 n\xE0y."
+    en: Room not found for this code.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:145
+  - key: lobby.err.full
+    vi: "Ph\xF2ng \u0111\xE3 \u0111\u1EE7 ng\u01B0\u1EDDi ho\u1EB7c v\xE1n \u0111\xE3
+      b\u1EAFt \u0111\u1EA7u."
+    en: Room is full or the match has started.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:146
+  - key: lobby.err.noServer
+    vi: "Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c t\u1EDBi server. Server \u0111\xE3
+      ch\u1EA1y ch\u01B0a?"
+    en: Cannot reach the server. Is it running?
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:147
+  - key: lobby.err.generic
+    vi: "C\xF3 l\u1ED7i, th\u1EED l\u1EA1i sau."
+    en: Something went wrong. Try again later.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:148
+  - key: lobby.err.nameLength
+    vi: "T\xEAn ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 20 k\xFD t\u1EF1."
+    en: Name must be 1 to 20 characters.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:210
+  - key: lobby.room.creating
+    vi: "\u0110ang t\u1EA1o ph\xF2ng..."
+    en: Creating room...
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:217
+  - key: lobby.err.codeFormat
+    vi: "M\xE3 ph\xF2ng g\u1ED3m 4 k\xFD t\u1EF1 (ch\u1EEF v\xE0 s\u1ED1, kh\xF4ng
+      c\xF3 O, 0, I, 1, L)."
+    en: Room code is 4 characters (letters and digits; no O, 0, I, 1 or L).
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:225
+  - key: lobby.err.enterName
+    vi: "Nh\u1EADp t\xEAn tr\u01B0\u1EDBc khi v\xE0o ph\xF2ng."
+    en: Enter a name before joining a room.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:231
+  - key: lobby.room.joinSide
+    vi: "V\xE0o "
+    en: 'Join '
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:184
+  - key: lobby.room.joiningRoom
+    vi: "\u0110ang v\xE0o ph\xF2ng "
+    en: 'Joining room '
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:236
+  - key: lobby.room.rejoining
+    vi: "\u0110ang v\xE0o l\u1EA1i ph\xF2ng c\u0169..."
+    en: Rejoining previous room...
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:242
+  - key: lobby.err.rejoinFailed
+    vi: "Ph\xF2ng c\u0169 \u0111\xE3 \u0111\xF3ng ho\u1EB7c kh\xF4ng c\xF2n ch\u1ED7."
+    en: The previous room is closed or full.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:246
+  - key: lobby.roomCopied.prefix
+    vi: "\u0110\xE3 ch\xE9p m\xE3 ph\xF2ng "
+    en: 'Room code copied: '
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:333
+  - key: lobby.roomCopied.suffix
+    vi: ". G\u1EEDi cho b\u1EA1n b\xE8 \u0111\u1EC3 h\u1ECD v\xE0o."
+    en: . Send it to friends so they can join.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:333
+  - key: lobby.err.serverRefused
+    vi: "Server t\u1EEB ch\u1ED1i: "
+    en: 'Server refused: '
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:385
+  - key: lobby.room.roomCodeLabel
+    vi: "M\xE3 ph\xF2ng  "
+    en: 'Room code  '
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:419
+  - key: lobby.hint.host
+    vi: "B\u1EA1n l\xE0 ch\u1EE7 ph\xF2ng: ch\u1ECDn ch\u1EBF \u0111\u1ED9 v\xE0
+      c\u1EA5u h\xECnh, r\u1ED3i b\u1EA5m B\u1EAFt \u0111\u1EA7u tr\u1EADn."
+    en: 'You are the host: choose the mode and settings, then press Start match.'
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:421
+  - key: lobby.hint.guest
+    vi: "Ch\u1EDD ch\u1EE7 ph\xF2ng ch\u1ECDn ch\u1EBF \u0111\u1ED9 v\xE0 b\u1EAFt
+      \u0111\u1EA7u tr\u1EADn. B\u1EA1n c\xF3 th\u1EC3 ch\u1ECDn phe v\xE0 l\u1EDBp
+      l\xEDnh."
+    en: Waiting for the host to choose a mode and start. You can pick a team and
+      class.
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:422
+  - key: lobby.player.botsPerTeam
+    vi: "S\u1ED1 m\xE1y m\u1ED7i phe"
+    en: Bots per team
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:430
+  - key: lobby.player.defaultName
+    vi: "Chi\u1EBFn s\u0129"
+    en: Soldier
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:490
+  - key: lobby.tag.host
+    vi: "ch\u1EE7 ph\xF2ng"
+    en: host
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:491
+  - key: lobby.tag.you
+    vi: "b\u1EA1n"
+    en: you
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:492
+  - key: lobby.tag.bot
+    vi: "m\xE1y"
+    en: bot
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:493
+  - key: lobby.tag.disconnected
+    vi: "m\u1EA5t k\u1EBFt n\u1ED1i"
+    en: disconnected
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:494
+  - key: lobby.player.playersTitle
+    vi: "Ng\u01B0\u1EDDi ch\u01A1i ({0} ng\u01B0\u1EDDi, {1} m\xE1y)"
+    en: Players ({0} players, {1} bots)
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:503
+  - key: lobby.player.playersTitleHumans
+    vi: "Ng\u01B0\u1EDDi ch\u01A1i ({0} ng\u01B0\u1EDDi)"
+    en: Players ({0} players)
+    source: apps/unity/Assets/Scripts/Lobby/LobbyView.cs:503
+  - key: settings.header.title
+    vi: "C\xC0I \u0110\u1EB6T"
+    en: SETTINGS
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:9
+  - key: settings.header.autoSaveNote
+    vi: "Thay \u0111\u1ED5i \u0111\u01B0\u1EE3c \xE1p d\u1EE5ng ngay v\xE0 t\u1EF1
+      \u0111\u1ED9ng l\u01B0u"
+    en: Changes apply immediately and save automatically
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:10
+  - key: settings.header.navHint
+    vi: "Q / E \xB7 LB / RB \u0111\u1ED5i m\u1EE5c  |  Esc \u0111\xF3ng"
+    en: "Q / E \xB7 LB / RB switch tab  |  Esc close"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:12
+  - key: settings.tab.controls
+    vi: "\u0110i\u1EC1u khi\u1EC3n"
+    en: Controls
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:18
+  - key: settings.tab.graphics
+    vi: "\u0110\u1ED3 ho\u1EA1"
+    en: Graphics
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:19
+  - key: settings.tab.audio
+    vi: "\xC2m thanh"
+    en: Audio
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:20
+  - key: settings.tab.keys
+    vi: "Ph\xEDm"
+    en: Keys
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:21
+  - key: settings.tab.accessibility
+    vi: "Tr\u1EE3 n\u0103ng"
+    en: Accessibility
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:22
+  - key: settings.conflict.title
+    vi: "Ph\xE1t hi\u1EC7n tr\xF9ng ph\xEDm"
+    en: Duplicate key detected
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:27
+  - key: settings.conflict.swap
+    vi: "\u0110\u1ED5i ch\u1ED7"
+    en: Swap
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:28
+  - key: settings.conflict.clearOld
+    vi: "Xo\xE1 ph\xEDm c\u0169"
+    en: Clear old key
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:29
+  - key: settings.conflict.keepBoth
+    vi: "Gi\u1EEF c\u1EA3 hai"
+    en: Keep both
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:30
+  - key: common.action.undo
+    vi: "Ho\xE0n t\xE1c"
+    en: Undo
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:31
+  - key: settings.section.mouseAim
+    vi: "CHU\u1ED8T & NG\u1EAEM B\u1EAEN"
+    en: MOUSE & AIM
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:38
+  - key: settings.mouse.mouseSensitivity
+    vi: "\u0110\u1ED9 nh\u1EA1y chu\u1ED9t"
+    en: Mouse sensitivity
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:42
+  - key: settings.mouse.mouseSensitivityDesc
+    vi: "T\u1ED1c \u0111\u1ED9 xoay g\xF3c nh\xECn th\u01B0\u1EDDng (chu\u1ED9t v\xE0
+      c\u1EA7n g\u1EA1t)"
+    en: Look turn speed (mouse and stick)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:43
+  - key: settings.mouse.adsSensitivity
+    vi: "\u0110\u1ED9 nh\u1EA1y khi ng\u1EAFm (ADS)"
+    en: ADS sensitivity
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:53
+  - key: settings.mouse.adsSensitivityDesc
+    vi: "Nh\xE2n th\xEAm khi ng\u1EAFm \u0111\u1EA7u ru\u1ED3i ho\u1EB7c ch\u1EA5m
+      \u0111\u1ECF"
+    en: Multiplier when aiming with iron sights or a red dot
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:54
+  - key: settings.mouse.scopeSensitivity
+    vi: "\u0110\u1ED9 nh\u1EA1y \u1ED1ng ng\u1EAFm"
+    en: Scope sensitivity
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:64
+  - key: settings.mouse.scopeSensitivityDesc
+    vi: "\xC1p d\u1EE5ng khi d\xF9ng \u1ED1ng ng\u1EAFm ph\xF3ng \u0111\u1EA1i \u2265
+      3\xD7"
+    en: "Applies when using a scope at 3\xD7 zoom or higher"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:65
+  - key: settings.mouse.invertY
+    vi: "\u0110\u1EA3o tr\u1EE5c d\u1ECDc (Y)"
+    en: Invert vertical axis (Y)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:75
+  - key: settings.mouse.invertYDesc
+    vi: "K\xE9o chu\u1ED9t xu\u1ED1ng \u0111\u1EC3 ng\u1EA9ng l\xEAn (ki\u1EC3u m\xE1y
+      bay)"
+    en: Pull mouse down to look up (flight-sim style)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:76
+  - key: settings.mouse.toggleAds
+    vi: "B\u1EA5m \u0111\u1EC3 ng\u1EAFm (Toggle ADS)"
+    en: Press to aim (toggle ADS)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:86
+  - key: settings.mouse.toggleAdsDesc
+    vi: "B\u1EA5m m\u1ED9t l\u1EA7n \u0111\u1EC3 b\u1EADt/t\u1EAFt ng\u1EAFm thay
+      v\xEC gi\u1EEF chu\u1ED9t ph\u1EA3i"
+    en: Press once to turn aim on or off instead of holding right mouse
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:87
+  - key: settings.section.camera
+    vi: CAMERA
+    en: CAMERA
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:95
+  - key: settings.camera.fov
+    vi: "G\xF3c nh\xECn d\u1ECDc (FOV)"
+    en: Vertical field of view (FOV)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:99
+  - key: settings.camera.fovDesc
+    vi: "G\xF3c nh\xECn camera 55\xB0\u2013100\xB0 d\u1ECDc"
+    en: "Camera vertical FOV 55\xB0\u2013100\xB0"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:100
+  - key: settings.camera.smoothing
+    vi: "L\xE0m m\u01B0\u1EE3t camera"
+    en: Camera smoothing
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:110
+  - key: settings.camera.smoothingDesc
+    vi: "Gi\u1EA3m gi\u1EADt c\u1EE5c chu\u1ED9t (0% t\u1EAFt ho\xE0n to\xE0n)"
+    en: Reduces mouse jerkiness (0% turns it off completely)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:111
+  - key: settings.camera.headBob
+    vi: "Nh\xFAn camera khi di chuy\u1EC3n"
+    en: Camera bob while moving
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:121
+  - key: settings.camera.headBobDesc
+    vi: "\u0110\u1ED9 l\u1EAFc theo nh\u1ECBp b\u01B0\u1EDBc ch\xE2n v\xE0 ti\u1EBFp
+      \u0111\u1EA5t"
+    en: Sway with footsteps and landings
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:122
+  - key: settings.section.qualityDisplay
+    vi: "CH\u1EA4T L\u01AF\u1EE2NG & M\xC0N H\xCCNH"
+    en: QUALITY & DISPLAY
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:133
+  - key: settings.graphics.quality
+    vi: "Ch\u1EA5t l\u01B0\u1EE3ng \u0111\u1ED3 ho\u1EA1"
+    en: Graphics quality
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:137
+  - key: settings.graphics.qualityDesc
+    vi: "M\u1EE9c \u0111\u1ED5 b\xF3ng, h\u1EADu k\u1EF3 v\xE0 kho\u1EA3ng c\xE1ch
+      chi ti\u1EBFt"
+    en: Shadows, post-processing and detail distance
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:138
+  - key: settings.graphics.displayMode
+    vi: "Ch\u1EBF \u0111\u1ED9 hi\u1EC3n th\u1ECB"
+    en: Display mode
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:151
+  - key: settings.graphics.displayModeDesc
+    vi: "To\xE0n m\xE0n h\xECnh vi\u1EC1n, \u0111\u1ED9c quy\u1EC1n ho\u1EB7c c\u1EEDa
+      s\u1ED5"
+    en: Borderless, exclusive full screen or windowed
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:152
+  - key: settings.mode.borderless
+    vi: "Kh\xF4ng vi\u1EC1n"
+    en: Borderless
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:156
+  - key: settings.mode.fullscreen
+    vi: "To\xE0n m\xE0n h\xECnh"
+    en: Fullscreen
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:157
+  - key: settings.mode.windowed
+    vi: "C\u1EEDa s\u1ED5"
+    en: Windowed
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:158
+  - key: settings.graphics.resolution
+    vi: "\u0110\u1ED9 ph\xE2n gi\u1EA3i"
+    en: Resolution
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:165
+  - key: settings.graphics.resolutionDesc
+    vi: "\u0110\u1ED9 ph\xE2n gi\u1EA3i c\u1EEDa s\u1ED5 / m\xE0n h\xECnh (\xE1p
+      d\u1EE5ng \u1EDF b\u1EA3n build)"
+    en: Window / screen resolution (applies in builds)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:166
+  - key: settings.resolution.native
+    vi: "Theo m\xE0n h\xECnh"
+    en: Match display
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:171
+  - key: settings.section.frameUrp
+    vi: "KHUNG H\xCCNH & URP"
+    en: FRAME RATE & URP
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:177
+  - key: settings.graphics.vsync
+    vi: "\u0110\u1ED3ng b\u1ED9 d\u1ECDc (VSync)"
+    en: Vertical sync (VSync)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:181
+  - key: settings.graphics.vsyncDesc
+    vi: "Kho\xE1 nh\u1ECBp khung h\xECnh theo t\u1EA7n s\u1ED1 qu\xE9t m\xE0n h\xECnh"
+    en: Locks frame rate to the display refresh rate
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:182
+  - key: settings.graphics.fpsCap
+    vi: "Gi\u1EDBi h\u1EA1n FPS"
+    en: FPS limit
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:192
+  - key: settings.graphics.fpsCapDesc
+    vi: "\u0110\u1EB7t 0 (Kh\xF4ng gi\u1EDBi h\u1EA1n) ho\u1EB7c 30\u2013360 FPS
+      khi t\u1EAFt VSync"
+    en: "Set 0 (unlimited) or 30\u2013360 FPS when VSync is off"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:193
+  - key: settings.graphics.fpsCapVsync
+    vi: Theo VSync
+    en: Follows VSync
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:848
+  - key: settings.graphics.renderScale
+    vi: "T\u1EC9 l\u1EC7 k\u1EBFt xu\u1EA5t (Render Scale)"
+    en: Render scale
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:203
+  - key: settings.graphics.renderScaleDesc
+    vi: "\xC1p d\u1EE5ng \u1EDF m\u1EE9c Th\u1EA5p / Trung b\xECnh; \u0111\u1EB7t
+      d\u01B0\u1EDBi 50% \u0111\u1EC3 d\xF9ng m\u1EB7c \u0111\u1ECBnh"
+    en: Applies at Low / Medium; set below 50% to use the default
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:204
+  - key: settings.graphics.stp
+    vi: "N\xE2ng \u0111\u1ED9 ph\xE2n gi\u1EA3i STP"
+    en: STP upscaling
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:214
+  - key: settings.graphics.stpDesc
+    vi: "Temporal Upscaling c\u1EE7a Unity 6 (ch\u1EC9 \xE1p d\u1EE5ng \u1EDF Th\u1EA5p
+      / Trung b\xECnh)"
+    en: Unity 6 temporal upscaling (Low / Medium only)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:215
+  - key: settings.graphics.taa
+    vi: "Kh\u1EED r\u0103ng c\u01B0a TAA"
+    en: TAA anti-aliasing
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:225
+  - key: settings.graphics.taaDesc
+    vi: "T\u1EAFt: SMAA (Cao / Trung b\xECnh) ho\u1EB7c FXAA (Th\u1EA5p). B\u1EADt:
+      TAA m\u01B0\u1EE3t h\u01A1n, h\u01A1i nh\xF2e khi chuy\u1EC3n \u0111\u1ED9ng"
+    en: 'Off: SMAA (High / Medium) or FXAA (Low). On: TAA is smoother, slightly blurry
+      in motion'
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:226
+  - key: settings.section.general
+    vi: CHUNG
+    en: GENERAL
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:237
+  - key: settings.audio.muteAll
+    vi: "T\u1EAFt to\xE0n b\u1ED9 \xE2m thanh"
+    en: Mute all audio
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:241
+  - key: settings.audio.muteAllDesc
+    vi: "Ng\u1EAFt ti\u1EBFng ngay tr\xEAn k\xEAnh Master (-80 dB)"
+    en: Mutes the Master channel (-80 dB)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:242
+  - key: settings.audio.masterVolume
+    vi: "\xC2m l\u01B0\u1EE3ng t\u1ED5ng (Master)"
+    en: Master volume
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:252
+  - key: settings.audio.masterVolumeDesc
+    vi: "\u0110i\u1EC1u ch\u1EC9nh to\xE0n b\u1ED9 c\xE1c k\xEAnh \xE2m thanh"
+    en: Adjusts all audio channels
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:253
+  - key: settings.section.channels
+    vi: "T\u1EEANG K\xCANH (TEN TIDES MIXER)"
+    en: PER CHANNEL (TEN TIDES MIXER)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:261
+  - key: settings.audio.sfx
+    vi: "S\xFAng, b\u01B0\u1EDBc ch\xE2n & hi\u1EC7u \u1EE9ng (SFX)"
+    en: Guns, footsteps & effects (SFX)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:265
+  - key: settings.audio.sfxDesc
+    vi: "Ti\u1EBFng s\xFAng, ch\xE1y n\u1ED5, va ch\u1EA1m v\xE0 gi\u1ECDng l\xEDnh"
+    en: Gunfire, explosions, impacts and soldier voices
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:266
+  - key: settings.audio.ambience
+    vi: "M\xF4i tr\u01B0\u1EDDng, m\u01B0a gi\xF3 (Ambience)"
+    en: Environment, rain & wind (Ambience)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:276
+  - key: settings.audio.ambienceDesc
+    vi: "Gi\xF3 bi\u1EC3n, m\u01B0a, ti\u1EBFng \u0111\u1ED9ng n\u1EC1n chi\u1EBFn
+      tr\u01B0\u1EDDng"
+    en: Sea wind, rain and battlefield background sound
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:277
+  - key: settings.music.enable
+    vi: "B\u1EADt nh\u1EA1c n\u1EC1n"
+    en: Enable music
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:287
+  - key: settings.music.enableDesc
+    vi: "B\u1EADt ho\u1EB7c t\u1EAFt nhanh k\xEAnh Music"
+    en: Quickly turn the Music channel on or off
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:288
+  - key: settings.audio.musicVolume
+    vi: "\xC2m l\u01B0\u1EE3ng nh\u1EA1c n\u1EC1n (Music)"
+    en: Music volume
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:298
+  - key: settings.audio.musicVolumeDesc
+    vi: "Nh\u1EA1c s\u1EA3nh ch\u1EDD v\xE0 nh\u1EA1c cao tr\xE0o"
+    en: Lobby and climax music
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:299
+  - key: settings.audio.uiSound
+    vi: "\xC2m thanh giao di\u1EC7n (UI)"
+    en: Interface sound (UI)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:309
+  - key: settings.audio.uiSoundDesc
+    vi: "Ti\u1EBFng b\u1EA5m n\xFAt, th\xF4ng b\xE1o v\xE0 ph\u1EA3n h\u1ED3i menu"
+    en: Button clicks, notifications and menu feedback
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:310
+  - key: settings.keys.hint
+    vi: "B\u1EA5m v\xE0o \xF4 ph\xEDm \u0111\u1EC3 \u0111\u1ED5i (h\u1ED7 tr\u1EE3
+      b\xE0n ph\xEDm, chu\u1ED9t, tay c\u1EA7m) \xB7 Esc \u0111\u1EC3 hu\u1EF7"
+    en: "Click a key slot to change it (keyboard, mouse or gamepad) \xB7 Esc to cancel"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:322
+  - key: settings.keys.resetAll
+    vi: "\u0110\u1EB7t l\u1EA1i t\u1EA5t c\u1EA3 ph\xEDm"
+    en: Reset all keys
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:323
+  - key: settings.section.displayVisual
+    vi: "HI\u1EC2N TH\u1ECA & TH\u1ECA GI\xC1C"
+    en: DISPLAY & VISUALS
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:330
+  - key: settings.display.colorblind
+    vi: "Ch\u1EBF \u0111\u1ED9 m\xF9 m\xE0u (Xanh d\u01B0\u01A1ng / Cam)"
+    en: Colorblind mode (Blue / Orange)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:334
+  - key: settings.display.colorblindDesc
+    vi: "\u0110\u1ED5i m\xE0u phe Xanh/\u0110\u1ECF sang c\u1EB7p Xanh d\u01B0\u01A1ng/Cam
+      d\u1EC5 ph\xE2n bi\u1EC7t tr\xEAn to\xE0n HUD"
+    en: Switches Blue/Red team colors to an easier-to-tell Blue/Orange pair across
+      the HUD
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:335
+  - key: settings.display.hudScale
+    vi: "C\u1EE1 ch\u1EEF HUD"
+    en: HUD text size
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:345
+  - key: settings.display.hudScaleDesc
+    vi: "Ph\xF3ng to ho\u1EB7c thu nh\u1ECF ch\u1EEF tr\xEAn giao di\u1EC7n tr\u1EADn
+      \u0111\u1EA5u (85%\u2013135%)"
+    en: "Enlarges or shrinks HUD text during matches (85%\u2013135%)"
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:346
+  - key: settings.display.hudPreview
+    vi: "Xem tr\u01B0\u1EDBc c\u1EE1 ch\u1EEF HUD"
+    en: HUD text size preview
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:365
+  - key: settings.preview.ally
+    vi: "Phe Xanh / \u0110\u1ED3ng minh"
+    en: Blue team / Ally
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:358
+  - key: settings.preview.enemy
+    vi: "Phe \u0110\u1ECF / \u0110\u1ECBch"
+    en: Red team / Enemy
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:362
+  - key: settings.preview.orange
+    vi: "Phe Cam / \u0110\u1ECBch"
+    en: Orange team / Enemy
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:885
+  - key: settings.section.feel
+    vi: "C\u1EA2M GI\xC1C & CHUY\u1EC2N \u0110\u1ED8NG"
+    en: FEEL & MOTION
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:368
+  - key: settings.comfort.reduceShake
+    vi: "T\u1EAFt rung m\xE0n h\xECnh"
+    en: Turn off screen shake
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:372
+  - key: settings.comfort.reduceShakeDesc
+    vi: "Gi\u1EA3m say chuy\u1EC3n \u0111\u1ED9ng b\u1EB1ng c\xE1ch t\u1EAFt rung
+      camera v\xE0 nh\xFAn \u0111\u1EA7u"
+    en: Reduces motion sickness by turning off camera shake and head bob
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:373
+  - key: settings.footer.resetTab
+    vi: "M\u1EB7c \u0111\u1ECBnh tab n\xE0y"
+    en: Reset this tab
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:385
+  - key: settings.footer.resetAll
+    vi: "M\u1EB7c \u0111\u1ECBnh t\u1EA5t c\u1EA3"
+    en: Reset all to default
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:386
+  - key: settings.footer.close
+    vi: "\u0110\xF3ng (Esc)"
+    en: Close (Esc)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:388
+  - key: settings.graphics.defaultHigh
+    vi: "M\u1EB7c \u0111\u1ECBnh (Cao)"
+    en: Default (High)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:858
+  - key: settings.keys.conflictTag
+    vi: "TR\xD9NG PH\xCDM"
+    en: CONFLICT
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:950
+  - key: settings.keys.pressKey
+    vi: "Nh\u1EA5n ph\xEDm\u2026 (Esc hu\u1EF7)"
+    en: "Press a key\u2026 (Esc to cancel)"
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1047
+  - key: settings.keys.conflictMore
+    vi: " (+{0} l\u1EC7nh kh\xE1c)"
+    en: ' (+{0} more actions)'
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1140
+  - key: settings.keys.conflictText
+    vi: "Tr\xF9ng ph\xEDm [{0}]: \"{1}\" tr\xF9ng v\u1EDBi \"{2}\"{3}."
+    en: 'Key [{0}] conflicts: "{1}" conflicts with "{2}"{3}.'
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1141
+  - key: settings.audio.muteDb
+    vi: "T\u1EAFt (-80 dB)"
+    en: Off (-80 dB)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1284
+  - key: settings.group.movement
+    vi: "DI CHUY\u1EC2N"
+    en: MOVEMENT
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:52
+  - key: settings.group.combat
+    vi: "CHI\u1EBEN \u0110\u1EA4U"
+    en: COMBAT
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:65
+  - key: settings.group.gear
+    vi: "TRANG B\u1ECA & \xD4 \u0110\u1ED2"
+    en: GEAR & SLOTS
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:77
+  - key: settings.group.comms
+    vi: "GIAO TI\u1EBEP & GIAO DI\u1EC6N"
+    en: COMMS & UI
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:90
+  - key: settings.group.vehicle
+    vi: "PH\u01AF\u01A0NG TI\u1EC6N"
+    en: VEHICLES
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:108
+  - key: settings.action.forward
+    vi: "\u0110i t\u1EDBi"
+    en: Move forward
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:52
+  - key: settings.action.back
+    vi: "\u0110i l\xF9i"
+    en: Move back
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:53
+  - key: settings.action.left
+    vi: "Sang tr\xE1i"
+    en: Strafe left
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:54
+  - key: settings.action.right
+    vi: "Sang ph\u1EA3i"
+    en: Strafe right
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:55
+  - key: settings.action.jump
+    vi: "Nh\u1EA3y / V\u01B0\u1EE3t r\xE0o"
+    en: Jump / vault
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:56
+  - key: settings.action.sprint
+    vi: "Ch\u1EA1y nhanh"
+    en: Sprint
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:57
+  - key: settings.action.crouch
+    vi: "Ng\u1ED3i"
+    en: Crouch
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:58
+  - key: settings.action.prone
+    vi: "N\u1EB1m"
+    en: Prone
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:59
+  - key: settings.action.slide
+    vi: "L\u01B0\u1EDBt / N\u1EB1m nhanh"
+    en: Slide / quick prone
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:60
+  - key: settings.action.leanLeft
+    vi: "Nghi\xEAng tr\xE1i"
+    en: Lean left
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:61
+  - key: settings.action.leanRight
+    vi: "Nghi\xEAng ph\u1EA3i"
+    en: Lean right
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:62
+  - key: settings.action.fire
+    vi: "B\u1EAFn"
+    en: Fire
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:65
+  - key: settings.action.ads
+    vi: "Ng\u1EAFm (ADS)"
+    en: Aim (ADS)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:66
+  - key: settings.action.reload
+    vi: "N\u1EA1p \u0111\u1EA1n"
+    en: Reload
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:67
+  - key: settings.action.melee
+    vi: "C\u1EADn chi\u1EBFn"
+    en: Melee
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:68
+  - key: settings.action.holster
+    vi: "C\u1EA5t s\xFAng"
+    en: Holster
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:69
+  - key: settings.action.inspect
+    vi: "Xem s\xFAng"
+    en: Inspect weapon
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:70
+  - key: settings.action.drop
+    vi: "V\u1EE9t s\xFAng"
+    en: Drop weapon
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:71
+  - key: settings.action.scopeUp
+    vi: "T\u0103ng th\u01B0\u1EDBc ng\u1EAFm"
+    en: Scope zoom in
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:72
+  - key: settings.action.scopeDown
+    vi: "Gi\u1EA3m th\u01B0\u1EDBc ng\u1EAFm"
+    en: Scope zoom out
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:73
+  - key: settings.action.nextWeapon
+    vi: "\u0110\u1ED5i v\u0169 kh\xED k\u1EBF"
+    en: Next weapon
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:74
+  - key: settings.action.interact
+    vi: "T\u01B0\u01A1ng t\xE1c / L\xEAn xu\u1ED1ng xe"
+    en: Interact / enter or exit vehicle
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:77
+  - key: settings.action.primary1
+    vi: "V\u0169 kh\xED ch\xEDnh 1"
+    en: Primary weapon 1
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:78
+  - key: settings.action.primary2
+    vi: "V\u0169 kh\xED ch\xEDnh 2"
+    en: Primary weapon 2
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:79
+  - key: settings.action.sidearm
+    vi: "S\xFAng l\u1EE5c"
+    en: Sidearm
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:80
+  - key: settings.action.fragGrenade
+    vi: "L\u1EF1u \u0111\u1EA1n n\u1ED5"
+    en: Frag grenade
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:81
+  - key: settings.action.smokeGrenade
+    vi: "L\u1EF1u \u0111\u1EA1n kh\xF3i"
+    en: Smoke grenade
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:82
+  - key: settings.action.stunGrenade
+    vi: "L\u1EF1u \u0111\u1EA1n cho\xE1ng"
+    en: Stun grenade
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:83
+  - key: settings.action.atMine
+    vi: "M\xECn ch\u1ED1ng t\u0103ng"
+    en: Anti-tank mine
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:84
+  - key: settings.action.medkitBag
+    vi: "T\xFAi y t\u1EBF"
+    en: Medical pouch
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:86
+  - key: settings.action.classGear
+    vi: "Trang b\u1ECB l\u1EDBp l\xEDnh"
+    en: Class gear
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:87
+  - key: settings.action.ping
+    vi: "\u0110\xE1nh d\u1EA5u (Ping)"
+    en: Mark (Ping)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:90
+  - key: settings.action.radioWheel
+    vi: "V\xF2ng l\u1EC7nh Radio"
+    en: Radio command wheel
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:91
+  - key: settings.action.proximityTalk
+    vi: "N\xF3i g\u1EA7n"
+    en: Proximity voice
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:92
+  - key: settings.action.radioTalk
+    vi: "N\xF3i b\u1ED9 \u0111\xE0m"
+    en: Radio voice
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:93
+  - key: settings.action.squadAdvance
+    vi: "L\u1EC7nh \u0111\u1ED9i: Ti\u1EBFn l\xEAn"
+    en: 'Squad order: advance'
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:94
+  - key: settings.action.squadHold
+    vi: "L\u1EC7nh \u0111\u1ED9i: Gi\u1EEF v\u1ECB tr\xED"
+    en: 'Squad order: hold position'
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:95
+  - key: settings.action.squadFollow
+    vi: "L\u1EC7nh \u0111\u1ED9i: Theo t\xF4i"
+    en: 'Squad order: follow me'
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:96
+  - key: settings.action.toggleView
+    vi: "\u0110\u1ED5i g\xF3c nh\xECn 1P / 3P"
+    en: Switch 1P / 3P view
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:97
+  - key: settings.action.openShop
+    vi: "M\u1EDF c\u1EEDa h\xE0ng"
+    en: Open shop
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:98
+  - key: settings.action.tacticalSupport
+    vi: "Chi vi\u1EC7n chi\u1EBFn thu\u1EADt"
+    en: Tactical support
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:99
+  - key: settings.action.bigMap
+    vi: "B\u1EA3n \u0111\u1ED3 l\u1EDBn"
+    en: Full map
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:100
+  - key: settings.action.scoreboard
+    vi: "B\u1EA3ng \u0111i\u1EC3m"
+    en: Scoreboard
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:101
+  - key: settings.action.openChat
+    vi: "M\u1EDF khung chat"
+    en: Open chat
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:102
+  - key: settings.action.quickQuality
+    vi: "\u0110\u1ED5i nhanh ch\u1EA5t l\u01B0\u1EE3ng \u0111\u1ED3 ho\u1EA1"
+    en: Quick graphics quality change
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:103
+  - key: settings.action.perfStats
+    vi: "Hi\u1EC7n th\xF4ng s\u1ED1 hi\u1EC7u n\u0103ng"
+    en: Show performance stats
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:104
+  - key: settings.action.pause
+    vi: "T\u1EA1m d\u1EEBng"
+    en: Pause
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:105
+  - key: settings.action.enterExitVehicle
+    vi: "L\xEAn / R\u1EDDi xe"
+    en: Enter / exit vehicle
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:108
+  - key: settings.action.vehicleFire
+    vi: "B\u1EAFn v\u0169 kh\xED xe"
+    en: Fire vehicle weapon
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:109
+  - key: settings.action.vehicleZoom
+    vi: "Ph\xF3ng \u0111\u1EA1i k\xEDnh ng\u1EAFm xe"
+    en: Vehicle optic zoom
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:110
+  - key: settings.action.seat1
+    vi: "Gh\u1EBF 1 (L\xE1i)"
+    en: Seat 1 (Driver)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:111
+  - key: settings.action.seat2
+    vi: "Gh\u1EBF 2 (Ph\xE1o th\u1EE7)"
+    en: Seat 2 (Gunner)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:112
+  - key: settings.action.seat3
+    vi: "Gh\u1EBF 3"
+    en: Seat 3
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:113
+  - key: settings.action.seat4
+    vi: "Gh\u1EBF 4"
+    en: Seat 4
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:114
+  - key: settings.action.seat5
+    vi: "Gh\u1EBF 5"
+    en: Seat 5
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:115
+  - key: settings.audio.tinnitus
+    vi: "\xD9 tai sau n\u1ED5 g\u1EA7n"
+    en: Ear ringing after close blasts
+    source: apps/unity/Assets/Scripts/Audio/Mix/MixTypes.cs:98
+  - key: settings.audio.tinnitusDesc
+    vi: "T\u1EAFt \u0111\u1EC3 b\u1ECF ti\u1EBFng r\xEDt trong tai khi n\u1ED5 r\u1EA5t
+      g\u1EA7n (v\u1EABn nghe b\xED ti\u1EBFng m\u1ED9t l\xFAc)."
+    en: Turn off to remove the ringing tone after very close explosions (sound is
+      still muffled briefly).
+    source: apps/unity/Assets/Scripts/Audio/Mix/MixTypes.cs:98
+  - key: settings.section.feelFx
+    vi: "HI\u1EC6U \u1EE8NG C\u1EA2M GI\xC1C"
+    en: FEEL EFFECTS
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:234
+  - key: settings.graphics.feelBarrelHeat
+    vi: "N\xF2ng n\xF3ng khi b\u1EAFn li\xEAn thanh"
+    en: Hot barrel during sustained fire
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:238
+  - key: settings.graphics.feelBarrelHeatDesc
+    vi: "Kh\xED n\xF3ng m\xE9o h\xECnh, kh\xF3i \u0111\u1EA7u n\xF2ng v\xE0 n\xF2ng
+      \u0111\u1ECF nh\u1EB9 sau b\u0103ng d\xE0i (kh\xED n\xF3ng kh\xF4ng c\xF3 \u1EDF
+      m\u1EE9c Th\u1EA5p)"
+    en: Heat haze, muzzle smoke and a faint red glow on the barrel after a long burst
+      (no heat haze on Low)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:239
+  - key: settings.graphics.feelAmount
+    vi: "C\u01B0\u1EDDng \u0111\u1ED9"
+    en: Intensity
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:249
+  - key: settings.graphics.feelGunKick
+    vi: "Rung vai khi b\u1EAFn"
+    en: Shoulder kick when firing
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:259
+  - key: settings.graphics.feelGunKickDesc
+    vi: "S\xFAng n\u1EB7ng \u0111\u1EA9y vai: DP-28, AWM, shotgun m\u1EA1nh, SMG
+      g\u1EA7n nh\u01B0 kh\xF4ng. Ch\u1EC9 l\xE0 c\u1EA3m gi\xE1c, kh\xF4ng \u0111\u1ED5i
+      \u0111\u1ED9 gi\u1EADt th\u1EADt. T\u1EAFt c\xF9ng \"T\u1EAFt rung m\xE0n h\xECnh\""
+    en: 'Heavy guns push the shoulder: strong on the DP-28, AWM and shotguns, almost
+      none on SMGs. Feel only, real recoil is unchanged. Also turned off by "Disable
+      screen shake"'
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:260
+  - key: settings.graphics.feelHurt
+    vi: "C\u1EA3m gi\xE1c b\u1ECB th\u01B0\u01A1ng"
+    en: Wounded feel
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:280
+  - key: settings.graphics.feelHurtDesc
+    vi: "Vi\u1EC1n m\xE1u v\xE0 m\u1EA5t m\xE0u khi m\xE1u th\u1EA5p"
+    en: Blood vignette and desaturation at low health
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:281
+  - key: settings.graphics.feelChromatic
+    vi: "L\u1EC7ch m\xE0u vi\u1EC1n (Chromatic)"
+    en: Colour fringing (Chromatic aberration)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:301
+  - key: settings.graphics.feelChromaticDesc
+    vi: "Vi\u1EC1n m\xE0u l\u1EC7ch khi tr\xFAng \u0111\u1EA1n, n\u1ED5 g\u1EA7n
+      ho\u1EB7c b\u1ECB cho\xE1ng"
+    en: Colour fringing when hit, near an explosion or stunned
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:302
+  - key: settings.graphics.feelMotionBlur
+    vi: "Nho\xE8 chuy\u1EC3n \u0111\u1ED9ng (Motion blur)"
+    en: Motion blur
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:322
+  - key: settings.graphics.feelMotionBlurDesc
+    vi: "Nho\xE8 nh\u1EB9 khi ch\u1EA1y nhanh ho\u1EB7c ngo\u1EB7t g\u1EAFt (ch\u1EC9
+      \u1EDF m\u1EE9c Trung b\xECnh / Cao)"
+    en: Light blur when sprinting or turning fast (Medium / High only)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:323
+  - key: settings.graphics.feelDof
+    vi: "L\xE0m m\u1EDD s\xFAng khi ng\u1EAFm (DOF)"
+    en: Blur the gun when aiming (DOF)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:343
+  - key: settings.graphics.feelDofDesc
+    vi: "S\xFAng m\u1EDD nh\u1EB9, m\u1EE5c ti\xEAu r\xF5 (ch\u1EC9 \u1EDF m\u1EE9c
+      Trung b\xECnh / Cao)"
+    en: Slightly blurred gun, sharp target (Medium / High only)
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:344
+  - key: meta.account.record
+    vi: "Qu\xE2n h\xE0m \xB7 Th\u1EBB t\xEAn"
+    en: "Rank \xB7 Calling card"
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:111
+  - key: common.action.close
+    vi: "\u0110\xF3ng"
+    en: Close
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:114
+  - key: meta.common.coins
+    vi: Xu
+    en: Coins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:115
+  - key: meta.common.no
+    vi: "Kh\xF4ng"
+    en: No
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:116
+  - key: meta.gacha.title
+    vi: "Kho s\xFAng \xB7 Gacha"
+    en: "Armory \xB7 Gacha"
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:119
+  - key: meta.gacha.tabRoll
+    vi: Quay skin
+    en: Roll skins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:120
+  - key: meta.gacha.tabInventory
+    vi: "Kho s\xFAng"
+    en: Armory
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:121
+  - key: meta.gacha.needLogin
+    vi: "\u0110\u0103ng nh\u1EADp \u0111\u1EC3 m\u1EDF Kho s\xFAng."
+    en: Sign in to open the Armory.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:122
+  - key: meta.gacha.bannerKicker
+    vi: "Banner th\u01B0\u1EDDng tr\u1EF1c"
+    en: Standing banner
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:123
+  - key: meta.gacha.bannerTitle
+    vi: "Thu\u1EF7 Tri\u1EC1u Huy\u1EC1n Tho\u1EA1i"
+    en: Legendary Tides
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:124
+  - key: meta.gacha.bannerText
+    vi: "{0} skin s\xFAng, b\u1EA1n \u0111\xE3 c\xF3 {1}. M\u1ED7i {2} l\u01B0\u1EE3t
+      ch\u1EAFc ch\u1EAFn c\xF3 S\u1EED thi tr\u1EDF l\xEAn, m\u1ED7i {3} l\u01B0\u1EE3t
+      ch\u1EAFc ch\u1EAFn c\xF3 Huy\u1EC1n tho\u1EA1i."
+    en: '{0} gun skins, you own {1}. Every {2} rolls guarantee an Epic or better,
+      every {3} rolls guarantee a Legendary.'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:125
+  - key: meta.gacha.pityEpic
+    vi: "S\u1EED thi+"
+    en: Epic+
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:127
+  - key: meta.gacha.pityLeft
+    vi: "ch\u1EAFc ch\u1EAFn trong {0} l\u01B0\u1EE3t"
+    en: guaranteed within {0} rolls
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:128
+  - key: meta.gacha.roll1
+    vi: Quay 1
+    en: Roll 1
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:129
+  - key: meta.gacha.roll10
+    vi: Quay 10
+    en: Roll 10
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:130
+  - key: meta.gacha.noCoins
+    vi: "H\u1EBFt xu r\u1ED3i. Ch\u01A1i tr\u1EADn \u0111\u1EC3 ki\u1EBFm th\xEAm:
+      h\u1EA1 g\u1EE5c, s\u1ED1ng s\xF3t l\xE2u v\xE0 th\u1EAFng tr\u1EADn \u0111\u1EC1u
+      c\xF3 xu."
+    en: 'Out of coins. Play matches to earn more: kills, surviving long and winning
+      all pay coins.'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:131
+  - key: meta.gacha.rolling
+    vi: "\u0110ang quay..."
+    en: Rolling...
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:133
+  - key: meta.gacha.rates
+    vi: "T\u1EC9 l\u1EC7"
+    en: Drop rates
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:134
+  - key: meta.reveal.flipAll
+    vi: "L\u1EADt h\u1EBFt"
+    en: Flip all
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:137
+  - key: meta.reveal.done
+    vi: Xong
+    en: Done
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:138
+  - key: meta.reveal.again
+    vi: "Quay {0} l\u1EA7n n\u1EEFa"
+    en: Roll {0} again
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:139
+  - key: meta.reveal.new
+    vi: "M\u1EDAI"
+    en: NEW
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:140
+  - key: meta.reveal.anyGun
+    vi: "M\u1ECDi s\xFAng"
+    en: Any gun
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:141
+  - key: meta.inv.owned
+    vi: "C\xF3 {0}/{1} skin l\u1EAFp \u0111\u01B0\u1EE3c"
+    en: '{0}/{1} skins fit'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:144
+  - key: meta.inv.inUse
+    vi: "\u0110ang d\xF9ng"
+    en: In use
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:146
+  - key: meta.inv.exclusive
+    vi: "Ri\xEAng"
+    en: Exclusive
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:147
+  - key: meta.inv.notOwned
+    vi: "Ch\u01B0a c\xF3"
+    en: Not owned
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:148
+  - key: meta.inv.equipTip
+    vi: "L\u1EAFp skin n\xE0y"
+    en: Equip this skin
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:149
+  - key: meta.inv.equipping
+    vi: "\u0110ang l\u1EAFp..."
+    en: Equipping...
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:150
+  - key: meta.rarity.common
+    vi: "Th\u01B0\u1EDDng"
+    en: Common
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:153
+  - key: meta.rarity.rare
+    vi: "Hi\u1EBFm"
+    en: Rare
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:154
+  - key: meta.rarity.epic
+    vi: "S\u1EED thi"
+    en: Epic
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:155
+  - key: meta.rarity.legendary
+    vi: "Huy\u1EC1n tho\u1EA1i"
+    en: Legendary
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:156
+  - key: meta.record.title
+    vi: "H\u1ED3 s\u01A1 qu\xE2n nh\xE2n"
+    en: Service record
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:159
+  - key: meta.record.tabRanks
+    vi: "Qu\xE2n h\xE0m"
+    en: Ranks
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:160
+  - key: meta.record.tabCards
+    vi: "Th\u1EBB t\xEAn & Huy hi\u1EC7u"
+    en: Calling card & Emblem
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:161
+  - key: meta.record.needLogin
+    vi: "\u0110\u0103ng nh\u1EADp \u0111\u1EC3 c\xF3 qu\xE2n h\xE0m, th\u1EBB t\xEAn
+      v\xE0 huy hi\u1EC7u."
+    en: Sign in to get a rank, calling card and emblem.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:162
+  - key: meta.record.yourCard
+    vi: "Th\u1EBB t\xEAn c\u1EE7a b\u1EA1n"
+    en: Your calling card
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:163
+  - key: meta.record.xpTotal
+    vi: '{0} XP'
+    en: '{0} XP'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:164
+  - key: meta.record.maxRank
+    vi: "Qu\xE2n h\xE0m cao nh\u1EA5t"
+    en: Highest rank
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:165
+  - key: meta.record.toNext
+    vi: "{0} / {1} XP t\u1EDBi {2}"
+    en: '{0} / {1} XP to {2}'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:166
+  - key: meta.record.cards
+    vi: "Th\u1EBB t\xEAn"
+    en: Calling cards
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:167
+  - key: meta.record.emblems
+    vi: "Huy hi\u1EC7u"
+    en: Emblems
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:168
+  - key: meta.record.selected
+    vi: "\u0110ang ch\u1ECDn"
+    en: Selected
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:169
+  - key: meta.record.unlocked
+    vi: "\u0110\xE3 m\u1EDF"
+    en: Unlocked
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:170
+  - key: meta.record.save
+    vi: "L\u01B0u th\u1EBB t\xEAn"
+    en: Save card
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:171
+  - key: meta.record.saved
+    vi: "\u0110\xE3 l\u01B0u. Th\u1EBB hi\u1EC7n cho ng\u01B0\u1EDDi b\u1ECB b\u1EA1n
+      h\u1EA1 \u1EDF tr\u1EADn sau."
+    en: Saved. Players you defeat see this card next match.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:172
+  - key: meta.record.xpEach
+    vi: +{0} XP
+    en: +{0} XP
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:173
+  - key: meta.record.badgeTip
+    vi: "Qu\xE2n h\xE0m {0}"
+    en: Rank {0}
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:174
+  - key: meta.unlock.free
+    vi: "C\xF3 s\u1EB5n"
+    en: Available
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:177
+  - key: meta.unlock.rank
+    vi: "\u0110\u1EA1t qu\xE2n h\xE0m {0}"
+    en: Reach rank {0}
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:178
+  - key: meta.unlock.skins
+    vi: "S\u1EDF h\u1EEFu {0} {1} (Gacha)"
+    en: Own {0} {1} (Gacha)
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:179
+  - key: meta.unlock.skinAny
+    vi: skin
+    en: skins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:180
+  - key: meta.unlock.skinRare
+    vi: "skin Hi\u1EBFm tr\u1EDF l\xEAn"
+    en: Rare or better skins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:181
+  - key: meta.unlock.skinEpic
+    vi: "skin S\u1EED thi tr\u1EDF l\xEAn"
+    en: Epic or better skins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:182
+  - key: meta.unlock.skinLegend
+    vi: "skin Huy\u1EC1n tho\u1EA1i"
+    en: Legendary skins
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:183
+  - key: meta.xp.kill
+    vi: "H\u1EA1 g\u1EE5c"
+    en: Kill
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.headshot
+    vi: "H\u1EA1 g\u1EE5c b\u1EB1ng ph\xE1t v\xE0o \u0111\u1EA7u"
+    en: Headshot kill
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.capture
+    vi: "Chi\u1EBFm c\u1EE9 \u0111i\u1EC3m"
+    en: Capture a point
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.resupply
+    vi: "Ti\u1EBFp t\u1EBF \u0111\u1EA1n"
+    en: Resupply ammo
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.repair
+    vi: "S\u1EEDa xe t\u0103ng"
+    en: Repair a tank
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.revive
+    vi: "H\u1ED3i sinh \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Revive a teammate
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.shipdamage
+    vi: "B\u1EAFn tr\xFAng t\xE0u \u0111\u1ECBch"
+    en: Hit an enemy ship
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.xp.sink
+    vi: "\u0110\xE1nh ch\xECm t\xE0u \u0111\u1ECBch"
+    en: Sink an enemy ship
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+  - key: meta.group.enlisted
+    vi: "Binh s\u0129"
+    en: Enlisted
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:191
+  - key: meta.group.nco
+    vi: "H\u1EA1 s\u0129 quan"
+    en: NCO
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:192
+  - key: meta.group.warrant
+    vi: "Chu\u1EA9n u\xFD"
+    en: Warrant officer
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:193
+  - key: meta.group.company
+    vi: "C\u1EA5p u\xFD"
+    en: Company officer
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:194
+  - key: meta.group.field
+    vi: "C\u1EA5p t\xE1"
+    en: Field officer
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:195
+  - key: meta.group.general
+    vi: "C\u1EA5p t\u01B0\u1EDBng"
+    en: General officer
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:196
+  - key: meta.card.recruit
+    vi: "T\xE2n binh"
+    en: Recruit
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.tide
+    vi: "S\xF3ng tri\u1EC1u"
+    en: Tide
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.jungle
+    vi: "R\u1EEBng r\u1EADm"
+    en: Jungle
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.steelRain
+    vi: "M\u01B0a th\xE9p"
+    en: Steel Rain
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.officer
+    vi: "S\u0129 quan"
+    en: Officer
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.command
+    vi: "B\u1ED9 ch\u1EC9 huy"
+    en: Command
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.marshal
+    vi: "Th\u1ED1ng so\xE1i"
+    en: Marshal
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.collector
+    vi: "Nh\xE0 s\u01B0u t\u1EA7m"
+    en: Collector
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.epicHunter
+    vi: "Th\u1EE3 s\u0103n s\u1EED thi"
+    en: Epic Hunter
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.goldenLegend
+    vi: "Huy\u1EC1n tho\u1EA1i v\xE0ng"
+    en: Golden Legend
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.card.neonCity
+    vi: "Th\xE0nh ph\u1ED1 neon"
+    en: Neon City
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+  - key: meta.emblem.anchor
+    vi: "M\u1ECF neo"
+    en: Anchor
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.star
+    vi: "Sao v\xE0ng"
+    en: Gold Star
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.wave
+    vi: "Ng\u1ECDn s\xF3ng"
+    en: Wave
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.crosshair
+    vi: "T\xE2m ng\u1EAFm"
+    en: Crosshair
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.shield
+    vi: "Khi\xEAn th\xE9p"
+    en: Steel Shield
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.wings
+    vi: "C\xE1nh \u0111\u1EA1i b\xE0ng"
+    en: Eagle Wings
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.crown
+    vi: "V\u01B0\u01A1ng mi\u1EC7n"
+    en: Crown
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.skull
+    vi: "\u0110\u1EA7u l\xE2u"
+    en: Skull
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.lightning
+    vi: "Tia ch\u1EDBp"
+    en: Lightning
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.emblem.dragon
+    vi: "Long th\u1EA7n"
+    en: Dragon
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+  - key: meta.skin.desertSand
+    vi: "C\xE1t sa m\u1EA1c"
+    en: Desert Sand
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.oliveDrab
+    vi: "Xanh \xF4 liu"
+    en: Olive Drab
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.arcticWhite
+    vi: "Tr\u1EAFng B\u1EAFc C\u1EF1c"
+    en: Arctic White
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.gunmetal
+    vi: "Th\xE9p x\xE1m"
+    en: Gunmetal
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.navyBlue
+    vi: "Xanh h\u1EA3i qu\xE2n"
+    en: Navy Blue
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.rustRed
+    vi: "G\u1EC9 s\xE9t"
+    en: Rust Red
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.woodlandCamo
+    vi: "R\u1EB1n ri r\u1EEBng"
+    en: Woodland Camo
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.urbanCamo
+    vi: "R\u1EB1n ri ph\u1ED1"
+    en: Urban Camo
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.p92Bronze
+    vi: "P92 \u0110\u1ED3ng thau"
+    en: P92 Brass
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.ump45Slate
+    vi: "UMP45 \u0110\xE1 phi\u1EBFn"
+    en: UMP45 Slate
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.sksBirch
+    vi: "SKS G\u1ED7 b\u1EA1ch d\u01B0\u01A1ng"
+    en: SKS Birch Wood
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.tigerStripe
+    vi: "V\u1EB1n h\u1ED5"
+    en: Tiger Stripe
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.digitalDesert
+    vi: "S\u1ED1 ho\xE1 sa m\u1EA1c"
+    en: Digital Desert
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.hexTeal
+    vi: "T\u1ED5 ong ng\u1ECDc b\xEDch"
+    en: Teal Honeycomb
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.sunsetFade
+    vi: "Ho\xE0ng h\xF4n"
+    en: Sunset
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.tideFade
+    vi: "Thu\u1EF7 tri\u1EC1u"
+    en: Tidewater
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.m416Carbon
+    vi: "M416 S\u1EE3i carbon"
+    en: M416 Carbon Fiber
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.akmSiberia
+    vi: "AKM R\u1EB1n ri Siberia"
+    en: AKM Siberian Camo
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.vectorCircuit
+    vi: "Vector M\u1EA1ch \u0111i\u1EC7n"
+    en: Vector Circuit Board
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.woodlandM81
+    vi: Woodland Camo
+    en: Woodland Camo
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.desertStorm
+    vi: Desert Storm
+    en: Desert Storm
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.urbanDigital
+    vi: Urban Digital
+    en: Urban Digital
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.arcticSnow
+    vi: Arctic Snow
+    en: Arctic Snow
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.carbonFiber
+    vi: Carbon Fiber
+    en: Carbon Fiber
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.s686Engraved
+    vi: "S686 Ch\u1EA1m b\u1EA1c"
+    en: S686 Silver Engraved
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.damascus
+    vi: "Th\xE9p Damascus"
+    en: Damascus Steel
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.chrome
+    vi: "G\u01B0\u01A1ng chrome"
+    en: Chrome Mirror
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.crimsonCarbon
+    vi: "Carbon \u0111\u1ECF th\u1EABm"
+    en: Crimson Carbon
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.scarToxic
+    vi: "SCAR \u0110\u1ED9c t\u1ED1"
+    en: SCAR Toxin
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.kar98kRoyal
+    vi: "Kar98k Ho\xE0ng gia"
+    en: Kar98k Royal
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.m249VioletHex
+    vi: "M249 T\u1ED5 ong t\xEDm"
+    en: M249 Violet Honeycomb
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.deagleGoldTiger
+    vi: "Deagle H\u1ED5 v\xE0ng"
+    en: Deagle Gold Tiger
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.gold
+    vi: "Ho\xE0ng kim"
+    en: Pure Gold
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.neonTsunami
+    vi: "Neon S\xF3ng Th\u1EA7n"
+    en: Neon Tsunami
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.awmDragon
+    vi: "AWM Long Th\u1EA7n"
+    en: AWM Dragon
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.akmInferno
+    vi: "AKM Ho\u1EA3 Ng\u1EE5c"
+    en: AKM Inferno
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.damascusSteel
+    vi: Damascus Steel
+    en: Damascus Steel
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.goldPlated
+    vi: Gold Plated
+    en: Gold Plated
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.neonCyberpunk
+    vi: Neon Cyberpunk
+    en: Neon Cyberpunk
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.skin.m416Glacier
+    vi: "M416 B\u0103ng H\xE0"
+    en: M416 Glacier
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+  - key: meta.slot.muzzle
+    vi: "\u0110\u1EA7u n\xF2ng"
+    en: Muzzle
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+  - key: meta.slot.grip
+    vi: "Tay c\u1EA7m"
+    en: Grip
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+  - key: meta.slot.mag
+    vi: "B\u0103ng \u0111\u1EA1n"
+    en: Magazine
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+  - key: meta.slot.stock
+    vi: "B\xE1ng"
+    en: Stock
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+  - key: meta.slot.sight
+    vi: "K\xEDnh ng\u1EAFm"
+    en: Sight
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+  - key: meta.gs.title
+    vi: Gunsmith
+    en: Gunsmith
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:232
+  - key: meta.gs.hint
+    vi: "K\xE9o \u0111\u1EC3 xoay 360\xB0, cu\u1ED9n \u0111\u1EC3 ph\xF3ng to"
+    en: "Drag to rotate 360\xB0, scroll to zoom"
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:233
+  - key: meta.gs.empty
+    vi: "Tr\u1ED1ng"
+    en: Empty
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:234
+  - key: meta.gs.cannotFit
+    vi: "Kh\u1EA9u n\xE0y kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c"
+    en: This gun cannot take this slot
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:235
+  - key: meta.gs.skin
+    vi: Skin
+    en: Skin
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:236
+  - key: meta.gs.needLoginSkins
+    vi: "\u0110\u0103ng nh\u1EADp \u0111\u1EC3 d\xF9ng skin t\u1EEB Gacha."
+    en: Sign in to use skins from Gacha.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:237
+  - key: meta.gs.noSkins
+    vi: "Ch\u01B0a c\xF3 skin n\xE0o h\u1EE3p kh\u1EA9u n\xE0y. Quay Gacha \u0111\u1EC3
+      c\xF3."
+    en: No skin fits this gun yet. Roll Gacha to get one.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:238
+  - key: meta.gs.statMagValue
+    vi: "{0} vi\xEAn"
+    en: '{0} rounds'
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:239
+  - key: meta.gs.statReload
+    vi: "Thay \u0111\u1EA1n"
+    en: Reload
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:240
+  - key: meta.gs.statRecoilV
+    vi: "Gi\u1EADt d\u1ECDc"
+    en: Vertical recoil
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:241
+  - key: meta.gs.statRecoilH
+    vi: "Gi\u1EADt ngang"
+    en: Horizontal recoil
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:242
+  - key: meta.gs.statSuppressor
+    vi: "Gi\u1EA3m thanh"
+    en: Suppressor
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:243
+  - key: meta.gs.yes
+    vi: "C\xF3"
+    en: Yes
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:244
+  - key: meta.gs.undoTip
+    vi: "B\u1ECF thay \u0111\u1ED5i"
+    en: Discard changes
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:246
+  - key: meta.gs.save
+    vi: "L\u01B0u b\u1ED9 l\u1EAFp r\xE1p"
+    en: Save loadout
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:247
+  - key: meta.gs.saved
+    vi: "\u0110\xE3 l\u01B0u"
+    en: Saved
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:248
+  - key: meta.gs.needLoginSave
+    vi: "\u0110\u0103ng nh\u1EADp \u0111\u1EC3 l\u01B0u"
+    en: Sign in to save
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:249
+  - key: meta.gs.savedNote
+    vi: "\u0110\xE3 l\u01B0u b\u1ED9 l\u1EAFp r\xE1p {0}. Skin t\u1EF1 l\u1EAFp l\xEAn
+      s\xFAng \u1EDF tr\u1EADn sau."
+    en: Saved the {0} loadout. The skin applies to the gun in your next match.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:250
+  - key: meta.gs.unsaved
+    vi: "Ch\u01B0a l\u01B0u"
+    en: Unsaved
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:251
+  - key: meta.gs.noModel
+    vi: "Ch\u01B0a c\xF3 m\xF4 h\xECnh 3D cho kh\u1EA9u n\xE0y."
+    en: No 3D model for this gun yet.
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:252
+  - key: meta.gs.weapons
+    vi: "Ch\u1ECDn s\xFAng"
+    en: Choose gun
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:253
+  - key: voice.hud.speaking
+    vi: "\u0110ang n\xF3i"
+    en: Speaking
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:20
+  - key: voice.hud.radio
+    vi: "B\u1ED9 \u0111\xE0m"
+    en: Radio
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:21
+  - key: voice.hud.hintPtt
+    vi: "Gi\u1EEF {0} \u0111\u1EC3 n\xF3i"
+    en: Hold {0} to talk
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:22
+  - key: voice.hud.hintOpen
+    vi: "Micro m\u1EDF"
+    en: Mic open
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:23
+  - key: voice.hud.hintRadio
+    vi: "{0} b\u1ED9 \u0111\xE0m"
+    en: '{0} radio'
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:24
+  - key: voice.hud.noMates
+    vi: "Kh\xF4ng c\xF3 \u0111\u1ED3ng \u0111\u1ED9i l\xE0 ng\u01B0\u1EDDi \u0111\u1EC3
+      n\xF3i qua b\u1ED9 \u0111\xE0m"
+    en: No human teammates to use the radio with
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:25
+  - key: voice.err.noMic
+    vi: "Kh\xF4ng d\xF9ng \u0111\u01B0\u1EE3c micro (ch\u01B0a cho ph\xE9p ho\u1EB7c
+      kh\xF4ng c\xF3 micro)."
+    en: Cannot use the microphone (not allowed or none found).
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:26
+  - key: voice.err.noTransport
+    vi: "Gi\u1ECDng n\xF3i kh\xF4ng kh\u1EA3 d\u1EE5ng tr\xEAn m\xE1y n\xE0y."
+    en: Voice chat is not available on this device.
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:27
+  - key: voice.settings.title
+    vi: "Gi\u1ECDng n\xF3i"
+    en: Voice chat
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:28
+  - key: voice.settings.enable
+    vi: "B\u1EADt tr\xF2 chuy\u1EC7n b\u1EB1ng gi\u1ECDng n\xF3i"
+    en: Enable voice chat
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:29
+  - key: voice.settings.openMic
+    vi: "M\u1EDF micro lu\xF4n (t\u1EF1 ph\xE1t khi c\xF3 ti\u1EBFng n\xF3i)"
+    en: Open mic (transmit when you speak)
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:30
+  - key: voice.settings.pttKey
+    vi: "Ph\xEDm n\xF3i (g\u1EA7n)"
+    en: Talk key (nearby)
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:31
+  - key: voice.settings.radioKey
+    vi: "Ph\xEDm b\u1ED9 \u0111\xE0m (\u0111\u1ED9i)"
+    en: Radio key (team)
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:32
+  - key: voice.settings.volume
+    vi: "\xC2m l\u01B0\u1EE3ng gi\u1ECDng n\xF3i"
+    en: Voice volume
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:33
+  - key: voice.settings.mic
+    vi: Micro
+    en: Microphone
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:35
+  - key: voice.settings.micDefault
+    vi: "M\u1EB7c \u0111\u1ECBnh c\u1EE7a h\u1EC7 th\u1ED1ng"
+    en: System default
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:36
+  - key: voice.settings.micLevel
+    vi: "M\u1EE9c micro"
+    en: Mic level
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:37
+  - key: voice.settings.pressKey
+    vi: "Nh\u1EA5n ph\xEDm\u2026"
+    en: "Press a key\u2026"
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:38
+  - key: voice.settings.defaults
+    vi: "Ph\xEDm v\xE0 \xE2m l\u01B0\u1EE3ng gi\u1ECDng n\xF3i m\u1EB7c \u0111\u1ECBnh"
+    en: Reset voice keys and volume
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:39
+  - key: voice.settings.nobody
+    vi: "Ch\u01B0a c\xF3 ai kh\xE1c trong ph\xF2ng \u0111\u1EC3 nghe."
+    en: Nobody else is in the room yet.
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:40
+  - key: voice.settings.peers
+    vi: "Ng\u01B0\u1EDDi trong ph\xF2ng"
+    en: Players in the room
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:41
+  - key: voice.settings.mute
+    vi: "T\u1EAFt ti\u1EBFng ng\u01B0\u1EDDi n\xE0y"
+    en: Mute this player
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:42
+  - key: voice.settings.unmute
+    vi: "B\u1EADt l\u1EA1i ti\u1EBFng"
+    en: Unmute
+    source: apps/unity/Assets/Scripts/Voice/VoiceText.cs:43
+  - key: hud.pause.voice
+    vi: "Gi\u1ECDng n\xF3i\u2026"
+    en: "Voice chat\u2026"
+    source: apps/unity/Assets/UI/Hud/BattleHud.uxml:324
+  - key: settings.tab.general
+    vi: Chung
+    en: General
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:22
+  - key: settings.general.head
+    vi: "NG\xD4N NG\u1EEE"
+    en: LANGUAGE
+    source: apps/unity/Assets/UI/Settings/GeneralTab.uxml:4
+  - key: settings.general.language
+    vi: "Ng\xF4n ng\u1EEF giao di\u1EC7n"
+    en: Interface language
+    source: apps/unity/Assets/UI/Settings/GeneralTab.uxml:8
+  - key: settings.general.languageDesc
+    vi: "\u0110\u1ED5i ngay, kh\xF4ng c\u1EA7n v\xE0o l\u1EA1i tr\u1EADn. M\u1EB7c
+      \u0111\u1ECBnh theo ng\xF4n ng\u1EEF c\u1EE7a m\xE1y."
+    en: Applies instantly, no need to rejoin the match. Defaults to your system language.
+    source: apps/unity/Assets/UI/Settings/GeneralTab.uxml:9
+  - key: hud.buy.title
+    vi: "C\u1EEDa h\xE0ng"
+    en: Shop
+    source: apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:69
+  - key: hud.buy.footer
+    vi: "B ho\u1EB7c Esc \u0111\u1EC3 \u0111\xF3ng \xB7 b\u1EA5m ra ngo\xE0i \u0111\u1EC3
+      \u0111i\u1EC1u khi\u1EC3n ti\u1EBFp"
+    en: "B or Esc to close \xB7 click outside to resume control"
+    source: apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:109
+  - key: hud.buy.tabGuns
+    vi: "S\xFAng"
+    en: Guns
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:147
+  - key: hud.buy.tabSights
+    vi: "\u1ED0ng ng\u1EAFm"
+    en: Scopes
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:148
+  - key: hud.buy.tabAttachments
+    vi: "Ph\u1EE5 ki\u1EC7n"
+    en: Attachments
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:149
+  - key: hud.buy.tabAmmo
+    vi: "\u0110\u1EA1n"
+    en: Ammo
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:150
+  - key: hud.buy.tabGear
+    vi: "Gi\xE1p \xB7 n\xE9m \xB7 h\u1ED3i m\xE1u"
+    en: "Armor \xB7 throwables \xB7 healing"
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:151
+  - key: hud.buy.tabOutfit
+    vi: "Trang ph\u1EE5c"
+    en: Outfit
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:152
+  - key: hud.buy.classPistol
+    vi: "S\xFAng l\u1EE5c"
+    en: Pistol
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:130
+  - key: hud.buy.classSmg
+    vi: "Ti\u1EC3u li\xEAn"
+    en: SMG
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:131
+  - key: hud.buy.classAr
+    vi: "S\xFAng tr\u01B0\u1EDDng"
+    en: Rifle
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:132
+  - key: hud.buy.classLmg
+    vi: "S\xFAng m\xE1y"
+    en: Machine gun
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:133
+  - key: hud.buy.classDmr
+    vi: "S\xFAng b\u1EAFn t\u1EC9a b\xE1n t\u1EF1 \u0111\u1ED9ng"
+    en: Designated marksman rifle
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:134
+  - key: hud.buy.classSniper
+    vi: "S\xFAng b\u1EAFn t\u1EC9a"
+    en: Sniper rifle
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:135
+  - key: hud.buy.classLauncher
+    vi: "Ch\u1ED1ng t\u0103ng"
+    en: Anti-tank
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:137
+  - key: hud.buy.noteGuns
+    vi: "M249, AWM v\xE0 gi\xE1p, m\u0169 c\u1EA5p 3 ch\u1EC9 c\xF3 trong Kho v\u0169
+      kh\xED, tr\xEAn t\xE0u v\xE0 \u1EDF b\xE3i m\xECn. Mua s\xFAng \u0111\u01B0\u1EE3c
+      t\u1EB7ng 2 b\u0103ng \u0111\u1EA1n."
+    en: The M249, AWM and level 3 armor and helmets are only found in the Armory,
+      on ships and in minefields. Buying a gun includes 2 magazines.
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:162
+  - key: hud.buy.noteAttachments
+    vi: "Mua hay nh\u1EB7t ph\u1EE5 ki\u1EC7n th\xEC t\u1EF1 l\u1EAFp l\xEAn kh\u1EA9u
+      \u0111ang c\u1EA7m (ho\u1EB7c kh\u1EA9u h\u1EE3p c\xF2n tr\u1ED1ng ch\u1ED7),
+      m\xF3n c\u0169 c\xF9ng ch\u1ED7 r\u01A1i xu\u1ED1ng \u0111\u1EA5t. B\u0103ng
+      m\u1EDF r\u1ED9ng thay nhanh ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c \u1EDF
+      kho v\u0169 kh\xED."
+    en: Buying or picking up an attachment fits it to the gun you are holding (or
+      a compatible gun with a free slot); the old part in that slot drops to the
+      ground. The quick-swap extended magazine can only be picked up in the Armory.
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:164
+  - key: hud.buy.noteSights
+    vi: "Mua hay nh\u1EB7t \u1ED1ng ng\u1EAFm th\xEC t\u1EF1 l\u1EAFp l\xEAn kh\u1EA9u
+      \u0111ang c\u1EA7m (ho\u1EB7c kh\u1EA9u h\u1EE3p nh\u1EA5t), \u1ED1ng c\u0169
+      r\u01A1i xu\u1ED1ng \u0111\u1EA5t. \u1ED0ng 8x ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c
+      \u1EDF kho v\u0169 kh\xED, tr\xEAn t\xE0u. \u1ED0ng 15x l\u1EAFp \u0111\u01B0\u1EE3c
+      cho s\xFAng b\u1EAFn t\u1EC9a t\u1EA7m xa (DMR tr\u1EDF l\xEAn), \u1ED1ng 20x
+      ch\u1EC9 cho s\xFAng b\u1EAFn t\u1EC9a; s\xFAng tr\u01B0\u1EDDng, s\xFAng m\xE1y
+      t\u1ED1i \u0111a 8x. Shift khi nh\xECn qua \u1ED1ng \u0111\u1EC3 n\xEDn th\u1EDF
+      (gi\u1EEF v\u1EEFng tay). C\xF3 \u1ED1ng k\xEDnh th\xEC PageUp/PageDown ch\u1EC9nh
+      c\u1EF1 ly ng\u1EAFm (\u0111\u1EA1n r\u01A1i theo qu\u1EF9 \u0111\u1EA1o, b\u1EAFn
+      xa ph\u1EA3i ng\u1EAFm cao h\u01A1n ho\u1EB7c d\xF9ng v\u1EA1ch b\xF9)."
+    en: Buying or picking up a scope fits it to the gun you are holding (or the best-fitting
+      gun); the old scope drops to the ground. The 8x scope can only be picked up
+      in the Armory, on ships. The 15x scope fits long-range sniper rifles (DMR and
+      above), the 20x scope fits sniper rifles only; rifles and machine guns take
+      up to 8x. Hold Shift while looking through a scope to hold your breath (steady
+      your aim). With a lens scope, PageUp/PageDown adjusts the zeroing range (bullets
+      drop along a trajectory, so aim higher at long range or use the holdover marks).
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:166
+  - key: hud.buy.secArmor
+    vi: "Gi\xE1p v\xE0 m\u0169"
+    en: Armor and helmets
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:369
+  - key: hud.buy.secThrow
+    vi: "N\xE9m, g\xE0i"
+    en: Throwables and traps
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:393
+  - key: hud.buy.secHeal
+    vi: "H\u1ED3i m\xE1u"
+    en: Healing
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:403
+  - key: hud.buy.subDamage
+    vi: "{0} s\xE1t th\u01B0\u01A1ng"
+    en: '{0} damage'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+  - key: hud.buy.subRpm
+    vi: "{0} ph\xE1t/ph\xFAt"
+    en: '{0} rounds/min'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+  - key: hud.buy.subMag
+    vi: "b\u0103ng {0}"
+    en: mag {0}
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+  - key: hud.buy.subVelocity
+    vi: "\u0111\u1EA1n bay {0} m/s"
+    en: bullet speed {0} m/s
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:260
+  - key: hud.buy.subZoom
+    vi: "ph\xF3ng {0}x"
+    en: '{0}x zoom'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+  - key: hud.buy.subScope
+    vi: "\u1ED1ng k\xEDnh"
+    en: scope lens
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+  - key: hud.buy.subReflex
+    vi: "k\xEDnh ph\u1EA3n x\u1EA1"
+    en: reflex sight
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+  - key: hud.buy.subFits
+    vi: "l\u1EAFp cho {0}"
+    en: fits {0}
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:287
+  - key: hud.buy.subFitsAll
+    vi: "m\u1ECDi s\xFAng"
+    en: all guns
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:281
+  - key: hud.buy.subRecoilV
+    vi: "gi\u1EA3m {0}% gi\u1EADt d\u1ECDc"
+    en: '{0}% less vertical recoil'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:323
+  - key: hud.buy.subRecoilH
+    vi: "gi\u1EA3m {0}% gi\u1EADt ngang"
+    en: '{0}% less horizontal recoil'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:324
+  - key: hud.buy.subSpread
+    vi: "ch\u1EE5m h\u01A1n {0}%"
+    en: '{0}% tighter spread'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:325
+  - key: hud.buy.subMagBonus
+    vi: "th\xEAm kho\u1EA3ng {0}% \u0111\u1EA1n m\u1ED7i b\u0103ng"
+    en: about {0}% more rounds per magazine
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:326
+  - key: hud.buy.subReload
+    vi: "thay \u0111\u1EA1n nhanh h\u01A1n {0}%"
+    en: '{0}% faster reload'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:327
+  - key: hud.buy.subProne
+    vi: "n\u1EB1m s\u1EA5p gi\u1EA3m {0}% gi\u1EADt"
+    en: '{0}% less recoil when prone'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:328
+  - key: hud.buy.subQuiet
+    vi: "ti\u1EBFng s\xFAng nh\u1ECF"
+    en: quiet shots
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:329
+  - key: hud.buy.subFlashless
+    vi: "kh\xF4ng lo\xE9 l\u1EEDa"
+    en: no muzzle flash
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:330
+  - key: hud.buy.subDualMag
+    vi: "l\u1EADt b\u0103ng nhanh g\u1EA5p \u0111\xF4i"
+    en: twice as fast magazine flip
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:331
+  - key: hud.buy.subAttachment
+    vi: "ph\u1EE5 ki\u1EC7n"
+    en: attachment
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:332
+  - key: hud.buy.subPack
+    vi: "{0} vi\xEAn \xB7 d\xF9ng cho {1}"
+    en: "{0} rounds \xB7 for {1}"
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:353
+  - key: hud.buy.subBlockBody
+    vi: "ch\u1EB7n {0}% s\xE1t th\u01B0\u01A1ng th\xE2n"
+    en: blocks {0}% of body damage
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:370
+  - key: hud.buy.subBlockHead
+    vi: "ch\u1EB7n {0}% s\xE1t th\u01B0\u01A1ng \u0111\u1EA7u"
+    en: blocks {0}% of head damage
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:385
+  - key: hud.buy.subWornArmor
+    vi: "\u0111ang m\u1EB7c"
+    en: worn
+    source: apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:271
+  - key: hud.buy.subWornHelmet
+    vi: "\u0111ang \u0111\u1ED9i"
+    en: worn
+    source: apps/unity/Assets/Scripts/UI/BuyMenuElement.cs:272
+  - key: hud.buy.subCarry
+    vi: "mang t\u1ED1i \u0111a {0}"
+    en: carry up to {0}
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:393
+  - key: hud.buy.subHeal
+    vi: "+{0} m\xE1u (t\u1ED1i \u0111a {1})"
+    en: +{0} HP (max {1})
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:404
+  - key: hud.buy.outfitDesert
+    vi: "Sa m\u1EA1c"
+    en: Desert
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:113
+  - key: hud.buy.outfitUrban
+    vi: "Th\xE0nh ph\u1ED1"
+    en: Urban
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:114
+  - key: hud.buy.outfitDigital
+    vi: "K\u1EF9 thu\u1EADt s\u1ED1"
+    en: Digital
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:115
+  - key: hud.buy.outfitGhillie
+    vi: "Ghillie (n\u1EA5p c\u1ECF)"
+    en: Ghillie (grass camo)
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:117
+  - key: hud.buy.weaponIgla
+    vi: "T\xEAn l\u1EEDa v\xE1c vai IGLA"
+    en: IGLA shoulder-fired missile
+    source: apps/unity/Assets/Data/Tables/weapons.json:401
+  - key: hud.battle.quickCount4
+    vi: "4 N\u1ED4 \xD7{0}"
+    en: "4 FRAG \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1432
+  - key: hud.battle.quickCount5
+    vi: "5 KH\xD3I \xD7{0}"
+    en: "5 SMOKE \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1433
+  - key: hud.battle.quickCount6
+    vi: "6 CHO\xC1NG \xD7{0}"
+    en: "6 STUN \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1434
+  - key: hud.battle.quickCount7
+    vi: "7 M\xCCN \xD7{0}"
+    en: "7 MINE \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1435
+  - key: hud.battle.quickCount8
+    vi: "8 B\u0102NG \xD7{0}"
+    en: "8 BANDAGE \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1436
+  - key: hud.battle.quickCount9
+    vi: "9 T\xDAI Y T\u1EBE \xD7{0}"
+    en: "9 MEDKIT \xD7{0}"
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1437
+  - key: account.panel.title
+    vi: "T\xC0I KHO\u1EA2N"
+    en: ACCOUNT
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:7
+  - key: account.panel.login
+    vi: "\u0110\u0103ng nh\u1EADp"
+    en: Sign in
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:15
+  - key: account.panel.register
+    vi: "\u0110\u0103ng k\xFD"
+    en: Register
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:16
+  - key: account.panel.username
+    vi: "T\xEAn \u0111\u0103ng nh\u1EADp"
+    en: Username
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:18
+  - key: account.panel.password
+    vi: "M\u1EADt kh\u1EA9u"
+    en: Password
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:20
+  - key: account.panel.guest
+    vi: "Ch\u01A1i kh\xE1ch"
+    en: Play as guest
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:24
+  - key: account.panel.skinsOwned
+    vi: "Skin \u0111ang c\xF3"
+    en: Skins owned
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:50
+  - key: account.panel.pityEpic
+    vi: "B\u1EA3o hi\u1EC3m S\u1EED thi"
+    en: Epic pity
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:54
+  - key: account.panel.pityLegend
+    vi: "B\u1EA3o hi\u1EC3m Huy\u1EC1n tho\u1EA1i"
+    en: Legendary pity
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:58
+  - key: account.panel.logout
+    vi: "\u0110\u0103ng xu\u1EA5t"
+    en: Sign out
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:65
+  - key: account.panel.retry
+    vi: "Th\u1EED l\u1EA1i"
+    en: Retry
+    source: apps/unity/Assets/UI/Account/Resources/AccountPanel.uxml:71
+  - key: account.status.connecting
+    vi: "\u0110ang k\u1EBFt n\u1ED1i..."
+    en: Connecting...
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:183
+  - key: account.status.connectingServer
+    vi: "\u0110ang k\u1EBFt n\u1ED1i t\u1EDBi server..."
+    en: Connecting to the server...
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:229
+  - key: settings.keys.mouseLeft
+    vi: "Chu\u1ED9t tr\xE1i"
+    en: Left mouse button
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:269
+  - key: settings.keys.mouseRight
+    vi: "Chu\u1ED9t ph\u1EA3i"
+    en: Right mouse button
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:270
+  - key: settings.keys.mouseMiddle
+    vi: "Chu\u1ED9t gi\u1EEFa"
+    en: Middle mouse button
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:271
+  - key: settings.keys.mouseForward
+    vi: "Chu\u1ED9t ph\u1EE5 1"
+    en: Mouse button 4
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:272
+  - key: settings.keys.mouseBack
+    vi: "Chu\u1ED9t ph\u1EE5 2"
+    en: Mouse button 5
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:273
+  - key: settings.keys.mouseWheel
+    vi: "Cu\u1ED9n chu\u1ED9t"
+    en: Mouse wheel
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:274
+  - key: hud.class.assault
+    vi: "\u0110\u1ED9t K\xEDch"
+    en: Assault
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:62
+  - key: hud.class.support
+    vi: "Qu\xE2n Nhu"
+    en: Support
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:76
+  - key: hud.class.engineer
+    vi: "K\u1EF9 Thu\u1EADt"
+    en: Engineer
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:83
+  - key: hud.class.recon
+    vi: "B\u1EAFn T\u1EC9a"
+    en: Sniper
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:69
+  - key: hud.buy.sightName
+    vi: "\u1ED0ng {0}x"
+    en: '{0}x scope'
+    source: apps/unity/Assets/Data/Tables/sights.json:44
+  - key: war.command.title
+    vi: "B\u1EA2N \u0110\u1ED2 CH\u1EC8 HUY"
+    en: COMMAND MAP
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:6
+  - key: war.command.selected
+    vi: "{0} l\xEDnh \u0111\xE3 ch\u1ECDn"
+    en: '{0} soldiers selected'
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:10
+  - key: war.command.helpSelect
+    vi: "[K\xE9o chu\u1ED9t tr\xE1i] ch\u1ECDn"
+    en: '[Drag left mouse] select'
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:11
+  - key: war.command.helpAttack
+    vi: "[Chu\u1ED9t ph\u1EA3i] \u0111\xE1nh chi\u1EBFm (k\xE9o \u0111\u1EC3 t\xF4
+      v\xF9ng)"
+    en: '[Right click] attack and capture (drag to paint an area)'
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:12
+  - key: war.command.helpHold
+    vi: "[Shift]+[Chu\u1ED9t ph\u1EA3i] n\u1EA5p gi\u1EEF"
+    en: '[Shift]+[Right click] take cover and hold'
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:13
+  - key: war.command.helpGroups
+    vi: "[A] t\u1EA5t c\u1EA3 \xB7 [Q] t\u1ED5 m\xECnh \xB7 [X] th\u1EA3 t\u1EF1
+      do"
+    en: "[A] all \xB7 [Q] my squad \xB7 [X] free roam"
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:14
+  - key: war.command.close
+    vi: "[M] \u0111\xF3ng"
+    en: '[M] close'
+    source: apps/unity/Assets/UI/Hud/Resources/WarCommand.uxml:15
+  - key: lobby.account.chip
+    vi: "T\xE0i kho\u1EA3n"
+    en: Account
+    source: apps/unity/Assets/UI/Lobby/Lobby.uxml:10
+  - key: account.chip.signIn
+    vi: "\u0110\u0103ng nh\u1EADp / \u0110\u0103ng k\xFD"
+    en: Sign in / Register
+    source: apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:160
+  - key: account.chip.offline
+    vi: "Ngo\u1EA1i tuy\u1EBFn"
+    en: Offline
+    source: apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:166
+  - key: account.chip.nameLocked
+    vi: "\u0110\xE3 \u0111\u0103ng nh\u1EADp: d\xF9ng t\xEAn t\xE0i kho\u1EA3n"
+    en: 'Signed in: using your account name'
+    source: apps/unity/Assets/Scripts/Account/AccountLobbyBinder.cs:188
+  - key: account.err.timeout
+    vi: "H\u1EBFt th\u1EDDi gian"
+    en: Timed out
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:21
+  - key: account.err.noAnswer
+    vi: "Server kh\xF4ng tr\u1EA3 l\u1EDDi k\u1ECBp. Th\u1EED l\u1EA1i sau."
+    en: The server did not answer in time. Try again later.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:22
+  - key: account.err.unexpected
+    vi: "C\xF3 l\u1ED7i kh\xF4ng mong mu\u1ED1n. Th\u1EED l\u1EA1i sau."
+    en: Something unexpected went wrong. Try again later.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:25
+  - key: account.err.server
+    vi: "L\u1ED7i server (m\xE3 {0})"
+    en: Server error (code {0})
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:32
+  - key: account.err.notJson
+    vi: "D\u1EEF li\u1EC7u kh\xF4ng ph\u1EA3i JSON."
+    en: The data is not JSON.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:42
+  - key: account.err.badData
+    vi: "D\u1EEF li\u1EC7u kh\xF4ng h\u1EE3p l\u1EC7."
+    en: The data is not valid.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:43
+  - key: account.err.tooLarge
+    vi: "D\u1EEF li\u1EC7u g\u1EEDi l\xEAn qu\xE1 l\u1EDBn."
+    en: The data sent is too large.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:44
+  - key: account.err.noSession
+    vi: "Ch\u01B0a \u0111\u0103ng nh\u1EADp ho\u1EB7c phi\xEAn \u0111\xE3 h\u1EBFt
+      h\u1EA1n."
+    en: Not signed in, or the session has expired.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:45
+  - key: account.err.noRoute
+    vi: "Kh\xF4ng c\xF3 \u0111\u01B0\u1EDDng n\xE0y."
+    en: No such route.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:46
+  - key: account.err.rateLimit
+    vi: "Th\u1EED qu\xE1 nhi\u1EC1u l\u1EA7n, \u0111\u1EE3i m\u1ED9t ph\xFAt r\u1ED3i
+      th\u1EED l\u1EA1i."
+    en: Too many attempts. Wait a minute and try again.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:47
+  - key: account.err.noDatabase
+    vi: "Server ch\u01B0a b\u1EADt t\xE0i kho\u1EA3n (ch\u01B0a c\xF3 database)."
+    en: The server has accounts turned off (no database).
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:48
+  - key: account.err.serverFault
+    vi: "Server g\u1EB7p l\u1ED7i, th\u1EED l\u1EA1i sau."
+    en: The server hit an error. Try again later.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:49
+  - key: account.err.nameTaken
+    vi: "T\xEAn n\xE0y \u0111\xE3 c\xF3 ng\u01B0\u1EDDi d\xF9ng."
+    en: This name is already taken.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:50
+  - key: account.err.badLogin
+    vi: "Sai t\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c m\u1EADt kh\u1EA9u."
+    en: Wrong username or password.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:51
+  - key: account.err.locked
+    vi: "M\u1EE5c n\xE0y ch\u01B0a m\u1EDF kho\xE1."
+    en: This item is not unlocked yet.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:52
+  - key: account.err.skinNoFit
+    vi: "Skin n\xE0y kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c l\xEAn kh\u1EA9u \u0111\xF3."
+    en: This skin does not fit that gun.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:53
+  - key: account.err.skinNotOwned
+    vi: "B\u1EA1n ch\u01B0a c\xF3 skin n\xE0y."
+    en: You do not own this skin.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:54
+  - key: account.err.noCoins
+    vi: "Kh\xF4ng \u0111\u1EE7 xu."
+    en: Not enough coins.
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:55
+  - key: account.panel.create
+    vi: "T\u1EA1o t\xE0i kho\u1EA3n"
+    en: Create account
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:134
+  - key: account.panel.registerHint
+    vi: "3\u201320 k\xFD t\u1EF1 (ch\u1EEF, s\u1ED1, . _ -), m\u1EADt kh\u1EA9u t\u1EEB
+      6 k\xFD t\u1EF1. T\xE0i kho\u1EA3n m\u1EDBi \u0111\u01B0\u1EE3c 1000 xu."
+    en: "3\u201320 characters (letters, digits, . _ -), password of at least 6 characters.
+      New accounts get 1000 coins."
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:135
+  - key: account.status.creating
+    vi: "\u0110ang t\u1EA1o t\xE0i kho\u1EA3n..."
+    en: Creating account...
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:146
+  - key: account.status.signingIn
+    vi: "\u0110ang \u0111\u0103ng nh\u1EADp..."
+    en: Signing in...
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:146
+  - key: account.status.signingOut
+    vi: "\u0110ang \u0111\u0103ng xu\u1EA5t..."
+    en: Signing out...
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:168
+  - key: account.status.disabled
+    vi: "Server ch\u01B0a b\u1EADt t\xE0i kho\u1EA3n ho\u1EB7c kh\xF4ng k\u1EBFt
+      n\u1ED1i \u0111\u01B0\u1EE3c. B\u1EA1n v\u1EABn ch\u01A1i kh\xE1ch \u0111\u01B0\u1EE3c;
+      xu v\xE0 skin ch\u1EC9 l\u01B0u khi \u0111\u0103ng nh\u1EADp."
+    en: The server has accounts turned off or cannot be reached. You can still play
+      as a guest; coins and skins are only saved when signed in.
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:230
+  - key: account.panel.maxRank
+    vi: "{0} XP \xB7 c\u1EA5p t\u1ED1i \u0111a"
+    en: "{0} XP \xB7 max rank"
+    source: apps/unity/Assets/Scripts/Account/AccountPanelController.cs:247
+  - key: account.valid.userMin
+    vi: "T\xEAn \u0111\u0103ng nh\u1EADp ph\u1EA3i t\u1EEB {0} k\xFD t\u1EF1."
+    en: Username must be at least {0} characters.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:56
+  - key: account.valid.userMax
+    vi: "T\xEAn \u0111\u0103ng nh\u1EADp t\u1ED1i \u0111a {0} k\xFD t\u1EF1."
+    en: Username can be at most {0} characters.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:57
+  - key: account.valid.userChars
+    vi: "T\xEAn ch\u1EC9 g\u1ED3m ch\u1EEF, s\u1ED1, d\u1EA5u ch\u1EA5m, g\u1EA1ch
+      d\u01B0\u1EDBi, g\u1EA1ch ngang."
+    en: Use only letters, digits, dots, underscores and hyphens.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:58
+  - key: account.valid.passMin
+    vi: "M\u1EADt kh\u1EA9u ph\u1EA3i t\u1EEB {0} k\xFD t\u1EF1."
+    en: Password must be at least {0} characters.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:66
+  - key: account.valid.passMax
+    vi: "M\u1EADt kh\u1EA9u qu\xE1 d\xE0i."
+    en: Password is too long.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:67
+  - key: account.valid.userEmpty
+    vi: "Nh\u1EADp t\xEAn \u0111\u0103ng nh\u1EADp."
+    en: Enter a username.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:79
+  - key: settings.keys.unbound
+    vi: "Ch\u01B0a g\xE1n"
+    en: Unbound
+    source: apps/unity/Assets/Scripts/Input/InputRebindStore.cs:249
+  - key: hud.loading.prepare
+    vi: "\u0110ang chu\u1EA9n b\u1ECB tr\u1EADn\u2026"
+    en: "Preparing the match\u2026"
+    source: apps/unity/Assets/Scripts/UI/LoadProgress.cs:90
+  - key: hud.loading.shaders
+    vi: "\u0110ang l\xE0m n\xF3ng shader\u2026"
+    en: "Warming up shaders\u2026"
+    source: apps/unity/Assets/Scripts/UI/LoadProgress.cs:91
+  - key: hud.loading.map
+    vi: "\u0110ang d\u1EF1ng b\u1EA3n \u0111\u1ED3\u2026"
+    en: "Building the map\u2026"
+    source: apps/unity/Assets/Scripts/UI/LoadProgress.cs:92
+  - key: hud.loading.vegetation
+    vi: "\u0110ang g\u1EAFn c\xE2y, c\u1ECF, \xE1nh s\xE1ng\u2026"
+    en: "Placing trees, grass and lighting\u2026"
+    source: apps/unity/Assets/Scripts/UI/LoadProgress.cs:93
+  - key: match.flow.captureMine
+    vi: "Phe m\xECnh chi\u1EBFm {0}"
+    en: Your team captured {0}
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:377
+  - key: match.flow.captureOther
+    vi: "{0} chi\u1EBFm {1}"
+    en: '{0} captured {1}'
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:377
+  - key: match.flow.joining
+    vi: "\u0110ang v\xE0o ph\xF2ng\u2026"
+    en: "Joining the room\u2026"
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:454
+  - key: match.flow.left
+    vi: "\u0110\xE3 r\u1EDDi ph\xF2ng"
+    en: You left the room
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:457
+  - key: match.flow.lobbyInfo
+    vi: "Ch\u1EBF \u0111\u1ED9: {0} \xB7 Ch\u1EE7 ph\xF2ng: {1}"
+    en: "Mode: {0} \xB7 Host: {1}"
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:479
+  - key: match.flow.waitHost
+    vi: "Ch\u1EDD ch\u1EE7 ph\xF2ng b\u1EAFt \u0111\u1EA7u tr\u1EADn"
+    en: Waiting for the host to start the match
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:480
+  - key: match.deploy.pick
+    vi: "Ch\u1ECDn ch\u1ED7 h\u1ED3i sinh"
+    en: Choose where to respawn
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:502
+  - key: match.deploy.respawnIn
+    vi: "H\u1ED3i sinh sau {0}s"
+    en: Respawn in {0}s
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:502
+  - key: match.deploy.go
+    vi: "Xu\u1EA5t k\xEDch (Enter)"
+    en: Deploy (Enter)
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
+  - key: match.deploy.wait
+    vi: "Ch\u1EDD {0}s\u2026"
+    en: "Wait {0}s\u2026"
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
+  - key: match.deploy.hint
+    vi: "Kh\xF4ng ch\u1ECDn th\xEC t\u1EF1 h\u1ED3i sinh \u1EDF c\u0103n c\u1EE9
+      sau \xEDt gi\xE2y."
+    en: If you do not choose, you respawn at the base in a few seconds.
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:514
+  - key: match.deploy.base
+    vi: "C\u0103n c\u1EE9"
+    en: Base
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:536
+  - key: match.dead.killedBy
+    vi: "{0} \u0111\xE3 h\u1EA1 b\u1EA1n \xB7 {1}. Ch\u1EDD h\u1EBFt tr\u1EADn ho\u1EB7c
+      r\u1EDDi ph\xF2ng."
+    en: "{0} killed you \xB7 {1}. Wait for the match to end or leave the room."
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:573
+  - key: match.dead.wait
+    vi: "Ch\u1EDD h\u1EBFt tr\u1EADn ho\u1EB7c r\u1EDDi ph\xF2ng."
+    en: Wait for the match to end or leave the room.
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:574
+  - key: match.summary.noTeam
+    vi: "Kh\xF4ng \u0111\u1ED9i"
+    en: No team
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:589
+  - key: match.summary.tallying
+    vi: "\u0110ang t\u1ED5ng k\u1EBFt\u2026"
+    en: "Tallying results\u2026"
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:612
+  - key: match.summary.deaths
+    vi: "Ch\u1EBFt"
+    en: Deaths
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:634
+  - key: match.summary.assists
+    vi: "H\u1ED7 tr\u1EE3"
+    en: Assists
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:635
+  - key: match.summary.captures
+    vi: "C\u1EE9 \u0111i\u1EC3m"
+    en: Points
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:636
+  - key: match.summary.supplies
+    vi: "Ti\u1EBFp t\u1EBF"
+    en: Supplies
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:637
+  - key: match.summary.score
+    vi: "\u0110i\u1EC3m"
+    en: Score
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:638
+  - key: match.rules.tanker
+    vi: "L\xE1i t\u0103ng"
+    en: Tank driver
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:84
+  - key: match.rules.tankerHint
+    vi: "L\xEAn xe t\u0103ng tr\u1ED1ng \u1EDF c\u0103n c\u1EE9 \xB7 m\u1ECF l\u1EBFt,
+      m\xECn ch\u1ED1ng t\u0103ng"
+    en: "Board an empty tank at the base \xB7 wrench, anti-tank mines"
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:88
+  - key: match.rules.alive
+    vi: "c\xF2n s\u1ED1ng"
+    en: alive
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:127
+  - key: match.rules.down
+    vi: "\u0111\xE3 g\u1EE5c"
+    en: down
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:127
+  - key: match.rules.noSurvivors
+    vi: "Kh\xF4ng ai s\u1ED1ng s\xF3t"
+    en: No survivors
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:176
+  - key: match.rules.wins
+    vi: "{0} chi\u1EBFn th\u1EAFng"
+    en: '{0} wins'
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:177
+  - key: match.rules.awardKills
+    vi: "H\u1EA1 g\u1EE5c nhi\u1EC1u nh\u1EA5t"
+    en: Most kills
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:185
+  - key: match.rules.awardCaptures
+    vi: "Chi\u1EBFm c\u1EE9 \u0111i\u1EC3m nhi\u1EC1u nh\u1EA5t"
+    en: Most points captured
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:186
+  - key: match.rules.awardSupport
+    vi: "H\u1ED7 tr\u1EE3 nhi\u1EC1u nh\u1EA5t"
+    en: Most assists
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:187
+  - key: war.command.toastPickFirst
+    vi: "Ch\u1ECDn l\xEDnh tr\u01B0\u1EDBc: k\xE9o chu\u1ED9t tr\xE1i khoanh v\xF9ng
+      (A: ch\u1ECDn t\u1EA5t c\u1EA3)"
+    en: 'Select soldiers first: drag the left mouse button over an area (A: select
+      all)'
+    source: apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:157
+  - key: war.command.orderFree
+    vi: "{0} l\xEDnh: t\u1EF1 do t\xE1c chi\u1EBFn"
+    en: '{0} soldiers: free to engage'
+    source: apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:401
+  - key: war.command.orderHold
+    vi: "{0} l\xEDnh: v\xE0o n\u1EA5p gi\u1EEF v\xF9ng"
+    en: '{0} soldiers: taking cover to hold the area'
+    source: apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:402
+  - key: war.command.orderAttack
+    vi: "{0} l\xEDnh: \u0111\xE1nh chi\u1EBFm v\xF9ng"
+    en: '{0} soldiers: attacking to capture the area'
+    source: apps/unity/Assets/Scripts/Comms/WarCommandModel.cs:402
+  - key: hud.streak.repair
+    vi: "S\u1EEDa xe"
+    en: Repair vehicle
+    source: apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:94
+  - key: hud.streak.destroy
+    vi: "Ph\xE1 hu\u1EF7 xe \u0111\u1ECBch"
+    en: Destroy enemy vehicle
+    source: apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:96
+  - key: hud.streak.uavInfo
+    vi: "C\u1EA3 \u0111\u1ED9i th\u1EA5y m\u1ECDi k\u1EBB \u0111\u1ECBch tr\xEAn
+      b\u1EA3n \u0111\u1ED3 nh\u1ECF trong 20 gi\xE2y."
+    en: Your whole team sees every enemy on the minimap for 20 seconds.
+    source: apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:115
+  - key: hud.streak.artilleryInfo
+    vi: "Ch\u1EA5m to\u1EA1 \u0111\u1ED9: 5 lo\u1EA1t \u0111\u1EA1n ph\xE1o d\u1ED9i
+      xu\u1ED1ng quanh kh\xF3i \u0111\u1ECF."
+    en: 'Mark coordinates: 5 artillery salvos rain down around the red smoke.'
+    source: apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:116
+  - key: hud.streak.juggernautInfo
+    vi: "Th\u1EA3 d\xF9 gi\xE1p Juggernaut + Minigun ho\u1EB7c t\xEAn l\u1EEDa TOW
+      d\u1EABn \u0111\u01B0\u1EDDng."
+    en: 'Parachute drop: Juggernaut armor + Minigun, or a guided TOW missile.'
+    source: apps/unity/Assets/Scripts/Destruction/DestructionUtils.cs:117
+  - key: hud.streak.tooClose
+    vi: "Qu\xE1 g\u1EA7n m\xECnh (t\u1ED1i thi\u1EC3u {0} m)."
+    en: Too close to you (minimum {0} m).
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:272
+  - key: hud.streak.tooFar
+    vi: "Qu\xE1 xa (t\u1ED1i \u0111a {0} m)."
+    en: Too far (maximum {0} m).
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:276
+  - key: hud.streak.ready
+    vi: "{0} s\u1EB5n s\xE0ng \xB7 b\u1EA5m K"
+    en: "{0} ready \xB7 press K"
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:364
+  - key: hud.streak.uavMine
+    vi: "UAV c\u1EE7a {0}: th\u1EA5y m\u1ECDi k\u1EBB \u0111\u1ECBch tr\xEAn b\u1EA3n
+      \u0111\u1ED3 {1} gi\xE2y"
+    en: '{0} UAV: every enemy is visible on the map for {1} seconds'
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:389
+  - key: hud.streak.uavEnemy
+    vi: "\u0110\u1ECBch \u0111\xE3 ph\xF3ng UAV \u2014 v\u1ECB tr\xED c\u1EE7a b\u1EA1n
+      b\u1ECB l\u1ED9!"
+    en: "The enemy launched a UAV \u2014 your position is exposed!"
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:390
+  - key: hud.streak.barrage
+    vi: "PH\xC1O K\xCDCH! Ch\u1EA1y kh\u1ECFi kh\xF3i \u0111\u1ECF ngay!"
+    en: ARTILLERY! Run from the red smoke now!
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:399
+  - key: hud.streak.barrageSoon
+    vi: "M\u01B0a ph\xE1o c\u1EE7a {0} s\u1EAFp r\u01A1i (c\xE1ch {1} m)"
+    en: '{0} artillery barrage incoming ({1} m away)'
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:405
+  - key: hud.streak.crateMine
+    vi: "H\xF2m ti\u1EBFp t\u1EBF si\xEAu c\u1EA5p c\u1EE7a {0} \u0111ang r\u01A1i
+      (c\xE1ch {1} m)"
+    en: '{0} super supply crate is dropping ({1} m away)'
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:413
+  - key: hud.streak.crateEnemy
+    vi: "\u0110\u1ECBch th\u1EA3 h\xF2m ti\u1EBFp t\u1EBF si\xEAu c\u1EA5p (c\xE1ch
+      {0} m)!"
+    en: The enemy dropped a super supply crate ({0} m away)!
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:414
+  - key: hud.streak.needPoints
+    vi: "Ch\u01B0a \u0111\u1EE7 \u0111i\u1EC3m chi\u1EBFn thu\u1EADt (c\u1EA7n {0})."
+    en: Not enough tactical points ({0} needed).
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:486
+  - key: hud.streak.cooldown
+    vi: "{0}: ch\u1EDD th\xEAm {1} gi\xE2y."
+    en: '{0}: wait {1} more seconds.'
+    source: apps/unity/Assets/Scripts/Destruction/StreakController.cs:495
+  - key: match.mvp.kills
+    vi: "MVP H\u1EA1 g\u1EE5c"
+    en: Kills MVP
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:30
+  - key: match.mvp.captures
+    vi: "MVP Chi\u1EBFm c\u1EE9 \u0111i\u1EC3m"
+    en: Captures MVP
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:31
+  - key: match.mvp.support
+    vi: "MVP H\u1ED7 tr\u1EE3"
+    en: Support MVP
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:32
+  - key: match.mvp.valueCaptures
+    vi: "{0} l\u1EA7n chi\u1EBFm"
+    en: '{0} captures'
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:33
+  - key: match.mvp.valueSupport
+    vi: "{0} l\u01B0\u1EE3t h\u1ED7 tr\u1EE3"
+    en: '{0} support actions'
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:34
+  - key: match.mvp.none
+    vi: "Ch\u01B0a ai \u0111\u1EA1t"
+    en: Nobody yet
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:35
+  - key: match.mvp.line
+    vi: "{0} h\u1EA1 \xB7 {1} tr\u1EE3 gi\xFAp \xB7 {2} g\u1EE5c"
+    en: "{0} K \xB7 {1} A \xB7 {2} D"
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:36
+  - key: match.row.bot
+    vi: "M\xE1y"
+    en: Bot
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:37
+  - key: match.row.guest
+    vi: "Kh\xE1ch"
+    en: Guest
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:38
+  - key: match.col.kills
+    vi: "H\u1EA1"
+    en: K
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:39
+  - key: match.col.assists
+    vi: "Tr\u1EE3"
+    en: A
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:40
+  - key: match.col.deaths
+    vi: "G\u1EE5c"
+    en: D
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:41
+  - key: match.col.captures
+    vi: "C\u1EE9 \u0111i\u1EC3m"
+    en: Caps
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:42
+  - key: match.col.support
+    vi: "H\u1ED7 tr\u1EE3"
+    en: Supp
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:43
+  - key: match.col.place
+    vi: '#'
+    en: '#'
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:45
+  - key: match.summary.showAll
+    vi: "Xem c\u1EA3 {0} ng\u01B0\u1EDDi"
+    en: Show all {0} players
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:46
+  - key: match.summary.collapse
+    vi: "Thu g\u1ECDn"
+    en: Collapse
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:47
+  - key: lobby.armory.title
+    vi: "Kho Qu\xE2n Nhu (Gunsmith)"
+    en: Armory (Gunsmith)
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:48
+  - key: lobby.armory.sub
+    vi: "Th\xE1o l\u1EAFp \u1ED1ng ng\u1EAFm, n\xF2ng, b\u0103ng \u0111\u1EA1n, s\u01A1n
+      skin"
+    en: Swap sights, muzzles, mags, skin paint
+    source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:49

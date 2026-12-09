@@ -18,6 +18,8 @@ namespace TenTides.CommsView
         public bool Alive;
         public bool Bot;
         public bool IsMe;
+        /// <summary>Dấu giọng nói (hook mục 4 của GLUE): đang nói / bộ đàm / tắt tiếng.</summary>
+        public ScoreVoiceMark Voice;
     }
 
     public sealed class ScoreboardSnapshot
@@ -184,6 +186,7 @@ namespace TenTides.CommsView
                         Alive = p.alive,
                         Bot = p.bot,
                         IsMe = !string.IsNullOrEmpty(myId) && kv.Key == myId,
+                        Voice = ScoreVoiceMarks.MarkOf(kv.Key, p.bot),
                     };
 
                     if (snap.IsTeamMode)

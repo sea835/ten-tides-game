@@ -1,0 +1,30 @@
+{
+    "name": "TenTides.Tests.EditMode.Perf",
+    "rootNamespace": "TenTides.Tests.EditMode.Perf",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Bench",
+        "TenTides.Game",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "TenTides.AtmosphereView",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -33,7 +33,7 @@ namespace TenTides.Audio
         private float _targetCutoff = AudioMath.UnfilteredCutoffHz;
         private float _targetResonanceQ = 1f;
         private float _targetItdSeconds;
-        private int _occlusionWalls;
+        private float _occlusionLoss;
         private bool _stopped;
         private float _stopElapsed;
 
@@ -42,7 +42,10 @@ namespace TenTides.Audio
         public bool IsDisposed { get; private set; }
         public bool IsPositional => _hasPosition && !_stopped && !IsDisposed;
         public Vector3 WorldPosition => _worldPos;
-        public int OcclusionWalls => _occlusionWalls;
+        /// <summary>Độ mất che khuất hiện tại (số thực, đơn vị tường).</summary>
+        public float OcclusionLoss => _occlusionLoss;
+        /// <summary>Độ mất làm tròn thành số tường nguyên (cho test và chẩn đoán).</summary>
+        public int OcclusionWalls => OcclusionMath.ToWallCount(_occlusionLoss);
         public AudioSource Source => _source;
         public AudioLowPassFilter LowPass => _lowPass;
         public float TargetGain => _targetGain;
@@ -126,7 +129,7 @@ namespace TenTides.Audio
             else
             {
                 _worldPos = Vector3.zero;
-                _occlusionWalls = 0;
+                _occlusionLoss = 0f;
                 if (_source != null)
                 {
                     _source.transform.localPosition = Vector3.zero;
@@ -142,14 +145,14 @@ namespace TenTides.Audio
             }
         }
 
-        internal void SetOcclusionWalls(int walls)
+        internal void SetOcclusionLoss(float loss)
         {
-            if (_occlusionWalls == walls)
+            if (Mathf.Abs(_occlusionLoss - loss) < 0.01f)
             {
                 return;
             }
 
-            _occlusionWalls = walls;
+            _occlusionLoss = loss;
             RecomputeSpatialTargets();
         }
 
@@ -180,10 +183,10 @@ namespace TenTides.Audio
             AudioMath.ComputeDirectionalDots(_worldPos, listenerPos, listenerFwd, listenerRight, listenerUp, out frontDot, out rightDot, out upDot);
 
             float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
-            float occGain = AudioMath.OcclusionGain(_occlusionWalls);
+            float occGain = AudioMath.OcclusionGain(_occlusionLoss);
 
             _targetGain = _baseLevel * distGain * dirGain * occGain;
-            _targetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, _occlusionWalls);
+            _targetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, _occlusionLoss);
             _targetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
             _targetItdSeconds = _engine.ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
         }

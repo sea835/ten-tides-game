@@ -5,6 +5,7 @@
         "TenTides.Settings",
         "TenTides.Input",
         "TenTides.Audio",
+        "TenTides.Localization",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

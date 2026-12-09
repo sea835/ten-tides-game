@@ -1,7 +1,9 @@
 // Nối các màn meta vào sảnh: trong bảng tài khoản (chỗ "account-extra") hiện thẻ tên của mình và ba nút (Kho súng · Gacha, Gunsmith,
 // Quân hàm · Thẻ tên); huy hiệu đang lắp thay chữ cái đầu ở ảnh đại diện (bảng tài khoản và nút góc phải). Mở màn nào thì đóng bảng tài
 // khoản, đóng màn đó thì bảng tài khoản hiện lại (như bản web: các màn mở đè lên sảnh).
-// TS: apps/client/src/account/AccountPanel.tsx dòng 30–70 (huy hiệu, RankLine, nút Kho súng · Gacha / Gunsmith / Quân hàm · Thẻ tên)
+// Trong phòng chờ (cột người chơi) có thêm nút "Kho Quân Nhu (Gunsmith)" như nút cc-armory của CommandCenter bản web (khách cũng thấy).
+// TS: apps/client/src/account/AccountPanel.tsx dòng 30–70 (huy hiệu, RankLine, nút Kho súng · Gacha / Gunsmith / Quân hàm · Thẻ tên),
+//     apps/client/src/game/battle/CommandCenter.tsx dòng 362–368 (cc-armory)
 using System;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
@@ -20,6 +22,7 @@ namespace TenTides.Account.Meta
         private readonly Button _armory;
         private readonly Button _gunsmith;
         private readonly Button _record;
+        private readonly Button _roomArmory;
         private readonly EmblemElement _panelEmblem;
         private readonly Label _panelAvatar;
         private readonly EmblemElement _chipEmblem;
@@ -59,6 +62,8 @@ namespace TenTides.Account.Meta
             row.Add(_record);
             slot.Add(row);
 
+            _roomArmory = BuildRoomArmory(root);
+
             _panelAvatar = root.Q<Label>("account-avatar");
             _panelEmblem = SwapInEmblem(_panelAvatar, 52f);
             _chipAvatar = root.Q<Label>("lobby-account-avatar");
@@ -73,6 +78,9 @@ namespace TenTides.Account.Meta
         public Button ArmoryButton => _armory;
         public Button GunsmithButton => _gunsmith;
         public Button RecordButton => _record;
+
+        /// <summary>Nút "Kho Quân Nhu (Gunsmith)" trong phòng chờ (null nếu sảnh không có cột người chơi).</summary>
+        public Button RoomArmoryButton => _roomArmory;
         public EmblemElement PanelEmblem => _panelEmblem;
         public EmblemElement ChipEmblem => _chipEmblem;
         public GachaScreen Gacha { get; private set; }
@@ -91,6 +99,37 @@ namespace TenTides.Account.Meta
             if (lobbyRoot == null || panel == null || session == null) return null;
             if (panel.ExtraSlot == null) return null;
             return new MetaLobbyBinder(lobbyRoot, panel, session, refreshOnOpen);
+        }
+
+        /// <summary>
+        /// Nút mở Gunsmith ngay trong phòng chờ, dưới danh sách người chơi (bản web: nút cc-armory trong CommandCenter, ngay dưới chọn lớp lính).
+        /// Dựng bằng mã để khỏi sửa Lobby.uxml.
+        /// </summary>
+        private Button BuildRoomArmory(VisualElement root)
+        {
+            VisualElement column = root.Q<VisualElement>("player-list")?.parent;
+            if (column == null) return null;
+            var b = new Button { name = "meta-room-armory" };
+            b.AddToClassList("lb-btn");
+            b.clicked += OpenGunsmith;
+            b.style.height = StyleKeyword.Auto;
+            b.style.minHeight = 44;
+            b.style.marginTop = 12;
+            b.style.paddingTop = b.style.paddingBottom = 6;
+            b.style.flexDirection = FlexDirection.Column;
+            b.style.alignItems = Align.FlexStart;
+            b.style.justifyContent = Justify.Center;
+            Label title = MetaUi.L(InMatchText.T("lobby.armory.title"));
+            title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            title.style.fontSize = 14;
+            Label sub = MetaUi.L(InMatchText.T("lobby.armory.sub"));
+            sub.style.fontSize = 11;
+            sub.style.opacity = 0.7f;
+            sub.style.whiteSpace = WhiteSpace.Normal;
+            b.Add(title);
+            b.Add(sub);
+            column.Add(b);
+            return b;
         }
 
         private static EmblemElement SwapInEmblem(Label avatar, float size)
@@ -112,6 +151,7 @@ namespace TenTides.Account.Meta
         {
             ProfileResponse p = Actions.Profile;
             MetaUi.Show(_gunsmith, MetaScreens.GunsmithFactory != null);
+            if (_roomArmory != null) MetaUi.Show(_roomArmory, MetaScreens.GunsmithFactory != null);
             string emblemId = p?.progress?.emblem ?? "";
             bool hasEmblem = p != null && Emblems.ById.ContainsKey(emblemId);
             if (_panelEmblem != null)

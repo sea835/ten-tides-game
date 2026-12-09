@@ -366,20 +366,6 @@ namespace TenTides.AirView
             EmitFlipbookBurst(_smokePs, uPos, Vector3.up * 0.4f, 1, 1.5f, 3.6f, 0.55f, 1.15f, 0.55f, 1.0f, col);
         }
 
-        public void EmitArtillerySmoke(Vector3 uPos)
-        {
-            Prewarm();
-            float shade = UnityEngine.Random.Range(0.85f, 1.0f);
-            EmitFlipbookBurst(_smokePs, uPos, Vector3.up, 1, 0.6f, 1.8f, 0.95f, 1.55f, 2.5f, 4.0f, new Color(shade, 0.14f * shade, 0.10f * shade, 0.78f));
-        }
-
-        public void EmitTowSmoke(Vector3 uPos)
-        {
-            Prewarm();
-            float g = UnityEngine.Random.Range(0.72f, 0.86f);
-            EmitFlipbookBurst(_smokePs, uPos, Vector3.zero, 1, 0.1f, 0.5f, 0.35f, 0.6f, 0.9f, 1.6f, new Color(g, g, g, 0.52f));
-        }
-
         public void SpawnFlash(Vector3 uPos, float nowSec, float scale = 0.6f, float duration = 0.08f)
         {
             Prewarm();

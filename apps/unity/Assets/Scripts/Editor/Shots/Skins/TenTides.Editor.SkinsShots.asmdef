@@ -1,0 +1,27 @@
+{
+    "name": "TenTides.Editor.SkinsShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.AccountView",
+        "TenTides.MetaGunsmith",
+        "TenTides.Editor.MetaShots",
+        "TenTides.Character",
+        "TenTides.Net",
+        "TenTides.Weapons",
+        "TenTides.Settings",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

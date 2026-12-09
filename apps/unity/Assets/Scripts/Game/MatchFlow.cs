@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using Colyseus;
+using TenTides.Account.Meta;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -74,6 +75,10 @@ namespace TenTides.Game
         private Label _summaryMvp;
         private VisualElement _summaryBody;
         private Button _summaryStart;
+        private MatchSummaryView _summaryView;
+        private KillerCardView _killerCard;
+        private Label _killerKicker;
+        private Label _killerSub;
         private VisualElement _pausePanel;
         private VisualElement _statusPanel;
         private Label _statusText;
@@ -424,6 +429,13 @@ namespace TenTides.Game
             _summaryWinner = Q<Label>("summary-winner");
             _summaryMvp = Q<Label>("summary-mvp");
             _summaryBody = Q<VisualElement>("summary-body");
+            // Bảng điểm cuối trận kiểu bản web: ba thẻ MVP + bảng có phù hiệu quân hàm (Account/Meta/MatchSummaryView.cs); cuộn được khi xem cả 100 người.
+            MetaUi.ApplyStyle(_root);
+            var summaryScroll = new ScrollView { name = "summary-scroll" };
+            summaryScroll.style.maxHeight = 520;
+            _summaryBody.parent.Insert(_summaryBody.parent.IndexOf(_summaryBody), summaryScroll);
+            summaryScroll.Add(_summaryBody);
+            _summaryView = new MatchSummaryView(_summaryBody);
             _summaryStart = Q<Button>("summary-start");
             _summaryStart.clicked += () => SendStart();
             Q<Button>("summary-leave").clicked += LeaveRoom;
@@ -437,6 +449,16 @@ namespace TenTides.Game
             _statusPanel = Q<VisualElement>("status-panel");
             _statusText = Q<Label>("status-text");
             Q<Button>("status-retry").clicked += Rejoin;
+
+            // Băng rôn "Bạn bị hạ bởi": HUD lo hiện/ẩn, ở đây chèn thẻ tên của kẻ hạ (KillerCardView).
+            VisualElement killerBanner = _hudRoot.Q<VisualElement>("killer-banner");
+            if (killerBanner != null)
+            {
+                MetaUi.ApplyStyle(_hudRoot);
+                _killerKicker = killerBanner.Q<Label>(className: "b-killer-kicker");
+                _killerSub = killerBanner.Q<Label>("killer-sub");
+                _killerCard = new KillerCardView(killerBanner, _killerKicker, killerBanner.Q<Label>("killer-name"), _killerSub);
+            }
         }
 
         private T Q<T>(string name) where T : VisualElement
@@ -469,6 +491,51 @@ namespace TenTides.Game
                     _summaryStart.SetEnabled(IsHost(s));
                     break;
             }
+
+            RefreshKillerCard(s, me, hasMe);
+        }
+
+        /// <summary>
+        /// Thẻ tên của kẻ vừa hạ mình trong băng rôn "Bạn bị hạ bởi" (huy hiệu, quân hàm, thẻ lấy từ PlayerState.badge). Kẻ hạ không có
+        /// người chơi (vùng độc, đã rời phòng) thì giữ băng rôn chữ cũ. HUD (HudView) vẫn quyết lúc nào hiện băng rôn.
+        /// TS: apps/client/src/progress/BattleProgress.tsx dòng 26–59
+        /// </summary>
+        private void RefreshKillerCard(IslandState s, PlayerState me, bool hasMe)
+        {
+            if (_killerCard == null) return;
+            bool active = hasMe && !me.alive && hudView != null && hudView.Model.KillerBanner.Active;
+            KillState kill = active ? LastKillOnMe(s) : null;
+            PlayerState killer = null;
+            if (kill == null || s.players == null || !s.players.TryGetValue(kill.killer, out killer) || killer == null)
+            {
+                _killerCard.Hide();
+                return;
+            }
+
+            int rank = killer.badge != null ? killer.badge.rank : 0;
+            string weaponLine = _killerSub != null ? _killerSub.text : "";
+            _killerCard.Show(
+                _killerKicker != null ? _killerKicker.text : "",
+                MatchSummaryView.CleanName(killer.name),
+                rank,
+                killer.badge != null ? killer.badge.card : "",
+                killer.badge != null ? killer.badge.emblem : "",
+                KillerCardView.SubLine(weaponLine, rank));
+        }
+
+        /// <summary>Lần hạ gần nhất có mình là nạn nhân và kẻ hạ là người khác (n lớn nhất trong feed).</summary>
+        private KillState LastKillOnMe(IslandState s)
+        {
+            string me = netClient != null ? netClient.MyPlayerId : "";
+            if (s?.feed == null || string.IsNullOrEmpty(me)) return null;
+            KillState best = null;
+            foreach (KillState k in s.feed)
+            {
+                if (k == null || k.victim != me || string.IsNullOrEmpty(k.killer) || k.killer == me) continue;
+                if (best == null || k.n > best.n) best = k;
+            }
+
+            return best;
         }
 
         private void RefreshLobby(IslandState s)
@@ -595,7 +662,17 @@ namespace TenTides.Game
                 if (r.IsMe) entry.AddToClassList("me");
                 if (!r.Alive) entry.AddToClassList("dead");
                 string name = r.Name + (r.IsMe ? " (bạn)" : "");
-                entry.Add(Cell(name, 300f, "m-cell"));
+                // Phù hiệu quân hàm cạnh tên (bản web: RankBadge trong bảng điểm); 0 là khách hay máy: không vẽ.
+                int rank = s.players != null && s.players.TryGetValue(r.Id, out PlayerState rp) && rp?.badge != null ? rp.badge.rank : 0;
+                var nameCell = new VisualElement();
+                nameCell.style.flexDirection = FlexDirection.Row;
+                nameCell.style.alignItems = Align.Center;
+                nameCell.style.width = 300f;
+                var badge = new RankBadgeElement(rank, 16f);
+                badge.style.marginRight = 6;
+                nameCell.Add(badge);
+                nameCell.Add(Cell(name, 0f, "m-cell"));
+                entry.Add(nameCell);
                 if (teamMode) entry.Add(Cell(r.ClassName, 120f, "m-cell"));
                 entry.Add(Cell(MatchRules.KillsText(r.Kills), 120f, "m-cell"));
                 entry.Add(Cell(MatchRules.StatusText(r.Alive), 120f, "m-cell"));
@@ -615,44 +692,10 @@ namespace TenTides.Game
             }
 
             _summaryWinner.text = MatchRules.WinnerText(_summary.winner, SummaryName);
-            var mvp = new System.Text.StringBuilder();
-            if (_summary.mvp != null)
-            {
-                foreach (MatchSummaryMessage.MvpEntry e in _summary.mvp)
-                {
-                    if (mvp.Length > 0) mvp.Append("   ");
-                    mvp.Append($"{MatchRules.MvpKindText(e.kind)}: {SummaryName(e.id)} ({e.value:0})");
-                }
-            }
-            _summaryMvp.text = mvp.ToString();
-
-            var header = new VisualElement();
-            header.AddToClassList("m-entry");
-            header.Add(Cell("Người chơi", 260f, "m-cell"));
-            header.Add(Cell("Đội", 90f, "m-cell"));
-            header.Add(Cell("Hạ gục", 70f, "m-cell"));
-            header.Add(Cell("Chết", 60f, "m-cell"));
-            header.Add(Cell("Hỗ trợ", 70f, "m-cell"));
-            header.Add(Cell("Cứ điểm", 80f, "m-cell"));
-            header.Add(Cell("Tiếp tế", 80f, "m-cell"));
-            header.Add(Cell("Điểm", 70f, "m-cell"));
-            _summaryBody.Add(header);
-
-            if (_summary.rows == null) return;
-            foreach (MatchSummaryMessage.MatchSummaryRow r in _summary.rows)
-            {
-                var entry = new VisualElement();
-                entry.AddToClassList("m-entry");
-                entry.Add(Cell(r.name ?? r.id, 260f, "m-cell"));
-                entry.Add(Cell(MatchRules.SideName(r.team), 90f, "m-cell"));
-                entry.Add(Cell($"{r.kills:0}", 70f, "m-cell"));
-                entry.Add(Cell($"{r.deaths:0}", 60f, "m-cell"));
-                entry.Add(Cell($"{r.assists:0}", 70f, "m-cell"));
-                entry.Add(Cell($"{r.captures:0}", 80f, "m-cell"));
-                entry.Add(Cell($"{r.support:0}", 80f, "m-cell"));
-                entry.Add(Cell($"{r.score:0}", 70f, "m-cell"));
-                _summaryBody.Add(entry);
-            }
+            // Người đạt MVP nay nằm trên bục (thẻ tên), không còn dòng chữ.
+            _summaryMvp.text = "";
+            SetShown(_summaryMvp, false);
+            _summaryView.Set(_summary, netClient != null ? netClient.MyPlayerId : "");
         }
 
         private string SummaryName(string id)

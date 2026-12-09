@@ -2,7 +2,7 @@ import { Room, matchMaker, type Client } from "@colyseus/core";
 import { ADRENALINE, AT_MINE, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
 import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
 import { Comms } from "./comms.ts";
-import { LAG_SLACK, LagComp } from "./lagComp.ts";
+import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
 import { Gadgets, SANDBAG_SLOTS } from "./gadgets.ts";
 import {
@@ -1262,7 +1262,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // Đang thay đạn thì không bắn được, trừ súng nạp từng viên (S1897): bắn là dừng nạp, giữ các viên đã nhét.
     if (kit.reloading && !def.shell) return;
     const now = Date.now();
-    if (now - (this.lastShotAt.get(id) ?? 0) < (60000 / def.rpm) * 0.8) return;
+    // Nhịp bắn tối thiểu 0,8 × 60000/rpm, nhưng cho tới sớm tối đa LAG_FIRE_BURST (phát bắn bị nghẽn mạng tới dồn cục); xem lastShotAt bên dưới.
+    const shotGap = (60000 / def.rpm) * 0.8;
+    const lastShot = this.lastShotAt.get(id) ?? 0;
+    if (now - lastShot < shotGap - LAG_FIRE_BURST * 1000) return;
     const mag = magOf(kit, slot);
     if (mag <= 0) return;
     // Minigun: phải mặc giáp Juggernaut, tốc độ bắn tăng dần theo vòng quay nòng (streaks.ts).
@@ -1275,7 +1278,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // vòng qua góc tường từ chỗ đã nghiêng vẫn hợp lệ.
     if (Math.hypot(o[0] - p.x, o[2] - p.z) > 4 || o[1] < p.y - 1 || o[1] > p.y + 3) return;
     if (kit.reloading) this.cancelTimer(id);
-    this.lastShotAt.set(id, now);
+    // Giờ "lý thuyết" của phát trước: tới sớm thì nợ dồn lại (tối đa LAG_FIRE_BURST), nên tốc độ trung bình vẫn không vượt rpm.
+    this.lastShotAt.set(id, Math.max(lastShot + shotGap, now));
     setMag(kit, slot, mag - 1);
     p.shots = (p.shots + 1) % 65536;
     this.cancelHeal(id);
@@ -1372,9 +1376,11 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (h.d > maxRange) continue;
       // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy họ (tua lại theo rtt), dung sai hẹp; máy bắn, hay
       // chưa đủ lịch sử thì dùng chỗ đứng hiện tại với dung sai rộng như cũ.
-      const rewound = this.clientOf(id) ? this.lag.poseAt(h.target, Date.now() / 1000 - this.lag.rewind(id)) : null;
+      const rewindT = Date.now() / 1000 - this.lag.rewind(id);
+      const rewound = this.clientOf(id) ? this.lag.poseAt(h.target, rewindT) : null;
       const body = rewound ?? { x: target.x, y: target.y, z: target.z, rotY: target.rotY, crouch: target.crouching, prone: target.prone, lean: target.lean };
-      const slack = rewound ? LAG_SLACK : undefined;
+      // Người đang chạy được nới dung sai theo vận tốc (phát bắn nghẽn mạng tới muộn hơn rtt đã đo); người đứng yên giữ LAG_SLACK.
+      const slack = rewound ? this.lag.slackAt(h.target, rewindT) : undefined;
       const rico = stops[h.ray]!.rico;
       // Phát thẳng (trước chỗ găm), hoặc viên nảy (sau chỗ găm, trong quãng bay của viên nảy).
       let pt = bulletAt(o, d, def.velocity, h.d);

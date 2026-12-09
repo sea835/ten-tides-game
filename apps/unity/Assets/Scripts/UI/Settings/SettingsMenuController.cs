@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio.Mix;
 using TenTides.Input;
+using TenTides.Localization;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -16,11 +18,12 @@ namespace TenTides.UI.Settings
         Graphics = 1,
         Audio = 2,
         Keys = 3,
-        Accessibility = 4
+        Accessibility = 4,
+        General = 5
     }
 
     /// <summary>
-    /// Màn hình Cài đặt trong game (UI Toolkit): 5 tab (Điều khiển, Đồ hoạ, Âm thanh, Phím, Trợ năng),
+    /// Màn hình Cài đặt trong game (UI Toolkit): 6 tab (Điều khiển, Đồ hoạ, Âm thanh, Phím, Trợ năng, Chung = ngôn ngữ),
     /// áp dụng & lưu tức thì, nút Mặc định, đổi phím Input System kèm phát hiện trùng phím,
     /// điều khiển TenTides.mixer qua [SerializeField] AudioMixer và hỗ trợ điều hướng bàn phím/tay cầm.
     /// </summary>
@@ -59,8 +62,8 @@ namespace TenTides.UI.Settings
 
         private VisualElement _overlay;
         private ScrollView _scrollView;
-        private readonly Button[] _tabButtons = new Button[5];
-        private readonly VisualElement[] _tabPages = new VisualElement[5];
+        private readonly Button[] _tabButtons = new Button[6];
+        private readonly VisualElement[] _tabPages = new VisualElement[6];
 
         // Controls tab
         private Slider _sensSlider;
@@ -108,6 +111,8 @@ namespace TenTides.UI.Settings
         // Audio tab
         private Toggle _mutedToggle;
         private Label _mutedVal;
+        private Toggle _tinnitusToggle;
+        private Label _tinnitusVal;
         private Slider _masterSlider;
         private Label _masterVal;
         private Slider _sfxSlider;
@@ -143,6 +148,10 @@ namespace TenTides.UI.Settings
         private Label _accFontPreview;
         private Toggle _noShakeToggle;
         private Label _noShakeVal;
+
+        // General tab (ngôn ngữ)
+        private Button _langViBtn;
+        private Button _langEnBtn;
 
         // Footer & header
         private Button _closeBtn;
@@ -189,6 +198,7 @@ namespace TenTides.UI.Settings
             SettingsMenuBridge.CloseRequested += HandleCloseRequested;
             GameSettings.Changed += HandleSettingsChanged;
             InputRebindStore.OverridesChanged += HandleOverridesChanged;
+            Loc.Changed += SyncLanguageChips;
 
             EnsureInitialized();
             SyncAllFromSettings(GameSettings.Current);
@@ -210,12 +220,14 @@ namespace TenTides.UI.Settings
             SettingsMenuBridge.CloseRequested -= HandleCloseRequested;
             GameSettings.Changed -= HandleSettingsChanged;
             InputRebindStore.OverridesChanged -= HandleOverridesChanged;
+            Loc.Changed -= SyncLanguageChips;
             SettingsMenuBridge.IsOpen = false;
             SettingsMenuBridge.IsRebinding = false;
         }
 
         private void OnDestroy()
         {
+            Loc.Changed -= SyncLanguageChips;
             CancelActiveRebind();
 
             if (_ownsInput && _input != null)
@@ -357,12 +369,14 @@ namespace TenTides.UI.Settings
             _tabButtons[2] = _overlay.Q<Button>("tab-audio");
             _tabButtons[3] = _overlay.Q<Button>("tab-keys");
             _tabButtons[4] = _overlay.Q<Button>("tab-accessibility");
+            _tabButtons[5] = _overlay.Q<Button>("tab-general");
 
             _tabPages[0] = _overlay.Q<VisualElement>("page-controls");
             _tabPages[1] = _overlay.Q<VisualElement>("page-graphics");
             _tabPages[2] = _overlay.Q<VisualElement>("page-audio");
             _tabPages[3] = _overlay.Q<VisualElement>("page-keys");
             _tabPages[4] = _overlay.Q<VisualElement>("page-accessibility");
+            _tabPages[5] = _overlay.Q<VisualElement>("page-general");
 
             for (int i = 0; i < _tabButtons.Length; i++)
             {
@@ -378,6 +392,7 @@ namespace TenTides.UI.Settings
             BindAudioTab();
             BindKeysTab();
             BindAccessibilityTab();
+            BindGeneralTab();
             BindFooterAndHeader();
 
             _overlay.RegisterCallback<NavigationMoveEvent>(OnNavigationMove);
@@ -465,6 +480,7 @@ namespace TenTides.UI.Settings
                     });
                     break;
                 case SettingsTab.Audio:
+                    ResetTinnitusPref();
                     GameSettings.Update((ref GameSettingsData cur) =>
                     {
                         cur.muted = d.muted;
@@ -487,12 +503,25 @@ namespace TenTides.UI.Settings
                         cur.screenShakeDisabled = d.screenShakeDisabled;
                     });
                     break;
+                case SettingsTab.General:
+                    // Mặc định = theo ngôn ngữ hệ điều hành (nút "Mặc định tất cả" không đụng ngôn ngữ).
+                    Loc.ResetToSystem();
+                    break;
             }
+        }
+
+        /// <summary>Ù tai về mặc định (bật). Chỉ ghi khi đang tắt để khỏi đụng PlayerPrefs vô ích.</summary>
+        private void ResetTinnitusPref()
+        {
+            if (!AudioMixPrefs.Tinnitus) AudioMixPrefs.Tinnitus = true;
+            // Đặt lại không đổi GameSettings nên không có sự kiện Changed kéo theo đồng bộ giao diện: cập nhật công tắc tại đây.
+            SetToggle(_tinnitusToggle, _tinnitusVal, true);
         }
 
         public void ResetAllDefaults()
         {
             CancelActiveRebind();
+            ResetTinnitusPref();
             GameSettings.ResetToDefaults();
             ResetAllKeybindings();
         }
@@ -731,6 +760,16 @@ namespace TenTides.UI.Settings
             _uiVal = _overlay.Q<Label>("aud-ui-val");
 
             RegisterToggle(_mutedToggle, (ref GameSettingsData d, bool v) => d.muted = v);
+
+            // Ù tai là tuỳ chọn của lớp trộn (PlayerPrefs), không nằm trong GameSettingsData.
+            _tinnitusToggle = _overlay.Q<Toggle>("aud-tinnitus");
+            _tinnitusVal = _overlay.Q<Label>("aud-tinnitus-val");
+            _tinnitusToggle?.RegisterValueChangedCallback(evt =>
+            {
+                if (_syncingUi) return;
+                AudioMixPrefs.Tinnitus = evt.newValue;
+                SetToggle(_tinnitusToggle, _tinnitusVal, evt.newValue);
+            });
             RegisterFloatSlider(_masterSlider, 0.05f, (ref GameSettingsData d, float v) => d.masterVolume = v);
             RegisterFloatSlider(_sfxSlider, 0.05f, (ref GameSettingsData d, float v) => d.sfxVolume = v);
             RegisterFloatSlider(_ambienceSlider, 0.05f, (ref GameSettingsData d, float v) => d.ambienceVolume = v);
@@ -775,6 +814,25 @@ namespace TenTides.UI.Settings
             RegisterToggle(_colorblindToggle, (ref GameSettingsData d, bool v) => d.colorblindMode = v);
             RegisterFloatSlider(_hudFontScaleSlider, 0.05f, (ref GameSettingsData d, float v) => d.hudFontScale = v);
             RegisterToggle(_noShakeToggle, (ref GameSettingsData d, bool v) => d.screenShakeDisabled = v);
+        }
+
+        private void BindGeneralTab()
+        {
+            _langViBtn = _overlay.Q<Button>("gen-lang-vi");
+            _langEnBtn = _overlay.Q<Button>("gen-lang-en");
+            if (_langViBtn != null) _langViBtn.clicked += () => Loc.SetLanguage(Loc.Vi);
+            if (_langEnBtn != null) _langEnBtn.clicked += () => Loc.SetLanguage(Loc.En);
+            // OnEnable không chạy ở Edit mode (test, công cụ chụp ảnh) nên đăng ký lại ở đây; -= trước để không đăng ký đôi.
+            Loc.Changed -= SyncLanguageChips;
+            Loc.Changed += SyncLanguageChips;
+            SyncLanguageChips();
+        }
+
+        /// <summary>Tô nút ngôn ngữ đang dùng (chạy lại mỗi khi Loc đổi ngôn ngữ).</summary>
+        private void SyncLanguageChips()
+        {
+            _langViBtn?.EnableInClassList("on", Loc.Language == Loc.Vi);
+            _langEnBtn?.EnableInClassList("on", Loc.Language == Loc.En);
         }
 
         private void BindFooterAndHeader()
@@ -876,6 +934,7 @@ namespace TenTides.UI.Settings
 
                 // Audio
                 SetToggle(_mutedToggle, _mutedVal, data.muted);
+                SetToggle(_tinnitusToggle, _tinnitusVal, AudioMixPrefs.Tinnitus);
                 SetAudioSlider(_masterSlider, _masterVal, data.masterVolume, GameSettings.BaseMasterGain, !data.muted);
                 SetAudioSlider(_sfxSlider, _sfxVal, data.sfxVolume, GameSettings.BaseSfxGain, true);
                 SetAudioSlider(_ambienceSlider, _ambienceVal, data.ambienceVolume, GameSettings.BaseAmbienceGain, true);
@@ -1311,12 +1370,12 @@ namespace TenTides.UI.Settings
 
             if (prevTab)
             {
-                int idx = ((int)_activeTab - 1 + 5) % 5;
+                int idx = ((int)_activeTab - 1 + _tabButtons.Length) % _tabButtons.Length;
                 SelectTab((SettingsTab)idx);
             }
             else if (nextTab)
             {
-                int idx = ((int)_activeTab + 1) % 5;
+                int idx = ((int)_activeTab + 1) % _tabButtons.Length;
                 SelectTab((SettingsTab)idx);
             }
         }

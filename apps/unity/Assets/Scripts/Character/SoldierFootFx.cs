@@ -16,8 +16,14 @@ namespace TenTides.Character
         public static string Biome = "";
         /// <summary>Mặt biển (m). Rất thấp = không có biển.</summary>
         public static float SeaLevel = -10000f;
-        /// <summary>Độ phủ tuyết 0–1 (AtmosphereController.SnowCover). Trên 0,5 thì mặt đất nào cũng ra tuyết.</summary>
+        /// <summary>
+        /// Độ phủ tuyết 0–1 (AtmosphereController.SnowCover). Trên 0,5 thì mặt đất nào cũng ra tuyết. Tự theo biến toàn cục
+        /// _SnowCover mà AtmosphereController đặt mỗi khung (khỏi tham chiếu assembly Atmosphere, tránh vòng asmdef);
+        /// đặt tay vẫn được và giữ đến khi thời tiết đổi giá trị.
+        /// </summary>
         public static float SnowCover;
+        private static readonly int SnowCoverId = Shader.PropertyToID("_SnowCover");
+        private static float _lastGlobalSnow;
 
         private static RoomMapLoader _loader;
         private static LoadedMap _bound;
@@ -36,6 +42,7 @@ namespace TenTides.Character
             Biome = "";
             SeaLevel = -10000f;
             SnowCover = 0f;
+            _lastGlobalSnow = Shader.GetGlobalFloat(SnowCoverId);
             _loader = null;
             _bound = null;
             _nextCheck = 0;
@@ -44,6 +51,13 @@ namespace TenTides.Character
         /// <summary>Cập nhật theo bản đồ đang nạp, tối đa mỗi 2 giây.</summary>
         public static void Refresh(double now)
         {
+            // Tuyết phủ do thời tiết (AtmosphereController đặt _SnowCover): theo khi giá trị toàn cục đổi.
+            float global = Shader.GetGlobalFloat(SnowCoverId);
+            if (global != _lastGlobalSnow)
+            {
+                _lastGlobalSnow = global;
+                SnowCover = global;
+            }
             if (now < _nextCheck) return;
             _nextCheck = now + 2.0;
             if (_loader == null) _loader = Object.FindFirstObjectByType<RoomMapLoader>();

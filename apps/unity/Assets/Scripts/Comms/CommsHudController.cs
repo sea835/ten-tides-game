@@ -77,6 +77,8 @@ namespace TenTides.CommsView
             public Label Deaths;
             public Label Score;
             public Label Ping;
+            public VisualElement VoiceIcon;
+            public ScoreVoiceMark LastVoice = (ScoreVoiceMark)(-1);
             public bool LastVis;
             public bool LastMe;
             public bool LastDead;
@@ -671,6 +673,13 @@ namespace TenTides.CommsView
                 if (r.LastK != d.Kills) { r.LastK = d.Kills; r.Kills.text = d.Kills.ToString(); }
                 if (r.LastD != d.Deaths) { r.LastD = d.Deaths; r.Deaths.text = d.Deaths.ToString(); }
                 if (r.LastS != d.Score) { r.LastS = d.Score; r.Score.text = d.Score.ToString(); }
+                if (r.LastVoice != d.Voice)
+                {
+                    r.LastVoice = d.Voice;
+                    Texture2D icon = ScoreVoiceMarks.IconOf(d.Voice);
+                    r.VoiceIcon.style.backgroundImage = icon != null ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
+                    r.VoiceIcon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
+                }
                 int pingKey = d.Bot ? -2 : d.PingMs;
                 if (r.LastP != pingKey)
                 {
@@ -816,6 +825,16 @@ namespace TenTides.CommsView
             p.AddToClassList("cm-sb-cell");
             p.AddToClassList("col-ping");
 
+            // Biểu tượng giọng nói (micro / bộ đàm / tắt tiếng) nằm sát mép phải ô tên; ẩn khi không có dấu.
+            var voice = new VisualElement { name = "cm-sb-voice", pickingMode = PickingMode.Ignore };
+            voice.style.position = Position.Absolute;
+            voice.style.right = 2f;
+            voice.style.top = 2f;
+            voice.style.width = 14f;
+            voice.style.height = 14f;
+            voice.style.display = DisplayStyle.None;
+            name.Add(voice);
+
             row.Add(name);
             row.Add(k);
             row.Add(d);
@@ -823,7 +842,7 @@ namespace TenTides.CommsView
             row.Add(p);
             container.Add(row);
 
-            return new ScoreRowRefs { Root = row, Name = name, Kills = k, Deaths = d, Score = s, Ping = p };
+            return new ScoreRowRefs { Root = row, Name = name, Kills = k, Deaths = d, Score = s, Ping = p, VoiceIcon = voice };
         }
 
         private void ResetCaches()

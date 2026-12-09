@@ -9,7 +9,7 @@ namespace TenTides.Audio.Lab
     /// Điều khiển bằng bàn phím qua OnGUI (không phụ thuộc Input System), phím ghi sẵn trên overlay.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class AudioLabController : MonoBehaviour
+    public sealed partial class AudioLabController : MonoBehaviour
     {
         private enum Sweep
         {
@@ -75,6 +75,7 @@ namespace TenTides.Audio.Lab
 
             Transform t = transform;
             audioEngine.SetListener(t.position, t.forward, t.right, t.up);
+            AmbienceStep(); // trang Nền âm (AudioLabController.Pages.cs)
 
             if (_sweep != Sweep.None)
             {
@@ -109,6 +110,12 @@ namespace TenTides.Audio.Lab
         {
             if (audioEngine == null)
             {
+                return;
+            }
+
+            if (_page != LabPage.Main)
+            {
+                PlayExtra(); // trang con (AudioLabController.Pages.cs)
                 return;
             }
 
@@ -203,6 +210,7 @@ namespace TenTides.Audio.Lab
 
         private void HandleKey(KeyCode key)
         {
+            if (HandlePageKey(key)) return; // PgUp/PgDn + phím của trang con (AudioLabController.Pages.cs)
             int ev = KeyToEvent(key);
             if (ev >= 0)
             {
@@ -245,6 +253,7 @@ namespace TenTides.Audio.Lab
                     break;
                 case KeyCode.Escape:
                     _sweep = Sweep.None;
+                    StopAmbience();
                     break;
             }
         }
@@ -259,11 +268,17 @@ namespace TenTides.Audio.Lab
 
         private void DrawPanel(float x, float y, float w)
         {
+            if (_page != LabPage.Main)
+            {
+                DrawExtraPanel(x, y, w);
+                return;
+            }
+
             GUI.color = new Color(0f, 0f, 0f, 0.78f);
             GUI.DrawTexture(new Rect(x, y, w, 300f), Texture2D.whiteTexture);
             GUI.color = Color.white;
             float ly = y + 6f;
-            GUI.Label(new Rect(x + 8f, ly, w - 16f, 22f), "AUDIO LAB (nghe bằng tai nghe)", _title);
+            GUI.Label(new Rect(x + 8f, ly, w - 16f, 22f), "AUDIO LAB (nghe bằng tai nghe)" + PageTitleSuffix(), _title);
             ly += 26f;
 
             for (int i = 0; i < AudioLabCatalog.EventCount; i++)

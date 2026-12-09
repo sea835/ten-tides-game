@@ -1,0 +1,22 @@
+{
+    "name": "TenTides.Editor.GlueShots",
+    "rootNamespace": "TenTides.EditorTools.GlueShots",
+    "references": [
+        "TenTides.Input",
+        "TenTides.Settings",
+        "TenTides.UI.Settings",
+        "TenTides.Voice",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

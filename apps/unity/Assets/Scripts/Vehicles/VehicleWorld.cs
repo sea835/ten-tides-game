@@ -587,7 +587,7 @@ namespace TenTides.VehiclesView
                 : VehicleImpactLogic.RemoteShakeSpeed(impactSpeed, Vector3.Distance(cam.transform.position, contact));
             if (shakeSpeed > 0f)
             {
-                CameraDirector.ResolveInstance()?.EmitHeliImpact(contact, shakeSpeed);
+                CameraDirector.ResolveInstance()?.EmitVehicleImpact(contact, shakeSpeed);
             }
         }
 
