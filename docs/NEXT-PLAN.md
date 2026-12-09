@@ -283,7 +283,7 @@ pnpm 748/1 skip, `generate.mjs --check` OK (237 tệp), check-strings OK (659 kh
   VOICE (U8, com.unity.webrtc 3.0.0-pre.8), NET-REAL (B-NET-3, đo mạng xấu — `docs/NET-REAL.md`).
 - Hạ tầng: hub `partial`, `Localization/pending` (đã nhập hết, thư mục đã xoá), `merge_wt.sh`, `make_base.sh`, `launch_agent.sh`.
 
-### E-2. Wave C — ĐÃ GỘP vào cây làm việc (CHƯA COMMIT), 10/12 ~03:00, Kiro orchestrator
+### E-2. Wave C — đã commit `488852e` (Claude nghiệm thu: cổng + trận thật mưa/hoàng hôn, 0 lỗi console)
 Base `a3eeb5a`; cả 6 agent xong, gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh `oc/*` đã gỡ. Patch + log lưu ở
 `~/tt-work/orch/wave-c/<tên>.patch|.out.txt`. Báo cáo chi tiết: `~/tt-work/orch/REPORT-wave-c.md`.
 - **server-lag:** `lagComp.ts` rtt trung vị 9 mẫu (chặn 0,5 s), dung sai 0,5 m + vận tốc×0,1 s (tối đa 0,8 m); BattleRoom xô nhịp bắn 0,15 s;
@@ -313,7 +313,7 @@ Base `a3eeb5a`; cả 6 agent xong, gộp bằng `merge_wt.sh` không xung đột
 - VOICE chưa thử thật giữa 2 máy; build mac cần entitlement micro (hardened runtime).
 - Chưa ai NGHE các âm mới (AudioLab, giờ có thêm 7 trang). Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi sau wave C (chỉ bắt đầu khi Claude đã commit wave C)
+### E-4. Hàng đợi — wave D (wave C đã commit, bắt đầu được)
 1. Docs: đánh dấu xong các dòng trong §A/§B ở file này và `docs/PARITY-CHECKLIST.md` theo E-1/E-2 (haiku, không cần Unity).
 2. U7: chốt parity, B-NET-2.
 3. Các mục §B chưa ai làm: B-GUN-4/5/6, B-VIS-7/9/10, B-UI-1/2, B-MOV-5, B-VEH còn lại, B-AUD-11/19 (xem lại từng mục với E-1 trước khi giao).
