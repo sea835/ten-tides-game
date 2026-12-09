@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+
+namespace TenTides.Audio
+{
+    /// <summary>Mức chi tiết tiếng máy: không phát / 1 vòng ghi âm thật / các lớp tổng hợp (idle + rev + xích).</summary>
+    public enum EngineDetail
+    {
+        None = 0,
+        Basic = 1,
+        Full = 2,
+    }
+
+    /// <summary>Một ứng viên tiếng máy trong khung (đối tượng dùng lại, không cấp phát mỗi khung).</summary>
+    public sealed class EngineCandidate
+    {
+        public string Key;
+        public EngineKind Kind;
+        public float Distance;
+        public float Hearing;
+        public bool Local;
+        /// <summary>Mức của khung trước (để trễ chuyển, tránh nhấp nháy ở biên).</summary>
+        public EngineDetail Previous;
+        /// <summary>Kết quả của Plan.</summary>
+        public EngineDetail Detail;
+        /// <summary>Số vòng thực dùng theo Detail.</summary>
+        public int Loops;
+    }
+
+    /// <summary>
+    /// Chia ngân sách vòng lặp: kho vòng của AudioEngine có 32 chỗ chung với gió/mưa/bộ đàm nên máy phương tiện
+    /// chỉ được dùng tối đa `MaxLoops` (24). Gần người nghe thì nhiều lớp (Full), xa thì một vòng (Basic).
+    /// </summary>
+    public static class VehicleEngineBudget
+    {
+        public const int MaxLoops = 24;
+        /// <summary>Tối đa số máy được chạy Full cùng lúc (ngoài xe của mình).</summary>
+        public const int MaxFull = 4;
+        /// <summary>Vào Full khi gần hơn, ra khỏi Full khi xa hơn (trễ 15 m).</summary>
+        public const float FullEnter = 45f;
+        public const float FullExit = 60f;
+
+        private static readonly Comparison<EngineCandidate> ByPriority = (a, b) =>
+        {
+            if (a.Local != b.Local) return a.Local ? -1 : 1;
+            return a.Distance.CompareTo(b.Distance);
+        };
+
+        /// <summary>Gán Detail/Loops cho từng ứng viên. Xe của mình luôn được trước, sau đó theo khoảng cách.</summary>
+        public static void Plan(List<EngineCandidate> list, int maxLoops = MaxLoops, int maxFull = MaxFull)
+        {
+            if (list == null) return;
+            list.Sort(ByPriority);
+            int remaining = Math.Max(0, maxLoops);
+            int full = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EngineCandidate c = list[i];
+                c.Detail = EngineDetail.None;
+                c.Loops = 0;
+                if (!c.Local && c.Distance > c.Hearing)
+                {
+                    continue;
+                }
+
+                VehicleEngineProfile p = VehicleEngineProfile.For(c.Kind);
+                float limit = c.Previous == EngineDetail.Full ? FullExit : FullEnter;
+                bool wantsFull = p.HasLayers && (c.Local || c.Distance <= limit);
+                int fullCost = ModelCost(p, c);
+                if (wantsFull && (c.Local || full < maxFull) && remaining >= fullCost)
+                {
+                    c.Detail = EngineDetail.Full;
+                    c.Loops = fullCost;
+                    remaining -= fullCost;
+                    if (!c.Local) full++;
+                    continue;
+                }
+
+                if (remaining >= 1)
+                {
+                    c.Detail = EngineDetail.Basic;
+                    c.Loops = 1;
+                    remaining -= 1;
+                }
+            }
+        }
+
+        /// <summary>Số vòng ở Full: xích chỉ bật khi đủ gần (đến 70 m) hoặc xe của mình.</summary>
+        public static int ModelCost(VehicleEngineProfile p, EngineCandidate c)
+        {
+            int cost = (p.IdleGroup != null ? 1 : 0) + (p.RevGroup != null ? 1 : 0);
+            if (p.TrackGroup != null && (c.Local || c.Distance <= TrackRange)) cost++;
+            return cost;
+        }
+
+        public const float TrackRange = 70f;
+    }
+}

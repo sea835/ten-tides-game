@@ -1,0 +1,21 @@
+{
+    "name": "TenTides.Editor.MetaShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.AccountView",
+        "TenTides.MetaGunsmith",
+        "TenTides.Weapons"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

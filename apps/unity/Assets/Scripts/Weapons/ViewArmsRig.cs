@@ -121,7 +121,10 @@ namespace TenTides.Weapons
         private static readonly ArmPose PoseLeft = new ArmPose(new Vector3(0.045f, -0.05f, -0.05f), ElbowL, new Vector3(-0.6f, 0.25f, 1f), new Vector3(0f, 1f, 0f));
         private static readonly ArmPose PoseLeftVgrip = new ArmPose(new Vector3(0.032f, 0.035f, -0.07f), ElbowL, new Vector3(-0.25f, 0.05f, 1f), new Vector3(-1f, 0f, 0f));
         private static readonly ArmPose PoseLeftAgrip = new ArmPose(new Vector3(0.04f, -0.01f, -0.06f), ElbowL, new Vector3(-0.3f, 0.1f, 1f), new Vector3(-0.6f, 0.8f, 0f));
-        private static readonly ArmPose PoseLeftPistol = new ArmPose(new Vector3(0.03f, -0.01f, -0.05f), new Vector3(0.16f, -0.25f, -0.34f), new Vector3(-0.3f, -0.4f, 1f), new Vector3(-1f, 0.3f, 0f));
+        // B-MOV-6 (khác web: viewArms.tsx LEFT_PISTOL wrist [0.03, -0.01, -0.05]): với P92 GLB cổ tay đó nằm cách thân súng ~2 cm nên lòng
+        // bàn tay hở khỏi báng. Đặt cổ tay đối xứng cổ tay phải qua mặt phẳng giữa súng (cùng độ cao và độ sâu): x = −support.x + 0,034,
+        // y = 0,012 + 0,012 (support.y = −0,012), z = −0,075 − 0,005 (support.z = 0,005). Ảnh: MovShots.P92Try.
+        private static readonly ArmPose PoseLeftPistol = new ArmPose(new Vector3(0.01f, 0.024f, -0.08f), new Vector3(0.16f, -0.25f, -0.34f), new Vector3(-0.3f, -0.4f, 1f), new Vector3(-1f, 0.3f, 0f));
 
         public static readonly ArmSpec SpecRight = new ArmSpec(PoseRight, GripTrigger);
         public static readonly ArmSpec SpecRightPistol = new ArmSpec(PoseRight, GripPistolTrigger);
@@ -220,6 +223,14 @@ namespace TenTides.Weapons
             {
                 PlaceArm("L", null);
             }
+        }
+
+        /// <summary>Đặt thẳng hai tư thế (công cụ chỉnh tay, ảnh chụp): left = null thì ẩn tay trái.</summary>
+        public void ApplySpecs(ArmSpec right, ArmSpec? left)
+        {
+            if (_smr == null) return;
+            PlaceArm("R", right);
+            PlaceArm("L", left);
         }
 
         public void Destroy()

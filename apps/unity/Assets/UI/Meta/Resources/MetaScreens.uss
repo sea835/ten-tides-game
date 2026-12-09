@@ -1,0 +1,1184 @@
+/* Các màn meta của sảnh: Kho súng · Gacha, Hồ sơ quân nhân, Gunsmith, và các phần tử dùng chung (thẻ tên, huy hiệu, quân hàm, ô skin).
+   Cùng phong cách bản web (nền xanh đêm, viền cyan mảnh, nhấn vàng) và màn tài khoản (AccountPanel.uss). Thiết kế cho khung 1920 × 1080. */
+
+/* ---------------------------------------------------------------- khung chung */
+
+.mt-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 7, 10, 0.94);
+    color: rgb(245, 239, 227);
+}
+
+.mt-overlay.open {
+    display: flex;
+}
+
+.mt-shell {
+    width: 1360px;
+    max-width: 97%;
+    max-height: 95%;
+    padding: 22px 28px 24px 28px;
+    border-radius: 18px;
+    background-color: rgb(12, 17, 23);
+    border-width: 1px;
+    border-color: rgba(0, 242, 254, 0.28);
+}
+
+.mt-top {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
+.mt-h2 {
+    font-size: 26px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgb(241, 247, 255);
+    margin-right: 22px;
+}
+
+.mt-sub {
+    font-size: 14px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-grow {
+    flex-grow: 1;
+}
+
+.mt-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mt-muted {
+    color: rgb(169, 184, 190);
+}
+
+.mt-tabs {
+    flex-direction: row;
+    padding: 3px;
+    border-radius: 22px;
+    background-color: rgba(0, 0, 0, 0.30);
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.10);
+}
+
+.mt-tab {
+    margin: 0;
+    padding: 7px 22px;
+    border-width: 0;
+    border-radius: 18px;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(169, 184, 190);
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.mt-tab:hover {
+    color: rgb(245, 239, 227);
+}
+
+.mt-tab.on {
+    background-color: rgba(0, 242, 254, 0.14);
+    color: rgb(0, 242, 254);
+}
+
+.mt-coin {
+    margin-left: 12px;
+    padding: 6px 16px;
+    border-radius: 18px;
+    background-color: rgba(255, 215, 0, 0.10);
+    border-width: 1px;
+    border-color: rgba(255, 215, 0, 0.40);
+    color: rgb(255, 215, 0);
+    font-size: 17px;
+    -unity-font-style: bold;
+}
+
+.mt-close {
+    width: 36px;
+    height: 36px;
+    margin: 0 0 0 14px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgb(245, 239, 227);
+    font-size: 22px;
+    -unity-text-align: middle-center;
+}
+
+.mt-close:hover {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+.mt-btn {
+    height: 44px;
+    margin: 0;
+    padding: 0 22px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.22);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgb(245, 239, 227);
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.mt-btn:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.mt-btn:disabled {
+    opacity: 0.4;
+}
+
+.mt-btn.primary {
+    background-color: rgba(176, 124, 36, 0.85);
+    border-color: rgba(255, 210, 122, 0.75);
+}
+
+.mt-btn.primary:hover {
+    background-color: rgba(206, 150, 50, 0.97);
+}
+
+.mt-btn.big {
+    height: 62px;
+    font-size: 19px;
+    border-radius: 12px;
+}
+
+.mt-error {
+    margin-top: 10px;
+    font-size: 14px;
+    color: rgb(255, 122, 102);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.mt-hint {
+    margin-top: 10px;
+    font-size: 14px;
+    color: rgb(169, 184, 190);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.mt-note-ok {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgb(98, 211, 148);
+    white-space: normal;
+}
+
+.mt-empty {
+    font-size: 17px;
+    color: rgb(169, 184, 190);
+    margin: 20px 0 16px 0;
+}
+
+/* ---------------------------------------------------------------- tab Quay skin */
+
+.mt-banner {
+    flex-direction: row;
+    height: 300px;
+    flex-shrink: 0;
+    padding: 20px;
+    border-radius: 16px;
+    background-color: rgb(24, 20, 44);
+    border-width: 1px;
+    border-color: rgba(245, 184, 46, 0.32);
+    overflow: hidden;
+}
+
+.mt-banner-art {
+    flex-grow: 1;
+    flex-basis: 0;
+    position: relative;
+}
+
+.mt-banner-gun {
+    position: absolute;
+    width: 330px;
+    height: 110px;
+}
+
+.mt-banner-text {
+    flex-grow: 1.4;
+    flex-basis: 0;
+    justify-content: center;
+}
+
+.mt-kicker {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: rgb(255, 210, 122);
+}
+
+.mt-banner-title {
+    margin-top: 4px;
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: rgb(255, 215, 0);
+}
+
+.mt-banner-p {
+    margin-top: 8px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    color: rgb(169, 184, 190);
+    white-space: normal;
+}
+
+.mt-rates {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-rate {
+    flex-direction: row;
+    align-items: center;
+    width: 48%;
+    margin: 0 2% 8px 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.28);
+    border-width: 1px;
+}
+
+.mt-rate-dot {
+    width: 10px;
+    height: 10px;
+    margin-right: 9px;
+    border-radius: 5px;
+}
+
+.mt-rate-name {
+    flex-grow: 1;
+    font-size: 15px;
+}
+
+.mt-rate-pct {
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.mt-pity {
+    flex-direction: row;
+    margin-top: 18px;
+    flex-shrink: 0;
+}
+
+.mt-pity-bar {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 20px;
+}
+
+.mt-pity-bar:last-child {
+    margin-right: 0;
+}
+
+.mt-pity-label {
+    flex-direction: row;
+    margin-bottom: 6px;
+}
+
+.mt-pity-name {
+    flex-grow: 1;
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.mt-pity-left {
+    font-size: 14px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-pity-track {
+    height: 9px;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+}
+
+.mt-pity-fill {
+    height: 9px;
+    width: 0;
+    border-radius: 5px;
+}
+
+.mt-roll-buttons {
+    flex-direction: row;
+    margin-top: 22px;
+    flex-shrink: 0;
+}
+
+.mt-roll-buttons .mt-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 16px;
+}
+
+.mt-roll-buttons .mt-btn:last-child {
+    margin-right: 0;
+}
+
+/* ---------------------------------------------------------------- lật thẻ */
+
+.mt-reveal {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(3, 6, 10, 0.97);
+}
+
+.mt-reveal.best-epic {
+    background-color: rgba(22, 8, 36, 0.97);
+}
+
+.mt-reveal.best-legendary.lit {
+    background-color: rgba(38, 26, 6, 0.97);
+}
+
+.mt-reveal-pulse {
+    position: absolute;
+    width: 1100px;
+    height: 1100px;
+    -unity-background-image-tint-color: rgba(0, 242, 254, 0.40);
+    opacity: 0;
+}
+
+.mt-reveal.best-epic .mt-reveal-pulse {
+    -unity-background-image-tint-color: rgba(168, 85, 247, 0.50);
+}
+
+.mt-reveal.best-legendary .mt-reveal-pulse {
+    -unity-background-image-tint-color: rgba(255, 215, 0, 0.50);
+}
+
+.mt-reveal-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 1000px;
+}
+
+.mt-reveal-cards.n1 {
+    width: 260px;
+}
+
+.mt-flip {
+    width: 184px;
+    height: 276px;
+    margin: 0 8px 16px 8px;
+}
+
+.mt-reveal-cards.n1 .mt-flip {
+    width: 240px;
+    height: 360px;
+    margin: 0;
+}
+
+.mt-face {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.mt-face-back {
+    background-color: rgb(20, 30, 44);
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.22);
+}
+
+.mt-face-back-mark {
+    font-size: 64px;
+    color: rgba(255, 236, 205, 0.30);
+    -unity-font-style: bold;
+}
+
+.mt-face-front {
+    display: none;
+    background-color: rgb(14, 22, 31);
+    border-width: 2px;
+    justify-content: center;
+}
+
+.mt-flip.flipped .mt-face-back {
+    display: none;
+}
+
+.mt-flip.flipped .mt-face-front {
+    display: flex;
+}
+
+.mt-flip.legendary.flipped .mt-face-front {
+    background-color: rgb(40, 30, 8);
+}
+
+.mt-flip.epic.flipped .mt-face-front {
+    background-color: rgb(30, 14, 46);
+}
+
+.mt-face-swatch {
+    width: 150px;
+    height: 50px;
+    margin-bottom: 14px;
+}
+
+.mt-reveal-cards.n1 .mt-face-swatch {
+    width: 200px;
+    height: 67px;
+}
+
+.mt-face-name {
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.mt-face-rarity {
+    margin-top: 6px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}
+
+.mt-face-weapon {
+    margin-top: 2px;
+    font-size: 13px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-face-tag {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 2px 10px;
+    border-radius: 11px;
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.mt-face-tag.new {
+    background-color: rgb(98, 211, 148);
+    color: rgb(6, 32, 15);
+}
+
+.mt-face-tag.dupe {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: rgb(169, 184, 190);
+}
+
+.mt-reveal-actions {
+    flex-direction: row;
+    margin-top: 12px;
+    height: 48px;
+}
+
+.mt-reveal-actions .mt-btn {
+    margin: 0 6px;
+}
+
+/* ---------------------------------------------------------------- kho skin */
+
+.mt-inv {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 520px;
+}
+
+.mt-weapons {
+    width: 230px;
+    flex-shrink: 0;
+    margin-right: 18px;
+}
+
+.mt-weapon {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+    margin: 0 0 4px 0;
+    padding: 0 10px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(245, 239, 227);
+    font-size: 15px;
+    -unity-text-align: middle-left;
+}
+
+.mt-weapon:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.mt-weapon.on {
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 236, 205, 0.22);
+}
+
+.mt-weapon-swatch {
+    width: 66px;
+    height: 22px;
+    margin-right: 10px;
+}
+
+.mt-weapon-name {
+    flex-grow: 1;
+    font-size: 15px;
+}
+
+.mt-weapon-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 5px;
+    background-color: rgb(242, 180, 65);
+}
+
+.mt-grid-wrap {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.mt-grid-head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 12px;
+}
+
+.mt-grid-title {
+    font-size: 22px;
+    -unity-font-style: bold;
+    margin-right: 14px;
+}
+
+.mt-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-tile {
+    width: 188px;
+    height: 176px;
+    margin: 0 12px 12px 0;
+    padding: 14px 8px 10px 8px;
+    border-radius: 10px;
+    border-width: 1px;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.04);
+    color: rgb(245, 239, 227);
+}
+
+.mt-tile:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.mt-tile:disabled {
+    opacity: 1;
+}
+
+.mt-tile.locked:disabled {
+    opacity: 0.4;
+}
+
+.mt-tile.locked {
+    opacity: 0.4;
+}
+
+.mt-tile.equipped {
+    border-color: rgb(255, 210, 122);
+    border-width: 2px;
+}
+
+.mt-tile-swatch {
+    width: 156px;
+    height: 52px;
+    margin-bottom: 8px;
+}
+
+.mt-tile-name {
+    font-size: 15px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.mt-tile-meta {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.mt-tile-rarity {
+    font-size: 13px;
+    -unity-font-style: bold;
+    margin: 0 3px;
+}
+
+.mt-chip {
+    margin: 0 3px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.09);
+    font-size: 12px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-tile-state {
+    margin-top: 5px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 122);
+}
+
+/* ---------------------------------------------------------------- hồ sơ quân nhân */
+
+.mt-record-body {
+    flex-grow: 1;
+}
+
+.mt-rank-line {
+    flex-direction: row;
+    align-items: center;
+    margin: 16px 0 12px 0;
+}
+
+.mt-rank-line-text {
+    flex-grow: 1;
+    margin-left: 14px;
+}
+
+.mt-rank-line-name {
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.mt-rank-line-group {
+    font-size: 14px;
+    color: rgb(169, 184, 190);
+    -unity-font-style: normal;
+}
+
+.mt-xp-track {
+    height: 8px;
+    margin-top: 7px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+}
+
+.mt-xp-fill {
+    height: 8px;
+    width: 0;
+    border-radius: 4px;
+    background-color: rgb(255, 210, 122);
+}
+
+.mt-rank-line-xp {
+    margin-top: 5px;
+    font-size: 13px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-xp-rules {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mt-xp-rule {
+    flex-direction: row;
+    margin: 0 8px 8px 0;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.05);
+    font-size: 14px;
+}
+
+.mt-xp-rule-amount {
+    margin-left: 8px;
+    color: rgb(255, 210, 122);
+    -unity-font-style: bold;
+}
+
+.mt-ladder-row {
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    margin-bottom: 3px;
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.mt-ladder-row.done {
+    opacity: 0.55;
+}
+
+.mt-ladder-row.current {
+    background-color: rgba(255, 210, 122, 0.16);
+    border-width: 1px;
+    border-color: rgba(255, 210, 122, 0.6);
+}
+
+.mt-ladder-name {
+    width: 190px;
+    margin-left: 12px;
+    font-size: 16px;
+    -unity-font-style: bold;
+}
+
+.mt-ladder-en {
+    flex-grow: 1;
+    font-size: 14px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-ladder-xp {
+    font-size: 14px;
+    color: rgb(255, 210, 122);
+}
+
+.mt-cards-h3 {
+    margin: 16px 0 8px 0;
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.mt-card-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-card-tile {
+    width: 214px;
+    height: 112px;
+    margin: 0 12px 12px 0;
+    padding: 0;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.20);
+    background-color: rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+    align-items: stretch;
+}
+
+.mt-card-tile:hover {
+    border-color: rgba(255, 236, 205, 0.55);
+}
+
+.mt-card-tile.on {
+    border-color: rgb(255, 210, 122);
+    border-width: 2px;
+}
+
+.mt-card-tile.locked {
+    opacity: 0.45;
+}
+
+.mt-card-tile-art {
+    height: 62px;
+}
+
+.mt-card-tile-name {
+    margin: 4px 8px 0 8px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(245, 239, 227);
+    -unity-text-align: middle-left;
+}
+
+.mt-card-tile-rule {
+    margin: 0 8px;
+    font-size: 11px;
+    color: rgb(169, 184, 190);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.mt-emblem-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-emblem-tile {
+    width: 118px;
+    height: 112px;
+    margin: 0 10px 10px 0;
+    padding: 6px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.20);
+    background-color: rgba(255, 255, 255, 0.04);
+    align-items: center;
+    color: rgb(245, 239, 227);
+}
+
+.mt-emblem-tile:hover {
+    border-color: rgba(255, 236, 205, 0.55);
+}
+
+.mt-emblem-tile.on {
+    border-color: rgb(255, 210, 122);
+    border-width: 2px;
+}
+
+.mt-emblem-tile.locked {
+    opacity: 0.45;
+}
+
+.mt-emblem-none {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 2px;
+    font-size: 30px;
+    color: rgb(169, 184, 190);
+    -unity-text-align: middle-center;
+}
+
+.mt-emblem-name {
+    margin-top: 4px;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}
+
+.mt-emblem-rule {
+    font-size: 10px;
+    color: rgb(169, 184, 190);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.mt-cards-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+.mt-cards-actions .mt-note-ok {
+    margin: 0 16px 0 0;
+}
+
+/* ---------------------------------------------------------------- thẻ tên, huy hiệu, quân hàm */
+
+.mt-card {
+    flex-direction: row;
+    align-items: center;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    background-color: rgb(43, 58, 42);
+}
+
+.mt-card.sm {
+    width: 280px;
+    height: 56px;
+    padding: 0 12px;
+}
+
+.mt-card.md {
+    width: 380px;
+    height: 78px;
+    padding: 0 16px;
+}
+
+.mt-card.lg {
+    width: 520px;
+    height: 104px;
+    padding: 0 22px;
+}
+
+.mt-card-emblem {
+    justify-content: center;
+    align-items: center;
+    margin-right: 14px;
+}
+
+.mt-card-initial {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.3);
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.mt-card.lg .mt-card-initial {
+    width: 54px;
+    height: 54px;
+    border-radius: 27px;
+    font-size: 26px;
+}
+
+.mt-card.sm .mt-card-initial {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    font-size: 15px;
+}
+
+.mt-card-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    justify-content: center;
+}
+
+.mt-card-kicker {
+    font-size: 12px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+}
+
+.mt-card-namerow {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mt-card-namerow .mt-rank-badge {
+    margin-right: 8px;
+}
+
+.mt-card-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.mt-card.lg .mt-card-name {
+    font-size: 26px;
+}
+
+.mt-card.sm .mt-card-name {
+    font-size: 16px;
+}
+
+.mt-card-sub {
+    margin-top: 2px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.mt-card.sm .mt-card-sub {
+    font-size: 11px;
+}
+
+/* ---------------------------------------------------------------- Gunsmith */
+
+.mt-gs-body {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 600px;
+}
+
+.mt-gs-stage {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 18px;
+    border-radius: 14px;
+    background-color: rgb(8, 13, 18);
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.10);
+    overflow: hidden;
+}
+
+.mt-gs-view {
+    flex-grow: 1;
+}
+
+.mt-gs-title {
+    position: absolute;
+    left: 18px;
+    top: 14px;
+}
+
+.mt-gs-title-name {
+    font-size: 26px;
+    -unity-font-style: bold;
+}
+
+.mt-gs-title-class {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-gs-nomodel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45%;
+    -unity-text-align: middle-center;
+    font-size: 15px;
+    color: rgb(113, 135, 143);
+}
+
+.mt-gs-stats {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    flex-direction: row;
+}
+
+.mt-gs-stat {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.mt-gs-stat:last-child {
+    margin-right: 0;
+}
+
+.mt-gs-stat.good {
+    background-color: rgba(98, 211, 148, 0.13);
+}
+
+.mt-gs-stat-key {
+    font-size: 12px;
+    color: rgb(169, 184, 190);
+}
+
+.mt-gs-stat-value {
+    font-size: 17px;
+    -unity-font-style: bold;
+}
+
+.mt-gs-stat.good .mt-gs-stat-value {
+    color: rgb(98, 211, 148);
+}
+
+.mt-gs-parts {
+    width: 420px;
+    flex-shrink: 0;
+}
+
+.mt-gs-slot {
+    margin-bottom: 14px;
+}
+
+.mt-gs-slot-name {
+    flex-direction: row;
+    margin-bottom: 6px;
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.mt-gs-slot-value {
+    margin-left: 10px;
+    font-size: 15px;
+    color: rgb(255, 210, 122);
+    -unity-font-style: normal;
+}
+
+.mt-gs-options {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-gs-opt {
+    height: 34px;
+    margin: 0 6px 6px 0;
+    padding: 0 12px;
+    border-radius: 17px;
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.20);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: rgb(245, 239, 227);
+    font-size: 14px;
+}
+
+.mt-gs-opt:hover {
+    background-color: rgba(255, 255, 255, 0.13);
+}
+
+.mt-gs-opt.on {
+    background-color: rgba(255, 210, 122, 0.20);
+    border-color: rgb(255, 210, 122);
+    color: rgb(255, 210, 122);
+}
+
+.mt-gs-none {
+    font-size: 13px;
+    color: rgb(113, 135, 143);
+    white-space: normal;
+}
+
+.mt-gs-skins {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mt-gs-skin {
+    width: 76px;
+    height: 44px;
+    margin: 0 6px 6px 0;
+    padding: 0;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgba(255, 236, 205, 0.20);
+    background-color: rgba(255, 255, 255, 0.04);
+    align-items: center;
+    justify-content: center;
+}
+
+.mt-gs-skin:hover {
+    background-color: rgba(255, 255, 255, 0.13);
+}
+
+.mt-gs-skin.on {
+    border-color: rgb(255, 210, 122);
+    border-width: 2px;
+}
+
+.mt-gs-skin-img {
+    width: 62px;
+    height: 21px;
+}
+
+.mt-gs-actions {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+.mt-gs-actions .mt-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 10px;
+}
+
+.mt-gs-actions .mt-btn:last-child {
+    margin-right: 0;
+}

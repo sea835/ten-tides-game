@@ -349,7 +349,7 @@ namespace TenTides.Player
             ApplyBodyTransform(_state.Pos, _state.Facing);
             Physics.SyncTransforms();
 
-            Debug.Log($"[Player] correct #{CorrectCount} -> unity=({-msg.x:F2},{msg.y:F2},{msg.z:F2}) server=({msg.x:F2},{msg.y:F2},{msg.z:F2})");
+            NetLog.Verbose($"[Player] correct #{CorrectCount} -> unity=({-msg.x:F2},{msg.y:F2},{msg.z:F2}) server=({msg.x:F2},{msg.y:F2},{msg.z:F2})");
         }
 
         private void HandleCorrected(CorrectMessage msg)

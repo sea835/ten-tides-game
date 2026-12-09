@@ -27,7 +27,7 @@ namespace TenTides.Weapons
     /// đã qua MessageValidator, cập nhật ViewModel & FX pool, phát sự kiện OnHitConfirmed(kind, dmg).
     /// </summary>
     [DefaultExecutionOrder(50)]
-    public sealed class WeaponController : MonoBehaviour
+    public sealed partial class WeaponController : MonoBehaviour
     {
         private const int MaxShotLogHistory = 32;
 
@@ -59,6 +59,7 @@ namespace TenTides.Weapons
         private readonly double[][] _reusableRays = new double[12][];
         private readonly ProtoFireMessage.HitsItem[] _reusableHits = new ProtoFireMessage.HitsItem[12];
         private readonly Queue<double> _pendingClientMarks = new Queue<double>();
+        private readonly HitSoundGate _hitSoundGate = new HitSoundGate();
         private readonly string[] _cycleSlotsBuffer = new string[3];
 
         private WeaponTables _tables;
@@ -169,6 +170,7 @@ namespace TenTides.Weapons
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
 
             _shotWorld.SyncMap(roomMapLoader != null ? roomMapLoader.CurrentMap : null);
+            TickWeaponAudio(nowMs); // AUD-GUNS: WeaponController.Audio.cs
 
             bool connected = netClient != null && netClient.IsConnected;
             PlayerState me = null;
@@ -223,6 +225,7 @@ namespace TenTides.Weapons
 
             // Xử lý phím đổi súng, nạp, inspect, drop, chỉnh thước ngắm.
             HandleInputActions(nowMs, me, def, sightId, eff, serverMag, reserve, alive, connected);
+            HealStep(nowMs, me); // hook WeaponController.Heal.cs
 
             // Rải giật vào LookController mỗi khung.
             StepRecoilFrame(dt, nowMs, def);
@@ -301,7 +304,7 @@ namespace TenTides.Weapons
                 bool ok = FireTrigger.TryReload(_fireState, slot, def, eff, serverMag, reserve, nowMs);
                 if (ok)
                 {
-                    if (Application.isPlaying) AudioEngine.Instance?.PlaySample(def.Class == "shotgun" ? "shell_brass" : "mech_mag", bus: Bus.Weapons, volume: 0.7f, priority: VoicePriority.Self);
+                    StartReloadAudio(def, eff); // AUD-GUNS: nạp đạn theo pha (WeaponController.Audio.cs)
                     if (connected)
                     {
                         netClient.Room?.Send(MessageNames.Reload);
@@ -354,6 +357,7 @@ namespace TenTides.Weapons
             {
                 cam.transform.Rotate((float)(r.PunchPitch * Mathf.Rad2Deg), (float)(r.PunchYaw * Mathf.Rad2Deg), (float)(r.PunchRoll * Mathf.Rad2Deg), Space.Self);
             }
+            FeelApplyView(cam, dt); // gun-feel: WeaponController.Feel.cs (ghi tư thế nhắm sạch + đá camera)
 
             // Cập nhật FOV mượt theo AdsT + zoom ống ngắm, đồng thời cập nhật độ nhạy chuột trong LookController.
             double adsK = _stance.AdsT * _stance.AdsT * (3.0 - 2.0 * _stance.AdsT);
@@ -415,7 +419,9 @@ namespace TenTides.Weapons
                 wallFactor,
                 eff != null && eff.Flashless);
 
+            StepImpacts(nowMs / 1000.0); // B-GUN-1: phát va chạm tới giờ (WeaponController.Impacts.cs)
             fxPool?.Step(nowSec, Time.deltaTime, cam.transform.position, _shotWorld.WorldMask);
+            FeelLateUpdate(dt, nowMs); // gun-feel: WeaponController.Feel.cs (nòng nóng, FeelBus)
         }
 
         private void HandleInputActions(
@@ -557,26 +563,8 @@ namespace TenTides.Weapons
             return DecalKind.BulletConcrete;
         }
 
-        public static DecalKind BulletDecalForMat(string mat)
-        {
-            switch (mat)
-            {
-                case "wood":
-                case "fence":
-                    return DecalKind.BulletWood;
-                case "metal":
-                case "container":
-                case "hull":
-                case "rust":
-                case "sign":
-                case "roof":
-                    return DecalKind.BulletMetal;
-                case "sandbag":
-                    return DecalKind.BulletDirt;
-                default:
-                    return DecalKind.BulletConcrete;
-            }
-        }
+        // Một nguồn duy nhất cho bảng vật liệu → lỗ đạn (bao cát ra vân cát).
+        public static DecalKind BulletDecalForMat(string mat) => DecalVariants.BulletKindForMat(mat);
 
         public static bool HitClaimsAllowed(string phase) => phase == "battle";
 
@@ -586,16 +574,18 @@ namespace TenTides.Weapons
             if (cam == null) return;
 
             // Hướng nhìn đã trừ bớt 70% punch (Shooter.tsx dòng 633-637).
-            Vector3 fwdUnity = cam.transform.forward;
+            // gun-feel: dùng tư thế camera SẠCH (không gồm đá camera giả và rung Cinemachine) để cảm giác không đổi đường đạn.
+            FeelAimPose(cam, out Vector3 aimPosUnity, out Quaternion aimRot);
+            Vector3 fwdUnity = aimRot * Vector3.forward;
             RecoilState rec = _fireState.Recoil;
             if (rec.PunchPitch != 0.0 || rec.PunchYaw != 0.0)
             {
-                Quaternion undo = Quaternion.AngleAxis((float)(-rec.PunchYaw * FireConst.PunchBulletCut * Mathf.Rad2Deg), cam.transform.up)
-                    * Quaternion.AngleAxis((float)(-rec.PunchPitch * FireConst.PunchBulletCut * Mathf.Rad2Deg), cam.transform.right);
+                Quaternion undo = Quaternion.AngleAxis((float)(-rec.PunchYaw * FireConst.PunchBulletCut * Mathf.Rad2Deg), aimRot * Vector3.up)
+                    * Quaternion.AngleAxis((float)(-rec.PunchPitch * FireConst.PunchBulletCut * Mathf.Rad2Deg), aimRot * Vector3.right);
                 fwdUnity = (undo * fwdUnity).normalized;
             }
 
-            Vector3 camPosUnity = cam.transform.position;
+            Vector3 camPosUnity = aimPosUnity;
             Vector3 feetUnity = playerMotor.FeetPosition;
 
             _shotRequest.Def = def;
@@ -611,6 +601,7 @@ namespace TenTides.Weapons
 
             ShotResult res = FireShot.Fire(_fireState, _shotRequest, () => _rng.NextDouble());
             ShotsFired++;
+            FeelOnFired(nowMs, def); // gun-feel: WeaponController.Feel.cs (đá camera, rung vai, nòng nóng)
 
             // Server chỉ tính sát thương trong pha battle (BattleRoom.shootRays): phát bắn ở prep vẫn được gửi cho người khác
             // thấy, nhưng không báo trúng và không hiện dấu trúng ở máy mình.
@@ -629,7 +620,7 @@ namespace TenTides.Weapons
 
             // Hiệu ứng bắn (tracer, decal, máu, chớp nòng, vỏ đạn).
             SpawnShotEffects(nowMs, def, eff, res);
-            if (Application.isPlaying) AudioEngine.Instance?.PlayGunshot(def.Id, null, isLocal: true, suppressed: eff.Suppressed, weaponClass: def.Class);
+            PlayLocalShotAudio(def, eff); // AUD-GUNS: nhiều lớp + bolt/bơm (WeaponController.Audio.cs)
 
             // Dựng gói FireMessage chuẩn Core.Protocol, Validate rồi Send.
             if (connected && netClient.Room != null)
@@ -684,14 +675,14 @@ namespace TenTides.Weapons
                         {
                             hitPerson = true;
                             Vector3 dir = (endUnity - tracerFrom).normalized;
-                            fxPool.SpawnBlood(endUnity, dir, res.Message.Hits[h].Part == HitPart.Head);
+                            QueueBloodImpact(nowSec, def, muzzleWeb, endUnity, dir, res.Message.Hits[h].Part == HitPart.Head); // B-GUN-1 (WeaponController.Impacts.cs)
                             break;
                         }
                     }
 
                     if (!hitPerson)
                     {
-                        SpawnSurfaceImpactAndAudio(muzzleWeb, endUnity, def.Class == "sniper" ? 0.16f : 0.12f, playAudio: Application.isPlaying);
+                        QueueSurfaceImpact(nowSec, def, i, muzzleWeb, endUnity, def.Class == "sniper" ? 0.16f : 0.12f); // B-GUN-1/2 (WeaponController.Impacts.cs)
                     }
                 }
             }
@@ -759,7 +750,14 @@ namespace TenTides.Weapons
             if (_pendingClientMarks.Count > 0) _pendingClientMarks.Dequeue();
 
             int dmg = Mathf.RoundToInt((float)h.amount);
-            Debug.Log($"[Weapons] Hit confirmed by server: kind={h.kind} dmg={dmg} armor={h.armor}");
+            NetLog.Verbose($"[Weapons] Hit confirmed by server: kind={h.kind} dmg={dmg} armor={h.armor}");
+            // Tiếng dấu trúng thân/đầu, xác nhận hạ (chuông kim loại nếu trúng đầu). TS: battle/Shooter.tsx dòng 395–410.
+            if (Application.isPlaying)
+            {
+                HitSoundKind? snd = _hitSoundGate.Next(h.kind, h.head, Time.realtimeSinceStartupAsDouble * 1000.0);
+                if (snd.HasValue) AudioEngine.Instance?.PlayHitFeedback(snd.Value);
+            }
+
             OnHitConfirmed?.Invoke(h.kind ?? "body", dmg);
         }
 
@@ -789,7 +787,8 @@ namespace TenTides.Weapons
             }
             fxPool.SpawnMuzzleFx(origin, shotFwd, wd != null ? wd.Class : "ar", firstPerson: false, flashless: m.s != 0, nowSec);
 
-            if (Application.isPlaying) AudioEngine.Instance?.PlayGunshot(m.w, origin, isLocal: false, suppressed: m.s != 0, weaponClass: wd != null ? wd.Class : null);
+            // Xe tăng người khác phát tiếng pháo riêng (AUD-VEH: VehicleAudioDriver.PlayCannon), không phát tiếng súng chung.
+            if (m.w != "tank") PlayRemoteShotAudio(m, wd, origin); // AUD-GUNS: nhiều lớp + bolt/bơm gần (WeaponController.Audio.cs)
 
             Vector3 listenerPos = AudioEngine.Instance != null
                 ? AudioEngine.Instance.ListenerPosition
@@ -803,19 +802,12 @@ namespace TenTides.Weapons
                 Vector3 end = new Vector3((float)-ep[0], (float)ep[1], (float)ep[2]);
                 fxPool.SpawnTracer(origin, end, speed, nowSec, mine: false, boost);
 
-                if (!whizzed && TryComputeWhiz(origin, end, listenerPos, speed, m.s != 0, out Vector3 closest, out float miss, out float crackDelay))
-                {
-                    if (Application.isPlaying)
-                    {
-                        AudioEngine.Instance?.PlayBulletWhiz(closest, miss, crackDelay, supersonic: true);
-                    }
-                    whizzed = true;
-                }
+                if (!whizzed && TryPlayRemoteFlyby(origin, end, listenerPos, speed, m.s != 0)) whizzed = true; // AUD-GUNS: A3/B-AUD-7
 
                 float endDist = Vector3.Distance(end, listenerPos);
                 if (endDist > 0.9f && endDist < 140f)
                 {
-                    SpawnSurfaceImpactAndAudio(origin, end, wd != null && wd.Class == "sniper" ? 0.16f : 0.12f, playAudio: Application.isPlaying);
+                    QueueSurfaceImpact(nowSec, wd, i, origin, end, wd != null && wd.Class == "sniper" ? 0.16f : 0.12f); // B-GUN-1/2 (WeaponController.Impacts.cs)
                 }
             }
         }

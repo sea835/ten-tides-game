@@ -14,7 +14,7 @@ namespace TenTides.CameraSystem
     /// bật CinemachineDeoccluder chống xuyên tường và phát Cinemachine Impulse khi nổ, bắn pháo, trúng đạn.
     /// </summary>
     [DefaultExecutionOrder(68)]
-    public sealed class CameraDirector : MonoBehaviour
+    public sealed partial class CameraDirector : MonoBehaviour
     {
         public const int InactivePriority = 0;
         public const int SoldierPriority = 10;
@@ -48,11 +48,14 @@ namespace TenTides.CameraSystem
         [SerializeField] private Transform navalLookTarget;
         [SerializeField] private Transform spectatorPivotTarget;
         [SerializeField] private Transform spectatorLookTarget;
+        [SerializeField] private Transform killcamPivotTarget;
+        [SerializeField] private Transform killcamLookTarget;
 
         [Header("Deoccluders")]
         [SerializeField] private CinemachineDeoccluder vehicleDeoccluder;
         [SerializeField] private CinemachineDeoccluder heliDeoccluder;
         [SerializeField] private CinemachineDeoccluder spectatorDeoccluder;
+        [SerializeField] private CinemachineDeoccluder killcamDeoccluder;
 
         [Header("Impulse Sources")]
         [SerializeField] private CinemachineImpulseSource explosionImpulseSource;
@@ -141,6 +144,7 @@ namespace TenTides.CameraSystem
             }
 
             GameSettings.Changed -= HandleSettingsChanged;
+            FeelDisable(); // gun-feel: CameraDirector.Feel.cs
         }
 
         private void OnDestroy()
@@ -216,8 +220,9 @@ namespace TenTides.CameraSystem
             EnsureVirtualCamera(ref vehicleCamera, "CM_Vehicle", InactivePriority, withDeoccluder: true, ref vehiclePivotTarget, needPivot: true, ref vehicleLookTarget, needLook: true, out vehicleDeoccluder);
             EnsureVirtualCamera(ref heliCamera, "CM_Heli", InactivePriority, withDeoccluder: true, ref heliPivotTarget, needPivot: true, ref heliLookTarget, needLook: true, out heliDeoccluder);
             EnsureVirtualCamera(ref navalCamera, "CM_Naval", InactivePriority, withDeoccluder: false, ref navalPivotTarget, needPivot: true, ref navalLookTarget, needLook: true, out _);
-            Transform unusedA = null, unusedB = null;
-            EnsureVirtualCamera(ref killcamCamera, "CM_Killcam", InactivePriority, withDeoccluder: false, ref unusedA, needPivot: false, ref unusedB, needLook: false, out _);
+            // Killcam có chống xuyên: kẻ giết ngồi trong xe thì camera lùi ra sau/trên xe và bị kéo vào khi có tường, đồi chắn
+            // (chỉ bật khi pose.Deocclude; killcam theo vai lính vẫn tắt như trước).
+            EnsureVirtualCamera(ref killcamCamera, "CM_Killcam", InactivePriority, withDeoccluder: true, ref killcamPivotTarget, needPivot: true, ref killcamLookTarget, needLook: true, out killcamDeoccluder);
             EnsureVirtualCamera(ref spectatorCamera, "CM_Spectator", InactivePriority, withDeoccluder: true, ref spectatorPivotTarget, needPivot: true, ref spectatorLookTarget, needLook: true, out spectatorDeoccluder);
 
             EnsureImpulseSources();
@@ -346,7 +351,7 @@ namespace TenTides.CameraSystem
             ApplyRigPose(CameraMode.Vehicle, vehicleCamera, vehiclePivotTarget, vehicleLookTarget, vehicleDeoccluder);
             ApplyRigPose(CameraMode.Heli, heliCamera, heliPivotTarget, heliLookTarget, heliDeoccluder);
             ApplyRigPose(CameraMode.Naval, navalCamera, navalPivotTarget, navalLookTarget, null);
-            ApplyRigPose(CameraMode.Killcam, killcamCamera, null, null, null);
+            ApplyRigPose(CameraMode.Killcam, killcamCamera, killcamPivotTarget, killcamLookTarget, killcamDeoccluder);
             ApplyRigPose(CameraMode.Spectator, spectatorCamera, spectatorPivotTarget, spectatorLookTarget, spectatorDeoccluder);
 
             UpdatePriorities(_currentMode);
@@ -356,6 +361,7 @@ namespace TenTides.CameraSystem
                 : Mathf.Max(1f, _poses[(int)_currentMode].ZoomFactor);
             RefreshImpulseListeners(GameSettings.Current);
 
+            FeelStep(); // gun-feel: CameraDirector.Feel.cs
             brain.ManualUpdate();
         }
 

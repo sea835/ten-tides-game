@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.Editor.HudShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.UI",
+        "TenTides.UI.Battle",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Weapons",
+        "TenTides.Game",
+        "TenTides.Camera",
+        "TenTides.Settings"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

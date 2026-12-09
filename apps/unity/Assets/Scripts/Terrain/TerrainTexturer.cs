@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TenTides.Map;
+using TenTides.Settings;
 using UnityEngine;
 
 namespace TenTides.TerrainView
@@ -184,7 +185,7 @@ namespace TenTides.TerrainView
         /// <summary>Bật trộn theo độ cao trên bản sao vật liệu (không sửa asset dùng chung). Chỉ 4 lớp mới trộn được.</summary>
         private void ApplyHeightBlend(Terrain terrain)
         {
-            Material source = terrain.materialTemplate != null ? terrain.materialTemplate : new Material(Shader.Find(TerrainLitShader));
+            Material source = terrain.materialTemplate != null ? terrain.materialTemplate : new Material(ShaderLibrary.Find(TerrainLitShader));
             Material old = _material;
             _material = new Material(source) { name = "TerrainLit_Layers" };
             _material.SetFloat("_EnableHeightBlend", 1f);

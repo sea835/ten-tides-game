@@ -4,6 +4,12 @@
 
         <!-- Màn vào game: tên, tạo phòng, vào bằng mã, vào lại phòng cũ -->
         <ui:VisualElement name="entry-panel" class="lb-screen">
+            <!-- Nút tài khoản góc phải: AccountLobbyBinder điền tên, xu và mở màn tài khoản; ẩn khi server không bật tài khoản -->
+            <ui:Button name="lobby-account-btn" class="lb-acc-chip">
+                <ui:Label name="lobby-account-avatar" text="?" class="lb-acc-chip-avatar guest" picking-mode="Ignore" />
+                <ui:Label name="lobby-account-name" text="Tài khoản" class="lb-acc-chip-name" picking-mode="Ignore" />
+                <ui:Label name="lobby-account-coins" class="lb-acc-chip-coins" picking-mode="Ignore" />
+            </ui:Button>
             <ui:VisualElement class="lb-card">
                 <ui:Label text="TEN TIDES" class="lb-title" />
                 <ui:Label text="Bắn súng nhiều người chơi" class="lb-sub" />

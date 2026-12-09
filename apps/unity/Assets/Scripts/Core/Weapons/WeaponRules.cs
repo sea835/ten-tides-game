@@ -1,5 +1,6 @@
 // Quy tắc súng dùng chung client/server (đường đạn, HITBOX ở Combat.BulletPhysics): giảm sát thương theo cự ly, vùng trúng, Minigun, hằng số.
 // Port từ packages/content/src/battleItems.ts và streaks.ts (minigunRpm). Giữ đúng thứ tự phép tính để khớp bit với TS.
+// Sát thương một viên theo bộ phận và năng lượng (SERVER-RULES-1209) ở Combat.Wounds; HitAmount chỉ gọi lại.
 using System;
 using System.Collections.Generic;
 using TenTides.Core;
@@ -42,11 +43,19 @@ namespace TenTides.Core.Weapons
         }
 
         /// <summary>
-        /// Sát thương một viên trúng người (BattleRoom.shootRays): sát thương × giảm theo cự ly × (đầu ? trúng đầu : 1) × hệ số xuyên / nảy.
-        /// `through` do ballistics (xuyên vách, nảy) cung cấp; 1 nếu không qua vật nào.
+        /// Sát thương một viên trúng bộ phận zone (BattleRoom.shootRays, luật 09/12): damage × falloff × năng lượng còn lại ×
+        /// hệ số bộ phận × hệ số xuyên / nảy. `through` do ballistics (xuyên vách, nảy) cung cấp; 1 nếu không qua vật nào.
+        /// </summary>
+        // TS: wounds.ts shotDamage; BattleRoom.ts dòng 1393–1397.
+        public static double HitAmount(WeaponDef def, double distance, Combat.HitZone zone, double through) =>
+            Combat.Wounds.ShotDamage(def, distance, zone, through);
+
+        /// <summary>
+        /// Dạng cũ đầu / thân: thân tính như ngực (hệ số 1). Chỉ dùng khi không biết điểm trúng; có điểm thì dùng
+        /// Wounds.HitZoneOf rồi gọi bản theo bộ phận.
         /// </summary>
         public static double HitAmount(WeaponDef def, double distance, bool head, double through) =>
-            def.Damage * Falloff(def, distance) * (head ? def.Headshot : 1) * through;
+            HitAmount(def, distance, head ? Combat.HitZone.Head : Combat.HitZone.Chest, through);
 
         // ---- Minigun (streaks.ts) ----
         public const double MinigunSpinup = 450;

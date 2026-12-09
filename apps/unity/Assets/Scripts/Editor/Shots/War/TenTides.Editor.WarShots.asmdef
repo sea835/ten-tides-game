@@ -1,0 +1,22 @@
+{
+    "name": "TenTides.Editor.WarShots",
+    "rootNamespace": "TenTides.EditorTools.WarShots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.Net",
+        "TenTides.CommsView",
+        "ColyseusSDK"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

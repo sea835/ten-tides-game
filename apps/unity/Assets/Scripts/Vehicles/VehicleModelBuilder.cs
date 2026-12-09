@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Core;
 using TenTides.Core.Vehicles;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -588,8 +589,8 @@ namespace TenTides.VehiclesView
             if (_materialsReady) return;
             _materialsReady = true;
 
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
+            _litShader = ShaderLibrary.ResolveLit();
+            _unlitShader = ShaderLibrary.ResolveUnlit() ?? _litShader;
 
             VehicleTextureAtlas.MaterialPack pack = VehicleTextureAtlas.CreateAll(_litShader, _ownedAssets);
             _groundMat = pack.GroundMat;

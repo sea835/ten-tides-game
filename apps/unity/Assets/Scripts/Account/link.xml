@@ -1,0 +1,7 @@
+<!-- Giữ nguyên các lớp DTO tài khoản của Core: Newtonsoft đọc/ghi chúng bằng reflection, nếu bị cắt bớt (IL2CPP stripping)
+     thì trường không được code nào dùng trực tiếp sẽ mất và bản build đọc thiếu dữ liệu. -->
+<linker>
+    <assembly fullname="TenTides.Core">
+        <type fullname="TenTides.Core.Account.*" preserve="all" />
+    </assembly>
+</linker>

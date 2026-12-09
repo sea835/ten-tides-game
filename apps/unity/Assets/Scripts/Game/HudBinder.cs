@@ -2,8 +2,10 @@
 // state phòng; hitmarker từ message "hit". Phần số học là static (EditMode test), MonoBehaviour chỉ nối tham chiếu.
 using System;
 using System.Collections.Generic;
+using TenTides.Core.Movement;
 using TenTides.Core.Protocol;
 using TenTides.Core.Weapons;
+using TenTides.Input;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
@@ -47,12 +49,20 @@ namespace TenTides.Game
 
         private void OnEnable()
         {
-            if (netClient != null) netClient.OnHitReceived += HandleHit;
+            if (netClient != null)
+            {
+                netClient.OnHitReceived += HandleHit;
+                netClient.OnHurtReceived += HandleHurt;
+            }
         }
 
         private void OnDisable()
         {
-            if (netClient != null) netClient.OnHitReceived -= HandleHit;
+            if (netClient != null)
+            {
+                netClient.OnHitReceived -= HandleHit;
+                netClient.OnHurtReceived -= HandleHurt;
+            }
         }
 
         private void Update()
@@ -83,6 +93,17 @@ namespace TenTides.Game
                 : h.kind == HitMessage.KindValues.Head ? HitmarkerKind.Headshot
                 : HitmarkerKind.Normal;
             hudView.Model.TriggerHitmarker(kind, Mathf.RoundToInt((float)h.amount), h.armor);
+            // Server xác nhận hạ gục: đầu lâu dưới tâm ngắm (viền vàng nếu trúng đầu; xe nổ thì theo số người chết theo).
+            // TS: apps/client/src/game/battle/killConfirm.ts dòng 76–103.
+            if (h.kind == HitMessage.KindValues.Kill) hudView.Model.Skulls.Register(h.head == 1, h.crew);
+        }
+
+        /// <summary>Bị bắn: ghi hướng nguồn đạn để vẽ mũi tên quanh tâm (TS: Shooter.tsx dòng 419–421).</summary>
+        private void HandleHurt(HurtMessage h)
+        {
+            if (h == null || hudView == null || netClient == null) return;
+            if (!netClient.TryGetMyServerPlayer(out PlayerState me) || me == null) return;
+            hudView.Model.Hurts.Add(HurtTracker.AngleOf(h.x, h.z, me.x, me.z), (float)h.amount);
         }
 
         /// <summary>Phần đổi theo state (vài lần mỗi giây): cờ, đội, vòng bo, kill feed, tiếp cận cờ.</summary>
@@ -131,12 +152,28 @@ namespace TenTides.Game
         private void PushFrame(HudModel m, IslandState s, PlayerState me)
         {
             FillVitals(m, me);
+            ResetEffectsOnDeath(m);
 
             if (weapon != null)
             {
                 FillWeapons(m, me.kit, weapon.Tables, weapon.ActiveWeaponId, weapon.ActiveMag);
                 m.SpreadRad = (float)weapon.FireState.Spread;
                 m.IsScoped = playerMotor != null && playerMotor.IsAiming && weapon.Stance.Scoped;
+                FillScope(m.Scope, m.IsScoped, weapon.Tables, weapon.ActiveWeaponId, ActiveSight(me.kit), weapon.Stance.Zero, weapon.Stance.AdsT);
+                if (m.Scope.Active)
+                {
+                    Camera cam = Camera.main;
+                    m.Scope.CameraFovDeg = cam != null ? cam.fieldOfView : GameSettings.Current.fov;
+                    LookController look = playerMotor != null ? playerMotor.LookController : null;
+                    m.Scope.LookYawDeg = look != null ? look.SmoothedYawDeg : 0f;
+                    m.Scope.LookPitchDeg = look != null ? look.SmoothedPitchDeg : 0f;
+                    KinematicState ks = playerMotor.State;
+                    m.Scope.SpeedMps = (float)Math.Sqrt(ks.Vx * ks.Vx + ks.Vz * ks.Vz);
+                }
+            }
+            else
+            {
+                m.Scope.Active = false;
             }
 
             float yawDeg = playerMotor != null && playerMotor.LookController != null ? playerMotor.LookController.SmoothedYawDeg : 0f;
@@ -152,7 +189,62 @@ namespace TenTides.Game
             m.KillerBanner.Active = m.KillerBanner.Active && Time.unscaledTime < _bannerUntil;
         }
 
+        private bool _wasAlive = true;
+
+        /// <summary>Gục (hay rời trận): dọn áp chế, mũi tên hướng bị bắn, đầu lâu (web: các lớp này gỡ khỏi màn hình lúc mình chết).</summary>
+        private void ResetEffectsOnDeath(HudModel m)
+        {
+            bool alive = m.IsAlive;
+            if (_wasAlive && !alive)
+            {
+                m.Suppression.Reset();
+                m.Hurts.Reset();
+                m.Skulls.Reset();
+                SuppressionBus.Clear();
+            }
+
+            _wasAlive = alive;
+        }
+
         // ---------------------------------------------------------------- phần số học (static, kiểm được trong EditMode)
+
+        /// <summary>Ống ngắm lắp trên khẩu đang cầm (sight1/sight2/sightP theo kit.active).</summary>
+        public static string ActiveSight(KitState kit)
+        {
+            if (kit == null) return string.Empty;
+            switch (kit.active)
+            {
+                case "primary1": return kit.sight1 ?? string.Empty;
+                case "primary2": return kit.sight2 ?? string.Empty;
+                case "pistol": return kit.sightP ?? string.Empty;
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Dữ liệu ống ngắm cho HUD: chỉ bật khi đang ngắm bằng ống có kính. Vạch bù đạn rơi tính ở HudOverlays (cần kích thước màn hình).
+        /// // TS: apps/client/src/game/battle/BattleHud.tsx dòng 134–228.
+        /// </summary>
+        public static void FillScope(ScopeState scope, bool scoped, WeaponTables tables, string weaponId, string sightId, double zeroMeters, double adsT)
+        {
+            WeaponDef def = FindWeapon(tables, weaponId);
+            SightDef sight = null;
+            bool ok = scoped && def != null && !string.IsNullOrEmpty(sightId) && tables != null
+                && tables.Catalog.Sights.TryGetValue(sightId, out sight) && sight != null && sight.Scope;
+            scope.Active = ok;
+            if (!ok)
+            {
+                return;
+            }
+
+            scope.SightName = sight.Name ?? sightId;
+            scope.Zoom = (float)sight.Zoom;
+            scope.Reticle = ScopeMath.ReticleOf(sight.Reticle);
+            scope.AdsT = (float)adsT;
+            scope.ZeroMeters = (float)zeroMeters;
+            scope.BulletVelocity = (float)def.Velocity;
+            scope.MaxRangeMeters = (float)WeaponRules.MaxRangeOf(def);
+        }
 
         public static MatchPhase PhaseOfState(string phase)
         {

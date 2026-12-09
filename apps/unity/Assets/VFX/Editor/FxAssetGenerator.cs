@@ -96,8 +96,9 @@ namespace TenTides.VFX.Editor
             Texture2D shockTex = AssetDatabase.LoadAssetAtPath<Texture2D>(ShockwaveTexPath);
             Texture2D legacyMuzzleTex = AssetDatabase.LoadAssetAtPath<Texture2D>(LegacyMuzzleTexPath);
 
-            CreateOrUpdateParticleMat(SmokeMatPath, "Universal Render Pipeline/Particles/Unlit", smokeTex, Color.white, additive: false, flipbook: true, softParticles: true, doubleSided: true);
-            CreateOrUpdateParticleMat(DustMatPath, "Universal Render Pipeline/Particles/Unlit", smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f), additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            // B-VIS-10: khói và bụi dùng Particles/Lit (nhận nắng, bóng, ánh môi trường) thay Unlit.
+            CreateOrUpdateParticleMat(SmokeMatPath, LitParticleShader, smokeTex, Color.white, additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            CreateOrUpdateParticleMat(DustMatPath, LitParticleShader, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f), additive: false, flipbook: true, softParticles: true, doubleSided: true);
             CreateOrUpdateParticleMat(FireMatPath, "Universal Render Pipeline/Particles/Unlit", fireTex, new Color(2.4f, 1.55f, 0.85f, 1f), additive: true, flipbook: true, softParticles: true, doubleSided: true);
             CreateOrUpdateParticleMat(MuzzleStarMatPath, "Universal Render Pipeline/Particles/Unlit", muzzleTex, new Color(2.8f, 1.85f, 0.9f, 1f), additive: true, flipbook: false, softParticles: false, doubleSided: true);
             CreateOrUpdateParticleMat(SparkMatPath, "Universal Render Pipeline/Particles/Unlit", sparkTex, new Color(3.6f, 2.2f, 0.95f, 1f), additive: true, flipbook: false, softParticles: false, doubleSided: true);
@@ -115,6 +116,20 @@ namespace TenTides.VFX.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[VFX] Generated all FX textures, meshes, and materials.");
+        }
+
+        private const string LitParticleShader = "Universal Render Pipeline/Particles/Lit";
+
+        /// <summary>
+        /// Chỉ chuyển Mat_Fx_Smoke và Mat_Fx_Dust sang Particles/Lit (giữ GUID, texture cũ), không sinh lại ảnh khác.
+        /// Các pool súng/xe/trực thăng đã có luồng Normal trong vertex stream nên khói được chiếu sáng đúng.
+        /// </summary>
+        public static void UpgradeSmokeMaterialsToLit()
+        {
+            Texture2D smokeTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SmokeTexPath);
+            CreateOrUpdateParticleMat(SmokeMatPath, LitParticleShader, smokeTex, Color.white, additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            CreateOrUpdateParticleMat(DustMatPath, LitParticleShader, smokeTex, new Color(0.95f, 0.92f, 0.86f, 1f), additive: false, flipbook: true, softParticles: true, doubleSided: true);
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("TenTides/VFX/Wire P2_Battle FX")]
@@ -248,6 +263,14 @@ namespace TenTides.VFX.Editor
             mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             mat.DisableKeyword("_ALPHAMODULATE_ON");
             mat.renderQueue = (int)RenderQueue.Transparent;
+
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0f);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+            if (mat.HasProperty("_ReceiveShadows"))
+            {
+                mat.SetFloat("_ReceiveShadows", 1f);
+                mat.DisableKeyword("_RECEIVE_SHADOWS_OFF");
+            }
 
             if (softParticles)
             {

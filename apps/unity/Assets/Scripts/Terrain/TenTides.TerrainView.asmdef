@@ -3,6 +3,7 @@
     "rootNamespace": "TenTides.TerrainView",
     "references": [
         "TenTides.Map",
+        "TenTides.Settings",
         "TenTides.Core"
     ],
     "includePlatforms": [],

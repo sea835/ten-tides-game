@@ -1,0 +1,660 @@
+key,vi,en,source
+common.team.blue,Phe Xanh,Blue Team,apps/unity/Assets/UI/Hud/BattleHud.uxml:20
+common.team.red,Phe Đỏ,Red Team,apps/unity/Assets/UI/Hud/BattleHud.uxml:38
+common.label.team,Đội,Team,apps/unity/Assets/UI/Hud/CommsHud.uxml:13
+common.label.room,Phòng,Room,apps/unity/Assets/Scripts/Comms/CommsController.cs:456
+common.label.ready,Sẵn sàng,Ready,apps/unity/Assets/UI/Hud/BattleHud.uxml:238
+common.label.scoreboard,BẢNG ĐIỂM,SCOREBOARD,apps/unity/Assets/UI/Hud/BattleHud.uxml:254
+common.label.leaveRoom,Rời phòng,Leave room,apps/unity/Assets/UI/Hud/BattleHud.uxml:282
+common.label.mode,Chế độ,Mode,apps/unity/Assets/UI/Hud/BattleHud.uxml:290
+common.label.startMatch,Bắt đầu trận,Start match,apps/unity/Assets/UI/Hud/BattleHud.uxml:301
+common.label.resume,Tiếp tục,Resume,apps/unity/Assets/UI/Hud/BattleHud.uxml:322
+common.label.settings,Cài đặt,Settings,apps/unity/Assets/UI/Hud/BattleHud.uxml:323
+common.label.youDied,Bạn đã gục,You are down,apps/unity/Assets/UI/Hud/BattleHud.uxml:280
+common.label.off,Tắt,Off,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:80
+common.label.on,Bật,On,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:292
+common.label.default,Mặc định,Default,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:208
+common.label.unlimited,Không giới hạn,Unlimited,apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:848
+common.level.low,Thấp,Low,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:142
+common.level.medium,Trung bình,Medium,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:143
+common.level.high,Cao,High,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:144
+common.label.random,Ngẫu nhiên,Random,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:93
+common.mode.battle50,Chiến trường 50 vs 50,Battlefield 50 vs 50,apps/unity/Assets/UI/Hud/BattleHud.uxml:293
+common.mode.naval,Hải chiến,Naval battle,apps/unity/Assets/Scripts/Comms/CommsScoreboard.cs:233
+common.mode.solo,Đấu đơn (Solo),Solo duel,apps/unity/Assets/Scripts/Comms/CommsScoreboard.cs:234
+common.item.grenade,Lựu đạn,Grenade,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:35
+common.item.bandage,Băng gạc,Bandage,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:39
+common.compass.n,B,N,apps/unity/Assets/Scripts/UI/HudView.cs:1723
+common.compass.e,Đ,E,apps/unity/Assets/Scripts/UI/HudView.cs:1726
+hud.battle.alivePlaceholder,100 còn sống,100 alive,apps/unity/Assets/UI/Hud/BattleHud.uxml:45
+hud.battle.killsPlaceholder,0 hạ gục,0 kills,apps/unity/Assets/UI/Hud/BattleHud.uxml:48
+hud.battle.zoneShrinkPlaceholder,Vùng thu hẹp sau 60s,Zone shrinks in 60s,apps/unity/Assets/UI/Hud/BattleHud.uxml:54
+hud.battle.zoneCapturingPlaceholder,Đồn A · Đang chiếm…,Outpost A · Capturing…,apps/unity/Assets/UI/Hud/BattleHud.uxml:64
+hud.battle.capsPlaceholder,0 xanh · 0 đỏ,0 blue · 0 red,apps/unity/Assets/UI/Hud/BattleHud.uxml:71
+hud.battle.alive,{0} còn sống,{0} alive,apps/unity/Assets/Scripts/UI/HudView.cs:870
+hud.battle.kills,{0} hạ gục,{0} kills,apps/unity/Assets/Scripts/UI/HudView.cs:879
+hud.battle.prep,Chuẩn bị · {0}s · B cửa hàng,Prepare · {0}s · B shop,apps/unity/Assets/Scripts/UI/HudView.cs:900
+hud.battle.zoneShrinking,Vùng an toàn đang thu hẹp · {0}s,Safe zone shrinking · {0}s,apps/unity/Assets/Scripts/UI/HudView.cs:904
+hud.battle.zoneShrinkIn,Vùng thu hẹp sau {0}s,Zone shrinks in {0}s,apps/unity/Assets/Scripts/UI/HudView.cs:908
+hud.battle.ammoCrateRefill,Hòm đạn dã chiến · đang tiếp đạn,Field ammo crate · resupplying,apps/unity/Assets/Scripts/UI/HudView.cs:1011
+hud.battle.contested,{0} · Đang giằng co!,{0} · Contested!,apps/unity/Assets/Scripts/UI/HudView.cs:1015
+hud.battle.capOwned,{0} · Phe mình đang giữ,{0} · Held by your team,apps/unity/Assets/Scripts/UI/HudView.cs:1019
+hud.battle.capLowering,{0} · Đang hạ cờ địch…,{0} · Taking down enemy flag…,apps/unity/Assets/Scripts/UI/HudView.cs:1023
+hud.battle.capturing,{0} · Đang chiếm…,{0} · Capturing…,apps/unity/Assets/Scripts/UI/HudView.cs:1027
+hud.battle.capCount,{0} xanh · {1} đỏ,{0} blue · {1} red,apps/unity/Assets/Scripts/UI/HudView.cs:1061
+hud.battle.hpInVehicle,TĂNG,TANK,apps/unity/Assets/Scripts/UI/HudView.cs:1210
+hud.battle.armorLevel,GIÁP Lv.{0},ARMOR Lv.{0},apps/unity/Assets/Scripts/UI/HudView.cs:1379
+hud.battle.armorNone,GIÁP –,ARMOR –,apps/unity/Assets/UI/Hud/BattleHud.uxml:140
+hud.battle.helmetLevel,MŨ Lv.{0},HELMET Lv.{0},apps/unity/Assets/Scripts/UI/HudView.cs:1405
+hud.battle.helmetNone,MŨ –,HELMET –,apps/unity/Assets/UI/Hud/BattleHud.uxml:146
+hud.battle.quickSlot4,4 NỔ ×0,4 FRAG ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:159
+hud.battle.quickSlot5,5 KHÓI ×0,5 SMOKE ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:160
+hud.battle.quickSlot6,6 CHOÁNG ×0,6 STUN ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:161
+hud.battle.quickSlot7,7 MÌN ×0,7 MINE ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:162
+hud.battle.quickSlot8,8 BĂNG ×0,8 BANDAGE ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:163
+hud.battle.quickSlot9,9 TÚI Y TẾ ×0,9 MEDKIT ×0,apps/unity/Assets/UI/Hud/BattleHud.uxml:164
+hud.battle.quickName4,4 NỔ,4 FRAG,apps/unity/Assets/Scripts/UI/HudView.cs:1421
+hud.battle.quickName5,5 KHÓI,5 SMOKE,apps/unity/Assets/Scripts/UI/HudView.cs:1422
+hud.battle.quickName6,6 CHOÁNG,6 STUN,apps/unity/Assets/Scripts/UI/HudView.cs:1423
+hud.battle.quickName7,7 MÌN,7 MINE,apps/unity/Assets/Scripts/UI/HudView.cs:1424
+hud.battle.quickName8,8 BĂNG,8 BANDAGE,apps/unity/Assets/Scripts/UI/HudView.cs:1425
+hud.battle.quickName9,9 TÚI Y TẾ,9 MEDKIT,apps/unity/Assets/Scripts/UI/HudView.cs:1426
+hud.battle.weaponStatic,M416 · LIÊN THANH · 5.56mm,M416 · AUTO · 5.56mm,apps/unity/Assets/UI/Hud/BattleHud.uxml:189
+hud.battle.fireAuto,LIÊN THANH,AUTO,apps/unity/Assets/Scripts/UI/HudModel.cs:356
+hud.battle.fireSingle,PHÓNG TỪNG QUẢ,SINGLE,apps/unity/Assets/Scripts/UI/HudModel.cs:358
+hud.battle.fireSemi,BÁN TỰ ĐỘNG,SEMI-AUTO,apps/unity/Assets/Scripts/UI/HudModel.cs:360
+hud.battle.squad,Đội hình,Squad,apps/unity/Assets/UI/Hud/BattleHud.uxml:89
+hud.battle.killedBy,BẠN BỊ HẠ BỞI,KILLED BY,apps/unity/Assets/UI/Hud/BattleHud.uxml:123
+hud.battle.shopHint,[B] cửa hàng,[B] shop,apps/unity/Assets/UI/Hud/BattleHud.uxml:132
+hud.battle.healing,Đang hồi máu…,Healing…,apps/unity/Assets/Scripts/Game/HudBinder.cs:199
+hud.battle.yourTeam,Đội của bạn,Your team,apps/unity/Assets/Scripts/Game/HudBinder.cs:338
+hud.battle.respawn,Hồi sinh,Respawn,apps/unity/Assets/UI/Hud/BattleHud.uxml:261
+hud.battle.pickClass,Chọn lớp lính (phím 1–5),Choose class (keys 1–5),apps/unity/Assets/UI/Hud/BattleHud.uxml:262
+hud.battle.spawnPoint,Điểm hồi sinh,Spawn point,apps/unity/Assets/UI/Hud/BattleHud.uxml:271
+hud.battle.deploy,Xuất kích,Deploy,apps/unity/Assets/UI/Hud/BattleHud.uxml:273
+hud.battle.lobbyTitle,SẢNH CHỜ,LOBBY,apps/unity/Assets/UI/Hud/BattleHud.uxml:288
+hud.battle.matchOver,KẾT THÚC TRẬN,MATCH OVER,apps/unity/Assets/UI/Hud/BattleHud.uxml:308
+hud.battle.newMatch,Chơi trận mới,New match,apps/unity/Assets/UI/Hud/BattleHud.uxml:313
+hud.battle.paused,TẠM DỪNG,PAUSED,apps/unity/Assets/UI/Hud/BattleHud.uxml:321
+hud.battle.pauseHint,Esc: tiếp tục · Tab: bảng điểm,Esc: resume · Tab: scoreboard,apps/unity/Assets/UI/Hud/BattleHud.uxml:325
+hud.battle.joinRoom,Vào phòng,Join room,apps/unity/Assets/UI/Hud/BattleHud.uxml:332
+hud.battle.headshot,Phát vào đầu,Headshot,apps/unity/Assets/Scripts/UI/HudView.cs:1618
+hud.battle.headshotSub,{0} · phát vào đầu,{0} · headshot,apps/unity/Assets/Scripts/UI/HudView.cs:1618
+hud.battle.outsideZone,Bạn đang ở ngoài vùng an toàn · cách {0} m · chạy vào trong vòng!,You are outside the safe zone · {0} m away · run back inside!,apps/unity/Assets/Scripts/UI/HudView.cs:1588
+hud.vehicle.tank,Xe tăng,Tank,apps/unity/Assets/UI/Hud/BattleHud.uxml:210
+hud.vehicle.armor,Giáp,Armor,apps/unity/Assets/UI/Hud/BattleHud.uxml:226
+hud.vehicle.gun105,Pháo 105mm,105mm gun,apps/unity/Assets/UI/Hud/BattleHud.uxml:234
+hud.vehicle.turretMax,Giá súng đã xoay hết cỡ,Turret at full traverse,apps/unity/Assets/UI/Hud/BattleHud.uxml:204
+hud.vehicle.enterTankPrompt,[E / F] Lên xe tăng,[E / F] Enter tank,apps/unity/Assets/UI/Hud/BattleHud.uxml:196
+hud.vehicle.mortarShell,Đạn cối,Mortar shell,apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:271
+hud.vehicle.m2mg,Đại liên M2,M2 machine gun,apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:271
+hud.vehicle.tracksBroken,⚠ Đứt xích — chỉ quay tại chỗ ({0}s),⚠ Tracks broken — can only pivot in place ({0}s),apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:301
+hud.vehicle.mortarInfo,Góc ngẩng {0}° · Hướng {1}° · Tầm {2} m · Bay {3} s,Elevation {0}° · Bearing {1}° · Range {2} m · Flight {3} s,apps/unity/Assets/Scripts/Vehicles/VehicleHudController.cs:319
+hud.vehicle.kindRecon,Xe trinh sát,Recon vehicle,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:95
+hud.vehicle.kindPatrol,Thuyền tuần tra,Patrol boat,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:96
+hud.vehicle.kindRhib,Xuồng cao tốc,RHIB,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:97
+hud.vehicle.kindHmg,Ổ đại liên,Machine-gun nest,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:98
+hud.vehicle.kindMortar,Cối 82mm,82mm mortar,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:99
+hud.vehicle.seatDriver,Lái xe,Driver,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+hud.vehicle.seatCoDriver,Phụ xe,Co-driver,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+hud.vehicle.seatGunner,Xạ thủ,Gunner,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+hud.vehicle.seatRear,Ghế sau,Rear seat,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:108
+hud.vehicle.seatBoatDriver,Lái thuyền,Boat driver,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+hud.vehicle.seatBowGunner,Xạ thủ mũi,Bow gunner,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+hud.vehicle.seatStarboard,Mạn phải,Starboard,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+hud.vehicle.seatPort,Mạn trái,Port,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+hud.vehicle.seatAft,Khoang sau,Aft cabin,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:109
+hud.vehicle.seatRhibDriver,Lái xuồng,RHIB driver,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:110
+hud.vehicle.seatMgGunner,Xạ thủ đại liên,Machine gunner,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:111
+hud.vehicle.seatMortarCrew,Pháo thủ cối,Mortar crew,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:112
+hud.vehicle.seatCommander,Chỉ huy & Pháo thủ,Commander & gunner,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:113
+hud.vehicle.enterMg,Vào ổ đại liên,Enter machine-gun nest,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:121
+hud.vehicle.enterMortar,Vào vị trí cối 82mm,Take position at 82mm mortar,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:122
+hud.vehicle.enterTank,Lên xe tăng,Board tank,apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:123
+hud.vehicle.enterFormat,Lên {0} · {1},Board {0} · {1},apps/unity/Assets/Scripts/Vehicles/VehicleUtils.cs:127
+hud.air.enterPrompt,[E / F] Lên trực thăng · Phi công,[E / F] Board helicopter · Pilot,apps/unity/Assets/UI/Hud/AirHud.uxml:7
+hud.air.title,Trực thăng,Helicopter,apps/unity/Assets/UI/Hud/AirHud.uxml:24
+hud.air.altitudePlaceholder,Độ cao 0 m,Altitude 0 m,apps/unity/Assets/UI/Hud/AirHud.uxml:26
+hud.air.altitude,Độ cao {0} m,Altitude {0} m,apps/unity/Assets/Scripts/Air/AirHudController.cs:239
+hud.air.airframe,Thân máy bay,Airframe,apps/unity/Assets/UI/Hud/AirHud.uxml:33
+hud.air.flares,Pháo sáng 6/6,Flares 6/6,apps/unity/Assets/UI/Hud/AirHud.uxml:42
+hud.air.flaresLive,Pháo sáng {0}/{1}{2},Flares {0}/{1}{2},apps/unity/Assets/Scripts/Air/AirHudController.cs:293
+hud.air.waiting, (chờ), (waiting),apps/unity/Assets/Scripts/Air/AirHudController.cs:292
+hud.air.aimHint,Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá,Aim (right mouse) and hold the reticle on an enemy helicopter to lock,apps/unity/Assets/UI/Hud/AirHud.uxml:55
+hud.air.locked,ĐÃ KHOÁ — BẮN!,LOCKED — FIRE!,apps/unity/Assets/Scripts/Air/AirHudController.cs:357
+hud.air.locking,Đang khoá… {0}%,Locking… {0}%,apps/unity/Assets/Scripts/Air/AirHudController.cs:359
+hud.comms.radioHint,Bộ đàm · thả ~ để nói,Radio · release ~ to talk,apps/unity/Assets/UI/Hud/CommsHud.uxml:23
+hud.comms.pingHint,Đánh dấu · thả chuột giữa,Mark · release middle mouse,apps/unity/Assets/UI/Hud/CommsHud.uxml:31
+hud.comms.killcam,Kẻ hạ · Súng · 0 m,Killer · Gun · 0 m,apps/unity/Assets/UI/Hud/CommsHud.uxml:46
+hud.comms.skipKillcam,Bỏ qua [Space],Skip [Space],apps/unity/Assets/UI/Hud/CommsHud.uxml:47
+hud.comms.spectating,Đang xem,Spectating,apps/unity/Assets/UI/Hud/CommsHud.uxml:59
+hud.comms.teammates,Đồng đội,Teammates,apps/unity/Assets/UI/Hud/CommsHud.uxml:60
+hud.comms.spectateHint,Q/E hoặc chuột trái/phải: đổi người · Space: camera tự do,Q/E or left/right click: switch player · Space: free camera,apps/unity/Assets/UI/Hud/CommsHud.uxml:67
+hud.comms.freeCamHint,"Q/E hoặc chuột trái/phải: đổi người · Space thôi bay · WASD bay, Shift nhanh","Q/E or left/right click: switch player · Space stop flying · WASD to fly, Shift to go faster",apps/unity/Assets/Scripts/Comms/CommsHudController.cs:597
+hud.comms.spectateHintSquad,Q/E hoặc chuột trái/phải: đổi người{0} · Space camera tự do,Q/E or left/right click: switch player{0} · Space free camera,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:598
+hud.comms.squadMine, (đội mình), (your squad),apps/unity/Assets/Scripts/Comms/CommsHudController.cs:598
+hud.comms.scoreboardSub,Chiến trường 50 vs 50 · 10:00,Battlefield 50 vs 50 · 10:00,apps/unity/Assets/UI/Hud/CommsHud.uxml:75
+hud.comms.blueTitle,PHE XANH,BLUE TEAM,apps/unity/Assets/UI/Hud/CommsHud.uxml:81
+hud.comms.redTitle,PHE ĐỎ,RED TEAM,apps/unity/Assets/UI/Hud/CommsHud.uxml:97
+hud.comms.playersTitle,NGƯỜI CHƠI,PLAYERS,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:628
+hud.comms.blueStats,Vé: 300 · Sống: 0,Tickets: 300 · Alive: 0,apps/unity/Assets/UI/Hud/CommsHud.uxml:82
+hud.comms.ticketsAlive,Vé: {0} · Sống: {1},Tickets: {0} · Alive: {1},apps/unity/Assets/Scripts/Comms/CommsHudController.cs:634
+hud.comms.alive,Sống: {0},Alive: {0},apps/unity/Assets/Scripts/Comms/CommsHudController.cs:635
+hud.comms.colName,TÊN,NAME,apps/unity/Assets/UI/Hud/CommsHud.uxml:85
+hud.comms.colScore,ĐIỂM,SCORE,apps/unity/Assets/UI/Hud/CommsHud.uxml:88
+hud.comms.channelSquadRoom,Đội / Phòng,Squad / Room,apps/unity/Assets/Scripts/Comms/CommsHudSnapshot.cs:77
+hud.comms.channelSquadMatch,Đội / Trận,Squad / Match,apps/unity/Assets/Scripts/Comms/CommsController.cs:456
+hud.comms.chanGhost,[Hồn ma],[Ghost],apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+hud.comms.chanCamp,[Trại],[Camp],apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+hud.comms.chanTeam,[Đội],[Team],apps/unity/Assets/Scripts/Comms/CommsHudController.cs:444
+hud.comms.headshotSuffix, · vào đầu, · headshot,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:529
+hud.comms.spectatingMatch,Đang xem trận,Watching match,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:562
+hud.comms.freeCam,Camera tự do,Free camera,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:563
+hud.comms.noOneToWatch,Không còn ai để xem,No one left to watch,apps/unity/Assets/Scripts/Comms/CommsHudController.cs:563
+hud.comms.armorSuffix, · giáp {0}, · armor {0},apps/unity/Assets/Scripts/Comms/CommsHudController.cs:587
+hud.comms.helmetSuffix, · mũ {0}, · helmet {0},apps/unity/Assets/Scripts/Comms/CommsHudController.cs:588
+hud.comms.youSuffix, (bạn), (you),apps/unity/Assets/Scripts/Comms/CommsHudController.cs:665
+hud.comms.causeGas,vùng độc,gas zone,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:23
+hud.comms.causeMine,mìn,mine,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:24
+hud.comms.causeGrenade,lựu đạn,grenade,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:25
+hud.comms.causeTankShell,pháo xe tăng,tank shell,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:27
+hud.comms.causeCollapse,nhà sập,collapsed building,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:28
+hud.comms.causeArtillery,mưa pháo,artillery barrage,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:29
+hud.comms.itemJuggernaut,Giáp Juggernaut,Juggernaut armor,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:34
+hud.comms.itemSmoke,Bom khói,Smoke grenade,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:36
+hud.comms.itemStun,Bom choáng,Stun grenade,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:37
+hud.comms.itemMine,Mìn,Mine,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:38
+hud.comms.itemMedkit,Hộp cứu thương,Medkit,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:40
+hud.comms.armorLv1,Áo giáp cấp 1,Armor Lv 1,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+hud.comms.armorLv2,Áo giáp cấp 2,Armor Lv 2,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+hud.comms.armorLv3,Áo giáp cấp 3,Armor Lv 3,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:43
+hud.comms.helmetLv1,Mũ cấp 1,Helmet Lv 1,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+hud.comms.helmetLv2,Mũ cấp 2,Helmet Lv 2,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+hud.comms.helmetLv3,Mũ cấp 3,Helmet Lv 3,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:44
+hud.gadget.spotHint,"×4 · Chuột trái: đánh dấu địch, xe địch cho cả đội (15 giây)",×4 · Left click: mark enemies and enemy vehicles for the whole squad (15 s),apps/unity/Assets/UI/Hud/GadgetHud.uxml:11
+hud.gadget.spotHintDyn,"×{0} · Chuột trái: đánh dấu địch, xe địch cho cả đội ({1} giây)",×{0} · Left click: mark enemies and enemy vehicles for the whole squad ({1} s),apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:184
+hud.gadget.receivingAmmo,▤ Đang nhận tiếp tế đạn dược,▤ Receiving ammo resupply,apps/unity/Assets/UI/Hud/GadgetHud.uxml:24
+hud.gadget.repairHint,🔧 Đứng sát xe phe mình bị hư để sửa,🔧 Stand next to a damaged friendly vehicle to repair it,apps/unity/Assets/UI/Hud/GadgetHud.uxml:29
+hud.gadget.assault,▲ Đột Kích,▲ Assault,apps/unity/Assets/UI/Hud/GadgetHud.uxml:40
+hud.gadget.adrenalineSyringe,Bơm tiêm Adrenaline,Adrenaline syringe,apps/unity/Assets/UI/Hud/GadgetHud.uxml:44
+hud.gadget.m203,Phóng lựu M203,M203 grenade launcher,apps/unity/Assets/UI/Hud/GadgetHud.uxml:51
+hud.gadget.unequipHint,Phím 0: rút khí tài,Key 0: unequip gadget,apps/unity/Assets/UI/Hud/GadgetHud.uxml:56
+hud.gadget.repairing,🔧 Đang sửa xe,🔧 Repairing vehicle,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:233
+hud.gadget.repairHold,🔧 Giữ chuột trái để sửa xe,🔧 Hold left click to repair vehicle,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:233
+hud.gadget.placeHint,Chuột trái: đặt xuống,Left click: place,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:272
+hud.gadget.invalidSpot,Vị trí đặt không hợp lệ,Invalid placement spot,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:272
+hud.naval.blueFleet,Hạm đội Xanh · Thiết giáp hạm,Blue Fleet · Battleship,apps/unity/Assets/UI/Hud/NavalHud.uxml:7
+hud.naval.redFleet,Hạm đội Đỏ · Tàu khu trục,Red Fleet · Destroyer,apps/unity/Assets/UI/Hud/NavalHud.uxml:20
+hud.naval.battleshipStatic,Thiết giáp hạm · 0 hl/g · máy 0%,Battleship · 0 hl/g · engine 0%,apps/unity/Assets/UI/Hud/NavalHud.uxml:31
+hud.naval.onFire,"Tàu đang cháy: tới đám cháy, giữ F để dập.","Ship on fire: go to the fire, hold F to put it out.",apps/unity/Assets/UI/Hud/NavalHud.uxml:33
+hud.naval.captain,Thuyền trưởng,Captain,apps/unity/Assets/UI/Hud/NavalHud.uxml:38
+hud.naval.throttleFullReverse,Lùi hết,Full reverse,apps/unity/Assets/UI/Hud/NavalHud.uxml:43
+hud.naval.throttleReverse,Lùi,Reverse,apps/unity/Assets/UI/Hud/NavalHud.uxml:44
+hud.naval.throttleStop,Dừng,Stop,apps/unity/Assets/UI/Hud/NavalHud.uxml:45
+hud.naval.throttleSlow,Chậm,Slow,apps/unity/Assets/UI/Hud/NavalHud.uxml:46
+hud.naval.throttleHalf,Nửa,Half,apps/unity/Assets/UI/Hud/NavalHud.uxml:47
+hud.naval.throttleFull,Mạnh,Full,apps/unity/Assets/UI/Hud/NavalHud.uxml:48
+hud.naval.throttleMax,Hết,Max,apps/unity/Assets/UI/Hud/NavalHud.uxml:49
+hud.naval.helmHint,Đi tới bàn điều khiển (vòng sáng trên boong) rồi bấm F để vào vị trí. Giữ F cạnh đám cháy để dập lửa.,Walk to the helm (light ring on deck) and press F to take position. Hold F next to a fire to put it out.,apps/unity/Assets/UI/Hud/NavalHud.uxml:73
+hud.naval.respawnStatic,Hồi sinh trên tàu sau 9 giây,Respawn on the ship after 9 seconds,apps/unity/Assets/UI/Hud/NavalHud.uxml:77
+hud.naval.leadTarget,đón đầu,lead,apps/unity/Assets/UI/Hud/NavalHud.uxml:86
+hud.naval.prepare,Chuẩn bị,Preparing,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:111
+hud.naval.ownShipSunk,Tàu mình đã chìm,Your ship has sunk,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:167
+hud.naval.respawnCountdown,Hồi sinh trên tàu sau {0} giây,Respawn on the ship after {0} s,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:168
+hud.naval.ownShipTag, (tàu mình), (own ship),apps/unity/Assets/Scripts/Naval/NavalHudController.cs:329
+hud.naval.sunk,ĐÃ CHÌM,SUNK,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:340
+hud.naval.fireCount,Cháy ({0}),Fire ({0}),apps/unity/Assets/Scripts/Naval/NavalHudController.cs:344
+hud.naval.submerged,đang lặn,submerged,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:345
+hud.naval.decoy,mồi nhử,decoy,apps/unity/Assets/Scripts/Naval/NavalHudController.cs:346
+hud.streak.doubleKill,Hạ kép,Double kill,apps/unity/Assets/UI/Hud/StreakHud.uxml:7
+hud.streak.chainStatic,Chuỗi 2 · Trong mạng: 2,Chain 2 · Life kills: 2,apps/unity/Assets/UI/Hud/StreakHud.uxml:8
+hud.streak.supportHint,[K] Chi viện,[K] Support,apps/unity/Assets/UI/Hud/StreakHud.uxml:22
+hud.streak.artillery1200,[2] Pháo 1200,[2] Artillery 1200,apps/unity/Assets/UI/Hud/StreakHud.uxml:27
+hud.streak.resupply2000,[3] Tiếp tế 2000,[3] Resupply 2000,apps/unity/Assets/UI/Hud/StreakHud.uxml:28
+hud.streak.tacticalStatic,Chi viện chiến thuật · ⚡ 0,Tactical support · ⚡ 0,apps/unity/Assets/UI/Hud/StreakHud.uxml:42
+hud.streak.tacticalPoints,Chi viện chiến thuật · ⚡ {0},Tactical support · ⚡ {0},apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:145
+hud.streak.uavName,UAV Trinh Sát,Recon UAV,apps/unity/Assets/UI/Hud/StreakHud.uxml:47
+hud.streak.uavDesc,Thấy mọi kẻ địch trên bản đồ 20s,Spot every enemy on the map for 20s,apps/unity/Assets/UI/Hud/StreakHud.uxml:48
+hud.streak.artilleryName,Mưa Pháo Kích,Artillery Barrage,apps/unity/Assets/UI/Hud/StreakHud.uxml:56
+hud.streak.artilleryDesc,5 loạt đạn pháo dội xuống quanh khói đỏ,5 shell salvos land around the red smoke,apps/unity/Assets/UI/Hud/StreakHud.uxml:57
+hud.streak.supplyName,Hòm Tiếp Tế Siêu Cấp,Super Resupply Crate,apps/unity/Assets/UI/Hud/StreakHud.uxml:65
+hud.streak.supplyDesc,Thả dù Juggernaut + Minigun hoặc TOW,Parachute drop: Juggernaut + Minigun or TOW,apps/unity/Assets/UI/Hud/StreakHud.uxml:66
+hud.streak.pickHint,[1]–[3] chọn · [K] / [Esc] đóng,[1]–[3] select · [K] / [Esc] close,apps/unity/Assets/UI/Hud/StreakHud.uxml:71
+hud.streak.targetStatic,Chấm toạ độ: Mưa Pháo Kích,Mark coordinates: Artillery Barrage,apps/unity/Assets/UI/Hud/StreakHud.uxml:76
+hud.streak.targetPrompt,Chấm toạ độ: {0},Mark coordinates: {0},apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:285
+hud.streak.coordStatic,"Toạ độ (0, 0) · Cách 60 m","Coordinates (0, 0) · 60 m away",apps/unity/Assets/UI/Hud/StreakHud.uxml:77
+hud.streak.dropStatic,[Tab] Đồ thả: Giáp Juggernaut + Minigun,[Tab] Drop: Juggernaut armor + Minigun,apps/unity/Assets/UI/Hud/StreakHud.uxml:78
+hud.streak.readyToCall,Sẵn sàng gọi,Ready to call,apps/unity/Assets/UI/Hud/StreakHud.uxml:79
+hud.streak.confirmHint,[Enter] / Chuột trái gọi · [Esc] huỷ,[Enter] / Left click to call · [Esc] cancel,apps/unity/Assets/UI/Hud/StreakHud.uxml:80
+hud.streak.artilleryPip,[2] Pháo,[2] Artillery,apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:149
+hud.streak.resupplyPip,[3] Tiếp tế,[3] Resupply,apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:150
+hud.streak.uavFlying,UAV Trinh Sát đang bay · {0}s,Recon UAV flying · {0}s,apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:157
+hud.streak.chainLive,Chuỗi {0} · Trong mạng: {1},Chain {0} · Life kills: {1},apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:197
+hud.streak.towDesc,Tên lửa TOW dẫn đường,Guided TOW missile,apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:297
+hud.streak.juggMinigun,Giáp Juggernaut + Minigun,Juggernaut armor + Minigun,apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:298
+hud.streak.dropPick,[Tab] Đồ thả: {0},[Tab] Drop: {0},apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:299
+hud.streak.coordLive,"Toạ độ ({0}, {1}) · Cách {2} m","Coordinates ({0}, {1}) · {2} m away",apps/unity/Assets/Scripts/Destruction/StreakHudController.cs:310
+hud.demo.feedCapture,Phe mình chiếm Cứ điểm B,Your team captured Outpost B,apps/unity/Assets/Scripts/UI/HudDemo.cs:132
+hud.demo.squad,Tổ Alfa · Tiến công B,Squad Alfa · Attack B,apps/unity/Assets/Scripts/UI/HudDemo.cs:135
+hud.demo.locPort,Cảng Tây,West Harbor,apps/unity/Assets/Scripts/UI/HudDemo.cs:142
+hud.demo.locRadar,Đồi Radar,Radar Hill,apps/unity/Assets/Scripts/UI/HudDemo.cs:143
+hud.demo.locCrossroads,Ngã Ba,Crossroads,apps/unity/Assets/Scripts/UI/HudDemo.cs:144
+hud.demo.locAmmo,Kho Đạn,Ammo Depot,apps/unity/Assets/Scripts/UI/HudDemo.cs:145
+hud.demo.locDock,Bến Tàu,Docks,apps/unity/Assets/Scripts/UI/HudDemo.cs:146
+hud.demo.soldier1,Minh Đột Kích,Minh Đột Kích,apps/unity/Assets/Scripts/UI/HudDemo.cs:164
+hud.demo.soldier2,Lan Bắn Tỉa,Lan Bắn Tỉa,apps/unity/Assets/Scripts/UI/HudDemo.cs:165
+hud.demo.soldier3,Hùng Quân Nhu,Hùng Quân Nhu,apps/unity/Assets/Scripts/UI/HudDemo.cs:166
+hud.demo.soldier4,Tú Kỹ Thuật,Tú Kỹ Thuật,apps/unity/Assets/Scripts/UI/HudDemo.cs:167
+hud.demo.you,Bạn,You,apps/unity/Assets/Scripts/UI/HudDemo.cs:170
+lobby.header.tagline,Bắn súng nhiều người chơi,Multiplayer shooter,apps/unity/Assets/UI/Lobby/Lobby.uxml:9
+lobby.form.nameLabel,Tên chiến sĩ,Soldier name,apps/unity/Assets/UI/Lobby/Lobby.uxml:11
+lobby.room.createRoom,Tạo phòng mới,Create new room,apps/unity/Assets/UI/Lobby/Lobby.uxml:14
+lobby.room.joinByCode,Vào phòng bằng mã,Join room by code,apps/unity/Assets/UI/Lobby/Lobby.uxml:18
+lobby.room.join,Vào,Join,apps/unity/Assets/UI/Lobby/Lobby.uxml:21
+lobby.room.rejoin,Vào lại phòng cũ,Rejoin previous room,apps/unity/Assets/UI/Lobby/Lobby.uxml:24
+lobby.room.copyTip,Bấm để chép mã phòng,Click to copy room code,apps/unity/Assets/UI/Lobby/Lobby.uxml:35
+lobby.player.players,Người chơi,Players,apps/unity/Assets/UI/Lobby/Lobby.uxml:44
+lobby.match.map,Bản đồ chiến trường,Battlefield map,apps/unity/Assets/UI/Lobby/Lobby.uxml:54
+lobby.player.botCount,Số máy,Bots,apps/unity/Assets/UI/Lobby/Lobby.uxml:60
+lobby.match.tickets,Vé quân,Tickets,apps/unity/Assets/UI/Lobby/Lobby.uxml:66
+lobby.match.weather,Thời tiết,Weather,apps/unity/Assets/UI/Lobby/Lobby.uxml:73
+lobby.match.timeOfDay,Giờ trong ngày,Time of day,apps/unity/Assets/UI/Lobby/Lobby.uxml:76
+lobby.match.vehicles,"Xe cơ giới (xe tăng, jeep, thuyền, trực thăng)","Vehicles (tanks, jeeps, boats, helicopters)",apps/unity/Assets/UI/Lobby/Lobby.uxml:79
+lobby.match.pickTeam,Chọn phe,Pick team,apps/unity/Assets/UI/Lobby/Lobby.uxml:82
+lobby.match.classRespawn,Lớp lính (hồi sinh tới),Soldier class (next respawn),apps/unity/Assets/UI/Lobby/Lobby.uxml:87
+lobby.mode.survival,Sinh tồn sa trường,Battlefield survival,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:81
+lobby.mode.squadCommand,Chỉ huy tiểu đội,Squad command,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:82
+lobby.mode.battle50v50,Đại chiến 50v50,Grand battle 50v50,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:83
+lobby.mode.naval3v3,Hải chiến 3v3,Naval battle 3v3,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:84
+lobby.weather.sunny,Nắng,Sunny,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:94
+lobby.weather.cloudy,Nhiều mây,Cloudy,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:95
+lobby.weather.rain,Mưa,Rain,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:96
+lobby.weather.fog,Sương mù,Fog,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:97
+lobby.weather.storm,Bão,Storm,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:98
+lobby.weather.snow,Tuyết,Snow,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:99
+lobby.time.dawn,Bình minh,Dawn,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:109
+lobby.time.day,Ban ngày,Day,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:110
+lobby.time.dusk,Hoàng hôn,Dusk,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:111
+lobby.time.night,Ban đêm,Night,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:112
+lobby.map.songXanh,Tiền Tuyến Sông Xanh,Tiền Tuyến Sông Xanh,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:121
+lobby.map.dienBien,Lòng Chảo Điện Biên,Lòng Chảo Điện Biên,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:122
+lobby.map.omaha,Bãi Omaha,Bãi Omaha,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:123
+lobby.map.verdun,Địa Ngục Verdun,Địa Ngục Verdun,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:124
+lobby.map.stalingrad,Thành Phố Stalingrad,Thành Phố Stalingrad,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:125
+lobby.map.elAlamein,Sa Mạc El Alamein,Sa Mạc El Alamein,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:126
+lobby.map.phaDin,Sống Núi Pha Đin,Sống Núi Pha Đin,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:127
+lobby.err.notFound,Không tìm thấy phòng với mã này.,Room not found for this code.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:145
+lobby.err.full,Phòng đã đủ người hoặc ván đã bắt đầu.,Room is full or the match has started.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:146
+lobby.err.noServer,Không kết nối được tới server. Server đã chạy chưa?,Cannot reach the server. Is it running?,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:147
+lobby.err.generic,"Có lỗi, thử lại sau.",Something went wrong. Try again later.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:148
+lobby.err.nameLength,Tên phải từ 1 đến 20 ký tự.,Name must be 1 to 20 characters.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:210
+lobby.room.creating,Đang tạo phòng...,Creating room...,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:217
+lobby.err.codeFormat,"Mã phòng gồm 4 ký tự (chữ và số, không có O, 0, I, 1, L).","Room code is 4 characters (letters and digits; no O, 0, I, 1 or L).",apps/unity/Assets/Scripts/Lobby/LobbyView.cs:225
+lobby.err.enterName,Nhập tên trước khi vào phòng.,Enter a name before joining a room.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:231
+lobby.room.joinSide,Vào ,Join ,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:184
+lobby.room.joiningRoom,Đang vào phòng ,Joining room ,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:236
+lobby.room.rejoining,Đang vào lại phòng cũ...,Rejoining previous room...,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:242
+lobby.err.rejoinFailed,Phòng cũ đã đóng hoặc không còn chỗ.,The previous room is closed or full.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:246
+lobby.roomCopied.prefix,Đã chép mã phòng ,Room code copied: ,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:333
+lobby.roomCopied.suffix,. Gửi cho bạn bè để họ vào.,. Send it to friends so they can join.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:333
+lobby.err.serverRefused,Server từ chối: ,Server refused: ,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:385
+lobby.room.roomCodeLabel,Mã phòng  ,Room code  ,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:419
+lobby.hint.host,"Bạn là chủ phòng: chọn chế độ và cấu hình, rồi bấm Bắt đầu trận.","You are the host: choose the mode and settings, then press Start match.",apps/unity/Assets/Scripts/Lobby/LobbyView.cs:421
+lobby.hint.guest,Chờ chủ phòng chọn chế độ và bắt đầu trận. Bạn có thể chọn phe và lớp lính.,Waiting for the host to choose a mode and start. You can pick a team and class.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:422
+lobby.player.botsPerTeam,Số máy mỗi phe,Bots per team,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:430
+lobby.player.defaultName,Chiến sĩ,Soldier,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:490
+lobby.tag.host,chủ phòng,host,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:491
+lobby.tag.you,bạn,you,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:492
+lobby.tag.bot,máy,bot,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:493
+lobby.tag.disconnected,mất kết nối,disconnected,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:494
+lobby.player.playersTitle,"Người chơi ({0} người, {1} máy)","Players ({0} players, {1} bots)",apps/unity/Assets/Scripts/Lobby/LobbyView.cs:503
+lobby.player.playersTitleHumans,Người chơi ({0} người),Players ({0} players),apps/unity/Assets/Scripts/Lobby/LobbyView.cs:503
+settings.header.title,CÀI ĐẶT,SETTINGS,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:9
+settings.header.autoSaveNote,Thay đổi được áp dụng ngay và tự động lưu,Changes apply immediately and save automatically,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:10
+settings.header.navHint,Q / E · LB / RB đổi mục  |  Esc đóng,Q / E · LB / RB switch tab  |  Esc close,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:12
+settings.tab.controls,Điều khiển,Controls,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:18
+settings.tab.graphics,Đồ hoạ,Graphics,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:19
+settings.tab.audio,Âm thanh,Audio,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:20
+settings.tab.keys,Phím,Keys,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:21
+settings.tab.accessibility,Trợ năng,Accessibility,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:22
+settings.conflict.title,Phát hiện trùng phím,Duplicate key detected,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:27
+settings.conflict.swap,Đổi chỗ,Swap,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:28
+settings.conflict.clearOld,Xoá phím cũ,Clear old key,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:29
+settings.conflict.keepBoth,Giữ cả hai,Keep both,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:30
+common.action.undo,Hoàn tác,Undo,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:31
+settings.section.mouseAim,CHUỘT & NGẮM BẮN,MOUSE & AIM,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:38
+settings.mouse.mouseSensitivity,Độ nhạy chuột,Mouse sensitivity,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:42
+settings.mouse.mouseSensitivityDesc,Tốc độ xoay góc nhìn thường (chuột và cần gạt),Look turn speed (mouse and stick),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:43
+settings.mouse.adsSensitivity,Độ nhạy khi ngắm (ADS),ADS sensitivity,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:53
+settings.mouse.adsSensitivityDesc,Nhân thêm khi ngắm đầu ruồi hoặc chấm đỏ,Multiplier when aiming with iron sights or a red dot,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:54
+settings.mouse.scopeSensitivity,Độ nhạy ống ngắm,Scope sensitivity,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:64
+settings.mouse.scopeSensitivityDesc,Áp dụng khi dùng ống ngắm phóng đại ≥ 3×,Applies when using a scope at 3× zoom or higher,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:65
+settings.mouse.invertY,Đảo trục dọc (Y),Invert vertical axis (Y),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:75
+settings.mouse.invertYDesc,Kéo chuột xuống để ngẩng lên (kiểu máy bay),Pull mouse down to look up (flight-sim style),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:76
+settings.mouse.toggleAds,Bấm để ngắm (Toggle ADS),Press to aim (toggle ADS),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:86
+settings.mouse.toggleAdsDesc,Bấm một lần để bật/tắt ngắm thay vì giữ chuột phải,Press once to turn aim on or off instead of holding right mouse,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:87
+settings.section.camera,CAMERA,CAMERA,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:95
+settings.camera.fov,Góc nhìn dọc (FOV),Vertical field of view (FOV),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:99
+settings.camera.fovDesc,Góc nhìn camera 55°–100° dọc,Camera vertical FOV 55°–100°,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:100
+settings.camera.smoothing,Làm mượt camera,Camera smoothing,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:110
+settings.camera.smoothingDesc,Giảm giật cục chuột (0% tắt hoàn toàn),Reduces mouse jerkiness (0% turns it off completely),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:111
+settings.camera.headBob,Nhún camera khi di chuyển,Camera bob while moving,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:121
+settings.camera.headBobDesc,Độ lắc theo nhịp bước chân và tiếp đất,Sway with footsteps and landings,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:122
+settings.section.qualityDisplay,CHẤT LƯỢNG & MÀN HÌNH,QUALITY & DISPLAY,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:133
+settings.graphics.quality,Chất lượng đồ hoạ,Graphics quality,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:137
+settings.graphics.qualityDesc,"Mức đổ bóng, hậu kỳ và khoảng cách chi tiết","Shadows, post-processing and detail distance",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:138
+settings.graphics.displayMode,Chế độ hiển thị,Display mode,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:151
+settings.graphics.displayModeDesc,"Toàn màn hình viền, độc quyền hoặc cửa sổ","Borderless, exclusive full screen or windowed",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:152
+settings.mode.borderless,Không viền,Borderless,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:156
+settings.mode.fullscreen,Toàn màn hình,Fullscreen,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:157
+settings.mode.windowed,Cửa sổ,Windowed,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:158
+settings.graphics.resolution,Độ phân giải,Resolution,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:165
+settings.graphics.resolutionDesc,Độ phân giải cửa sổ / màn hình (áp dụng ở bản build),Window / screen resolution (applies in builds),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:166
+settings.resolution.native,Theo màn hình,Match display,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:171
+settings.section.frameUrp,KHUNG HÌNH & URP,FRAME RATE & URP,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:177
+settings.graphics.vsync,Đồng bộ dọc (VSync),Vertical sync (VSync),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:181
+settings.graphics.vsyncDesc,Khoá nhịp khung hình theo tần số quét màn hình,Locks frame rate to the display refresh rate,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:182
+settings.graphics.fpsCap,Giới hạn FPS,FPS limit,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:192
+settings.graphics.fpsCapDesc,Đặt 0 (Không giới hạn) hoặc 30–360 FPS khi tắt VSync,Set 0 (unlimited) or 30–360 FPS when VSync is off,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:193
+settings.graphics.fpsCapVsync,Theo VSync,Follows VSync,apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:848
+settings.graphics.renderScale,Tỉ lệ kết xuất (Render Scale),Render scale,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:203
+settings.graphics.renderScaleDesc,Áp dụng ở mức Thấp / Trung bình; đặt dưới 50% để dùng mặc định,Applies at Low / Medium; set below 50% to use the default,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:204
+settings.graphics.stp,Nâng độ phân giải STP,STP upscaling,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:214
+settings.graphics.stpDesc,Temporal Upscaling của Unity 6 (chỉ áp dụng ở Thấp / Trung bình),Unity 6 temporal upscaling (Low / Medium only),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:215
+settings.graphics.taa,Khử răng cưa TAA,TAA anti-aliasing,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:225
+settings.graphics.taaDesc,"Tắt: SMAA (Cao / Trung bình) hoặc FXAA (Thấp). Bật: TAA mượt hơn, hơi nhòe khi chuyển động","Off: SMAA (High / Medium) or FXAA (Low). On: TAA is smoother, slightly blurry in motion",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:226
+settings.section.general,CHUNG,GENERAL,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:237
+settings.audio.muteAll,Tắt toàn bộ âm thanh,Mute all audio,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:241
+settings.audio.muteAllDesc,Ngắt tiếng ngay trên kênh Master (-80 dB),Mutes the Master channel (-80 dB),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:242
+settings.audio.masterVolume,Âm lượng tổng (Master),Master volume,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:252
+settings.audio.masterVolumeDesc,Điều chỉnh toàn bộ các kênh âm thanh,Adjusts all audio channels,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:253
+settings.section.channels,TỪNG KÊNH (TEN TIDES MIXER),PER CHANNEL (TEN TIDES MIXER),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:261
+settings.audio.sfx,"Súng, bước chân & hiệu ứng (SFX)","Guns, footsteps & effects (SFX)",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:265
+settings.audio.sfxDesc,"Tiếng súng, cháy nổ, va chạm và giọng lính","Gunfire, explosions, impacts and soldier voices",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:266
+settings.audio.ambience,"Môi trường, mưa gió (Ambience)","Environment, rain & wind (Ambience)",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:276
+settings.audio.ambienceDesc,"Gió biển, mưa, tiếng động nền chiến trường","Sea wind, rain and battlefield background sound",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:277
+settings.music.enable,Bật nhạc nền,Enable music,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:287
+settings.music.enableDesc,Bật hoặc tắt nhanh kênh Music,Quickly turn the Music channel on or off,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:288
+settings.audio.musicVolume,Âm lượng nhạc nền (Music),Music volume,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:298
+settings.audio.musicVolumeDesc,Nhạc sảnh chờ và nhạc cao trào,Lobby and climax music,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:299
+settings.audio.uiSound,Âm thanh giao diện (UI),Interface sound (UI),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:309
+settings.audio.uiSoundDesc,"Tiếng bấm nút, thông báo và phản hồi menu","Button clicks, notifications and menu feedback",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:310
+settings.keys.hint,"Bấm vào ô phím để đổi (hỗ trợ bàn phím, chuột, tay cầm) · Esc để huỷ","Click a key slot to change it (keyboard, mouse or gamepad) · Esc to cancel",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:322
+settings.keys.resetAll,Đặt lại tất cả phím,Reset all keys,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:323
+settings.section.displayVisual,HIỂN THỊ & THỊ GIÁC,DISPLAY & VISUALS,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:330
+settings.display.colorblind,Chế độ mù màu (Xanh dương / Cam),Colorblind mode (Blue / Orange),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:334
+settings.display.colorblindDesc,Đổi màu phe Xanh/Đỏ sang cặp Xanh dương/Cam dễ phân biệt trên toàn HUD,Switches Blue/Red team colors to an easier-to-tell Blue/Orange pair across the HUD,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:335
+settings.display.hudScale,Cỡ chữ HUD,HUD text size,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:345
+settings.display.hudScaleDesc,Phóng to hoặc thu nhỏ chữ trên giao diện trận đấu (85%–135%),Enlarges or shrinks HUD text during matches (85%–135%),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:346
+settings.display.hudPreview,Xem trước cỡ chữ HUD,HUD text size preview,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:365
+settings.preview.ally,Phe Xanh / Đồng minh,Blue team / Ally,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:358
+settings.preview.enemy,Phe Đỏ / Địch,Red team / Enemy,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:362
+settings.preview.orange,Phe Cam / Địch,Orange team / Enemy,apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:885
+settings.section.feel,CẢM GIÁC & CHUYỂN ĐỘNG,FEEL & MOTION,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:368
+settings.comfort.reduceShake,Tắt rung màn hình,Turn off screen shake,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:372
+settings.comfort.reduceShakeDesc,Giảm say chuyển động bằng cách tắt rung camera và nhún đầu,Reduces motion sickness by turning off camera shake and head bob,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:373
+settings.footer.resetTab,Mặc định tab này,Reset this tab,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:385
+settings.footer.resetAll,Mặc định tất cả,Reset all to default,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:386
+settings.footer.close,Đóng (Esc),Close (Esc),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:388
+settings.graphics.defaultHigh,Mặc định (Cao),Default (High),apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:858
+settings.keys.conflictTag,TRÙNG PHÍM,CONFLICT,apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:950
+settings.keys.pressKey,Nhấn phím… (Esc huỷ),Press a key… (Esc to cancel),apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1047
+settings.keys.conflictMore, (+{0} lệnh khác), (+{0} more actions),apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1140
+settings.keys.conflictText,"Trùng phím [{0}]: ""{1}"" trùng với ""{2}""{3}.","Key [{0}] conflicts: ""{1}"" conflicts with ""{2}""{3}.",apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1141
+settings.audio.muteDb,Tắt (-80 dB),Off (-80 dB),apps/unity/Assets/Scripts/UI/Settings/SettingsMenuController.cs:1284
+settings.group.movement,DI CHUYỂN,MOVEMENT,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:52
+settings.group.combat,CHIẾN ĐẤU,COMBAT,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:65
+settings.group.gear,TRANG BỊ & Ô ĐỒ,GEAR & SLOTS,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:77
+settings.group.comms,GIAO TIẾP & GIAO DIỆN,COMMS & UI,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:90
+settings.group.vehicle,PHƯƠNG TIỆN,VEHICLES,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:108
+settings.action.forward,Đi tới,Move forward,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:52
+settings.action.back,Đi lùi,Move back,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:53
+settings.action.left,Sang trái,Strafe left,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:54
+settings.action.right,Sang phải,Strafe right,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:55
+settings.action.jump,Nhảy / Vượt rào,Jump / vault,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:56
+settings.action.sprint,Chạy nhanh,Sprint,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:57
+settings.action.crouch,Ngồi,Crouch,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:58
+settings.action.prone,Nằm,Prone,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:59
+settings.action.slide,Lướt / Nằm nhanh,Slide / quick prone,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:60
+settings.action.leanLeft,Nghiêng trái,Lean left,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:61
+settings.action.leanRight,Nghiêng phải,Lean right,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:62
+settings.action.fire,Bắn,Fire,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:65
+settings.action.ads,Ngắm (ADS),Aim (ADS),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:66
+settings.action.reload,Nạp đạn,Reload,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:67
+settings.action.melee,Cận chiến,Melee,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:68
+settings.action.holster,Cất súng,Holster,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:69
+settings.action.inspect,Xem súng,Inspect weapon,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:70
+settings.action.drop,Vứt súng,Drop weapon,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:71
+settings.action.scopeUp,Tăng thước ngắm,Scope zoom in,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:72
+settings.action.scopeDown,Giảm thước ngắm,Scope zoom out,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:73
+settings.action.nextWeapon,Đổi vũ khí kế,Next weapon,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:74
+settings.action.interact,Tương tác / Lên xuống xe,Interact / enter or exit vehicle,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:77
+settings.action.primary1,Vũ khí chính 1,Primary weapon 1,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:78
+settings.action.primary2,Vũ khí chính 2,Primary weapon 2,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:79
+settings.action.sidearm,Súng lục,Sidearm,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:80
+settings.action.fragGrenade,Lựu đạn nổ,Frag grenade,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:81
+settings.action.smokeGrenade,Lựu đạn khói,Smoke grenade,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:82
+settings.action.stunGrenade,Lựu đạn choáng,Stun grenade,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:83
+settings.action.atMine,Mìn chống tăng,Anti-tank mine,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:84
+settings.action.medkitBag,Túi y tế,Medical pouch,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:86
+settings.action.classGear,Trang bị lớp lính,Class gear,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:87
+settings.action.ping,Đánh dấu (Ping),Mark (Ping),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:90
+settings.action.radioWheel,Vòng lệnh Radio,Radio command wheel,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:91
+settings.action.proximityTalk,Nói gần,Proximity voice,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:92
+settings.action.radioTalk,Nói bộ đàm,Radio voice,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:93
+settings.action.squadAdvance,Lệnh đội: Tiến lên,Squad order: advance,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:94
+settings.action.squadHold,Lệnh đội: Giữ vị trí,Squad order: hold position,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:95
+settings.action.squadFollow,Lệnh đội: Theo tôi,Squad order: follow me,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:96
+settings.action.toggleView,Đổi góc nhìn 1P / 3P,Switch 1P / 3P view,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:97
+settings.action.openShop,Mở cửa hàng,Open shop,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:98
+settings.action.tacticalSupport,Chi viện chiến thuật,Tactical support,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:99
+settings.action.bigMap,Bản đồ lớn,Full map,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:100
+settings.action.scoreboard,Bảng điểm,Scoreboard,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:101
+settings.action.openChat,Mở khung chat,Open chat,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:102
+settings.action.quickQuality,Đổi nhanh chất lượng đồ hoạ,Quick graphics quality change,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:103
+settings.action.perfStats,Hiện thông số hiệu năng,Show performance stats,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:104
+settings.action.pause,Tạm dừng,Pause,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:105
+settings.action.enterExitVehicle,Lên / Rời xe,Enter / exit vehicle,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:108
+settings.action.vehicleFire,Bắn vũ khí xe,Fire vehicle weapon,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:109
+settings.action.vehicleZoom,Phóng đại kính ngắm xe,Vehicle optic zoom,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:110
+settings.action.seat1,Ghế 1 (Lái),Seat 1 (Driver),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:111
+settings.action.seat2,Ghế 2 (Pháo thủ),Seat 2 (Gunner),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:112
+settings.action.seat3,Ghế 3,Seat 3,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:113
+settings.action.seat4,Ghế 4,Seat 4,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:114
+settings.action.seat5,Ghế 5,Seat 5,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:115
+settings.audio.tinnitus,Ù tai sau nổ gần,Ear ringing after close blasts,apps/unity/Assets/Scripts/Audio/Mix/MixTypes.cs:98
+settings.audio.tinnitusDesc,"Tắt để bỏ tiếng rít trong tai khi nổ rất gần (vẫn nghe bí tiếng một lúc).","Turn off to remove the ringing tone after very close explosions (sound is still muffled briefly).",apps/unity/Assets/Scripts/Audio/Mix/MixTypes.cs:98
+settings.section.feelFx,HIỆU ỨNG CẢM GIÁC,FEEL EFFECTS,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:234
+settings.graphics.feelBarrelHeat,Nòng nóng khi bắn liên thanh,Hot barrel during sustained fire,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:238
+settings.graphics.feelBarrelHeatDesc,"Khí nóng méo hình, khói đầu nòng và nòng đỏ nhẹ sau băng dài (khí nóng không có ở mức Thấp)","Heat haze, muzzle smoke and a faint red glow on the barrel after a long burst (no heat haze on Low)",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:239
+settings.graphics.feelAmount,Cường độ,Intensity,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:249
+settings.graphics.feelGunKick,Rung vai khi bắn,Shoulder kick when firing,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:259
+settings.graphics.feelGunKickDesc,"Súng nặng đẩy vai: DP-28, AWM, shotgun mạnh, SMG gần như không. Chỉ là cảm giác, không đổi độ giật thật. Tắt cùng ""Tắt rung màn hình""","Heavy guns push the shoulder: strong on the DP-28, AWM and shotguns, almost none on SMGs. Feel only, real recoil is unchanged. Also turned off by ""Disable screen shake""",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:260
+settings.graphics.feelHurt,Cảm giác bị thương,Wounded feel,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:280
+settings.graphics.feelHurtDesc,Viền máu và mất màu khi máu thấp,Blood vignette and desaturation at low health,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:281
+settings.graphics.feelChromatic,Lệch màu viền (Chromatic),Colour fringing (Chromatic aberration),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:301
+settings.graphics.feelChromaticDesc,"Viền màu lệch khi trúng đạn, nổ gần hoặc bị choáng","Colour fringing when hit, near an explosion or stunned",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:302
+settings.graphics.feelMotionBlur,Nhoè chuyển động (Motion blur),Motion blur,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:322
+settings.graphics.feelMotionBlurDesc,Nhoè nhẹ khi chạy nhanh hoặc ngoặt gắt (chỉ ở mức Trung bình / Cao),Light blur when sprinting or turning fast (Medium / High only),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:323
+settings.graphics.feelDof,Làm mờ súng khi ngắm (DOF),Blur the gun when aiming (DOF),apps/unity/Assets/UI/Settings/SettingsMenu.uxml:343
+settings.graphics.feelDofDesc,"Súng mờ nhẹ, mục tiêu rõ (chỉ ở mức Trung bình / Cao)","Slightly blurred gun, sharp target (Medium / High only)",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:344
+meta.account.record,Quân hàm · Thẻ tên,Rank · Calling card,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:111
+common.action.close,Đóng,Close,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:114
+meta.common.coins,Xu,Coins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:115
+meta.common.no,Không,No,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:116
+meta.gacha.title,Kho súng · Gacha,Armory · Gacha,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:119
+meta.gacha.tabRoll,Quay skin,Roll skins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:120
+meta.gacha.tabInventory,Kho súng,Armory,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:121
+meta.gacha.needLogin,Đăng nhập để mở Kho súng.,Sign in to open the Armory.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:122
+meta.gacha.bannerKicker,Banner thường trực,Standing banner,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:123
+meta.gacha.bannerTitle,Thuỷ Triều Huyền Thoại,Legendary Tides,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:124
+meta.gacha.bannerText,"{0} skin súng, bạn đã có {1}. Mỗi {2} lượt chắc chắn có Sử thi trở lên, mỗi {3} lượt chắc chắn có Huyền thoại.","{0} gun skins, you own {1}. Every {2} rolls guarantee an Epic or better, every {3} rolls guarantee a Legendary.",apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:125
+meta.gacha.pityEpic,Sử thi+,Epic+,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:127
+meta.gacha.pityLeft,chắc chắn trong {0} lượt,guaranteed within {0} rolls,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:128
+meta.gacha.roll1,Quay 1,Roll 1,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:129
+meta.gacha.roll10,Quay 10,Roll 10,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:130
+meta.gacha.noCoins,"Hết xu rồi. Chơi trận để kiếm thêm: hạ gục, sống sót lâu và thắng trận đều có xu.","Out of coins. Play matches to earn more: kills, surviving long and winning all pay coins.",apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:131
+meta.gacha.rolling,Đang quay...,Rolling...,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:133
+meta.gacha.rates,Tỉ lệ,Drop rates,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:134
+meta.reveal.flipAll,Lật hết,Flip all,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:137
+meta.reveal.done,Xong,Done,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:138
+meta.reveal.again,Quay {0} lần nữa,Roll {0} again,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:139
+meta.reveal.new,MỚI,NEW,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:140
+meta.reveal.anyGun,Mọi súng,Any gun,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:141
+meta.inv.owned,Có {0}/{1} skin lắp được,{0}/{1} skins fit,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:144
+meta.inv.inUse,Đang dùng,In use,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:146
+meta.inv.exclusive,Riêng,Exclusive,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:147
+meta.inv.notOwned,Chưa có,Not owned,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:148
+meta.inv.equipTip,Lắp skin này,Equip this skin,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:149
+meta.inv.equipping,Đang lắp...,Equipping...,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:150
+meta.rarity.common,Thường,Common,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:153
+meta.rarity.rare,Hiếm,Rare,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:154
+meta.rarity.epic,Sử thi,Epic,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:155
+meta.rarity.legendary,Huyền thoại,Legendary,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:156
+meta.record.title,Hồ sơ quân nhân,Service record,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:159
+meta.record.tabRanks,Quân hàm,Ranks,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:160
+meta.record.tabCards,Thẻ tên & Huy hiệu,Calling card & Emblem,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:161
+meta.record.needLogin,"Đăng nhập để có quân hàm, thẻ tên và huy hiệu.","Sign in to get a rank, calling card and emblem.",apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:162
+meta.record.yourCard,Thẻ tên của bạn,Your calling card,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:163
+meta.record.xpTotal,{0} XP,{0} XP,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:164
+meta.record.maxRank,Quân hàm cao nhất,Highest rank,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:165
+meta.record.toNext,{0} / {1} XP tới {2},{0} / {1} XP to {2},apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:166
+meta.record.cards,Thẻ tên,Calling cards,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:167
+meta.record.emblems,Huy hiệu,Emblems,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:168
+meta.record.selected,Đang chọn,Selected,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:169
+meta.record.unlocked,Đã mở,Unlocked,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:170
+meta.record.save,Lưu thẻ tên,Save card,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:171
+meta.record.saved,Đã lưu. Thẻ hiện cho người bị bạn hạ ở trận sau.,Saved. Players you defeat see this card next match.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:172
+meta.record.xpEach,+{0} XP,+{0} XP,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:173
+meta.record.badgeTip,Quân hàm {0},Rank {0},apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:174
+meta.unlock.free,Có sẵn,Available,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:177
+meta.unlock.rank,Đạt quân hàm {0},Reach rank {0},apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:178
+meta.unlock.skins,Sở hữu {0} {1} (Gacha),Own {0} {1} (Gacha),apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:179
+meta.unlock.skinAny,skin,skins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:180
+meta.unlock.skinRare,skin Hiếm trở lên,Rare or better skins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:181
+meta.unlock.skinEpic,skin Sử thi trở lên,Epic or better skins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:182
+meta.unlock.skinLegend,skin Huyền thoại,Legendary skins,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:183
+meta.xp.kill,Hạ gục,Kill,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.headshot,Hạ gục bằng phát vào đầu,Headshot kill,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.capture,Chiếm cứ điểm,Capture a point,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.resupply,Tiếp tế đạn,Resupply ammo,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.repair,Sửa xe tăng,Repair a tank,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.revive,Hồi sinh đồng đội,Revive a teammate,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.shipdamage,Bắn trúng tàu địch,Hit an enemy ship,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.xp.sink,Đánh chìm tàu địch,Sink an enemy ship,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:188
+meta.group.enlisted,Binh sĩ,Enlisted,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:191
+meta.group.nco,Hạ sĩ quan,NCO,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:192
+meta.group.warrant,Chuẩn uý,Warrant officer,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:193
+meta.group.company,Cấp uý,Company officer,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:194
+meta.group.field,Cấp tá,Field officer,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:195
+meta.group.general,Cấp tướng,General officer,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:196
+meta.card.recruit,Tân binh,Recruit,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.tide,Sóng triều,Tide,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.jungle,Rừng rậm,Jungle,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.steelRain,Mưa thép,Steel Rain,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.officer,Sĩ quan,Officer,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.command,Bộ chỉ huy,Command,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.marshal,Thống soái,Marshal,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.collector,Nhà sưu tầm,Collector,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.epicHunter,Thợ săn sử thi,Epic Hunter,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.goldenLegend,Huyền thoại vàng,Golden Legend,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.card.neonCity,Thành phố neon,Neon City,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:200
+meta.emblem.anchor,Mỏ neo,Anchor,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.star,Sao vàng,Gold Star,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.wave,Ngọn sóng,Wave,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.crosshair,Tâm ngắm,Crosshair,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.shield,Khiên thép,Steel Shield,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.wings,Cánh đại bàng,Eagle Wings,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.crown,Vương miện,Crown,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.skull,Đầu lâu,Skull,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.lightning,Tia chớp,Lightning,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.emblem.dragon,Long thần,Dragon,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:204
+meta.skin.desertSand,Cát sa mạc,Desert Sand,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.oliveDrab,Xanh ô liu,Olive Drab,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.arcticWhite,Trắng Bắc Cực,Arctic White,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.gunmetal,Thép xám,Gunmetal,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.navyBlue,Xanh hải quân,Navy Blue,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.rustRed,Gỉ sét,Rust Red,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.woodlandCamo,Rằn ri rừng,Woodland Camo,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.urbanCamo,Rằn ri phố,Urban Camo,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.p92Bronze,P92 Đồng thau,P92 Brass,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.ump45Slate,UMP45 Đá phiến,UMP45 Slate,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.sksBirch,SKS Gỗ bạch dương,SKS Birch Wood,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.tigerStripe,Vằn hổ,Tiger Stripe,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.digitalDesert,Số hoá sa mạc,Digital Desert,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.hexTeal,Tổ ong ngọc bích,Teal Honeycomb,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.sunsetFade,Hoàng hôn,Sunset,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.tideFade,Thuỷ triều,Tidewater,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.m416Carbon,M416 Sợi carbon,M416 Carbon Fiber,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.akmSiberia,AKM Rằn ri Siberia,AKM Siberian Camo,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.vectorCircuit,Vector Mạch điện,Vector Circuit Board,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.woodlandM81,Woodland Camo,Woodland Camo,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.desertStorm,Desert Storm,Desert Storm,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.urbanDigital,Urban Digital,Urban Digital,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.arcticSnow,Arctic Snow,Arctic Snow,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.carbonFiber,Carbon Fiber,Carbon Fiber,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.s686Engraved,S686 Chạm bạc,S686 Silver Engraved,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.damascus,Thép Damascus,Damascus Steel,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.chrome,Gương chrome,Chrome Mirror,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.crimsonCarbon,Carbon đỏ thẫm,Crimson Carbon,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.scarToxic,SCAR Độc tố,SCAR Toxin,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.kar98kRoyal,Kar98k Hoàng gia,Kar98k Royal,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.m249VioletHex,M249 Tổ ong tím,M249 Violet Honeycomb,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.deagleGoldTiger,Deagle Hổ vàng,Deagle Gold Tiger,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.gold,Hoàng kim,Pure Gold,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.neonTsunami,Neon Sóng Thần,Neon Tsunami,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.awmDragon,AWM Long Thần,AWM Dragon,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.akmInferno,AKM Hoả Ngục,AKM Inferno,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.damascusSteel,Damascus Steel,Damascus Steel,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.goldPlated,Gold Plated,Gold Plated,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.neonCyberpunk,Neon Cyberpunk,Neon Cyberpunk,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.skin.m416Glacier,M416 Băng Hà,M416 Glacier,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:221
+meta.slot.muzzle,Đầu nòng,Muzzle,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+meta.slot.grip,Tay cầm,Grip,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+meta.slot.mag,Băng đạn,Magazine,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+meta.slot.stock,Báng,Stock,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+meta.slot.sight,Kính ngắm,Sight,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:228
+meta.gs.title,Gunsmith,Gunsmith,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:232
+meta.gs.hint,"Kéo để xoay 360°, cuộn để phóng to","Drag to rotate 360°, scroll to zoom",apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:233
+meta.gs.empty,Trống,Empty,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:234
+meta.gs.cannotFit,Khẩu này không lắp được,This gun cannot take this slot,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:235
+meta.gs.skin,Skin,Skin,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:236
+meta.gs.needLoginSkins,Đăng nhập để dùng skin từ Gacha.,Sign in to use skins from Gacha.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:237
+meta.gs.noSkins,Chưa có skin nào hợp khẩu này. Quay Gacha để có.,No skin fits this gun yet. Roll Gacha to get one.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:238
+meta.gs.statMagValue,{0} viên,{0} rounds,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:239
+meta.gs.statReload,Thay đạn,Reload,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:240
+meta.gs.statRecoilV,Giật dọc,Vertical recoil,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:241
+meta.gs.statRecoilH,Giật ngang,Horizontal recoil,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:242
+meta.gs.statSuppressor,Giảm thanh,Suppressor,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:243
+meta.gs.yes,Có,Yes,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:244
+meta.gs.undoTip,Bỏ thay đổi,Discard changes,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:246
+meta.gs.save,Lưu bộ lắp ráp,Save loadout,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:247
+meta.gs.saved,Đã lưu,Saved,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:248
+meta.gs.needLoginSave,Đăng nhập để lưu,Sign in to save,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:249
+meta.gs.savedNote,Đã lưu bộ lắp ráp {0}. Skin tự lắp lên súng ở trận sau.,Saved the {0} loadout. The skin applies to the gun in your next match.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:250
+meta.gs.unsaved,Chưa lưu,Unsaved,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:251
+meta.gs.noModel,Chưa có mô hình 3D cho khẩu này.,No 3D model for this gun yet.,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:252
+meta.gs.weapons,Chọn súng,Choose gun,apps/unity/Assets/Scripts/Account/Meta/MetaText.cs:253
+voice.hud.speaking,Đang nói,Speaking,apps/unity/Assets/Scripts/Voice/VoiceText.cs:20
+voice.hud.radio,Bộ đàm,Radio,apps/unity/Assets/Scripts/Voice/VoiceText.cs:21
+voice.hud.hintPtt,Giữ {0} để nói,Hold {0} to talk,apps/unity/Assets/Scripts/Voice/VoiceText.cs:22
+voice.hud.hintOpen,Micro mở,Mic open,apps/unity/Assets/Scripts/Voice/VoiceText.cs:23
+voice.hud.hintRadio,{0} bộ đàm,{0} radio,apps/unity/Assets/Scripts/Voice/VoiceText.cs:24
+voice.hud.noMates,Không có đồng đội là người để nói qua bộ đàm,No human teammates to use the radio with,apps/unity/Assets/Scripts/Voice/VoiceText.cs:25
+voice.err.noMic,Không dùng được micro (chưa cho phép hoặc không có micro).,Cannot use the microphone (not allowed or none found).,apps/unity/Assets/Scripts/Voice/VoiceText.cs:26
+voice.err.noTransport,Giọng nói không khả dụng trên máy này.,Voice chat is not available on this device.,apps/unity/Assets/Scripts/Voice/VoiceText.cs:27
+voice.settings.title,Giọng nói,Voice chat,apps/unity/Assets/Scripts/Voice/VoiceText.cs:28
+voice.settings.enable,Bật trò chuyện bằng giọng nói,Enable voice chat,apps/unity/Assets/Scripts/Voice/VoiceText.cs:29
+voice.settings.openMic,Mở micro luôn (tự phát khi có tiếng nói),Open mic (transmit when you speak),apps/unity/Assets/Scripts/Voice/VoiceText.cs:30
+voice.settings.pttKey,Phím nói (gần),Talk key (nearby),apps/unity/Assets/Scripts/Voice/VoiceText.cs:31
+voice.settings.radioKey,Phím bộ đàm (đội),Radio key (team),apps/unity/Assets/Scripts/Voice/VoiceText.cs:32
+voice.settings.volume,Âm lượng giọng nói,Voice volume,apps/unity/Assets/Scripts/Voice/VoiceText.cs:33
+voice.settings.mic,Micro,Microphone,apps/unity/Assets/Scripts/Voice/VoiceText.cs:35
+voice.settings.micDefault,Mặc định của hệ thống,System default,apps/unity/Assets/Scripts/Voice/VoiceText.cs:36
+voice.settings.micLevel,Mức micro,Mic level,apps/unity/Assets/Scripts/Voice/VoiceText.cs:37
+voice.settings.pressKey,Nhấn phím…,Press a key…,apps/unity/Assets/Scripts/Voice/VoiceText.cs:38
+voice.settings.defaults,Phím và âm lượng giọng nói mặc định,Reset voice keys and volume,apps/unity/Assets/Scripts/Voice/VoiceText.cs:39
+voice.settings.nobody,Chưa có ai khác trong phòng để nghe.,Nobody else is in the room yet.,apps/unity/Assets/Scripts/Voice/VoiceText.cs:40
+voice.settings.peers,Người trong phòng,Players in the room,apps/unity/Assets/Scripts/Voice/VoiceText.cs:41
+voice.settings.mute,Tắt tiếng người này,Mute this player,apps/unity/Assets/Scripts/Voice/VoiceText.cs:42
+voice.settings.unmute,Bật lại tiếng,Unmute,apps/unity/Assets/Scripts/Voice/VoiceText.cs:43

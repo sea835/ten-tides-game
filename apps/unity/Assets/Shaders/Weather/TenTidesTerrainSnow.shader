@@ -1,5 +1,6 @@
 // Địa hình có lớp tuyết đọng toàn cục (_SnowCover): kế thừa toàn bộ ForwardLit của URP Terrain/Lit, chỉ phủ trắng
-// mặt ngửa dần theo thời gian tuyết mà không sửa dữ liệu bản đồ.
+// mặt ngửa dần theo thời gian tuyết mà không sửa dữ liệu bản đồ. Khi mưa (_TT_Wetness, B-VIS-4): mọi TerrainLayer
+// tối màu và bóng lên, chỗ phẳng đọng vũng nước có gợn mưa.
 Shader "TenTides/Terrain/SnowLit"
 {
     Properties
@@ -100,6 +101,7 @@ Shader "TenTides/Terrain/SnowLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             float _SnowCover;
+            #include "TenTidesWet.hlsl"
 
             inline half4 TenTidesTerrainSnowPBR(
                 InputData inputData,
@@ -119,6 +121,26 @@ Shader "TenTides/Terrain/SnowLit"
                     albedo = lerp(albedo, half3(0.86h, 0.90h, 0.95h), snow);
                     smoothness = lerp(smoothness, 0.22h, snow);
                     metallic = lerp(metallic, 0.0h, snow);
+                }
+                if (_TT_Wetness > 0.001)
+                {
+                    half wet = (half)saturate(_TT_Wetness) * (1.0h - (half)saturate(_SnowCover));
+                    // Đất ướt: hút nước nên tối đi (nhám tối nhiều hơn), lớp nước mỏng làm bóng.
+                    half porosity = 1.0h - smoothness;
+                    albedo *= 1.0h - wet * (0.18h + 0.30h * porosity);
+                    smoothness = lerp(smoothness, max(smoothness, 0.80h), wet * 0.85h);
+                    half puddle = (half)TT_PuddleMask(inputData.positionWS, inputData.normalWS, wet);
+                    if (puddle > 0.001h)
+                    {
+                        // Vũng: gần như gương, màu đất chìm dưới nước, pháp tuyến phẳng + gợn hạt mưa.
+                        float2 rip = TT_RainRipples(inputData.positionWS.xz, _Time.y, _TT_Rain);
+                        float3 flatN = normalize(float3(rip.x, 1.0, rip.y));
+                        inputData.normalWS = normalize(lerp(inputData.normalWS, flatN, puddle));
+                        albedo *= 1.0h - 0.35h * puddle;
+                        smoothness = lerp(smoothness, 0.97h, puddle);
+                        metallic = lerp(metallic, 0.0h, puddle);
+                        occlusion = lerp(occlusion, 1.0h, puddle * 0.5h);
+                    }
                 }
                 return UniversalFragmentPBR(inputData, albedo, metallic, specular, smoothness, occlusion, emission, alpha);
             }

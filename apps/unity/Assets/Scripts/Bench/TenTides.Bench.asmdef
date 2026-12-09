@@ -4,7 +4,10 @@
     "references": [
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
-        "TenTides.Input"
+        "TenTides.Input",
+        "TenTides.Net",
+        "TenTides.Core",
+        "ColyseusSDK"
     ],
     "autoReferenced": true
 }

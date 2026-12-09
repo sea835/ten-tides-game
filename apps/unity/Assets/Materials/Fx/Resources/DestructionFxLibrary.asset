@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ded29f55e4f0b4424aa69b85c1505190, type: 3}
+  m_Name: DestructionFxLibrary
+  m_EditorClassIdentifier: TenTides.DestructionView::TenTides.DestructionView.DestructionFxLibrary
+  smokeLit: {fileID: 2100000, guid: d9df7711751c248949e21c4ecfb511cd, type: 2}

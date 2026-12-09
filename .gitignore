@@ -17,3 +17,6 @@ __pycache__/
 
 # Worktree tạm của subagent Claude Code
 .claude/worktrees/
+
+# headless Unity test output from delegated agents
+.unity-test/

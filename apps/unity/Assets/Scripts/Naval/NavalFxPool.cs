@@ -4,6 +4,7 @@ using TenTides.Core;
 using TenTides.Core.Naval;
 using TenTides.Core.Protocol;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -34,6 +35,12 @@ namespace TenTides.NavalView
         public const int MaxWakes = 48;
         public const int MaxDamageMarks = 96;
         public const float FloatLifeSec = 1.8f;
+        /// <summary>Số tàu bị thương tối đa có cột khói cùng lúc, và số khối khói mỗi cột.</summary>
+        public const int MaxHullPlumes = 8;
+        public const int PuffsPerPlume = 5;
+        /// <summary>HP/HPmax dưới mức này tàu bốc khói trắng; dưới mức kế tiếp thì khói đen kèm lửa ở thân.</summary>
+        public const float HullSmokeBelow = 0.60f;
+        public const float HullFireBelow = 0.30f;
 
         private struct ShellSlot
         {
@@ -97,6 +104,16 @@ namespace TenTides.NavalView
             public float Seed;
         }
 
+        private struct PlumeSlot
+        {
+            public bool Active;
+            public int Tier;
+            public GameObject Root;
+            public Transform[] Puffs;
+            public Renderer[] PuffRenderers;
+            public Transform Flame;
+        }
+
         private struct WakeSlot
         {
             public bool Active;
@@ -132,6 +149,7 @@ namespace TenTides.NavalView
         private readonly SplashSlot[] _splashes = new SplashSlot[MaxSplashes];
         private readonly FlashSlot[] _flashes = new FlashSlot[MaxFlashes];
         private readonly FireSlot[] _fires = new FireSlot[MaxFires];
+        private readonly PlumeSlot[] _plumes = new PlumeSlot[MaxHullPlumes];
         private readonly WakeSlot[] _wakes = new WakeSlot[MaxWakes];
         private readonly DamageMarkSlot[] _marks = new DamageMarkSlot[MaxDamageMarks];
 
@@ -142,7 +160,7 @@ namespace TenTides.NavalView
         private int _nextShell, _nextTracer, _nextBlast, _nextSplash, _nextFlash, _nextWake, _nextMark;
         private bool _prewarmed;
 
-        private Material _shellMat, _tracerMat, _blastMat, _splashMat, _flashMat, _flameMat, _smokeMat, _wakeMat, _scorchMat;
+        private Material _shellMat, _tracerMat, _blastMat, _splashMat, _flashMat, _flameMat, _smokeMat, _whiteSmokeMat, _wakeMat, _scorchMat;
 
         public int ActiveShellCount => CountActive(_shells, s => s.Active);
         public int ActiveTracerCount => CountActive(_tracers, s => s.Active);
@@ -246,6 +264,27 @@ namespace TenTides.NavalView
                 _fires[i].Flame = flame.transform;
                 _fires[i].Smoke = smoke.transform;
                 _fires[i].Seed = i * 1.37f;
+            }
+
+            Transform plumesRoot = CreateGroup("Pool_NavalHullPlumes");
+            for (int i = 0; i < MaxHullPlumes; i++)
+            {
+                var root = new GameObject($"NavalPlume_{i}");
+                root.transform.SetParent(plumesRoot, false);
+                var puffs = new Transform[PuffsPerPlume];
+                var rends = new Renderer[PuffsPerPlume];
+                for (int k = 0; k < PuffsPerPlume; k++)
+                {
+                    GameObject puff = CreatePrimitiveNoCollider(PrimitiveType.Sphere, $"Puff_{k}", root.transform, _whiteSmokeMat);
+                    puffs[k] = puff.transform;
+                    rends[k] = puff.GetComponent<MeshRenderer>();
+                }
+                GameObject flame = CreatePrimitiveNoCollider(PrimitiveType.Sphere, "Flame", root.transform, _flameMat);
+                root.SetActive(false);
+                _plumes[i].Root = root;
+                _plumes[i].Puffs = puffs;
+                _plumes[i].PuffRenderers = rends;
+                _plumes[i].Flame = flame.transform;
             }
 
             for (int i = 0; i < MaxWakes; i++)
@@ -686,6 +725,9 @@ namespace TenTides.NavalView
                 }
             }
 
+            // 8b. Khói/lửa theo cấp HP của thân tàu (không cần HUD vẫn đọc được tàu địch sắp chìm)
+            StepHullPlumes(nowF, navalState, shipPoseLookup);
+
             // 9. Update damage marks attached to ships
             for (int i = 0; i < MaxDamageMarks; i++)
             {
@@ -876,8 +918,8 @@ namespace TenTides.NavalView
         private void EnsureMaterials()
         {
             if (_shellMat != null) return;
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader unlit = ShaderLibrary.ResolveUnlit();
+            Shader lit = ShaderLibrary.ResolveLit();
 
             Material MakeUnlit(string name, Color col)
             {
@@ -895,12 +937,90 @@ namespace TenTides.NavalView
             _flashMat = MakeUnlit("NavalFx_Flash", new Color(1.0f, 0.78f, 0.32f, 1f));
             _flameMat = MakeUnlit("NavalFx_Flame", new Color(1.0f, 0.45f, 0.10f, 0.9f));
             _smokeMat = MakeUnlit("NavalFx_Smoke", new Color(0.12f, 0.11f, 0.10f, 0.65f));
+            _whiteSmokeMat = MakeUnlit("NavalFx_SmokeWhite", new Color(0.82f, 0.83f, 0.84f, 0.5f));
             _wakeMat = MakeUnlit("NavalFx_Wake", new Color(0.92f, 0.95f, 0.98f, 0.45f));
 
             _scorchMat = new Material(lit) { name = "NavalFx_Scorch" };
             if (_scorchMat.HasProperty("_BaseColor")) _scorchMat.SetColor("_BaseColor", new Color(0.05f, 0.045f, 0.04f, 1f));
             if (_scorchMat.HasProperty("_Smoothness")) _scorchMat.SetFloat("_Smoothness", 0.0f);
             _ownedAssets.Add(_scorchMat);
+        }
+
+        /// <summary>
+        /// Cấp hư hại của thân tàu: 0 nguyên, 1 khói trắng (dưới 60% HP), 2 khói đen kèm lửa (dưới 30% HP), 3 đã chìm.
+        /// Cùng ngưỡng với VehicleDamageLogic của xe mặt đất.
+        /// </summary>
+        public static int HullDamageTier(double hp, double maxHp, bool sunk)
+        {
+            if (sunk || hp <= 0.0) return 3;
+            double f = maxHp > 0.0 ? Math.Min(1.0, hp / maxHp) : 1.0;
+            if (f < HullFireBelow) return 2;
+            if (f < HullSmokeBelow) return 1;
+            return 0;
+        }
+
+        private void StepHullPlumes(float nowF, NavalState navalState, Func<string, ShipPose?> shipPoseLookup)
+        {
+            int used = 0;
+            if (navalState?.ships != null)
+            {
+                foreach (KeyValuePair<string, ShipState> kv in navalState.ships)
+                {
+                    if (used >= MaxHullPlumes) break;
+                    ShipState s = kv.Value;
+                    if (s == null) continue;
+                    int tier = HullDamageTier(s.hp, s.maxHp, s.sunk);
+                    if (tier != 1 && tier != 2) continue;
+                    if (s.cls == "submarine" && s.y < -3.0) continue;
+                    ShipPose? pose = shipPoseLookup?.Invoke(kv.Key);
+                    if (!pose.HasValue) continue;
+
+                    ShipClass cls = NavalShips.Get(s.cls);
+                    ref PlumeSlot pl = ref _plumes[used++];
+                    if (!pl.Active || pl.Tier != tier)
+                    {
+                        pl.Active = true;
+                        pl.Tier = tier;
+                        for (int k = 0; k < PuffsPerPlume; k++)
+                        {
+                            pl.PuffRenderers[k].sharedMaterial = tier == 2 ? _smokeMat : _whiteSmokeMat;
+                        }
+                        pl.Flame.gameObject.SetActive(tier == 2);
+                        pl.Root.SetActive(true);
+                    }
+
+                    // Cột khói từ phía sau giữa thân (khu vực ống khói/động cơ).
+                    V3 wp = NavalGeometry.ShipToWorld(pose.Value, 0.0, cls.Deck + 0.6, -cls.Length * 0.12);
+                    float size = Mathf.Clamp((float)cls.Beam * 0.22f, 0.9f, 3.2f);
+                    float height = 5f + size * 2.2f;
+                    float seed = Mathf.Abs(kv.Key.GetHashCode() % 97) * 0.11f;
+                    pl.Root.transform.position = NavalUtils.WebToUnityPos(wp);
+                    for (int k = 0; k < PuffsPerPlume; k++)
+                    {
+                        float u = Mathf.Repeat(nowF * 0.22f + (float)k / PuffsPerPlume + seed, 1f);
+                        float fade = 1f - Mathf.SmoothStep(0.8f, 1f, u);
+                        float sc = (0.55f + u * 2.4f) * size * fade;
+                        Transform p = pl.Puffs[k];
+                        p.localPosition = new Vector3(Mathf.Sin(k * 2.3f + nowF * 0.4f) * 0.3f * size + u * u * 3f, u * height, Mathf.Cos(k * 1.9f + nowF * 0.3f) * 0.3f * size);
+                        p.localScale = new Vector3(sc, sc, sc);
+                    }
+                    if (tier == 2)
+                    {
+                        float flick = 0.8f + 0.3f * Mathf.Sin(nowF * 11f + seed) + 0.1f * Mathf.Sin(nowF * 27f);
+                        pl.Flame.localPosition = new Vector3(0f, 0.5f * size, 0f);
+                        pl.Flame.localScale = new Vector3(0.9f * size * flick, 1.5f * size * flick, 0.9f * size * flick);
+                    }
+                }
+            }
+
+            for (int i = used; i < MaxHullPlumes; i++)
+            {
+                if (_plumes[i].Active)
+                {
+                    _plumes[i].Active = false;
+                    _plumes[i].Root.SetActive(false);
+                }
+            }
         }
 
         private static int CountActive<T>(T[] arr, Func<T, bool> pred)

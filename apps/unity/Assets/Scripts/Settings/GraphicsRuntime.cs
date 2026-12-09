@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace TenTides.Settings
 {
     /// <summary>
-    /// Áp render scale và STP (upscaling) lên RP asset của mức chất lượng, và TAA lên camera khi bật STP.
-    /// URP chỉ dùng STP khi camera bật TAA (IsSTPEnabled = STP && TAA), nên bật STP sẽ đặt camera sang TAA.
-    /// Chỉ áp ở Low/Medium; High luôn trả về giá trị gốc của asset.
+    /// Áp render scale và STP (upscaling) lên RP asset của mức chất lượng, và khử răng cưa lên camera (xem AntiAliasingPlan):
+    /// TAA khi bật STP hoặc người chơi chọn TAA, ngược lại SMAA High (Cao/Trung bình) hoặc FXAA (Thấp).
+    /// URP chỉ dùng STP khi camera bật TAA (IsSTPEnabled = STP && TAA). Render scale/STP chỉ áp ở Low/Medium;
+    /// High luôn trả về giá trị gốc của asset.
     /// </summary>
     public static class GraphicsRuntime
     {
@@ -19,7 +21,6 @@ namespace TenTides.Settings
         }
 
         private static readonly Baseline[] Baselines = new Baseline[3];
-        private static bool _taaForced;
 
         public static void ApplyPipelineOptions(in GameSettingsData data)
         {
@@ -59,7 +60,7 @@ namespace TenTides.Settings
                 asset.upscalingFilter = filter;
             }
 
-            ApplyCameraAntiAliasing(stp);
+            ApplyCameraAntiAliasing(in data, stp);
         }
 
         /// <summary>Tên các renderer feature của RP asset mức chất lượng (để kiểm tra cấu hình).</summary>
@@ -92,30 +93,60 @@ namespace TenTides.Settings
             return names.ToArray();
         }
 
-        private static void ApplyCameraAntiAliasing(bool stp)
+        /// <summary>Áp khử răng cưa theo cài đặt hiện tại lên mọi camera game (gọi lại khi nạp cảnh mới).</summary>
+        public static void ApplyCameraAntiAliasing(in GameSettingsData data, bool stp)
         {
-            if (!stp && !_taaForced)
+            // Chỉ khi chạy: sửa camera ở Edit mode làm bẩn cảnh đang mở.
+            if (!Application.isPlaying)
             {
                 return;
             }
 
+            AntiAliasingPlan plan = AntiAliasingPlan.Choose(data.quality, stp, data.taaEnabled);
             var cams = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
             for (int i = 0; i < cams.Length; i++)
             {
-                var data = cams[i].GetComponent<UniversalAdditionalCameraData>();
-                if (data == null)
+                if (cams[i].cameraType != CameraType.Game)
                 {
                     continue;
                 }
 
-                AntialiasingMode want = stp ? AntialiasingMode.TemporalAntiAliasing : AntialiasingMode.None;
-                if (data.antialiasing != want)
+                var camData = cams[i].GetComponent<UniversalAdditionalCameraData>();
+                if (camData == null)
                 {
-                    data.antialiasing = want;
+                    continue;
+                }
+
+                if (camData.antialiasing != plan.Mode)
+                {
+                    camData.antialiasing = plan.Mode;
+                }
+
+                if (plan.Mode == AntialiasingMode.SubpixelMorphologicalAntiAliasing && camData.antialiasingQuality != plan.Quality)
+                {
+                    camData.antialiasingQuality = plan.Quality;
                 }
             }
+        }
 
-            _taaForced = stp;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void HookSceneLoaded()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            ReapplyForCurrentSettings();
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            ReapplyForCurrentSettings();
+        }
+
+        // Camera của cảnh mới chưa có lúc GameSettings áp lần đầu (BeforeSceneLoad), nên áp lại khi cảnh nạp xong.
+        private static void ReapplyForCurrentSettings()
+        {
+            GameSettingsData data = GameSettings.Current;
+            ApplyPipelineOptions(in data);
         }
     }
 }

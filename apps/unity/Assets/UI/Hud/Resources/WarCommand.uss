@@ -1,0 +1,102 @@
+/* Bản đồ chỉ huy chế độ war (phím M). Theo .b-cmdmap / .bm-* trong apps/client/src/game/battle (web, chỉ đọc). */
+
+.wc-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 8, 12, 0.72);
+    color: rgb(243, 241, 234);
+}
+
+.wc-frame {
+    align-items: center;
+}
+
+.wc-title {
+    font-size: 18px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgb(255, 210, 58);
+    margin-bottom: 8px;
+}
+
+.wc-map-host {
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-radius: 4px;
+    background-color: rgb(14, 32, 48);
+}
+
+.wc-help {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 12px;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-radius: 6px;
+}
+
+.wc-help-item {
+    font-size: 14px;
+    margin: 2px 10px;
+    color: rgb(228, 226, 218);
+}
+
+#wc-selected {
+    -unity-font-style: bold;
+    color: rgb(255, 210, 58);
+}
+
+.wc-close {
+    font-size: 14px;
+    margin-left: 10px;
+    padding: 3px 12px;
+    color: rgb(243, 241, 234);
+    background-color: rgba(255, 255, 255, 0.14);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.4);
+    border-radius: 4px;
+}
+
+.wc-close:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+}
+
+.wc-toast {
+    position: absolute;
+    top: 28px;
+    align-self: center;
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding: 6px 16px;
+    border-radius: 6px;
+    color: rgb(255, 255, 255);
+    background-color: rgba(0, 0, 0, 0.7);
+    opacity: 0;
+}
+
+.wc-toast.on {
+    opacity: 1;
+}
+
+/* Nhãn trên bản đồ */
+.wc-flag-letter {
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+}
+
+.wc-order-count {
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}

@@ -1,4 +1,5 @@
-// Sinh vector đối chiếu cho Core/Combat (ballistics.ts, battle.ts phần khối hộp, battleItems.ts phần đường đạn).
+// Sinh vector đối chiếu cho Core/Combat (ballistics.ts, battle.ts phần khối hộp, battleItems.ts phần đường đạn,
+// wounds.ts sát thương theo bộ phận và năng lượng — luật 09/12, docs/SERVER-RULES-1209.md).
 // Chạy: npx tsx scripts/unity/vectors/combat.ts  →  apps/unity/CoreTests~/Vectors/combat.json
 // Ngẫu nhiên có hạt giống cố định (mulberry32), không dùng Math.random: chạy lại cho ra đúng file này.
 import fs from "node:fs";
@@ -26,8 +27,10 @@ import {
   type BoxIndex,
 } from "../../../packages/content/src/battle.ts";
 import {
+  PEN_MAT,
   PEN_THICK,
   RICOCHET,
+  penCost,
   SHEET_METAL,
   boxNormalAt,
   caliberOf,
@@ -38,10 +41,15 @@ import {
   type Caliber,
 } from "../../../packages/content/src/ballistics.ts";
 import {
+  BULLET_DRAG,
   BULLET_GRAVITY,
   HITBOX,
   WEAPON,
   bulletAt,
+  bulletDragOf,
+  bulletEnergy,
+  bulletSpeed,
+  bulletTime,
   bulletDrop,
   bulletSteps,
   flightDistance,
@@ -52,6 +60,8 @@ import {
   weaponDrop,
   type Boost,
 } from "../../../packages/content/src/battleItems.ts";
+import { ENERGY_FULL, HIT_ZONES, ZONE_GEOMETRY, ZONE_MULT, damageAt, energyFactor, hitZone, shotDamage, zoneArmor, zoneMult } from "../../../packages/content/src/wounds.ts";
+import type { BodyPose } from "../../../packages/content/src/squad.ts";
 
 type V3 = [number, number, number];
 
@@ -483,8 +493,74 @@ for (let n = 0; n < 4; n++) {
   cases.push({ fn: "hitPart", claimHead: claim === "head", py, targetY, crouch, expect: hitPart(claim, py, targetY, crouch) });
 }
 
+// ---------------------------------------------------------------- lực cản (battleItems.ts, luật 09/12)
+for (let n = 0; n < 12; n++) {
+  const v = n < 2 ? [200, 1200][n]! : between(60, 1100);
+  const s = between(0, 600);
+  cases.push({ fn: "bulletDragOf", v, expect: bulletDragOf(v) });
+  cases.push({ fn: "bulletSpeed", v, s, expect: bulletSpeed(v, s) });
+  cases.push({ fn: "bulletTime", v, s, expect: bulletTime(v, s) });
+  cases.push({ fn: "bulletEnergy", v, s, expect: bulletEnergy(v, s) });
+}
+
+// ---------------------------------------------------------------- sức xuyên theo vật liệu: tường 0,25 m mỗi vật liệu × cỡ đạn
+for (const mat of MATS) {
+  const wall = synthBox(mat, { thin: 0.25, solid: true, part: "wall" });
+  const thin = synthBox(mat, { thin: 0.08, solid: true, part: "wall" });
+  for (const box of [wall, thin]) {
+    cases.push({ fn: "penCost", box: boxJson(box), thick: box.d, expect: enc(penCost(box, box.d)) });
+    for (const cal of CALS) {
+      cases.push({ fn: "penetration", box: boxJson(box), cal, thick: box.d, expect: penetration(box, cal, box.d) });
+      cases.push({ fn: "penetrableBy", box: boxJson(box), cal, expect: penetrableBy(box, cal) });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- bộ phận trúng (wounds.ts hitZone)
+for (let n = 0; n < 160; n++) {
+  const kind = n % 4;
+  const b: BodyPose = {
+    x: between(-50, 50),
+    y: between(0, 20),
+    z: between(-50, 50),
+    rotY: between(-Math.PI, Math.PI),
+    crouch: kind === 1,
+    prone: kind === 3,
+    lean: kind === 2 ? between(-1, 1) : 0,
+  };
+  const h = b.prone ? between(0, 0.6) : between(0, b.crouch ? 1.3 : 1.8);
+  const r = between(0, 0.45);
+  const a = between(-Math.PI, Math.PI);
+  const reach = b.prone ? between(-1.1, 1) : 0;
+  const p: V3 = [b.x + Math.cos(a) * r + Math.sin(b.rotY) * reach, b.y + h, b.z + Math.sin(a) * r + Math.cos(b.rotY) * reach];
+  const head = rnd() < 0.15;
+  const z = hitZone(p, b, head);
+  note("hitZone:" + z, true);
+  cases.push({ fn: "hitZone", p, pose: b, head, expect: z });
+}
+
+// ---------------------------------------------------------------- hệ số bộ phận, năng lượng, sát thương (wounds.ts)
+const weaponJson = (d: (typeof WEAPON_LIST)[number]) => ({ id: d.id, ammo: d.ammo, pellets: d.pellets, headshot: d.headshot, damage: d.damage, range: d.range, velocity: d.velocity });
+for (const def of WEAPON_LIST) {
+  for (const zone of HIT_ZONES) cases.push({ fn: "zoneMult", weapon: weaponJson(def), zone, expect: zoneMult(def, zone) });
+  for (let n = 0; n < 3; n++) {
+    const s = between(0, 650);
+    const zone = pick(HIT_ZONES);
+    const through = rnd() < 0.5 ? 1 : between(0.2, 1);
+    cases.push({ fn: "energyFactor", v: def.velocity, s, expect: energyFactor(def.velocity, s) });
+    cases.push({ fn: "damageAt", weapon: weaponJson(def), s, expect: damageAt(def, s) });
+    cases.push({ fn: "shotDamage", weapon: weaponJson(def), s, zone, through, expect: shotDamage(def, s, zone, through) });
+  }
+}
+for (const zone of HIT_ZONES) cases.push({ fn: "zoneArmor", zone, expect: zoneArmor(zone) ?? "none" });
+
 // ---------------------------------------------------------------- ghi file
 const constants = {
+  bulletDrag: BULLET_DRAG,
+  penMat: PEN_MAT,
+  zoneMult: ZONE_MULT,
+  zoneGeometry: ZONE_GEOMETRY,
+  energyFull: ENERGY_FULL,
   penThick: PEN_THICK,
   sheetMetal: SHEET_METAL,
   penMax: PEN_MAX,

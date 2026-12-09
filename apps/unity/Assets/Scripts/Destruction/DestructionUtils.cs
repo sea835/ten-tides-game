@@ -152,8 +152,8 @@ namespace TenTides.DestructionView
         public static Material CreateUrpMaterial(Color color, float smoothness, float metallic, bool transparent = false, bool doubleSided = false)
         {
             Shader shader = transparent
-                ? (Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"))
-                : (Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+                ? ShaderLibrary.ResolveUnlit()
+                : ShaderLibrary.ResolveLit();
             var mat = new Material(shader)
             {
                 enableInstancing = true,

@@ -15,8 +15,8 @@ namespace TenTides.AirView
     /// <summary>
     /// Quản lý thực thể trên không trong cảnh 3D theo state phòng:
     /// - Trực thăng (kind == "heli") và ụ AA (kind == "aa" / "aa_nest") trong IslandState.vehicles
-    /// - UAV trinh sát (defId == "uav") và khói pháo kích (defId == "artillery") trong IslandState.traps
-    /// - Thùng chi viện (IslandState.airdrops) và tên lửa TOW (IslandState.projectiles, itemId == "tow")
+    /// UAV, khói pháo kích, thùng chi viện và tên lửa TOW KHÔNG vẽ ở đây: do Destruction/StreakWorld + DestructionWorld vẽ
+    /// (trước đây hai hệ cùng vẽ một vật trong P2_Battle nên hiện hai lần).
     /// Nội suy bằng NetInterp, xử lý AirFxMessage / BoomMessage qua AirFxPool.
     /// </summary>
     public sealed class AirWorld : MonoBehaviour
@@ -43,14 +43,6 @@ namespace TenTides.AirView
             public double LocalGunPitch;
         }
 
-        private sealed class TowEntry
-        {
-            public GameObject Root;
-            public ProjectileState State;
-            public double AnimX, AnimY, AnimZ;
-            public float SmokeAccum;
-        }
-
         [Header("References")]
         [SerializeField] private NetClient netClient;
         [SerializeField] private RoomMapLoader roomMapLoader;
@@ -58,10 +50,6 @@ namespace TenTides.AirView
 
         private readonly Dictionary<string, AirEntry> _entries = new Dictionary<string, AirEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, Track> _tracks = new Dictionary<string, Track>(StringComparer.Ordinal);
-        private readonly Dictionary<string, UavVisualRefs> _uavs = new Dictionary<string, UavVisualRefs>(StringComparer.Ordinal);
-        private readonly Dictionary<string, GameObject> _artilleryMarkers = new Dictionary<string, GameObject>(StringComparer.Ordinal);
-        private readonly Dictionary<string, AirdropVisualRefs> _airdrops = new Dictionary<string, AirdropVisualRefs>(StringComparer.Ordinal);
-        private readonly Dictionary<string, TowEntry> _tows = new Dictionary<string, TowEntry>(StringComparer.Ordinal);
         private readonly List<string> _removeBuffer = new List<string>();
         private readonly PatchClock _clock = new PatchClock();
 
@@ -77,9 +65,6 @@ namespace TenTides.AirView
         public int SpawnedCount => _entries.Count;
         public int HeliCount => CountKind(isHeli: true);
         public int AaCount => CountKind(isHeli: false);
-        public int UavCount => _uavs.Count;
-        public int AirdropCount => _airdrops.Count;
-        public int TowCount => _tows.Count;
         public IReadOnlyDictionary<string, AirEntry> Entries => _entries;
         public AirFxPool FxPool => fxPool;
         public VehicleMap CurrentVehicleMap => EnsureVehicleMap();
@@ -202,9 +187,6 @@ namespace TenTides.AirView
             }
 
             ReconcileVehicles(state);
-            ReconcileTraps(state);
-            ReconcileAirdrops(state);
-            ReconcileTows(state);
         }
 
         public void PushNetSample(IslandState state, double nowSec)
@@ -372,124 +354,12 @@ namespace TenTides.AirView
                 }
             }
 
-            StepStreaksVisuals(state, dt, nowSec);
             fxPool?.Step((float)nowSec, dt);
-        }
-
-        private void StepStreaksVisuals(IslandState state, float dt, double nowSec)
-        {
-            if (state == null) return;
-
-            // UAV bay vòng ở độ cao UavSpec.Height, bán kính UavSpec.Orbit.
-            if (state.traps != null)
-            {
-                foreach (var kv in _uavs)
-                {
-                    if (!state.traps.TryGetValue(kv.Key, out TrapState t) || t == null) continue;
-                    UavVisualRefs u = kv.Value;
-                    double a = nowSec * 0.12 + u.Phase;
-                    double wx = t.x + Math.Cos(a) * UavSpec.Orbit;
-                    double wy = UavSpec.Height;
-                    double wz = t.z + Math.Sin(a) * UavSpec.Orbit;
-                    u.Root.transform.position = NetClient.WebToUnityPosition(wx, wy, wz);
-                    u.Root.transform.rotation = Quaternion.Euler(0f, (float)(a * Mathf.Rad2Deg), 0.18f * Mathf.Rad2Deg);
-                    if (u.BlinkLight != null) u.BlinkLight.SetActive((nowSec % 1.0) < 0.15);
-                }
-
-                foreach (var kv in _artilleryMarkers)
-                {
-                    if (!state.traps.TryGetValue(kv.Key, out TrapState t) || t == null) continue;
-                    Vector3 uPos = NetClient.WebToUnityPosition(t.x, t.y, t.z);
-                    kv.Value.transform.position = uPos;
-                    if (fxPool != null && UnityEngine.Random.value < dt * 7f)
-                    {
-                        fxPool.EmitArtillerySmoke(uPos + Vector3.up * 0.3f);
-                    }
-                }
-            }
-
-            // Thùng chi viện rơi dù.
-            if (state.airdrops != null)
-            {
-                foreach (var kv in _airdrops)
-                {
-                    if (!state.airdrops.TryGetValue(kv.Key, out AirdropState a) || a == null) continue;
-                    AirdropVisualRefs ar = kv.Value;
-                    Vector3 targetPos = NetClient.WebToUnityPosition(a.x, a.y, a.z);
-                    Vector3 cur = ar.Root.transform.position;
-                    float y = Mathf.Abs(targetPos.y - cur.y) > 8f ? targetPos.y : Mathf.Lerp(cur.y, targetPos.y, Mathf.Min(1f, dt * 10f));
-                    ar.Root.transform.position = new Vector3(targetPos.x, y, targetPos.z);
-
-                    if (!a.landed)
-                    {
-                        float t = (float)nowSec;
-                        ar.Root.transform.rotation = Quaternion.Euler(
-                            Mathf.Sin(t * 0.9f + (float)a.x) * 3.5f,
-                            ar.Root.transform.eulerAngles.y + dt * 8.6f,
-                            Mathf.Cos(t * 0.7f + (float)a.z) * 3.5f);
-                    }
-                    else
-                    {
-                        ar.Root.transform.rotation = Quaternion.identity;
-                        ar.ChuteOpen = Mathf.Max(0f, ar.ChuteOpen - dt * 0.8f);
-                    }
-
-                    if (ar.ChuteGroup != null)
-                    {
-                        bool vis = ar.ChuteOpen > 0.01f;
-                        if (ar.ChuteGroup.gameObject.activeSelf != vis) ar.ChuteGroup.gameObject.SetActive(vis);
-                        if (vis)
-                        {
-                            float k = ar.ChuteOpen;
-                            ar.ChuteGroup.localScale = new Vector3(1f + (1f - k) * 0.3f, Mathf.Max(0.05f, k), 1f + (1f - k) * 0.3f);
-                            ar.ChuteGroup.localPosition = new Vector3((1f - k) * 2.5f, 1f + 6f * k, 0f);
-                        }
-                    }
-
-                    if (ar.LinesGroup != null && ar.LinesGroup.activeSelf == a.landed)
-                    {
-                        ar.LinesGroup.SetActive(!a.landed);
-                    }
-                    if (ar.CrateCollider != null && ar.CrateCollider.enabled != a.landed)
-                    {
-                        ar.CrateCollider.enabled = a.landed;
-                    }
-                    if (ar.WasLanded == null && a.landed) ar.ChuteOpen = 0f;
-                    ar.WasLanded = a.landed;
-                }
-            }
-
-            // Tên lửa TOW đang bay.
-            if (state.projectiles != null)
-            {
-                foreach (var kv in _tows)
-                {
-                    if (!state.projectiles.TryGetValue(kv.Key, out ProjectileState p) || p == null) continue;
-                    TowEntry te = kv.Value;
-                    Vector3 nextU = NetClient.WebToUnityPosition(p.x, p.y, p.z);
-                    Vector3 curU = te.Root.transform.position;
-                    Vector3 delta = nextU - curU;
-                    if (delta.sqrMagnitude > 1e-4f)
-                    {
-                        te.Root.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
-                    }
-                    te.Root.transform.position = Vector3.Lerp(curU, nextU, Mathf.Min(1f, dt * 16f));
-                    te.SmokeAccum += dt;
-                    while (te.SmokeAccum > 1f / 24f)
-                    {
-                        te.SmokeAccum -= 1f / 24f;
-                        fxPool?.EmitTowSmoke(te.Root.transform.position);
-                    }
-                }
-            }
         }
 
         private void ReconcileIfCountsChanged(IslandState state)
         {
             ReconcileVehicles(state);
-            ReconcileTraps(state);
-            ReconcileAirdrops(state);
-            ReconcileTows(state);
         }
 
         private void ReconcileVehicles(IslandState state)
@@ -518,104 +388,6 @@ namespace TenTides.AirView
                 {
                     entry.State = v;
                 }
-            }
-        }
-
-        private void ReconcileTraps(IslandState state)
-        {
-            if (state.traps == null) return;
-
-            _removeBuffer.Clear();
-            foreach (var kv in _uavs)
-            {
-                if (!state.traps.TryGetValue(kv.Key, out TrapState t) || t == null || t.defId != "uav") _removeBuffer.Add(kv.Key);
-            }
-            for (int i = 0; i < _removeBuffer.Count; i++)
-            {
-                DestroyObj(_uavs[_removeBuffer[i]].Root);
-                _uavs.Remove(_removeBuffer[i]);
-            }
-
-            _removeBuffer.Clear();
-            foreach (var kv in _artilleryMarkers)
-            {
-                if (!state.traps.TryGetValue(kv.Key, out TrapState t) || t == null || t.defId != "artillery") _removeBuffer.Add(kv.Key);
-            }
-            for (int i = 0; i < _removeBuffer.Count; i++)
-            {
-                DestroyObj(_artilleryMarkers[_removeBuffer[i]]);
-                _artilleryMarkers.Remove(_removeBuffer[i]);
-            }
-
-            foreach (KeyValuePair<string, TrapState> kv in state.traps)
-            {
-                TrapState t = kv.Value;
-                if (t == null) continue;
-                if (t.defId == "uav" && !_uavs.ContainsKey(kv.Key))
-                {
-                    UavVisualRefs uav = _builder.BuildUav(kv.Key);
-                    uav.Root.transform.SetParent(transform, false);
-                    _uavs[kv.Key] = uav;
-                }
-                else if (t.defId == "artillery" && !_artilleryMarkers.ContainsKey(kv.Key))
-                {
-                    var marker = new GameObject($"Air_arty_{kv.Key}");
-                    marker.transform.SetParent(transform, false);
-                    marker.transform.position = NetClient.WebToUnityPosition(t.x, t.y, t.z);
-                    _artilleryMarkers[kv.Key] = marker;
-                }
-            }
-        }
-
-        private void ReconcileAirdrops(IslandState state)
-        {
-            if (state.airdrops == null) return;
-
-            _removeBuffer.Clear();
-            foreach (var kv in _airdrops)
-            {
-                if (!state.airdrops.TryGetValue(kv.Key, out AirdropState a) || a == null) _removeBuffer.Add(kv.Key);
-            }
-            for (int i = 0; i < _removeBuffer.Count; i++)
-            {
-                DestroyObj(_airdrops[_removeBuffer[i]].Root);
-                _airdrops.Remove(_removeBuffer[i]);
-            }
-
-            foreach (KeyValuePair<string, AirdropState> kv in state.airdrops)
-            {
-                AirdropState a = kv.Value;
-                if (a == null || _airdrops.ContainsKey(kv.Key)) continue;
-                AirdropVisualRefs ar = _builder.BuildAirdrop(kv.Key);
-                ar.Root.transform.SetParent(transform, false);
-                ar.Root.transform.position = NetClient.WebToUnityPosition(a.x, a.y, a.z);
-                _airdrops[kv.Key] = ar;
-            }
-        }
-
-        private void ReconcileTows(IslandState state)
-        {
-            if (state.projectiles == null) return;
-
-            _removeBuffer.Clear();
-            foreach (var kv in _tows)
-            {
-                if (!state.projectiles.TryGetValue(kv.Key, out ProjectileState p) || p == null || p.itemId != "tow") _removeBuffer.Add(kv.Key);
-            }
-            for (int i = 0; i < _removeBuffer.Count; i++)
-            {
-                DestroyObj(_tows[_removeBuffer[i]].Root);
-                _tows.Remove(_removeBuffer[i]);
-            }
-
-            foreach (KeyValuePair<string, ProjectileState> kv in state.projectiles)
-            {
-                ProjectileState p = kv.Value;
-                if (p == null || p.itemId != "tow" || _tows.ContainsKey(kv.Key)) continue;
-                GameObject go = _builder.BuildTowMissile(kv.Key);
-                go.transform.SetParent(transform, false);
-                go.transform.position = NetClient.WebToUnityPosition(p.x, p.y, p.z);
-                _tows[kv.Key] = new TowEntry { Root = go, State = p, AnimX = p.x, AnimY = p.y, AnimZ = p.z };
             }
         }
 
@@ -677,18 +449,6 @@ namespace TenTides.AirView
             _entries.Clear();
             _tracks.Clear();
 
-            foreach (UavVisualRefs u in _uavs.Values) DestroyObj(u.Root);
-            _uavs.Clear();
-
-            foreach (GameObject go in _artilleryMarkers.Values) DestroyObj(go);
-            _artilleryMarkers.Clear();
-
-            foreach (AirdropVisualRefs a in _airdrops.Values) DestroyObj(a.Root);
-            _airdrops.Clear();
-
-            foreach (TowEntry t in _tows.Values) DestroyObj(t.Root);
-            _tows.Clear();
-
             _clock.Reset();
         }
 
@@ -726,6 +486,7 @@ namespace TenTides.AirView
                 if (fxPool == null) fxPool = gameObject.AddComponent<AirFxPool>();
             }
             fxPool.Prewarm();
+            if (GetComponent<AirAudioDriver>() == null) gameObject.AddComponent<AirAudioDriver>(); // hook AUD-VEH
         }
 
         private void HandleRoomReady(Room<IslandState> room) => BindRoom(room);

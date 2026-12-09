@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Gadgets;
 using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Net;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -214,6 +216,7 @@ namespace TenTides.GadgetsView
             if (msg == null) return;
             Prewarm();
             Vector3 uPos = NetClient.WebToUnityPosition(msg.x, msg.y + 0.08, msg.z);
+            DetailSfxHooks.MineClick(uPos); // âm thanh: mìn bíp (B-AUD-8)
             ref ClickRingSlot r = ref _clickRings[_nextRing];
             _nextRing = (_nextRing + 1) % MaxClickRings;
             r.Active = true;
@@ -474,8 +477,8 @@ namespace TenTides.GadgetsView
         private void EnsureMaterials()
         {
             if (_blastMat != null) return;
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default") ?? Shader.Find("Standard");
-            Shader part = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? unlit;
+            Shader unlit = ShaderLibrary.ResolveUnlit();
+            Shader part = ShaderLibrary.ResolveParticlesUnlit();
 
             _blastMat = new Material(unlit) { name = "GadgetBlastMat" };
             if (_blastMat.HasProperty("_BaseColor")) _blastMat.SetColor("_BaseColor", new Color(1f, 0.55f, 0.15f, 0.8f));

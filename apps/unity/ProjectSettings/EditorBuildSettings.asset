@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/P2_Battle.unity
+    guid: 519e8872b9266496aa346a1f7be812a3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 1e6beceee923940879b7902f1f187442, type: 3}
   m_UseUCBPForAssetBundles: 0

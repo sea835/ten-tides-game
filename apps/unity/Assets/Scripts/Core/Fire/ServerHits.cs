@@ -1,4 +1,7 @@
 // Server kiểm tra từng điểm trúng client báo (BattleRoom.shootRays, dòng 1361–1400, và tổng hợp đòn dòng 1405–1415).
+// Luật 09/12 (docs/SERVER-RULES-1209.md): bộ phận trúng tính lại từ điểm trên đường đạn (Wounds.HitZoneOf), sát thương theo
+// bộ phận và năng lượng (Wounds.ShotDamage); giáp của đòn theo bộ phận nhận nhiều nhất, có viên vào đầu thì cả đòn là đầu.
+// TS: apps/server/src/battle/BattleRoom.ts dòng 1362–1400 (vòng điểm trúng), 1429–1436 (chọn bộ phận cho giáp).
 // Dùng chung cho client: máy mình chạy cùng hàm này để đoán trước phát nào server nhận và điểm trúng nào sẽ tính sát thương.
 // Phần dò tường / cây / xe (dòng 1302–1360) cần thế giới map nên bên gọi truyền vào qua RayStops.
 using System;
@@ -40,6 +43,43 @@ namespace TenTides.Core.Fire
         public double Amount;
         public bool Head;
         public double D;
+
+        /// <summary>Sát thương dồn theo từng bộ phận (chỉ số = (int)HitZone).</summary>
+        public readonly double[] ZoneAmount = new double[6];
+        // Thứ tự bộ phận xuất hiện lần đầu (như thứ tự chèn của Map trong TS) để hoà thì chọn bộ phận đến trước.
+        private readonly HitZone[] _order = new HitZone[6];
+        private int _orderCount;
+
+        /// <summary>Cộng sát thương một viên vào bộ phận zone (zones.set trong TS).</summary>
+        public void AddZone(HitZone zone, double amount)
+        {
+            int z = (int)zone;
+            bool seen = false;
+            for (int i = 0; i < _orderCount; i++)
+                if (_order[i] == zone) { seen = true; break; }
+            if (!seen) _order[_orderCount++] = zone;
+            ZoneAmount[z] += amount;
+        }
+
+        /// <summary>
+        /// Bộ phận giáp tính cho cả đòn (dòng 1429–1434): có viên vào đầu thì đầu, không thì bộ phận nhận nhiều nhất
+        /// (hoà thì bộ phận trúng trước); chưa có viên nào thì ngực.
+        /// </summary>
+        public HitZone Zone
+        {
+            get
+            {
+                if (Head) return HitZone.Head;
+                HitZone zone = HitZone.Chest;
+                double most = -1;
+                for (int i = 0; i < _orderCount; i++)
+                {
+                    double a = ZoneAmount[(int)_order[i]];
+                    if (a > most) { zone = _order[i]; most = a; }
+                }
+                return zone;
+            }
+        }
     }
 
     public sealed class ServerShotOutcome
@@ -116,40 +156,46 @@ namespace TenTides.Core.Fire
                 RicoStop rico = st.Rico;
 
                 // Phát thẳng (trước chỗ găm), hoặc viên nảy (sau chỗ găm, trong quãng bay của viên nảy).
+                V3 pt = BulletPhysics.BulletAt(o, d, def.Velocity, h.D);
                 PointCheck? check = h.D <= st.Wall + WallSlack
-                    ? HitBody.CheckBodyPoint(BulletPhysics.BulletAt(o, d, def.Velocity, h.D), body, h.Part == HitPart.Head, slack)
+                    ? HitBody.CheckBodyPoint(pt, body, h.Part == HitPart.Head, slack)
                     : null;
                 double bounce = 1;
                 if (!check.HasValue && rico != null && h.D > rico.S && h.D <= rico.S + rico.Len + WallSlack)
                 {
                     double k = h.D - rico.S;
-                    V3 pk = new V3(rico.P.X + rico.D.X * k, rico.P.Y + rico.D.Y * k, rico.P.Z + rico.D.Z * k);
-                    check = HitBody.CheckBodyPoint(pk, body, h.Part == HitPart.Head, slack);
+                    pt = new V3(rico.P.X + rico.D.X * k, rico.P.Y + rico.D.Y * k, rico.P.Z + rico.D.Z * k);
+                    check = HitBody.CheckBodyPoint(pt, body, h.Part == HitPart.Head, slack);
                     bounce = rico.Mult;
                 }
                 if (!check.HasValue) continue;
                 bool head = check.Value.Head;
+                // Bộ phận trúng (đầu / cổ / ngực / bụng / tay / chân) tính lại từ điểm trên đường đạn (dòng 1382).
+                HitZone zone = Wounds.HitZoneOf(pt, body, head);
 
                 hitRay[h.Ray] = bounce < 1 ? rico.S : h.D;
                 // Bắn xuyên vách mỏng thì đạn yếu đi, mỗi lớp xuyên trước người.
                 double through = bounce;
                 foreach (PenStop pen in st.Pens)
                     if (pen.S < h.D) through *= pen.Mult;
-                double amount = WeaponRules.HitAmount(def, h.D, head, through);
+                double amount = WeaponRules.HitAmount(def, h.D, zone, through);
 
                 int idx;
+                DealtDamage dealt;
                 if (dealtIdx.TryGetValue(h.Target, out idx))
                 {
-                    DealtDamage prev = outc.Dealt[idx];
-                    prev.Amount += amount;
-                    prev.Head = prev.Head || head;
-                    prev.D = h.D;
+                    dealt = outc.Dealt[idx];
+                    dealt.Amount += amount;
+                    dealt.Head = dealt.Head || head;
+                    dealt.D = h.D;
                 }
                 else
                 {
                     dealtIdx[h.Target] = outc.Dealt.Count;
-                    outc.Dealt.Add(new DealtDamage { Target = h.Target, Amount = amount, Head = head, D = h.D });
+                    dealt = new DealtDamage { Target = h.Target, Amount = amount, Head = head, D = h.D };
+                    outc.Dealt.Add(dealt);
                 }
+                dealt.AddZone(zone, amount);
             }
 
             for (int i = 0; i < dirs.Count; i++)

@@ -1,4 +1,5 @@
 using TenTides.AtmosphereView;
+using TenTides.Core.Movement;
 using TenTides.Core.Protocol;
 using TenTides.Map;
 using TenTides.Net;
@@ -14,7 +15,7 @@ namespace TenTides.Audio
     /// Runs after PlayerMotor.LateUpdate so listener position/rotation are up to date.
     /// </summary>
     [DefaultExecutionOrder(60)]
-    public sealed class AudioDirector : MonoBehaviour
+    public sealed partial class AudioDirector : MonoBehaviour
     {
         [SerializeField] private AudioEngine audioEngine;
         [SerializeField] private NetClient netClient;
@@ -25,6 +26,8 @@ namespace TenTides.Audio
 
         private PhysicsAudioWorldProbe _probe;
         private double _lastServerStun;
+        private AudioListener _cameraListener;
+        private AudioListener _headListener;
 
         private void Awake()
         {
@@ -40,6 +43,10 @@ namespace TenTides.Audio
                 _probe = new PhysicsAudioWorldProbe(playerMotor != null ? playerMotor.transform : null);
                 audioEngine.SetWorldProbe(_probe);
             }
+
+            AttachFootsteps();
+            WorldAwake();
+            AttachDetailDriver();
         }
 
         private void OnEnable()
@@ -53,6 +60,8 @@ namespace TenTides.Audio
             {
                 atmosphereController.OnLightningStrike += HandleLightningStrike;
             }
+
+            WorldOnEnable();
         }
 
         private void OnDisable()
@@ -66,6 +75,8 @@ namespace TenTides.Audio
             {
                 atmosphereController.OnLightningStrike -= HandleLightningStrike;
             }
+
+            WorldOnDisable();
         }
 
         private void LateUpdate()
@@ -79,7 +90,9 @@ namespace TenTides.Audio
             if (cam != null)
             {
                 Transform t = cam.transform;
-                audioEngine.SetListener(t.position, t.forward, t.right, t.up);
+                Vector3 listenerPos = ComputeListenerPosition(t.position);
+                audioEngine.SetListener(listenerPos, t.forward, t.right, t.up);
+                SyncNativeListener(cam, listenerPos, t.rotation);
             }
 
             bool aiming = playerMotor != null && playerMotor.IsAiming;
@@ -104,6 +117,80 @@ namespace TenTides.Audio
             {
                 _lastServerStun = 0.0;
             }
+
+            WorldLateUpdate();
+        }
+
+        /// <summary>
+        /// Góc nhìn thứ nhất: người nghe ở camera. Góc nhìn thứ ba: ở đầu lính (camera đứng sau lưng 1,9–3,4 m nên
+        /// nghe hướng tiếng sai nếu đặt ở camera); hướng vẫn theo camera.
+        /// </summary>
+        private Vector3 ComputeListenerPosition(Vector3 cameraPos)
+        {
+            if (playerMotor == null || playerMotor.FollowCamera == null)
+            {
+                return cameraPos;
+            }
+
+            KinematicState st = playerMotor.State;
+            bool hasBody = st != null;
+            float head = hasBody
+                ? ListenerPlacement.HeadHeight(
+                    st.Sitting || st.Slide != null,
+                    st.Swimming,
+                    st.Prone,
+                    st.Crouching,
+                    PlayerMotor.EyeHeightSit,
+                    PlayerMotor.EyeHeightSwim,
+                    PlayerMotor.EyeHeightProne,
+                    (float)LocalKinematics.EYE_HEIGHT_CROUCH,
+                    (float)LocalKinematics.EYE_HEIGHT)
+                : 0f;
+            return ListenerPlacement.Position(
+                playerMotor.EffectiveFirstPerson,
+                playerMotor.InVehicle,
+                hasBody,
+                cameraPos,
+                hasBody ? playerMotor.FeetPosition : cameraPos,
+                head);
+        }
+
+        /// <summary>
+        /// AudioListener gốc của Unity (dùng cho pan 3D của AudioSource) phải theo cùng vị trí: ở góc 3 tắt listener
+        /// của camera và bật một listener riêng đặt ở đầu lính; ở góc 1 trả lại listener của camera.
+        /// </summary>
+        private void SyncNativeListener(Camera cam, Vector3 pos, Quaternion rot)
+        {
+            if (_cameraListener == null)
+            {
+                _cameraListener = cam.GetComponent<AudioListener>();
+            }
+
+            bool atCamera = (pos - cam.transform.position).sqrMagnitude < 1e-6f;
+            if (atCamera)
+            {
+                if (_headListener != null && _headListener.enabled) _headListener.enabled = false;
+                if (_cameraListener != null && !_cameraListener.enabled) _cameraListener.enabled = true;
+                return;
+            }
+
+            if (_headListener == null)
+            {
+                var go = new GameObject("HeadAudioListener");
+                go.transform.SetParent(transform, false);
+                _headListener = go.AddComponent<AudioListener>();
+                _headListener.enabled = false;
+            }
+
+            if (_cameraListener != null && _cameraListener.enabled) _cameraListener.enabled = false;
+            _headListener.transform.SetPositionAndRotation(pos, rot);
+            if (!_headListener.enabled) _headListener.enabled = true;
+        }
+
+        private void OnDestroy()
+        {
+            // Trả listener cho camera nếu thoát khi đang dùng listener ở đầu.
+            if (_cameraListener != null) _cameraListener.enabled = true;
         }
 
         private void HandleBoom(BoomMessage msg)
@@ -124,7 +211,10 @@ namespace TenTides.Audio
                 return;
             }
 
-            audioEngine.PlaySample("impact_flesh", bus: Bus.Sfx, volume: 0.65f, priority: VoicePriority.Self);
+            // Có hướng từ gốc đòn (msg.x, msg.z là toạ độ web của người bắn); tiếng giáp thêm vào nếu giáp đỡ đạn.
+            float y = audioEngine.ListenerPosition.y;
+            Vector3 src = NetClient.WebToUnityPosition(msg.x, y, msg.z);
+            audioEngine.PlayHurt(src, msg.armor);
         }
 
         private void HandleLightningStrike(Vector3 worldPos, float distanceMeters, float strength)

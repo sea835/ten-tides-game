@@ -112,6 +112,10 @@ namespace TenTides.VehiclesView
         private ParticleSystem _dustPs;
         private ParticleSystem _sparksPs;
         private ParticleSystem _debrisPs;
+        private ParticleSystem _wheelDustPs;
+        private ParticleSystem _dropsPs;
+        private ParticleSystem _damageSmokePs;
+        private TrackMarkRenderer _trackMarks;
         private ParticleSystem.EmitParams _emitParams;
 
         private readonly List<UnityEngine.Object> _ownedAssets = new List<UnityEngine.Object>();
@@ -146,6 +150,11 @@ namespace TenTides.VehiclesView
         public ParticleSystem FireParticleSystem => _firePs;
         public ParticleSystem SmokeParticleSystem => _smokePs;
         public ParticleSystem DebrisParticleSystem => _debrisPs;
+        public ParticleSystem WheelDustParticleSystem => _wheelDustPs;
+        public ParticleSystem SparksParticleSystem => _sparksPs;
+        public ParticleSystem DamageSmokeParticleSystem => _damageSmokePs;
+        /// <summary>Vết xích trên đất (tối đa 256 đoạn, mờ dần sau 30 giây).</summary>
+        public TrackMarkRenderer TrackMarks => _trackMarks;
 
         private void OnDestroy()
         {
@@ -270,7 +279,125 @@ namespace TenTides.VehiclesView
             _sparksPs = CreateStretchedPs("Pool_VehicleSparks", useSpark, 384, 0.04f, 0.12f, 1.5f, lengthScale: 0.45f, velocityScale: 0.05f);
             _debrisPs = CreateMeshPs("Pool_VehicleDebris", useDebrisLit, _debrisMeshRuntime, 256, 0.08f, 0.22f, 2.4f);
 
+            // Bụi bánh theo bề mặt, bắn nước, khói hư hại: pool riêng để không chiếm chỗ của nổ và xác xe cháy.
+            _wheelDustPs = CreateBillboardPs("Pool_VehicleWheelDust", useDust, 384, 0.4f, 1.6f, -0.03f, drag: 2.2f, gridX: 4, gridY: 4, growEndScale: 2.4f);
+            _dropsPs = CreateStretchedPs("Pool_VehicleSplashDrops", useSpark, 192, 0.03f, 0.07f, 1.1f, lengthScale: 0.9f, velocityScale: 0.06f);
+            _damageSmokePs = CreateBillboardPs("Pool_VehicleDamageSmoke", useSmoke, 384, 0.5f, 1.4f, -0.25f, drag: 0.9f, gridX: 4, gridY: 4, growEndScale: 2.9f);
+
+            var marksGo = new GameObject("Pool_TrackMarks");
+            marksGo.transform.SetParent(transform, false);
+            _trackMarks = marksGo.AddComponent<TrackMarkRenderer>();
+
             BuildMortarImpactMark();
+        }
+
+        /// <summary>
+        /// Một hạt bụi bánh theo hồ sơ bề mặt (cát, đất, cỏ, bùn, tuyết, đá). pos/vel theo toạ độ thế giới Unity.
+        /// sizeScale nhân cỡ hạt (xe tăng to hơn jeep).
+        /// </summary>
+        public void EmitWheelDust(Vector3 pos, Vector3 vel, in DustProfile profile, float sizeScale)
+        {
+            Prewarm();
+            EmitProfileOn(_wheelDustPs, pos, vel, profile, sizeScale);
+        }
+
+        private void EmitProfileOn(ParticleSystem ps, Vector3 pos, Vector3 vel, in DustProfile profile, float sizeScale)
+        {
+            if (ps == null) return;
+            if (!ps.isPlaying) ps.Play(false);
+            float shade = UnityEngine.Random.Range(0.88f, 1.08f);
+            _emitParams.position = pos;
+            _emitParams.velocity = vel + new Vector3(UnityEngine.Random.Range(-0.4f, 0.4f), profile.Rise * UnityEngine.Random.Range(0.6f, 1.2f), UnityEngine.Random.Range(-0.4f, 0.4f));
+            _emitParams.startSize = profile.Size * sizeScale * UnityEngine.Random.Range(0.7f, 1.2f);
+            _emitParams.startLifetime = UnityEngine.Random.Range(profile.LifeMin, profile.LifeMax);
+            _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+            Color c = profile.Color;
+            _emitParams.startColor = new Color(c.r * shade, c.g * shade, c.b * shade, c.a);
+            ps.Emit(_emitParams, 1);
+        }
+
+        /// <summary>Bắn nước khi bánh/xích lội qua sông: một cụm bọt trắng và vài giọt nước bay vọt.</summary>
+        public void EmitSplash(Vector3 pos, Vector3 vel, float intensity)
+        {
+            Prewarm();
+            DustProfile foam = VehicleSurfaceLogic.ProfileOf(VehicleSurface.Water);
+            // Bọt nước dùng vật liệu khói xám (trung tính) để lên màu trắng xanh; vật liệu bụi ngả vàng nên không hợp.
+            EmitProfileOn(_damageSmokePs, pos, vel * 0.4f, foam, 0.9f + 0.6f * intensity);
+            if (_dropsPs == null) return;
+            if (!_dropsPs.isPlaying) _dropsPs.Play(false);
+            int drops = intensity > 0.5f ? 2 : 1;
+            for (int i = 0; i < drops; i++)
+            {
+                _emitParams.position = pos;
+                _emitParams.velocity = vel * 0.3f + new Vector3(UnityEngine.Random.Range(-1.4f, 1.4f), UnityEngine.Random.Range(2.2f, 4.6f) * (0.6f + 0.6f * intensity), UnityEngine.Random.Range(-1.4f, 1.4f));
+                _emitParams.startSize = UnityEngine.Random.Range(0.04f, 0.09f);
+                _emitParams.startLifetime = UnityEngine.Random.Range(0.5f, 0.95f);
+                _emitParams.startColor = new Color(0.86f, 0.93f, 0.98f, 0.8f);
+                _dropsPs.Emit(_emitParams, 1);
+            }
+        }
+
+        /// <summary>Một hạt khói hư hại: trắng khi xe mới bị thương, đen khi sắp cháy.</summary>
+        public void EmitDamageSmoke(Vector3 pos, bool black, float size)
+        {
+            Prewarm();
+            if (_damageSmokePs == null) return;
+            if (!_damageSmokePs.isPlaying) _damageSmokePs.Play(false);
+            Color c;
+            if (black)
+            {
+                float d = UnityEngine.Random.Range(0.06f, 0.15f);
+                c = new Color(d, d * 0.97f, d * 0.93f, 0.78f);
+            }
+            else
+            {
+                float g = UnityEngine.Random.Range(0.72f, 0.88f);
+                c = new Color(g, g, g * 1.01f, 0.5f);
+            }
+            _emitParams.position = pos + new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), 0f, UnityEngine.Random.Range(-0.18f, 0.18f)) * size;
+            _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-0.3f, 0.3f), UnityEngine.Random.Range(1.4f, 2.6f), UnityEngine.Random.Range(-0.3f, 0.3f));
+            _emitParams.startSize = UnityEngine.Random.Range(0.55f, 1.0f) * size;
+            _emitParams.startLifetime = UnityEngine.Random.Range(black ? 2.2f : 1.8f, black ? 3.4f : 2.8f);
+            _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+            _emitParams.startColor = c;
+            _damageSmokePs.Emit(_emitParams, 1);
+        }
+
+        /// <summary>Một nhúm lửa nhỏ ở khoang máy.</summary>
+        public void EmitDamageFire(Vector3 pos, float size)
+        {
+            Prewarm();
+            if (_firePs == null) return;
+            if (!_firePs.isPlaying) _firePs.Play(false);
+            _emitParams.position = pos + new Vector3(UnityEngine.Random.Range(-0.2f, 0.2f), 0f, UnityEngine.Random.Range(-0.2f, 0.2f)) * size;
+            _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-0.25f, 0.25f), UnityEngine.Random.Range(1.2f, 2.4f), UnityEngine.Random.Range(-0.25f, 0.25f));
+            _emitParams.startSize = UnityEngine.Random.Range(0.35f, 0.65f) * size;
+            _emitParams.startLifetime = UnityEngine.Random.Range(0.25f, 0.5f);
+            _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+            _emitParams.startColor = new Color(1f, 0.8f, 0.5f, 0.95f);
+            _firePs.Emit(_emitParams, 1);
+        }
+
+        /// <summary>Tia lửa lẻ (động cơ cháy, xích đứt cọ đất).</summary>
+        public void EmitSparkPuff(Vector3 pos, Vector3 dir, int count)
+        {
+            Prewarm();
+            EmitSparksBurst(pos, dir, count, 2.5f, 6.5f, 0.03f, 0.06f, 0.2f, 0.5f, new Color(1f, 0.72f, 0.28f, 1f));
+        }
+
+        /// <summary>
+        /// Va chạm: tia lửa theo hướng bật ra, mảnh vỡ nhỏ và một cụm bụi. dir là hướng bật lại (từ chỗ va ra ngoài).
+        /// </summary>
+        public void EmitImpact(Vector3 pos, Vector3 dir, float impactSpeed)
+        {
+            Prewarm();
+            if (dir.sqrMagnitude < 1e-4f) dir = Vector3.up;
+            dir = (dir.normalized + Vector3.up * 0.5f).normalized;
+            int sparks = VehicleImpactLogic.SparkCount(impactSpeed);
+            int debris = VehicleImpactLogic.DebrisCount(impactSpeed);
+            EmitSparksBurst(pos, dir, sparks, 3f, 3f + impactSpeed * 0.6f, 0.03f, 0.07f, 0.2f, 0.5f, new Color(1f, 0.8f, 0.4f, 1f));
+            EmitDebrisBurst(pos, dir, debris, 2.5f, 3f + impactSpeed * 0.45f, 0.05f, 0.13f, 0.6f, 1.3f, new Color(0.32f, 0.29f, 0.26f, 1f));
+            EmitFlipbookBurst(_smokePs, pos, dir, 3, 0.8f, 2.4f, 0.35f, 0.8f, 0.5f, 1.1f, new Color(0.62f, 0.58f, 0.53f, 0.45f));
         }
 
         public void HandleVehicleFx(VehicleFxMessage msg, float nowSec)
@@ -964,9 +1091,9 @@ namespace TenTides.VehiclesView
 
         private void EnsureMaterials()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? unlit;
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? unlit;
+            Shader unlit = ShaderLibrary.ResolveUnlit();
+            Shader particleShader = ShaderLibrary.ResolveParticlesUnlit();
+            Shader litShader = ShaderLibrary.ResolveLit() ?? unlit;
 
             _flashMat = CreateTransparentMat("VehFx_Flash", particleShader, new Color(1f, 0.85f, 0.35f, 0.9f));
             _tracerMat = CreateTransparentMat("VehFx_Tracer", particleShader, new Color(1f, 0.9f, 0.55f, 0.95f));

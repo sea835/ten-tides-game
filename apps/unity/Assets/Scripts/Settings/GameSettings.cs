@@ -46,12 +46,30 @@ namespace TenTides.Settings
         // Render scale (0 = theo mức chất lượng) và STP upscaling; chỉ có tác dụng ở mức Low/Medium (xem GraphicsRuntime).
         public float renderScale;
         public bool stpUpscaling;
+        // Chọn TAA làm khử răng cưa khi STP tắt (mặc định tắt: SMAA High ở Cao/Trung bình, FXAA ở Thấp; xem AntiAliasingPlan).
+        public bool taaEnabled;
 
         // --- Trợ năng (Accessibility) ---
         public bool colorblindMode;
         // 0 = mặc định (1.0x), giá trị hợp lệ trong [MinHudFontScale, MaxHudFontScale].
         public float hudFontScale;
         public bool screenShakeDisabled;
+
+        // --- Hiệu ứng cảm giác (gun-feel, B-GUN-4/5, B-VIS-7): mỗi hiệu ứng một công tắc (mặc định BẬT) + cường độ 0–1.5 ---
+        // Nòng nóng (khí méo hình + khói), rung vai khi bắn, cảm giác bị thương (vignette máu + mất màu), chromatic aberration
+        // khi trúng/nổ gần, motion blur khi chạy/ngoặt nhanh, DOF khi ngắm. Tắt công tắc thì không tốn GPU (xem FeelPostFx).
+        public bool feelBarrelHeat;
+        public float feelBarrelHeatAmount;
+        public bool feelGunKick;
+        public float feelGunKickAmount;
+        public bool feelHurt;
+        public float feelHurtAmount;
+        public bool feelChromatic;
+        public float feelChromaticAmount;
+        public bool feelMotionBlur;
+        public float feelMotionBlurAmount;
+        public bool feelDof;
+        public float feelDofAmount;
 
         public static GameSettingsData CreateDefault()
         {
@@ -82,10 +100,24 @@ namespace TenTides.Settings
                 fpsCap = GameSettings.DefaultFpsCap,
                 renderScale = GameSettings.DefaultRenderScale,
                 stpUpscaling = GameSettings.DefaultStpUpscaling,
+                taaEnabled = GameSettings.DefaultTaaEnabled,
 
                 colorblindMode = GameSettings.DefaultColorblindMode,
                 hudFontScale = GameSettings.DefaultHudFontScale,
                 screenShakeDisabled = GameSettings.DefaultScreenShakeDisabled,
+
+                feelBarrelHeat = GameSettings.DefaultFeelEnabled,
+                feelBarrelHeatAmount = GameSettings.DefaultFeelAmount,
+                feelGunKick = GameSettings.DefaultFeelEnabled,
+                feelGunKickAmount = GameSettings.DefaultFeelAmount,
+                feelHurt = GameSettings.DefaultFeelEnabled,
+                feelHurtAmount = GameSettings.DefaultFeelAmount,
+                feelChromatic = GameSettings.DefaultFeelEnabled,
+                feelChromaticAmount = GameSettings.DefaultFeelAmount,
+                feelMotionBlur = GameSettings.DefaultFeelEnabled,
+                feelMotionBlurAmount = GameSettings.DefaultFeelAmount,
+                feelDof = GameSettings.DefaultFeelEnabled,
+                feelDofAmount = GameSettings.DefaultFeelAmount,
             };
         }
 
@@ -120,6 +152,12 @@ namespace TenTides.Settings
             c.fpsCap = c.fpsCap <= 0 ? 0 : Mathf.Clamp(c.fpsCap, GameSettings.MinFpsCap, GameSettings.MaxFpsCap);
             c.renderScale = c.renderScale <= 0f ? 0f : ClampFinite(c.renderScale, GameSettings.MinRenderScale, GameSettings.MaxRenderScale, GameSettings.MaxRenderScale);
             c.hudFontScale = c.hudFontScale <= 0f ? 0f : ClampFinite(c.hudFontScale, GameSettings.MinHudFontScale, GameSettings.MaxHudFontScale, GameSettings.DefaultHudFontScale);
+            c.feelBarrelHeatAmount = ClampFinite(c.feelBarrelHeatAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
+            c.feelGunKickAmount = ClampFinite(c.feelGunKickAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
+            c.feelHurtAmount = ClampFinite(c.feelHurtAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
+            c.feelChromaticAmount = ClampFinite(c.feelChromaticAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
+            c.feelMotionBlurAmount = ClampFinite(c.feelMotionBlurAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
+            c.feelDofAmount = ClampFinite(c.feelDofAmount, GameSettings.MinFeelAmount, GameSettings.MaxFeelAmount, GameSettings.DefaultFeelAmount);
             return c;
         }
 
@@ -157,9 +195,22 @@ namespace TenTides.Settings
                 && fpsCap == other.fpsCap
                 && Mathf.Approximately(renderScale, other.renderScale)
                 && stpUpscaling == other.stpUpscaling
+                && taaEnabled == other.taaEnabled
                 && colorblindMode == other.colorblindMode
                 && Mathf.Approximately(hudFontScale, other.hudFontScale)
-                && screenShakeDisabled == other.screenShakeDisabled;
+                && screenShakeDisabled == other.screenShakeDisabled
+                && feelBarrelHeat == other.feelBarrelHeat
+                && Mathf.Approximately(feelBarrelHeatAmount, other.feelBarrelHeatAmount)
+                && feelGunKick == other.feelGunKick
+                && Mathf.Approximately(feelGunKickAmount, other.feelGunKickAmount)
+                && feelHurt == other.feelHurt
+                && Mathf.Approximately(feelHurtAmount, other.feelHurtAmount)
+                && feelChromatic == other.feelChromatic
+                && Mathf.Approximately(feelChromaticAmount, other.feelChromaticAmount)
+                && feelMotionBlur == other.feelMotionBlur
+                && Mathf.Approximately(feelMotionBlurAmount, other.feelMotionBlurAmount)
+                && feelDof == other.feelDof
+                && Mathf.Approximately(feelDofAmount, other.feelDofAmount);
         }
 
         public override bool Equals(object obj) => obj is GameSettingsData other && Equals(other);
@@ -182,6 +233,12 @@ namespace TenTides.Settings
                 hash = (hash * 397) ^ colorblindMode.GetHashCode();
                 hash = (hash * 397) ^ hudFontScale.GetHashCode();
                 hash = (hash * 397) ^ screenShakeDisabled.GetHashCode();
+                hash = (hash * 397) ^ feelBarrelHeat.GetHashCode();
+                hash = (hash * 397) ^ feelGunKick.GetHashCode();
+                hash = (hash * 397) ^ feelHurt.GetHashCode();
+                hash = (hash * 397) ^ feelChromatic.GetHashCode();
+                hash = (hash * 397) ^ feelMotionBlur.GetHashCode();
+                hash = (hash * 397) ^ feelDof.GetHashCode();
                 return hash;
             }
         }
@@ -245,6 +302,7 @@ namespace TenTides.Settings
         public const float MinRenderScale = 0.5f;
         public const float MaxRenderScale = 1f;
         public const bool DefaultStpUpscaling = false;
+        public const bool DefaultTaaEnabled = false;
         public const int MinResolutionWidth = 640;
         public const int MaxResolutionWidth = 7680;
         public const int MinResolutionHeight = 360;
@@ -256,6 +314,12 @@ namespace TenTides.Settings
         public const float MinHudFontScale = 0.85f;
         public const float MaxHudFontScale = 1.35f;
         public const bool DefaultScreenShakeDisabled = false;
+
+        // Hiệu ứng cảm giác (gun-feel): mặc định BẬT theo quyết định chủ dự án số 9, cường độ 1 = chuẩn.
+        public const bool DefaultFeelEnabled = true;
+        public const float DefaultFeelAmount = 1f;
+        public const float MinFeelAmount = 0f;
+        public const float MaxFeelAmount = 1.5f;
 
         public static event Action<GameSettingsData> Changed;
 
@@ -313,10 +377,24 @@ namespace TenTides.Settings
             public int fpsCap = DefaultFpsCap;
             public float renderScale = DefaultRenderScale;
             public bool stpUpscaling = DefaultStpUpscaling;
+            public bool taaEnabled = DefaultTaaEnabled;
 
             public bool colorblindMode = DefaultColorblindMode;
             public float hudFontScale = DefaultHudFontScale;
             public bool screenShakeDisabled = DefaultScreenShakeDisabled;
+
+            public bool feelBarrelHeat = DefaultFeelEnabled;
+            public float feelBarrelHeatAmount = DefaultFeelAmount;
+            public bool feelGunKick = DefaultFeelEnabled;
+            public float feelGunKickAmount = DefaultFeelAmount;
+            public bool feelHurt = DefaultFeelEnabled;
+            public float feelHurtAmount = DefaultFeelAmount;
+            public bool feelChromatic = DefaultFeelEnabled;
+            public float feelChromaticAmount = DefaultFeelAmount;
+            public bool feelMotionBlur = DefaultFeelEnabled;
+            public float feelMotionBlurAmount = DefaultFeelAmount;
+            public bool feelDof = DefaultFeelEnabled;
+            public float feelDofAmount = DefaultFeelAmount;
 
             public GameSettingsData ToData() => new GameSettingsData
             {
@@ -343,9 +421,22 @@ namespace TenTides.Settings
                 fpsCap = fpsCap,
                 renderScale = renderScale,
                 stpUpscaling = stpUpscaling,
+                taaEnabled = taaEnabled,
                 colorblindMode = colorblindMode,
                 hudFontScale = hudFontScale,
                 screenShakeDisabled = screenShakeDisabled,
+                feelBarrelHeat = feelBarrelHeat,
+                feelBarrelHeatAmount = feelBarrelHeatAmount,
+                feelGunKick = feelGunKick,
+                feelGunKickAmount = feelGunKickAmount,
+                feelHurt = feelHurt,
+                feelHurtAmount = feelHurtAmount,
+                feelChromatic = feelChromatic,
+                feelChromaticAmount = feelChromaticAmount,
+                feelMotionBlur = feelMotionBlur,
+                feelMotionBlurAmount = feelMotionBlurAmount,
+                feelDof = feelDof,
+                feelDofAmount = feelDofAmount,
             };
         }
 

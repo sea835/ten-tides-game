@@ -50,10 +50,13 @@ namespace TenTides.VehiclesView
             public Mesh Bipod;
         }
 
-        public static TankSet CreateTank(List<Object> owned)
+        /// <summary>
+        /// Thân xe tăng (gầm vát, mũi glacis dốc hai tầng, sườn có vè chắn bùn, khoang máy sau). includeRunningGear=false bỏ
+        /// 6 bánh chịu lực, bánh chủ động, bánh dẫn hướng và dải xích để <see cref="TankRunningGearBuilder"/> dựng riêng thành lưới có xương.
+        /// </summary>
+        public static Mesh CreateTankHull(List<Object> owned, bool includeRunningGear, string meshName = "Tank_Hull")
         {
             var b = new VehicleMeshBuilder();
-
             // 1. Thân xe tăng: gầm vát, mũi glacis dốc hai tầng, sườn có vè chắn bùn, khoang máy sau, 2 dải xích + bánh.
             b.Clear();
             // Thân dưới & mũi vát dốc (lower/upper glacis).
@@ -146,30 +149,41 @@ namespace TenTides.VehiclesView
                 b.AddBox(new Vector3(tx, 0.86f, 2.98f), new Vector3(0.66f, 0.07f, 0.42f), Quaternion.Euler(26f, 0f, 0f), VehicleAtlasRegions.Mud);
                 b.AddBox(new Vector3(tx, 0.84f, -2.96f), new Vector3(0.66f, 0.07f, 0.36f), Quaternion.Euler(-22f, 0f, 0f), VehicleAtlasRegions.Mud);
 
-                // 6 bánh chịu lực.
-                for (int i = 0; i < roadWheelZs.Length; i++)
+                if (includeRunningGear)
                 {
-                    b.AddWheel(new Vector3(tx, 0.41f, roadWheelZs[i]), 0.37f, 0.56f, 0.27f, 12, 6, Quaternion.identity, VehicleAtlasRegions.Rubber, VehicleAtlasRegions.Mud, VehicleAtlasRegions.EdgeWear);
-                }
+                    // 6 bánh chịu lực.
+                    for (int i = 0; i < roadWheelZs.Length; i++)
+                    {
+                        b.AddWheel(new Vector3(tx, 0.41f, roadWheelZs[i]), 0.37f, 0.56f, 0.27f, 12, 6, Quaternion.identity, VehicleAtlasRegions.Rubber, VehicleAtlasRegions.Mud, VehicleAtlasRegions.EdgeWear);
+                    }
 
-                // Bánh chủ động sau + bánh dẫn hướng trước + 3 con lăn đỡ xích trên.
-                b.AddWheel(new Vector3(tx, 0.72f, -2.80f), 0.30f, 0.54f, 0.22f, 12, 8, Quaternion.identity, VehicleAtlasRegions.Steel, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.Steel);
-                b.AddWheel(new Vector3(tx, 0.72f, 2.82f), 0.28f, 0.54f, 0.20f, 12, 6, Quaternion.identity, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.Mud, VehicleAtlasRegions.Steel);
+                    // Bánh chủ động sau + bánh dẫn hướng trước.
+                    b.AddWheel(new Vector3(tx, 0.72f, -2.80f), 0.30f, 0.54f, 0.22f, 12, 8, Quaternion.identity, VehicleAtlasRegions.Steel, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.Steel);
+                    b.AddWheel(new Vector3(tx, 0.72f, 2.82f), 0.28f, 0.54f, 0.20f, 12, 6, Quaternion.identity, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.Mud, VehicleAtlasRegions.Steel);
+                }
+                // 3 con lăn đỡ xích trên.
                 for (int r = -1; r <= 1; r++)
                 {
                     b.AddCylinder(new Vector3(tx, 0.82f, r * 1.4f), 0.11f, 0.11f, 0.50f, 8, Quaternion.Euler(0f, 0f, 90f), VehicleAtlasRegions.Steel, VehicleAtlasRegions.Steel);
                 }
 
                 // Dải băng xích bọc quanh các bánh + mắt xích (guốc xích) nổi.
-                AddTankTrackBelt(b, tx);
+                if (includeRunningGear) AddTankTrackBelt(b, tx);
             }
 
             // Decal sao + số hiệu ở sườn trước thân xe.
             b.AddQuad(new Vector3(-1.462f, 1.12f, 1.35f), new Vector3(-1.462f, 1.42f, 1.35f), new Vector3(-1.462f, 1.42f, 1.75f), new Vector3(-1.462f, 1.12f, 1.75f), VehicleAtlasRegions.DecalNumber);
             b.AddQuad(new Vector3(1.462f, 1.12f, 1.75f), new Vector3(1.462f, 1.42f, 1.75f), new Vector3(1.462f, 1.42f, 1.35f), new Vector3(1.462f, 1.12f, 1.35f), VehicleAtlasRegions.DecalNumber);
 
-            Mesh hullMesh = b.ToMesh("Tank_Hull");
+            Mesh hullMesh = b.ToMesh(meshName);
             owned.Add(hullMesh);
+            return hullMesh;
+        }
+
+        public static TankSet CreateTank(List<Object> owned)
+        {
+            var b = new VehicleMeshBuilder();
+            Mesh hullMesh = CreateTankHull(owned, includeRunningGear: true);
 
             // 2. Tháp pháo vát cạnh + giỏ chứa đồ + nắp chỉ huy + súng máy nóc + ống phóng khói.
             b.Clear();

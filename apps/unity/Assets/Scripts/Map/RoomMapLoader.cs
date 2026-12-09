@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using TenTides.Net;
 using UnityEngine;
 
@@ -10,6 +11,18 @@ namespace TenTides.Map
     /// </summary>
     public class RoomMapLoader : MonoBehaviour
     {
+        /// <summary>Bước nạp bản đồ, để màn tải trận (TenTides.UI.Battle.MapLoadingScreen) vẽ thanh tiến độ.</summary>
+        public enum LoadPhase
+        {
+            Idle = 0,
+            /// <summary>Đã biết phải nạp bản đồ nào, chờ vài khung cho màn tải kịp hiện.</summary>
+            Pending = 1,
+            /// <summary>Đang chạy MapLoader.Load (một lệnh chặn, thanh đứng ở đầu bước này).</summary>
+            Building = 2,
+            /// <summary>Đang gắn các hệ vào bản đồ (từng người nghe MapLoaded một khung).</summary>
+            Attaching = 3,
+        }
+
         [Header("References")]
         [SerializeField] private NetClient netClient;
 
@@ -22,11 +35,27 @@ namespace TenTides.Map
         [Tooltip("Vật liệu bề mặt + prefab đồ vật; bắt buộc cho bản build")]
         [SerializeField] private MapArtLibrary artLibrary;
 
+        /// <summary>Số khung chờ trước khi dựng, đủ để màn tải vẽ ra ít nhất một lần.</summary>
+        private const int FramesBeforeBuild = 2;
+
         private LoadedMap _currentMap;
         private string _loadedMapId;
         private uint _loadedSeed;
+        private Coroutine _loadRoutine;
+        private string _pendingMapId;
+        private uint _pendingSeed;
 
         public LoadedMap CurrentMap => _currentMap;
+
+        /// <summary>Bước nạp hiện tại (Idle khi không nạp gì).</summary>
+        public LoadPhase Phase { get; private set; }
+        public bool IsLoading => Phase != LoadPhase.Idle;
+        /// <summary>Tiến độ dựng (MapLoader.Load): 0 khi chưa xong, 1 khi xong.</summary>
+        public float BuildProgress01 { get; private set; }
+        /// <summary>Tiến độ gắn các hệ vào bản đồ: số người nghe MapLoaded đã chạy / tổng.</summary>
+        public float AttachProgress01 { get; private set; }
+        /// <summary>Bản đồ đang nạp (rỗng khi Idle).</summary>
+        public string LoadingMapId => Phase == LoadPhase.Idle ? string.Empty : _pendingMapId ?? string.Empty;
 
         /// <summary>Bản đồ vừa nạp xong (đã có Terrain, hộp, thực vật). Module hình ảnh (vân đất, cỏ…) cắm vào đây thay vì sửa MapLoader.</summary>
         public event Action<LoadedMap> MapLoaded;
@@ -62,6 +91,8 @@ namespace TenTides.Map
             {
                 netClient.OnMapInfo -= HandleMapInfo;
             }
+
+            CancelLoadRoutine();
         }
 
         private void OnDestroy()
@@ -71,6 +102,7 @@ namespace TenTides.Map
 
         public void UnloadCurrentMap()
         {
+            CancelLoadRoutine();
             _loadedMapId = null;
             _loadedSeed = 0;
             if (_currentMap != null)
@@ -96,21 +128,120 @@ namespace TenTides.Map
                 return;
             }
 
+            // Đang nạp đúng bản đồ này rồi (gói thông tin phòng tới lại): đừng bắt đầu lại từ đầu.
+            if (IsLoading &&
+                string.Equals(_pendingMapId, mapId, StringComparison.Ordinal) &&
+                _pendingSeed == seed)
+            {
+                return;
+            }
+
             UnloadCurrentMap();
+            _pendingMapId = mapId;
+            _pendingSeed = seed;
+            if (Application.isPlaying && isActiveAndEnabled)
+            {
+                // Chạy từng bước qua nhiều khung để màn tải có tiến độ và không dồn mọi việc vào một khung.
+                Phase = LoadPhase.Pending;
+                BuildProgress01 = 0f;
+                AttachProgress01 = 0f;
+                _loadRoutine = StartCoroutine(LoadRoutine(mapId, seed));
+                return;
+            }
+
+            // Ngoài Play mode (test, công cụ chụp ảnh): nạp luôn một mạch như trước.
+            if (TryBuild(mapId, seed))
+            {
+                InvokeMapLoaded(_currentMap);
+            }
+
+            Phase = LoadPhase.Idle;
+        }
+
+        private IEnumerator LoadRoutine(string mapId, uint seed)
+        {
+            for (int i = 0; i < FramesBeforeBuild; i++)
+            {
+                yield return null;
+            }
+
+            Phase = LoadPhase.Building;
+            bool built = TryBuild(mapId, seed);
+            BuildProgress01 = 1f;
+            if (!built)
+            {
+                FinishLoad();
+                yield break;
+            }
+
+            Phase = LoadPhase.Attaching;
+            LoadedMap map = _currentMap;
+            Action<LoadedMap> handlers = MapLoaded;
+            Delegate[] list = handlers != null ? handlers.GetInvocationList() : Array.Empty<Delegate>();
+            for (int i = 0; i < list.Length; i++)
+            {
+                // Bản đồ đã bị thay giữa chừng (vào phòng khác): bỏ phần còn lại.
+                if (!ReferenceEquals(_currentMap, map))
+                {
+                    FinishLoad();
+                    yield break;
+                }
+
+                yield return null;
+                try
+                {
+                    ((Action<LoadedMap>)list[i])(map);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+
+                AttachProgress01 = (i + 1f) / list.Length;
+            }
+
+            AttachProgress01 = 1f;
+            FinishLoad();
+        }
+
+        private void FinishLoad()
+        {
+            Phase = LoadPhase.Idle;
+            _loadRoutine = null;
+        }
+
+        private void CancelLoadRoutine()
+        {
+            if (_loadRoutine != null)
+            {
+                StopCoroutine(_loadRoutine);
+                _loadRoutine = null;
+            }
+
+            Phase = LoadPhase.Idle;
+        }
+
+        private bool TryBuild(string mapId, uint seed)
+        {
             try
             {
                 _currentMap = MapLoader.Load(mapId, seed, BuildVisualOptions());
                 _loadedMapId = mapId;
                 _loadedSeed = seed;
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[Map] Failed to load '{mapId}' (seed={seed}): {e.Message}");
-                return;
+                return false;
             }
+        }
+
+        private void InvokeMapLoaded(LoadedMap map)
+        {
             try
             {
-                MapLoaded?.Invoke(_currentMap);
+                MapLoaded?.Invoke(map);
             }
             catch (Exception e)
             {

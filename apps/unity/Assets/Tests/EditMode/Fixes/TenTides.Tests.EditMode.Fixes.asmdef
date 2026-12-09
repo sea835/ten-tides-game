@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Tests.EditMode.Fixes",
+    "rootNamespace": "TenTides.Tests.EditMode.Fixes",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.AirView",
+        "TenTides.DestructionView",
+        "TenTides.StreakModels",
+        "TenTides.Weapons",
+        "TenTides.UI",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "ColyseusSDK"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.UI.Battle",
+    "rootNamespace": "TenTides.UI.Battle",
+    "references": [
+        "TenTides.UI",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Input",
+        "TenTides.Map",
+        "TenTides.Weapons",
+        "TenTides.Settings",
+        "TenTides.Bench",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

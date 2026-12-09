@@ -1,0 +1,27 @@
+{
+    "name": "TenTides.VehiclesView.Editor",
+    "rootNamespace": "TenTides.VehiclesView.Editor",
+    "references": [
+        "TenTides.VehiclesView",
+        "TenTides.AirView",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.TerrainView",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

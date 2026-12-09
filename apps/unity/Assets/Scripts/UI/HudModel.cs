@@ -145,6 +145,16 @@ namespace TenTides.UI
         public bool IsScoped;
         public bool IsFirstPerson = true;
 
+        // --- Hiệu ứng mép màn hình và dưới tâm ngắm ---
+        /// <summary>Ống ngắm có kính: dữ liệu để vẽ bóng mép, vạch ngắm, vạch bù đạn rơi (B-GUN-6).</summary>
+        public readonly ScopeState Scope = new ScopeState();
+        /// <summary>Áp chế khi đạn sượt sát đầu (B-GUN-7).</summary>
+        public readonly SuppressionState Suppression = new SuppressionState();
+        /// <summary>Mũi tên hướng bị bắn quanh tâm màn hình.</summary>
+        public readonly HurtTracker Hurts = new HurtTracker();
+        /// <summary>Dãy đầu lâu dưới tâm ngắm mỗi lần hạ gục (B-UI-1).</summary>
+        public readonly KillSkullTracker Skulls = new KillSkullTracker();
+
         // --- Hitmarker & damage feedback ---
         public HitmarkerKind HitKind;
         public bool HitArmor;
@@ -286,6 +296,10 @@ namespace TenTides.UI
                     HitDamage = 0;
                 }
             }
+
+            Suppression.Tick(deltaTime);
+            Hurts.Tick(deltaTime);
+            Skulls.Tick(deltaTime);
 
             if (ToastRemaining > 0f)
             {

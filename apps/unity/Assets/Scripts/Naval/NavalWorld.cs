@@ -8,6 +8,7 @@ using TenTides.Core.Protocol;
 using TenTides.Map;
 using TenTides.Net;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -731,13 +732,14 @@ namespace TenTides.NavalView
                 fxPool = GetComponent<NavalFxPool>() ?? gameObject.AddComponent<NavalFxPool>();
             }
             fxPool.Prewarm();
+            if (GetComponent<NavalAudioDriver>() == null) gameObject.AddComponent<NavalAudioDriver>(); // hook AUD-VEH
         }
 
         private void EnsureUnitMaterials()
         {
             if (_torpMat != null) return;
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
+            _litShader = ShaderLibrary.ResolveLit();
+            _unlitShader = ShaderLibrary.ResolveUnlit();
 
             Material MakeLit(string name, Color col)
             {

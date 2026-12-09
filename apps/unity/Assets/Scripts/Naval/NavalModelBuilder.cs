@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Core;
 using TenTides.Core.Naval;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -1095,8 +1096,8 @@ namespace TenTides.NavalView
             if (_initialized) return;
             _initialized = true;
 
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
+            _litShader = ShaderLibrary.ResolveLit();
+            _unlitShader = ShaderLibrary.ResolveUnlit();
 
             _woodDeckTex = CreateWoodDeckTexture();
             _steelDeckTex = CreateSteelDeckTexture();

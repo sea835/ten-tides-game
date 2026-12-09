@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using TenTides.Core.Air;
 using TenTides.Core.Protocol;
 using TenTides.Net;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -116,6 +118,16 @@ namespace TenTides.AirView
         private bool _prewarmed;
         private float _flareSmokeAcc;
 
+        /// <summary>HP/HPmax dưới mức này trực thăng bắt đầu kéo khói trắng.</summary>
+        public const float DamageSmokeBelow = 0.40f;
+        /// <summary>HP/HPmax dưới mức này khói chuyển đen và có lửa nhỏ ở khoang máy.</summary>
+        public const float DamageFireBelow = 0.20f;
+
+        private AirWorld _airWorld;
+        private bool _checkedAirWorld;
+        private readonly Dictionary<string, float[]> _damageAcc = new Dictionary<string, float[]>();
+        private readonly List<string> _damageStale = new List<string>();
+
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -127,6 +139,42 @@ namespace TenTides.AirView
         public ParticleSystem FireParticleSystem => _firePs;
         public ParticleSystem SmokeParticleSystem => _smokePs;
         public ParticleSystem DebrisParticleSystem => _debrisPs;
+
+        /// <summary>
+        /// Cấp hư hại nhìn thấy của trực thăng: 0 nguyên, 1 kéo khói trắng (dưới 40% HP), 2 khói đen và lửa (dưới 20% HP).
+        /// hp ≤ 0 là xác (3), do hệ nổ/xác sẵn có xử lý. Cùng ngưỡng với VehicleDamageLogic ("heli").
+        /// </summary>
+        public static int DamageTierOf(double hp, double maxHp)
+        {
+            if (hp <= 0.0) return 3;
+            double f = maxHp > 0.0 ? System.Math.Min(1.0, hp / maxHp) : 1.0;
+            if (f < DamageFireBelow) return 2;
+            if (f < DamageSmokeBelow) return 1;
+            return 0;
+        }
+
+        /// <summary>Hạt khói trắng/đen mỗi giây theo cấp và HP (HP càng thấp càng nhiều).</summary>
+        public static void DamageRates(int tier, double hp, double maxHp, out float smokePerSec, out float firePerSec)
+        {
+            double f = maxHp > 0.0 ? System.Math.Max(0.0, System.Math.Min(1.0, hp / maxHp)) : 1.0;
+            if (tier == 1)
+            {
+                float sev = Mathf.Clamp01((float)((DamageSmokeBelow - f) / (DamageSmokeBelow - DamageFireBelow)));
+                smokePerSec = Mathf.Lerp(10f, 18f, sev);
+                firePerSec = 0f;
+            }
+            else if (tier == 2)
+            {
+                float sev = Mathf.Clamp01((float)((DamageFireBelow - f) / DamageFireBelow));
+                smokePerSec = Mathf.Lerp(20f, 30f, sev);
+                firePerSec = Mathf.Lerp(8f, 14f, sev);
+            }
+            else
+            {
+                smokePerSec = 0f;
+                firePerSec = 0f;
+            }
+        }
 
         private void OnDestroy()
         {
@@ -536,6 +584,76 @@ namespace TenTides.AirView
                     l.Light.intensity = l.PeakIntensity * fade * fade;
                 }
             }
+
+            StepHeliDamage(dt);
+        }
+
+        /// <summary>
+        /// Trực thăng bị thương kéo vệt khói từ khoang máy (trắng dưới 40% HP; đen kèm lửa nhỏ dưới 20% HP).
+        /// Hạt ở không gian thế giới nên khói tự kéo đuôi theo đường bay.
+        /// </summary>
+        private void StepHeliDamage(float dt)
+        {
+            if (!_checkedAirWorld)
+            {
+                _checkedAirWorld = true;
+                _airWorld = GetComponent<AirWorld>();
+            }
+            if (_airWorld == null) return;
+
+            _damageStale.Clear();
+            foreach (string key in _damageAcc.Keys) _damageStale.Add(key);
+
+            foreach (var kv in _airWorld.Entries)
+            {
+                AirWorld.AirEntry e = kv.Value;
+                if (e == null || !e.IsHeli || e.State == null || e.Visuals?.Root == null) continue;
+                _damageStale.Remove(kv.Key);
+
+                int tier = DamageTierOf(e.State.hp, HeliSpec.Hp);
+                if (tier != 1 && tier != 2)
+                {
+                    _damageAcc.Remove(kv.Key);
+                    continue;
+                }
+                if (!_damageAcc.TryGetValue(kv.Key, out float[] acc))
+                {
+                    acc = new float[2];
+                    _damageAcc[kv.Key] = acc;
+                }
+
+                DamageRates(tier, e.State.hp, HeliSpec.Hp, out float smokeRate, out float fireRate);
+                Vector3 engine = e.Visuals.Root.transform.TransformPoint(new Vector3(0f, 2.0f, -0.6f));
+
+                acc[0] += smokeRate * dt;
+                int smokeN = Mathf.Min(6, (int)acc[0]);
+                acc[0] -= smokeN;
+                for (int i = 0; i < smokeN; i++)
+                {
+                    Color c;
+                    if (tier == 2)
+                    {
+                        float d = UnityEngine.Random.Range(0.06f, 0.15f);
+                        c = new Color(d, d * 0.97f, d * 0.93f, 0.78f);
+                    }
+                    else
+                    {
+                        float g = UnityEngine.Random.Range(0.74f, 0.9f);
+                        c = new Color(g, g, g, 0.5f);
+                    }
+                    EmitFlipbookBurst(_smokePs, engine, Vector3.up * 1.5f, 1, 1.0f, 2.4f, 1.3f, 2.4f, tier == 2 ? 3.2f : 2.6f, tier == 2 ? 4.8f : 4.0f, c);
+                }
+
+                acc[1] += fireRate * dt;
+                int fireN = Mathf.Min(6, (int)acc[1]);
+                acc[1] -= fireN;
+                for (int i = 0; i < fireN; i++)
+                {
+                    EmitFlipbookBurst(_firePs, engine, Vector3.up * 0.4f, 1, 0.2f, 0.9f, 0.45f, 0.85f, 0.25f, 0.5f, new Color(1f, 0.8f, 0.5f, 0.95f));
+                }
+            }
+
+            for (int i = 0; i < _damageStale.Count; i++) _damageAcc.Remove(_damageStale[i]);
         }
 
         private void EmitAirExplosion(Vector3 uPos, float nowSec, float maxRadius, float duration, bool big)
@@ -786,9 +904,9 @@ namespace TenTides.AirView
         private void EnsureMaterials()
         {
             if (_flashMat != null) return;
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-            Shader particle = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? unlit;
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? unlit;
+            Shader unlit = ShaderLibrary.ResolveUnlit();
+            Shader particle = ShaderLibrary.ResolveParticlesUnlit();
+            Shader lit = ShaderLibrary.ResolveLit() ?? unlit;
 
             _flashMat = new Material(particle) { name = "AirFx_Flash", enableInstancing = true };
             SetColor(_flashMat, new Color(1f, 0.90f, 0.45f, 1f));

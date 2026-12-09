@@ -1,0 +1,24 @@
+{
+    "name": "TenTides.Voice",
+    "rootNamespace": "TenTides.Voice",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Audio",
+        "TenTides.Settings",
+        "TenTides.CommsView",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -798,7 +798,7 @@ namespace TenTides.Weapons
                 }
                 else
                 {
-                    Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                    Shader lit = ShaderLibrary.ResolveLit();
                     if (lit != null)
                     {
                         _procGunMat = new Material(lit) { color = new Color(0.25f, 0.26f, 0.28f) };
@@ -811,7 +811,7 @@ namespace TenTides.Weapons
 
         private static Material CreateFallbackUnlit(Color col, bool additive)
         {
-            Shader s = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader s = ShaderLibrary.ResolveUnlit();
             if (s == null) return null;
             var m = new Material(s) { color = col };
             if (additive)
@@ -892,7 +892,7 @@ namespace TenTides.Weapons
                 return cached;
             }
 
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            Shader lit = ShaderLibrary.ResolveLit();
             if (lit == null) return null;
 
             Material mat = new Material(lit) { name = gearKey + "_URP" };

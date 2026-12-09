@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6d56a068ed4043eb99bbcc3800eb813, type: 3}
+  m_Name: DecalLibraryGenerated
+  m_EditorClassIdentifier: TenTides.Settings::TenTides.Settings.DecalLibrary
+  bulletConcrete: {fileID: 2100000, guid: e39308053591b43d9bfc8d0ef425e45d, type: 2}
+  bulletWood: {fileID: 2100000, guid: 2dcfcb791286945fa9431ae3099f3ad7, type: 2}
+  bulletMetal: {fileID: 2100000, guid: b135ee563a3a84de899991e8153d3a61, type: 2}
+  bulletDirt: {fileID: 2100000, guid: aca60fa1b3a744fb5b9750fcc276d9e7, type: 2}
+  bulletSand: {fileID: 2100000, guid: af2ec32d21e454268afed5c858ca8e54, type: 2}
+  blood: {fileID: 0}
+  scorch: {fileID: 0}
+  bulletTileGrid: 4

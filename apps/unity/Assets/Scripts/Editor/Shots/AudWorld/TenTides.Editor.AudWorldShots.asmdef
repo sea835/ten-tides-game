@@ -1,0 +1,20 @@
+{
+    "name": "TenTides.Editor.AudWorldShots",
+    "rootNamespace": "TenTides.EditorTools.AudWorldShots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.Audio"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

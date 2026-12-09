@@ -7,6 +7,7 @@ using TenTides.Core.Protocol;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using UnityEngine;
+using TenTides.StreakModels;
 
 namespace TenTides.DestructionView
 {
@@ -58,6 +59,7 @@ namespace TenTides.DestructionView
         private Material _towBodyMat;
         private Material _towFlameMat;
         private bool _assetsReady;
+        private StreakModelKit _modelKit;
 
         private Room<IslandState> _boundRoom;
         private IslandState _manualState;
@@ -355,11 +357,8 @@ namespace TenTides.DestructionView
             var root = new GameObject($"Streak_UAV_{id}");
             root.transform.SetParent(transform, false);
 
-            AddPart("Fuselage", root.transform, Vector3.zero, new Vector3(0.55f, 2.5f, 0.55f), Quaternion.Euler(90f, 0f, 0f), _cylMesh, _uavGreyMat);
-            AddPart("MainWing", root.transform, new Vector3(0f, 0.15f, 0.2f), new Vector3(9f, 0.1f, 0.9f), Quaternion.identity, _boxMesh, _uavGreyMat);
-            AddPart("TailPlane", root.transform, new Vector3(0f, 0.1f, -2.3f), new Vector3(2.6f, 0.08f, 0.5f), Quaternion.identity, _boxMesh, _uavGreyMat);
-            AddPart("TailFin", root.transform, new Vector3(0f, 0.5f, -2.3f), new Vector3(0.08f, 1.0f, 0.5f), Quaternion.identity, _boxMesh, _uavGreyMat);
-            GameObject blink = AddPart("Beacon", root.transform, new Vector3(0f, -0.4f, 0f), new Vector3(0.32f, 0.32f, 0.32f), Quaternion.identity, _sphereMesh, _blinkMat);
+            _modelKit ??= StreakModelKit.Create(_ownedAssets);
+            GameObject blink = _modelKit.BuildUavInto(root.transform);
 
             return new UavEntry { Root = root, BlinkLight = blink, Phase = phase };
         }
@@ -378,8 +377,8 @@ namespace TenTides.DestructionView
             var root = new GameObject($"Streak_TOW_{id}");
             root.transform.SetParent(transform, false);
             root.transform.position = NetClient.WebToUnityPosition(p.x, p.y, p.z);
-            AddPart("Body", root.transform, Vector3.zero, new Vector3(0.15f, 0.55f, 0.15f), Quaternion.Euler(90f, 0f, 0f), _cylMesh, _towBodyMat);
-            AddPart("Flame", root.transform, new Vector3(0f, 0f, -0.6f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, _sphereMesh, _towFlameMat);
+            _modelKit ??= StreakModelKit.Create(_ownedAssets);
+            _modelKit.BuildTowInto(root.transform);
             return new TowEntry { Root = root, AnimX = p.x, AnimY = p.y, AnimZ = p.z, Initialized = true };
         }
 
@@ -402,6 +401,8 @@ namespace TenTides.DestructionView
         {
             if (_assetsReady) return;
             _assetsReady = true;
+            // Sinh sẵn atlas mô hình chi viện (~0,2 s một lần) lúc nạp, tránh khựng khi UAV/TOW/thùng dù đầu tiên xuất hiện.
+            StreakModelAtlas.Ensure();
 
             _cylMesh = CopyPrimitiveMesh(PrimitiveType.Cylinder, "StreakCyl");
             _boxMesh = CopyPrimitiveMesh(PrimitiveType.Cube, "StreakBox");

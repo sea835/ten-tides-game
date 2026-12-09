@@ -43,10 +43,12 @@
     "com.unity.modules.wind": "1.0.0",
     "com.unity.modules.xr": "1.0.0",
     "com.unity.multiplayer.center": "1.0.1",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.test-framework": "1.6.0",
     "com.unity.timeline": "1.8.13",
     "com.unity.ugui": "2.0.0",
+    "com.unity.webrtc": "3.0.0-pre.8",
     "io.colyseus.sdk": "https://github.com/colyseus/colyseus-unity-sdk.git#b7e379db6b57d91295047306f49c5d51fbb8a272"
   },
   "testables": [

@@ -2,7 +2,12 @@
     "name": "TenTides.AtmosphereView.Editor",
     "rootNamespace": "TenTides.AtmosphereView.Editor",
     "references": [
-        "TenTides.AtmosphereView"
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.GrassView",
+        "TenTides.TerrainView",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

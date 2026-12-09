@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Colyseus;
+using TenTides.Account;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Core.Rooms;
@@ -71,6 +72,7 @@ namespace TenTides.Lobby
         private readonly Dictionary<string, Button> _classChips = new Dictionary<string, Button>();
         private readonly StringBuilder _playerKey = new StringBuilder();
 
+        private AccountLobbyBinder _account;
         private bool _busy;
         private float _nextRefresh;
         private string _renderedPlayers = "";
@@ -82,6 +84,8 @@ namespace TenTides.Lobby
         {
             if (uiDocument == null) uiDocument = GetComponent<UIDocument>();
             if (netClient == null) netClient = FindFirstObjectByType<NetClient>();
+            // Tài khoản (HTTP) và phòng (ws) dùng chung một server.
+            if (netClient != null) AccountConfig.SetBaseUrl(netClient.ServerUrl);
         }
 
         private void OnEnable()
@@ -92,6 +96,11 @@ namespace TenTides.Lobby
         private void OnDisable()
         {
             if (netClient != null) netClient.OnRejectedReceived -= HandleRejected;
+        }
+
+        private void OnDestroy()
+        {
+            _account?.Dispose();
         }
 
         private void Start()
@@ -142,6 +151,8 @@ namespace TenTides.Lobby
             }
 
             _nameInput.value = PlayerPrefs.GetString(NameKey, "");
+            // Tài khoản (nút góc phải, màn đăng nhập/đăng ký, tên khoá khi đã đăng nhập, tiếng giao diện): Assets/Scripts/Account.
+            _account = AccountLobbyBinder.Attach(doc, _nameInput);
             _create.clicked += () => _ = CreateRoomAsync(_nameInput.value);
             _join.clicked += () => _ = JoinRoomAsync(_codeInput.value);
             _resume.clicked += () => _ = ResumeRoomAsync();
@@ -363,7 +374,7 @@ namespace TenTides.Lobby
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Lobby] vào phòng lỗi: {e.Message}");
+                Debug.LogWarning($"[Lobby] vào phòng lỗi: {NetLog.Scrub(e.Message)}");
                 _entryStatus.text = "";
                 _entryError.text = LobbyRules.ErrorText(e.Message);
             }
@@ -409,6 +420,8 @@ namespace TenTides.Lobby
 
         private void RefreshRoom(Room<IslandState> room, IslandState s)
         {
+            // Gói trạng thái đầu có thể chưa kịp có settings (gặp khi bản build vào phòng rất nhanh): bỏ lượt này, lượt sau vẽ.
+            if (s == null || s.settings == null) return;
             bool host = IsHostNow(s);
             bool edit = LobbyRules.CanStart(host, s.phase);
             string mode = s.battleMode;

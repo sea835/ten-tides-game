@@ -1,4 +1,5 @@
 using System;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -81,7 +82,7 @@ namespace TenTides.AtmosphereView
             _soft = MakeSoftDisc(32);
             // Hạt mưa kéo dài theo vận tốc: ảnh vạch dọc (đặc ở giữa, mờ ở mép), không dùng đĩa mềm (sẽ mờ hết).
             _streak = MakeStreak(8, 32);
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Unlit");
+            Shader shader = ShaderLibrary.ResolveParticlesUnlit();
             _rainMat = MakeMaterial("Atmo_Rain", shader, _streak, new Color(0.78f, 0.84f, 0.9f, 0.55f));
             _dustMat = MakeMaterial("Atmo_Dust", shader, _soft, new Color(AtmosphereMath.DustColor.r, AtmosphereMath.DustColor.g, AtmosphereMath.DustColor.b, 0.3f));
 
@@ -98,7 +99,7 @@ namespace TenTides.AtmosphereView
             if (!_ready) EnsureBuilt();
             if (_snowReady) return;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Unlit");
+            Shader shader = ShaderLibrary.ResolveParticlesUnlit();
             _snowMat = MakeMaterial("Atmo_Snow", shader, _soft, new Color(0.94f, 0.97f, 1f, 0.85f));
             _snow = MakeSystem("Snow", ParticleSystemRenderMode.Billboard, _snowMat);
             ConfigureSnow();
@@ -117,7 +118,7 @@ namespace TenTides.AtmosphereView
 
             Shader shader = overrideShader != null
                 ? overrideShader
-                : (lightningShader != null ? lightningShader : (Shader.Find("TenTides/LightningBolt") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")));
+                : (lightningShader != null ? lightningShader : (ShaderLibrary.Find(ShaderLibrary.LightningBoltName) ?? ShaderLibrary.ResolveParticlesUnlit()));
             _boltMat = new Material(shader) { name = "Atmo_LightningBolt" };
             if (_boltMat.HasProperty("_Color")) _boltMat.SetColor("_Color", new Color(0.86f, 0.94f, 1f, 1f));
             if (_boltMat.HasProperty("_Intensity")) _boltMat.SetFloat("_Intensity", 4f);

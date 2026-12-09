@@ -1,0 +1,43 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="VoiceSettings.uss" />
+    <!-- Bảng cài đặt giọng nói (VoiceSettingsPanel, phím F8). Chữ được gán bằng mã từ VoiceText (vi/en). -->
+    <ui:VisualElement name="vs-root" class="vs-root">
+        <ui:VisualElement name="vs-card" class="vs-card">
+            <ui:Label name="vs-title" class="vs-title" text="Giọng nói" picking-mode="Ignore" />
+            <ui:Toggle name="vs-enabled" class="vs-toggle" />
+            <ui:VisualElement name="vs-body" class="vs-body">
+                <ui:Toggle name="vs-openmic" class="vs-toggle" />
+                <ui:VisualElement class="vs-row">
+                    <ui:Label name="vs-ptt-label" class="vs-label" picking-mode="Ignore" />
+                    <ui:Button name="vs-ptt-key" class="vs-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="vs-row">
+                    <ui:Label name="vs-radio-label" class="vs-label" picking-mode="Ignore" />
+                    <ui:Button name="vs-radio-key" class="vs-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="vs-row">
+                    <ui:Label name="vs-vol-label" class="vs-label" picking-mode="Ignore" />
+                    <ui:Slider name="vs-volume" class="vs-slider" low-value="0" high-value="1.5" />
+                    <ui:Label name="vs-vol-value" class="vs-value" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="vs-row">
+                    <ui:Label name="vs-mic-label" class="vs-label" picking-mode="Ignore" />
+                    <ui:Button name="vs-mic-prev" class="vs-step" text="&lt;" />
+                    <ui:Label name="vs-mic-name" class="vs-mic-name" picking-mode="Ignore" />
+                    <ui:Button name="vs-mic-next" class="vs-step" text="&gt;" />
+                </ui:VisualElement>
+                <ui:VisualElement class="vs-row">
+                    <ui:Label name="vs-level-label" class="vs-label" picking-mode="Ignore" />
+                    <ui:VisualElement name="vs-level" class="vs-level" picking-mode="Ignore">
+                        <ui:VisualElement name="vs-level-fill" class="vs-level__fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="vs-error" class="vs-error" picking-mode="Ignore" />
+                <ui:Label name="vs-peers-title" class="vs-subtitle" picking-mode="Ignore" />
+                <ui:ScrollView name="vs-peers" class="vs-peers" />
+                <ui:Button name="vs-defaults" class="vs-button" />
+            </ui:VisualElement>
+            <ui:Button name="vs-close" class="vs-button vs-button--primary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

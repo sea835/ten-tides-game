@@ -1,0 +1,314 @@
+/* Màn tài khoản: cùng phong cách sảnh (Lobby.uss): nền tối tông war-drab, nhấn vàng, nút bo nhẹ. */
+
+.ac-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(6, 7, 5, 0.86);
+}
+
+.ac-card {
+    width: 400px;
+    padding: 20px 26px 22px 26px;
+    border-radius: 12px;
+    background-color: rgb(26, 27, 22);
+    border-width: 1px;
+    border-color: rgba(255, 210, 122, 0.28);
+    color: rgb(243, 241, 234);
+}
+
+.ac-grow {
+    flex-grow: 1;
+}
+
+.ac-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Đầu thẻ */
+.ac-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+.ac-title {
+    font-size: 17px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgb(255, 210, 122);
+}
+
+.ac-close {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgb(243, 241, 234);
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.ac-close:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Tab Đăng nhập / Đăng ký */
+.ac-tabs {
+    flex-direction: row;
+    padding: 3px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.40);
+}
+
+.ac-tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 32px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgba(243, 241, 234, 0.65);
+    font-size: 13px;
+}
+
+.ac-tab:hover {
+    color: rgb(243, 241, 234);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.ac-tab.on {
+    background-color: rgba(255, 210, 122, 0.88);
+    color: rgb(24, 20, 12);
+    -unity-font-style: bold;
+}
+
+/* Ô nhập */
+.ac-label {
+    font-size: 12px;
+    opacity: 0.8;
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+.ac-input {
+    height: 36px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.ac-input .unity-text-field__input {
+    padding-left: 10px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: rgb(243, 241, 234);
+}
+
+.ac-input .unity-text-field__input:focus {
+    border-color: rgb(255, 210, 122);
+    background-color: rgba(255, 210, 122, 0.07);
+}
+
+.ac-hint {
+    margin-top: 8px;
+    font-size: 11.5px;
+    opacity: 0.6;
+    white-space: normal;
+}
+
+/* Nút */
+.ac-btn {
+    height: 38px;
+    margin: 10px 0 0 0;
+    padding: 0 14px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.20);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: rgb(243, 241, 234);
+    font-size: 13px;
+}
+
+.ac-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.ac-btn:active {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+.ac-btn:disabled {
+    opacity: 0.4;
+}
+
+.ac-btn.primary {
+    background-color: rgba(176, 124, 36, 0.80);
+    border-color: rgba(255, 210, 122, 0.70);
+    -unity-font-style: bold;
+    font-size: 14px;
+}
+
+.ac-btn.primary:hover {
+    background-color: rgba(200, 146, 50, 0.95);
+}
+
+.ac-btn.ghost {
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(243, 241, 234, 0.75);
+}
+
+.ac-btn.danger {
+    background-color: rgba(120, 36, 30, 0.55);
+    border-color: rgba(255, 154, 146, 0.40);
+}
+
+.ac-btn.danger:hover {
+    background-color: rgba(150, 46, 38, 0.80);
+}
+
+/* Đã đăng nhập */
+.ac-who {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.ac-avatar {
+    width: 52px;
+    height: 52px;
+    margin-right: 14px;
+    border-radius: 26px;
+    border-width: 2px;
+    border-color: rgb(255, 230, 170);
+    background-color: rgb(232, 160, 36);
+    color: rgb(34, 24, 6);
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ac-who-text {
+    flex-grow: 1;
+}
+
+.ac-name {
+    font-size: 19px;
+    -unity-font-style: bold;
+}
+
+.ac-coins {
+    margin-top: 2px;
+    font-size: 14px;
+    color: rgb(255, 210, 122);
+}
+
+.ac-rank-box {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.32);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.ac-rank {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.ac-xp {
+    font-size: 11.5px;
+    opacity: 0.7;
+}
+
+.ac-bar {
+    height: 7px;
+    margin-top: 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+}
+
+.ac-bar-fill {
+    height: 7px;
+    width: 0;
+    border-radius: 4px;
+    background-color: rgb(255, 210, 122);
+}
+
+.ac-stats {
+    flex-direction: row;
+    margin-top: 10px;
+}
+
+.ac-stat {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 8px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.07);
+}
+
+.ac-stat:last-child {
+    margin-right: 0;
+}
+
+.ac-stat-value {
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ac-stat-label {
+    margin-top: 2px;
+    font-size: 10.5px;
+    opacity: 0.65;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.ac-extra {
+    margin-top: 2px;
+}
+
+/* Trạng thái, lỗi */
+.ac-note {
+    font-size: 13px;
+    opacity: 0.85;
+    white-space: normal;
+    margin-top: 4px;
+}
+
+.ac-status {
+    margin-top: 10px;
+    font-size: 12px;
+    color: rgb(190, 214, 255);
+    -unity-text-align: middle-center;
+}
+
+.ac-error {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: rgb(255, 154, 146);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}

@@ -60,10 +60,13 @@ describe("rocket RPG-7 tăng tốc", () => {
     expect(t).toBeGreaterThan(160 / 295);
   });
 
-  it("thời gian bay và quãng đường ngược nhau; đạn thường không đổi", () => {
+  it("thời gian bay và quãng đường ngược nhau; đạn pháo không cản, đạn súng có cản", () => {
     for (const s of [5, 40, 90, 200, 400]) expect(flightDistance(rpg.velocity, flightTime(rpg.velocity, s, rpg.boost), rpg.boost)).toBeCloseTo(s, 6);
     const m = WEAPON.get("m416")!;
-    expect(projectileAt([0, 2, 0], [1, 0, 0], m.velocity, 300)).toEqual(bulletAt([0, 2, 0], [1, 0, 0], m.velocity, 300));
+    // projectileAt không động cơ (đạn pháo): rơi g·t²/2 với t = s / v, không lực cản; đạn súng (bulletAt) rơi nhiều hơn.
+    const t = 300 / m.velocity;
+    expect(projectileAt([0, 2, 0], [1, 0, 0], m.velocity, 300)[1]).toBeCloseTo(2 - 0.5 * 9.81 * t * t, 9);
+    expect(bulletAt([0, 2, 0], [1, 0, 0], m.velocity, 300)[1]).toBeLessThan(projectileAt([0, 2, 0], [1, 0, 0], m.velocity, 300)[1]);
     expect(weaponDrop(rpg, 100)).toBeGreaterThan(weaponDrop({ velocity: 295 }, 100));
     expect(weaponDrop(rpg, 100)).toBeLessThan(weaponDrop({ velocity: 115 }, 100));
   });
@@ -77,31 +80,53 @@ describe("xuyên vật liệu theo cỡ đạn", () => {
     expect(caliberOf(WEAPON.get("s1897")!)).toBe("pellet");
   });
 
-  it("súng trường qua vách gỗ, tôn gần như nguyên vẹn; tiểu liên yếu hơn; bao cát, bê tông chặn hẳn", () => {
-    expect(penetration(box("wood"), "rifle", 0.2)).toBe(1);
-    expect(penetration(box("sign", { d: 0.06 }), "heavy", 0.06)).toBe(1);
-    expect(penetration(box("metal", { d: 0.08 }), "rifle", 0.08)).toBeGreaterThan(0.7);
+  it("xuyên theo vật liệu và cỡ đạn (SERVER-RULES-1209): tường 0,25 m", () => {
+    const wall = (mat: BoxMat) => box(mat, { d: 0.25 });
+    // Gỗ: mọi cỡ đạn qua, đạn mạnh giữ nhiều hơn.
+    const wood = (["heavy", "rifle", "light"] as const).map((c) => penetration(wall("wood"), c, 0.25));
+    for (const k of wood) expect(k).toBeGreaterThan(0);
+    expect(wood[0]).toBeGreaterThan(wood[1]!);
+    expect(wood[1]).toBeGreaterThan(wood[2]!);
+    // Viên chì: tường gỗ 0,25 m găm lại, vách 0,15 m thì qua (yếu).
+    expect(penetration(wall("wood"), "pellet", 0.25)).toBe(0);
+    expect(penetration(wall("wood"), "pellet", 0.15)).toBeGreaterThan(0);
+    expect(penetration(wall("wood"), "rifle", 0.25)).toBeCloseTo(Math.sqrt(1 - (0.25 * 0.6) / 0.6), 12);
+    // Vữa: súng trường, súng lục qua (yếu), chì găm.
+    expect(penetration(wall("plaster"), "rifle", 0.25)).toBeLessThan(penetration(wall("wood"), "rifle", 0.25));
+    expect(penetration(wall("plaster"), "light", 0.25)).toBeGreaterThan(0);
+    expect(penetration(wall("plaster"), "pellet", 0.25)).toBe(0);
+    // Gạch: chỉ 7.62 / .300 qua, mất nhiều.
+    expect(penetration(wall("brick"), "heavy", 0.25)).toBeGreaterThan(0.2);
+    expect(penetration(wall("brick"), "heavy", 0.25)).toBeLessThan(0.5);
+    expect(penetration(wall("brick"), "rifle", 0.25)).toBe(0);
+    // Bê tông 0,25 m, đá, bao cát, thép dày: chặn hẳn.
+    for (const mat of ["concrete", "stone", "sandbag"] as const) for (const c of ["heavy", "rifle", "light", "pellet"] as const) expect(penetration(wall(mat), c, 0.25)).toBe(0);
     expect(penetration(box("metal", { d: 0.3 }), "heavy", 0.3)).toBe(0);
-    expect(penetration(box("wood"), "light", 0.2)).toBeLessThan(1);
-    expect(penetration(box("wood"), "light", 0.2)).toBeGreaterThan(0);
-    expect(penetration(box("plaster"), "pellet", 0.1)).toBe(0);
-    for (const mat of ["sandbag", "concrete", "brick", "stone"] as const) for (const cal of ["heavy", "rifle", "light", "pellet"] as const) expect(penetration(box(mat), cal, 0.1)).toBe(0);
-    // Quá dày thì găm lại.
-    expect(penetration(box("wood"), "rifle", PEN_THICK.rifle + 0.01)).toBe(0);
-    expect(penetration(box("wood"), "heavy", PEN_THICK.rifle + 0.01)).toBe(1);
+    // Tấm bê tông mỏng 10 cm thì đạn nặng qua được.
+    expect(penetration(box("concrete", { d: 0.1 }), "heavy", 0.1)).toBeGreaterThan(0);
+    // Tôn, biển báo: tốn cố định, không theo độ dày hộp vẽ trên bản đồ.
+    expect(penetration(box("metal", { d: 0.08 }), "rifle", 0.08)).toBe(penetration(box("metal", { d: 0.08 }), "rifle", 0.3));
+    expect(penetration(box("metal", { d: 0.08 }), "rifle", 0.08)).toBeGreaterThan(0.75);
+    expect(penetration(box("metal", { d: 0.08 }), "light", 0.08)).toBeGreaterThan(0);
+    expect(penetration(box("metal", { d: 0.08 }), "pellet", 0.08)).toBe(0);
+    expect(penetration(box("sign", { d: 0.06 }), "heavy", 0.06)).toBeGreaterThan(0.9);
+    // Quá sức xuyên thì găm lại.
+    expect(penetration(box("wood"), "rifle", PEN_THICK.rifle / 0.6 + 0.01)).toBe(0);
+    expect(penetration(box("wood"), "heavy", PEN_THICK.rifle / 0.6 + 0.01)).toBeGreaterThan(0);
   });
 
-  it("bulletThrough: vách gỗ để đạn súng trường đi qua đủ sát thương, đạn chì thì găm lại", () => {
+  it("bulletThrough: vách gỗ để đạn súng trường đi qua, đạn chì yếu hẳn hay găm lại", () => {
     const index = buildIndex([box("wood", { x: 5, w: 0.2, d: 4, h: 3, y: 1.5 })]);
     const rifle = bulletThrough(index, [0, 1.5, 0], [1, 0, 0], 20, 1, "rifle");
     expect(rifle.i).toBe(-1);
     expect(rifle.pens).toHaveLength(1);
-    expect(rifle.mult).toBe(1);
+    expect(rifle.mult).toBeCloseTo(Math.sqrt(1 - (0.2 * 0.6) / PEN_THICK.rifle), 9);
     // Vách gỗ mỏng: đạn chì xuyên được nhưng yếu đi nhiều.
     const thin = buildIndex([box("wood", { x: 5, w: 0.15, d: 4, h: 3, y: 1.5 })]);
     const pellet = bulletThrough(thin, [0, 1.5, 0], [1, 0, 0], 20, 1, "pellet");
     expect(pellet.pens).toHaveLength(1);
-    expect(pellet.mult).toBeLessThan(0.6);
+    expect(pellet.mult).toBeLessThan(0.7);
+    expect(pellet.mult).toBeLessThan(bulletThrough(thin, [0, 1.5, 0], [1, 0, 0], 20, 1, "rifle").mult);
     const thick = buildIndex([box("wood", { x: 5, w: 0.3, d: 4, h: 3, y: 1.5 })]);
     expect(bulletThrough(thick, [0, 1.5, 0], [1, 0, 0], 20, 1, "pellet").i).toBe(0);
   });

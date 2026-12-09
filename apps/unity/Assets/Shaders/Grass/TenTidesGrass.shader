@@ -51,9 +51,11 @@ Shader "TenTides/Grass/Blades"
                 float4 _GrassCam;
             CBUFFER_END
 
-            // Gió (xy = hướng, z = sức mạnh, w không dùng), điểm rạp cỏ và tuyết đọng toàn cục.
+            // Gió (xy = hướng, z = biên độ, w = độ giật 0–1; AtmosphereController/WindMath), điểm rạp cỏ, tuyết đọng
+            // và độ ướt toàn cục.
             float4 _GrassWind;
             float _SnowCover;
+            float _TT_Wetness;
             float4 _GrassTrample[64];
             int _GrassTrampleCount;
 
@@ -149,7 +151,14 @@ Shader "TenTides/Grass/Blades"
                 float wave1 = sin(windT + xz.x * 0.16 + xz.y * 0.11);
                 float wave2 = sin(windT * 1.9 - xz.x * 0.27 + xz.y * 0.34);
                 float gust = 0.35 + 0.48 * wave1 + 0.18 * wave2;
-                float2 sway = _GrassWind.xy * (_GrassWind.z * gust) * (2.2 + 0.6 * h2);
+                // Cơn giật chạy theo hướng gió thành dải sóng trên bãi cỏ (tần số cố định, chỉ biên độ theo độ giật,
+                // để đổi thời tiết không làm pha nhảy).
+                float along = dot(xz, _GrassWind.xy);
+                float front = sin(along * 0.085 - _Time.y * 0.9) * 0.6 + sin(along * 0.031 - _Time.y * 0.43 + xz.x * 0.02) * 0.4;
+                gust += _GrassWind.w * 1.1 * max(0.0, front) * max(0.0, front);
+                // Lá run nhanh khi gió mạnh (chủ yếu ngang hướng gió).
+                float2 flutter = float2(-_GrassWind.y, _GrassWind.x) * sin(_Time.y * 7.3 + h3 * 31.0) * 0.12 * _GrassWind.w;
+                float2 sway = (_GrassWind.xy * gust + flutter) * _GrassWind.z * (2.2 + 0.6 * h2);
 
                 // Người và xe: cỏ bị đẩy ra theo hướng xa tâm và rạp xuống theo độ gần.
                 float2 push = 0;
@@ -188,6 +197,8 @@ Shader "TenTides/Grass/Blades"
                     half frost = saturate(_SnowCover * (0.72h + 0.28h * t));
                     bladeCol = lerp(bladeCol, half3(0.84h, 0.89h, 0.95h), frost);
                 }
+                // Cỏ ướt sẫm màu hơn (nước bám lá).
+                bladeCol *= 1.0 - 0.2 * saturate(_TT_Wetness);
                 OUT.albedo = bladeCol;
                 OUT.fade = fade;
                 OUT.t = t;
@@ -213,6 +224,14 @@ Shader "TenTides/Grass/Blades"
                 float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
                 float back = pow(saturate(dot(V, -mainLight.direction)), 3.0);
                 lit += IN.albedo * mainLight.color * (0.42 * back * IN.t * lerp(0.35, 1.0, mainLight.shadowAttenuation));
+
+                // Lá ướt: ánh nắng phản chiếu bóng nhẹ trên ngọn cỏ.
+                if (_TT_Wetness > 0.01)
+                {
+                    float3 H = normalize(V + mainLight.direction);
+                    float spec = pow(saturate(dot(n, H)), 48.0) * 0.6 * saturate(_TT_Wetness) * IN.t;
+                    lit += mainLight.color * spec * mainLight.shadowAttenuation;
+                }
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);

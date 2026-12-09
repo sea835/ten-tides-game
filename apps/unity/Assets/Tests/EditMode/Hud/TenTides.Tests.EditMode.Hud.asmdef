@@ -1,0 +1,37 @@
+{
+    "name": "TenTides.Tests.EditMode.Hud",
+    "rootNamespace": "TenTides.Tests.EditMode.Hud",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.UI",
+        "TenTides.UI.Battle",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Input",
+        "TenTides.Map",
+        "TenTides.Weapons",
+        "TenTides.Game",
+        "TenTides.Bench",
+        "TenTides.Camera",
+        "TenTides.CommsView",
+        "ColyseusSDK",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

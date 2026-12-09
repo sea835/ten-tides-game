@@ -70,12 +70,13 @@
     {
       "name": "ballistics",
       "file": "ballistics.json",
-      "sha1": "538fa0764417b3d401c1ead0058bf29674a37165",
-      "bytes": 407,
-      "count": 6,
+      "sha1": "93dd3ccb5baa2c5f74e318cea1be6fc9205704e0",
+      "bytes": 724,
+      "count": 7,
       "skipped": [
         "boxNormalAt",
         "caliberOf",
+        "penCost",
         "penetrableBy",
         "penetration",
         "ricochet",

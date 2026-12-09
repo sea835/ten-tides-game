@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Colyseus;
 using Colyseus.Schema;
+using TenTides.Core.Protocol;
 using TenTides.Net.Schema;
 using UnityEngine;
 
@@ -40,12 +41,18 @@ namespace TenTides.Net
         public int ActN;
         public float Dizzy;
         public float Stun;
+        /// <summary>Đội của người này (rỗng nếu không chia đội); bước chân dùng để phân biệt đồng đội và địch.</summary>
+        public string Team;
     }
 
     public interface IRemoteSoldierAnimator
     {
         void ApplyMotion(in RemoteSoldierMotion motion);
         void ResetAnimatorState();
+        /// <summary>Một phát đạn bay tới lính này (toạ độ web): hướng bay và điểm cuối tia. Dùng cho giật trúng có hướng và xác ngã theo đạn.</summary>
+        void NotifyShot(double dirX, double dirY, double dirZ, double endX, double endY, double endZ);
+        /// <summary>Một vụ nổ tại tâm (toạ độ web). Trả khoảng cách tới tâm, âm nếu ngoài tầm đẩy.</summary>
+        double NotifyBlast(double cx, double cy, double cz);
     }
 
     /// <summary>
@@ -114,6 +121,8 @@ namespace TenTides.Net
                 netClient.OnRoomReady += HandleRoomReady;
                 netClient.OnRoomLeft += HandleRoomLeft;
                 netClient.OnStateUpdated += HandleStateUpdated;
+                netClient.OnShotReceived += HandleShot;
+                netClient.OnBoomReceived += HandleBoom;
                 if (netClient.Room != null)
                 {
                     BindRoom(netClient.Room);
@@ -128,6 +137,8 @@ namespace TenTides.Net
                 netClient.OnRoomReady -= HandleRoomReady;
                 netClient.OnRoomLeft -= HandleRoomLeft;
                 netClient.OnStateUpdated -= HandleStateUpdated;
+                netClient.OnShotReceived -= HandleShot;
+                netClient.OnBoomReceived -= HandleBoom;
             }
 
             UnbindRoom();
@@ -286,6 +297,7 @@ namespace TenTides.Net
                     ActN = player.actN,
                     Dizzy = (float)player.dizzy,
                     Stun = (float)player.stun,
+                    Team = player.team ?? "",
                 };
 
                 entry.Animator?.ApplyMotion(in motion);
@@ -365,6 +377,59 @@ namespace TenTides.Net
             else
             {
                 swap = 0f;
+            }
+        }
+
+        /// <summary>Tầm (m) quanh lính để coi điểm cuối tia `shot` là trúng lính đó.</summary>
+        public const double ShotHitRadius = 1.0;
+        private const double BodyHeight = 1.8;
+
+        /// <summary>
+        /// Tin `shot`: mỗi tia có điểm cuối trong ShotHitRadius quanh trục thân một lính (chân → đầu) thì báo hướng đạn cho lính
+        /// gần nhất, trừ chính người bắn. Hướng = từ nòng tới điểm cuối. Không cấp phát bộ nhớ.
+        /// </summary>
+        private void HandleShot(ShotMessage m)
+        {
+            if (m == null || m.o == null || m.o.Length < 3 || m.e == null) return;
+            for (int r = 0; r < m.e.Length; r++)
+            {
+                double[] e = m.e[r];
+                if (e == null || e.Length < 3) continue;
+                string hitId = null;
+                SoldierEntry hitEntry = null;
+                double bestSq = ShotHitRadius * ShotHitRadius;
+                foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
+                {
+                    SoldierEntry entry = kv.Value;
+                    if (entry.Go == null || !entry.Go.activeSelf || string.Equals(kv.Key, m.id, StringComparison.Ordinal)) continue;
+                    Vector3 p = entry.Go.transform.position;
+                    double dx = e[0] - (-p.x);
+                    double dz = e[2] - p.z;
+                    // Khoảng cách tới đoạn thẳng đứng chân → đầu.
+                    double dy = e[1] < p.y ? e[1] - p.y : e[1] > p.y + BodyHeight ? e[1] - (p.y + BodyHeight) : 0.0;
+                    double dSq = dx * dx + dy * dy + dz * dz;
+                    if (dSq < bestSq)
+                    {
+                        bestSq = dSq;
+                        hitId = kv.Key;
+                        hitEntry = entry;
+                    }
+                }
+                if (hitId == null || hitEntry.Animator == null) continue;
+                hitEntry.Animator.NotifyShot(e[0] - m.o[0], e[1] - m.o[1], e[2] - m.o[2], e[0], e[1], e[2]);
+            }
+        }
+
+        /// <summary>Tin `boom`: vụ nổ sát thương (frag, mìn, đạn pháo) đẩy lính còn sống/mới chết trong tầm ra xa tâm.</summary>
+        private void HandleBoom(BoomMessage m)
+        {
+            if (m == null) return;
+            if (m.kind != BoomMessage.KindValues.Frag && m.kind != BoomMessage.KindValues.Mine && m.kind != BoomMessage.KindValues.Shell) return;
+            foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
+            {
+                SoldierEntry entry = kv.Value;
+                if (entry.Go == null || !entry.Go.activeSelf || entry.Animator == null) continue;
+                entry.Animator.NotifyBlast(m.x, m.y, m.z);
             }
         }
 

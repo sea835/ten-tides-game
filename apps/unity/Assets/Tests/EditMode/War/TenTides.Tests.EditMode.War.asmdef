@@ -1,0 +1,34 @@
+{
+    "name": "TenTides.Tests.EditMode.War",
+    "rootNamespace": "TenTides.Tests.EditMode.War",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Character",
+        "TenTides.UI",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.CommsView",
+        "ColyseusSDK",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

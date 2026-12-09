@@ -1,0 +1,21 @@
+{
+    "name": "TenTides.Editor.VoiceShots",
+    "rootNamespace": "TenTides.EditorTools.VoiceShots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.CommsView",
+        "TenTides.Voice"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

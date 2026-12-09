@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using TenTides.Input;
+using TenTides.Net;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,6 +18,7 @@ namespace TenTides.Bench
         private const int SampleCapacity = 4096;
         private const float RefreshIntervalSeconds = 0.25f;
         private const float WindowSeconds = 1.0f;
+        private const float PingIntervalSeconds = 2.0f;
 
         private struct FrameSample
         {
@@ -61,6 +63,8 @@ namespace TenTides.Bench
         private int _lastGc2;
         private int _gcSessionTotal;
         private bool _gcInitialized;
+        private NetClient _netClient;
+        private float _nextPingTime;
 
         public bool IsVisible => _visible;
 
@@ -249,10 +253,32 @@ namespace TenTides.Bench
                 _lastGc2 = gc2;
             }
 
+            PingServerIfDue(now);
+
             if (now - _lastRefreshTime >= RefreshIntervalSeconds)
             {
                 _lastRefreshTime = now;
                 RefreshText(now, gcAllocBytes);
+            }
+        }
+
+        // Netgraph: ping bằng Room.Ping mỗi 2 s (chỉ khi overlay đang hiện và đã kết nối).
+        private void PingServerIfDue(float now)
+        {
+            if (now < _nextPingTime)
+            {
+                return;
+            }
+
+            _nextPingTime = now + PingIntervalSeconds;
+            if (_netClient == null)
+            {
+                _netClient = FindFirstObjectByType<NetClient>();
+            }
+
+            if (_netClient != null)
+            {
+                _netClient.RequestPing();
             }
         }
 
@@ -467,6 +493,12 @@ namespace TenTides.Bench
             _sb.Append('/');
             _sb.Append(_lastGc2);
             _sb.Append(')');
+
+            if (_netClient != null && _netClient.IsConnected)
+            {
+                _sb.Append('\n');
+                _netClient.Graph.AppendSummary(_sb, Time.realtimeSinceStartupAsDouble, NetInterp.INTERP_DELAY);
+            }
 
             _bodyLabel.text = _sb.ToString();
         }

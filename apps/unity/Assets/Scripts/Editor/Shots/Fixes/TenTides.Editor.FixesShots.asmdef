@@ -1,0 +1,25 @@
+{
+    "name": "TenTides.Editor.FixesShots",
+    "rootNamespace": "TenTides.EditorTools.FixesShots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.Net",
+        "TenTides.Settings",
+        "TenTides.DestructionView",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

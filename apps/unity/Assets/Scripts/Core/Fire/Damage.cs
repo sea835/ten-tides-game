@@ -1,6 +1,9 @@
 // Sát thương vào người chơi phía server (BattleRoom.damage, dòng 1499–1532): giảm bởi Juggernaut, giáp / mũ chặn một
 // phần rồi mất độ bền, máu mất tối thiểu 1. Bảng giáp và mũ (battleItems.ts ARMOR / HELMETS) cùng hệ số chặn.
+// Luật 09/12: đạn trúng theo bộ phận (HitZone), giáp theo Wounds.ArmorOf (mũ cho đầu, áo giáp cho ngực / bụng, cổ tay chân
+// không giáp). TS: apps/server/src/battle/BattleRoom.ts dòng 1520–1545.
 using TenTides.Core;
+using TenTides.Core.Combat;
 using TenTides.Core.Weapons;
 
 namespace TenTides.Core.Fire
@@ -57,10 +60,25 @@ namespace TenTides.Core.Fire
         /// </summary>
         public static DamageResult Apply(VictimKit v, double raw, DamagePart part, bool alive = true)
         {
+            ZoneArmor guard = part == DamagePart.Head ? ZoneArmor.Helmet
+                : part == DamagePart.Body || part == DamagePart.Blast ? ZoneArmor.Vest
+                : ZoneArmor.None;
+            return ApplyCore(v, raw, part != DamagePart.Zone, guard, alive);
+        }
+
+        /// <summary>
+        /// Áp một đòn đạn trúng bộ phận zone (shootRays gọi damage(target, amount, zone)): Juggernaut đỡ như thường,
+        /// giáp theo Wounds.ArmorOf(zone). Trả null nếu đã chết.
+        /// </summary>
+        public static DamageResult Apply(VictimKit v, double raw, HitZone zone, bool alive = true) =>
+            ApplyCore(v, raw, true, Wounds.ArmorOf(zone), alive);
+
+        private static DamageResult ApplyCore(VictimKit v, double raw, bool soak, ZoneArmor guard, bool alive)
+        {
             if (!alive) return null;
-            double amount = part == DamagePart.Zone ? raw : (v.Juggernaut ? raw / JuggernautSoak : raw);
+            double amount = !soak ? raw : (v.Juggernaut ? raw / JuggernautSoak : raw);
             bool armor = false;
-            if (part == DamagePart.Head && v.Helmet > 0)
+            if (guard == ZoneArmor.Helmet && v.Helmet > 0)
             {
                 ArmorStep st = ArmorRules.Absorb(amount, Absorb[v.Helmet - 1], v.HelmetHp);
                 amount = st.Amount;
@@ -68,7 +86,7 @@ namespace TenTides.Core.Fire
                 if (v.HelmetHp <= 0) v.Helmet = 0;
                 armor = true;
             }
-            else if ((part == DamagePart.Body || part == DamagePart.Blast) && v.Armor > 0)
+            else if (guard == ZoneArmor.Vest && v.Armor > 0)
             {
                 ArmorStep st = ArmorRules.Absorb(amount, Absorb[v.Armor - 1], v.ArmorHp);
                 amount = st.Amount;

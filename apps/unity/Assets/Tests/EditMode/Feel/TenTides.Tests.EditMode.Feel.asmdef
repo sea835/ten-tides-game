@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Tests.EditMode.Feel",
+    "rootNamespace": "TenTides.Tests.EditMode.Feel",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "TenTides.Camera",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Settings",
+        "TenTides.Weapons",
+        "TenTides.UI.Settings"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

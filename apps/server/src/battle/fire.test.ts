@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PlayerState } from "@tentides/protocol";
-import { RICOCHET, WEAPON, boxSpan, insideBox, penetration, raycastBoxes, ricochet, type BattleBox } from "@tentides/content";
+import { RICOCHET, WEAPON, boxSpan, insideBox, penetration, raycastBoxes, ricochet, zoneMult, type BattleBox } from "@tentides/content";
 import { BattleRoom } from "./BattleRoom.ts";
 import { Bots } from "./bots.ts";
 import { receive } from "./kit.ts";
@@ -45,10 +45,11 @@ function wallNormal(b: BattleBox): V3 {
 }
 
 describe("server kiểm tra phát bắn", () => {
-  it("vách gỗ: súng trường xuyên qua đủ sát thương; vách vữa thì mất bớt", () => {
+  it("vách gỗ: súng trường xuyên qua, mất ít; vách vữa thì mất nhiều hơn (SERVER-RULES-1209)", () => {
+    // Tường 0,25 m: gỗ tốn 0,25 × 0,6 = 0,15 m gỗ tương đương trên sức xuyên 0,6 của 5.56 ⇒ còn √0,75; vữa tốn 0,25 ⇒ √(1 − 0,25/0,6).
     for (const [mat, expectKeep] of [
-      ["wood", 1],
-      ["plaster", 0.8],
+      ["wood", Math.sqrt(0.75)],
+      ["plaster", Math.sqrt(1 - 0.25 / 0.6)],
     ] as const) {
       const room = makeRoom();
       const idx = room.map.index;
@@ -67,12 +68,14 @@ describe("server kiểm tra phát bắn", () => {
       const foot = b.y - b.h / 2;
       const o: V3 = [b.x - n[0] * 1.5, foot + 1.1, b.z - n[2] * 1.5];
       const [tin, tout] = boxSpan(idx, i, o, n);
-      expect(penetration(b, "rifle", tout - tin)).toBe(expectKeep);
+      expect(penetration(b, "rifle", tout - tin)).toBeCloseTo(expectKeep, 2);
+      const keep = penetration(b, "rifle", tout - tin);
       addPlayer(room, "shooter", [o[0], foot, o[2]], "m416");
       const target = addPlayer(room, "target", [o[0] + n[0] * 2.8, foot, o[2] + n[2] * 2.8]);
       room.fire("shooter", "m416", o, [n], [{ target: "target", part: "body", d: 2.55, ray: 0 }]);
       const dmg = WEAPON.get("m416")!.damage;
-      expect(100 - target.hp, mat).toBe(Math.round(dmg * expectKeep));
+      // Trúng ngang hông-ngực (1,1 m, giữa thân): ngực, hệ số 1.
+      expect(100 - target.hp, mat).toBe(Math.round(dmg * keep));
     }
   });
 
@@ -108,10 +111,13 @@ describe("server kiểm tra phát bắn", () => {
     expect(found).not.toBeNull();
     const { o, d, tgt, s, k } = found!;
     addPlayer(room, "shooter", [o[0], o[1] - 1.5, o[2]], "awm");
-    // Người đứng sao cho điểm nảy tới (cao ~0,56 m trên sàn) nằm giữa thân.
-    const target = addPlayer(room, "target", [tgt[0], tgt[1] - 0.9, tgt[2]]);
+    // Người đứng quay mặt về chỗ nảy, sao cho điểm viên nảy tới nằm giữa bụng (cao ~1 m trên chân).
+    const target = addPlayer(room, "target", [tgt[0], tgt[1] - 1, tgt[2]]);
+    const back = [found!.hit[0] - tgt[0], found!.hit[2] - tgt[2]];
+    target.rotY = Math.atan2(back[0]!, back[1]!);
     room.fire("shooter", "awm", o, [d], [{ target: "target", part: "body", d: s + k - 0.25, ray: 0 }]);
-    expect(100 - target.hp).toBe(Math.round(WEAPON.get("awm")!.damage * RICOCHET.damage));
+    const awm = WEAPON.get("awm")!;
+    expect(100 - target.hp).toBe(Math.round(awm.damage * zoneMult(awm, "stomach") * RICOCHET.damage));
     // Bắn dốc hơn (30°) vào đúng chỗ đó: găm lại, không nảy; người đứng ở chỗ viên nảy "lẽ ra" tới thì không mất máu.
     const room2 = makeRoom();
     const steep = (30 * Math.PI) / 180;
@@ -123,6 +129,35 @@ describe("server kiểm tra phát bắn", () => {
     const t2 = addPlayer(room2, "target", [mirror[0], mirror[1] - 0.9, mirror[2]]);
     room2.fire("shooter", "awm", o2, [d2], [{ target: "target", part: "body", d: 4 + k - 0.25, ray: 0 }]);
     expect(t2.hp).toBe(100);
+  });
+
+  it("sát thương theo bộ phận: chân không có giáp đỡ, ngực có; cổ nặng hơn ngực (SERVER-RULES-1209)", () => {
+    const def = WEAPON.get("m416")!;
+    const shoot = (y: number, armored: boolean) => {
+      const room = makeRoom();
+      addPlayer(room, "shooter", [0, 50, 0], "m416");
+      const target = addPlayer(room, "target", [10, 50, 0]);
+      // Người bị bắn quay mặt về phía người bắn (−x).
+      target.rotY = -Math.PI / 2;
+      if (armored) {
+        target.kit.armor = 2;
+        target.kit.armorHp = 220;
+      }
+      const o: V3 = [0, 51.5, 0];
+      const aim: V3 = [9.7, 50 + y, 0];
+      const l = Math.hypot(aim[0] - o[0], aim[1] - o[1], aim[2] - o[2]);
+      room.fire("shooter", "m416", o, [[(aim[0] - o[0]) / l, (aim[1] - o[1]) / l, 0]], [{ target: "target", part: "body", d: l, ray: 0 }]);
+      return { lost: 100 - target.hp, armor: target.kit.armorHp };
+    };
+    const leg = shoot(0.5, true);
+    expect(leg.lost).toBe(Math.round(def.damage * zoneMult(def, "leg")));
+    expect(leg.armor).toBe(220);
+    const chest = shoot(1.2, true);
+    expect(chest.lost).toBe(Math.round(def.damage * (1 - 0.4)));
+    expect(chest.armor).toBeLessThan(220);
+    const neck = shoot(1.42, false);
+    expect(neck.lost).toBe(Math.round(def.damage * zoneMult(def, "neck")));
+    expect(neck.lost).toBeGreaterThan(shoot(1.2, false).lost);
   });
 
   it("S1897: bắn giữa lúc nạp từng viên thì dừng nạp, giữ các viên đã nhét", () => {

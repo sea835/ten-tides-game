@@ -37,6 +37,9 @@ namespace TenTides.GrassView
         private static readonly int TrampleId = Shader.PropertyToID("_GrassTrample");
         private static readonly int TrampleCountId = Shader.PropertyToID("_GrassTrampleCount");
 
+        /// <summary>Gió cỏ mặc định: hướng (0,8; 0,5), biên độ 0,22, độ giật 0 (giá trị cũ trước B-VIS-5).</summary>
+        public static readonly Vector4 DefaultWind = new Vector4(0.8f, 0.5f, 0.22f, 0f);
+
         private Material _nearMat;
         private Material _farMat;
         private Mesh _blade;
@@ -90,7 +93,9 @@ namespace TenTides.GrassView
                 _argsFar = CreateArgs(_blade, GrassLayout.Far.Count);
             }
 
-            Shader.SetGlobalVector(WindId, new Vector4(0.8f, 0.5f, 0.22f, 0f));
+            // Gió mặc định (trời quang, không giật) khi chưa có AtmosphereController; có rồi thì nó đặt _GrassWind mỗi khung
+            // theo thời tiết (WindMath) và không bị ghi đè ở đây.
+            if (Shader.GetGlobalVector(WindId).sqrMagnitude < 1e-8f) Shader.SetGlobalVector(WindId, DefaultWind);
             if (mapLoader != null)
             {
                 mapLoader.MapLoaded += OnMapLoaded;
@@ -192,6 +197,13 @@ namespace TenTides.GrassView
             m.SetFloat(TileId, ring.Tile);
             m.SetFloat(GridId, ring.Grid);
             m.SetVector(FadeId, new Vector4(ring.FadeInFrom, ring.FadeInTo, ring.FadeOutFrom, ring.FadeOutTo));
+        }
+
+        /// <summary>Nướng ngay bản đồ cho trước (dựng ảnh/test ở Edit mode khi không có vòng Update).</summary>
+        public void BuildNow(LoadedMap map)
+        {
+            _pending = null;
+            if (map != null) Build(map);
         }
 
         /// <summary>Nướng bản đồ đã nạp: độ cao (1 texel ≈ 1 m), mặt nạ mật độ/độ khô, rồi gắn vào hai vật liệu.</summary>

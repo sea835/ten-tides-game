@@ -3,12 +3,14 @@
     "rootNamespace": "TenTides.AirView",
     "references": [
         "TenTides.Core",
+        "TenTides.StreakModels",
         "TenTides.Net",
         "TenTides.Player",
         "TenTides.Character",
         "TenTides.Map",
         "TenTides.Input",
         "TenTides.Settings",
+        "TenTides.Audio",
         "TenTides.Camera",
         "ColyseusSDK",
         "Unity.InputSystem"

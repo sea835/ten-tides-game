@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -15,14 +16,20 @@ namespace TenTides.Map
         public readonly Quaternion Rotation;
         public readonly string MaterialKey;
         public readonly string Tint;
+        /// <summary>Chỉ số (trong mảng boxes của bản đồ) của khối sở hữu chi tiết; khối đó vỡ thì chi tiết biến mất. -1 = không gắn.</summary>
+        public readonly int Owner;
+        /// <summary>Khối thứ hai cùng sở hữu (khung cửa sổ nằm giữa bệ và thanh trên: vỡ một trong hai là mất khung). -1 = không có.</summary>
+        public readonly int Owner2;
 
-        public DetailBox(Vector3 center, Vector3 size, Quaternion rotation, string materialKey, string tint)
+        public DetailBox(Vector3 center, Vector3 size, Quaternion rotation, string materialKey, string tint, int owner = -1, int owner2 = -1)
         {
             Center = center;
             Size = size;
             Rotation = rotation;
             MaterialKey = materialKey;
             Tint = tint;
+            Owner = owner;
+            Owner2 = owner2;
         }
     }
 
@@ -45,8 +52,11 @@ namespace TenTides.Map
         private sealed class BuildingGroup
         {
             public BoxPlacement BaseBox;
+            public int BaseIdx = -1;
             public readonly List<BoxPlacement> Walls = new List<BoxPlacement>();
+            public readonly List<int> WallIdx = new List<int>();
             public readonly List<BoxPlacement> Roofs = new List<BoxPlacement>();
+            public readonly List<int> RoofIdx = new List<int>();
         }
 
         /// <summary>
@@ -68,16 +78,16 @@ namespace TenTides.Map
                     g = new BuildingGroup();
                     buildings[b.building] = g;
                 }
-                if (b.part == "base") g.BaseBox = b;
-                else if (b.part == "wall") g.Walls.Add(b);
-                else if (b.part == "roof") g.Roofs.Add(b);
+                if (b.part == "base") { g.BaseBox = b; g.BaseIdx = i; }
+                else if (b.part == "wall") { g.Walls.Add(b); g.WallIdx.Add(i); }
+                else if (b.part == "roof") { g.Roofs.Add(b); g.RoofIdx.Add(i); }
             }
 
             foreach (BuildingGroup g in buildings.Values)
             {
-                AppendBasePlinth(g.BaseBox, result);
+                AppendBasePlinth(g.BaseBox, g.BaseIdx, result);
                 AppendWalls(g, result);
-                AppendRoofs(g.Roofs, result);
+                AppendRoofs(g.Roofs, g.RoofIdx, result);
             }
 
             return result;
@@ -112,8 +122,11 @@ namespace TenTides.Map
 
             Transform detailsRoot = new GameObject("BuildingDetails").transform;
             detailsRoot.SetParent(mapRoot, false);
+            // Theo dõi khối vỡ: chi tiết thuộc khối đã vỡ bị bỏ khỏi mesh (xem BuildingDetailsRuntime).
+            BuildingDetailsRuntime runtime = detailsRoot.gameObject.AddComponent<BuildingDetailsRuntime>();
+            runtime.Init(boxes != null ? boxes.Length : 0);
 
-            Shader boxShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
+            Shader boxShader = options?.BoxShader ?? ShaderLibrary.ResolveLit();
             var materials = new MapLoader.BoxMaterialCache(boxShader, options, loaded);
             int rendererCount = 0;
 
@@ -122,7 +135,7 @@ namespace TenTides.Map
                 (int cx, int cz) = kvp.Key;
                 Vector3 origin = new Vector3(-half + (cx + 0.5f) * ChunkSize, 0f, -half + (cz + 0.5f) * ChunkSize);
                 var subs = new List<(string mat, string tint)>();
-                Mesh mesh = BuildChunkMesh($"Details_{cx}_{cz}", origin, kvp.Value, subs);
+                Mesh mesh = BuildChunkMesh($"Details_{cx}_{cz}", origin, kvp.Value, subs, out List<List<int>> subTris, out List<List<int>> subDetail);
                 loaded.TrackAsset(mesh);
 
                 var go = new GameObject($"DetailCell_{cx}_{cz}");
@@ -140,13 +153,14 @@ namespace TenTides.Map
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = mats;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
+                runtime.AddCell(mr, mesh, kvp.Value, subTris, subDetail);
                 rendererCount++;
             }
 
             return rendererCount;
         }
 
-        private static void AppendBasePlinth(BoxPlacement baseBox, List<DetailBox> dst)
+        private static void AppendBasePlinth(BoxPlacement baseBox, int baseIdx, List<DetailBox> dst)
         {
             if (baseBox == null || baseBox.w < 3f || baseBox.d < 3f || baseBox.h < 0.5f) return;
 
@@ -158,10 +172,10 @@ namespace TenTides.Map
             float outOff = 0.025f;
 
             // Bốn thanh viền mép trên phần móng (nổi nhẹ ra ngoài 0,07 m, không trùng mặt nên không bị z-fighting).
-            dst.Add(new DetailBox(c + q * new Vector3(0f, y, -baseBox.d * 0.5f - outOff), new Vector3(baseBox.w + 0.14f, trimH, trimD), q, TrimStoneMat, TrimStoneTint));
-            dst.Add(new DetailBox(c + q * new Vector3(0f, y, baseBox.d * 0.5f + outOff), new Vector3(baseBox.w + 0.14f, trimH, trimD), q, TrimStoneMat, TrimStoneTint));
-            dst.Add(new DetailBox(c + q * new Vector3(-baseBox.w * 0.5f - outOff, y, 0f), new Vector3(trimD, trimH, baseBox.d + 0.02f), q, TrimStoneMat, TrimStoneTint));
-            dst.Add(new DetailBox(c + q * new Vector3(baseBox.w * 0.5f + outOff, y, 0f), new Vector3(trimD, trimH, baseBox.d + 0.02f), q, TrimStoneMat, TrimStoneTint));
+            dst.Add(new DetailBox(c + q * new Vector3(0f, y, -baseBox.d * 0.5f - outOff), new Vector3(baseBox.w + 0.14f, trimH, trimD), q, TrimStoneMat, TrimStoneTint, baseIdx));
+            dst.Add(new DetailBox(c + q * new Vector3(0f, y, baseBox.d * 0.5f + outOff), new Vector3(baseBox.w + 0.14f, trimH, trimD), q, TrimStoneMat, TrimStoneTint, baseIdx));
+            dst.Add(new DetailBox(c + q * new Vector3(-baseBox.w * 0.5f - outOff, y, 0f), new Vector3(trimD, trimH, baseBox.d + 0.02f), q, TrimStoneMat, TrimStoneTint, baseIdx));
+            dst.Add(new DetailBox(c + q * new Vector3(baseBox.w * 0.5f + outOff, y, 0f), new Vector3(trimD, trimH, baseBox.d + 0.02f), q, TrimStoneMat, TrimStoneTint, baseIdx));
         }
 
         private static void AppendWalls(BuildingGroup g, List<DetailBox> dst)
@@ -172,6 +186,7 @@ namespace TenTides.Map
             for (int i = 0; i < g.Walls.Count; i++)
             {
                 BoxPlacement w = g.Walls[i];
+                int wIdx = g.WallIdx[i];
                 bool alongX = w.w >= w.d;
                 float span = alongX ? w.w : w.d;
                 float thick = alongX ? w.d : w.w;
@@ -183,21 +198,22 @@ namespace TenTides.Map
                 if (Mathf.Abs(w.h - 1.0f) < 0.06f)
                 {
                     float sillTop = w.y + w.h * 0.5f;
-                    if (TryFindWindowLintel(g.Walls, w, sillTop, out float lintelBot))
+                    if (TryFindWindowLintel(g.Walls, w, sillTop, out float lintelBot, out int lintelListIdx))
                     {
+                        int lintelIdx = g.WallIdx[lintelListIdx];
                         float winH = lintelBot - sillTop;
                         Vector3 mid = new Vector3(-w.x, (sillTop + lintelBot) * 0.5f, w.z);
                         // Bệ đá dưới cửa sổ.
-                        dst.Add(new DetailBox(mid + q * new Vector3(0f, -winH * 0.5f + 0.025f, 0f), new Vector3(span + 0.08f, 0.07f, thick + 0.12f), q, TrimStoneMat, TrimStoneTint));
+                        dst.Add(new DetailBox(mid + q * new Vector3(0f, -winH * 0.5f + 0.025f, 0f), new Vector3(span + 0.08f, 0.07f, thick + 0.12f), q, TrimStoneMat, TrimStoneTint, wIdx, lintelIdx));
                         // Thanh gỗ trên.
-                        dst.Add(new DetailBox(mid + q * new Vector3(0f, winH * 0.5f - 0.025f, 0f), new Vector3(span + 0.06f, 0.07f, thick + 0.09f), q, FrameWoodMat, FrameWoodTint));
+                        dst.Add(new DetailBox(mid + q * new Vector3(0f, winH * 0.5f - 0.025f, 0f), new Vector3(span + 0.06f, 0.07f, thick + 0.09f), q, FrameWoodMat, FrameWoodTint, wIdx, lintelIdx));
                         // Hai thanh dọc khung bên.
                         float jambX = span * 0.5f - 0.035f;
-                        dst.Add(new DetailBox(mid + q * new Vector3(-jambX, 0f, 0f), new Vector3(0.07f, winH - 0.05f, thick + 0.06f), q, FrameWoodMat, FrameWoodTint));
-                        dst.Add(new DetailBox(mid + q * new Vector3(jambX, 0f, 0f), new Vector3(0.07f, winH - 0.05f, thick + 0.06f), q, FrameWoodMat, FrameWoodTint));
+                        dst.Add(new DetailBox(mid + q * new Vector3(-jambX, 0f, 0f), new Vector3(0.07f, winH - 0.05f, thick + 0.06f), q, FrameWoodMat, FrameWoodTint, wIdx, lintelIdx));
+                        dst.Add(new DetailBox(mid + q * new Vector3(jambX, 0f, 0f), new Vector3(0.07f, winH - 0.05f, thick + 0.06f), q, FrameWoodMat, FrameWoodTint, wIdx, lintelIdx));
                         // Đố chữ thập chia ô cửa.
-                        dst.Add(new DetailBox(mid, new Vector3(0.05f, winH - 0.06f, 0.07f), q, FrameWoodMat, FrameWoodTint));
-                        dst.Add(new DetailBox(mid + q * new Vector3(0f, winH * 0.14f, 0f), new Vector3(span - 0.10f, 0.045f, 0.07f), q, FrameWoodMat, FrameWoodTint));
+                        dst.Add(new DetailBox(mid, new Vector3(0.05f, winH - 0.06f, 0.07f), q, FrameWoodMat, FrameWoodTint, wIdx, lintelIdx));
+                        dst.Add(new DetailBox(mid + q * new Vector3(0f, winH * 0.14f, 0f), new Vector3(span - 0.10f, 0.045f, 0.07f), q, FrameWoodMat, FrameWoodTint, wIdx, lintelIdx));
                     }
                     continue;
                 }
@@ -212,10 +228,10 @@ namespace TenTides.Map
 
                     Vector3 mid = new Vector3(-w.x, (floorY + lintelBot) * 0.5f, w.z);
                     // Khung cửa gỗ.
-                    dst.Add(new DetailBox(mid + q * new Vector3(0f, doorH * 0.5f - 0.03f, 0f), new Vector3(span + 0.06f, 0.08f, thick + 0.09f), q, FrameWoodMat, FrameWoodTint));
+                    dst.Add(new DetailBox(mid + q * new Vector3(0f, doorH * 0.5f - 0.03f, 0f), new Vector3(span + 0.06f, 0.08f, thick + 0.09f), q, FrameWoodMat, FrameWoodTint, wIdx));
                     float jambX = span * 0.5f - 0.04f;
-                    dst.Add(new DetailBox(mid + q * new Vector3(-jambX, 0f, 0f), new Vector3(0.08f, doorH - 0.06f, thick + 0.07f), q, FrameWoodMat, FrameWoodTint));
-                    dst.Add(new DetailBox(mid + q * new Vector3(jambX, 0f, 0f), new Vector3(0.08f, doorH - 0.06f, thick + 0.07f), q, FrameWoodMat, FrameWoodTint));
+                    dst.Add(new DetailBox(mid + q * new Vector3(-jambX, 0f, 0f), new Vector3(0.08f, doorH - 0.06f, thick + 0.07f), q, FrameWoodMat, FrameWoodTint, wIdx));
+                    dst.Add(new DetailBox(mid + q * new Vector3(jambX, 0f, 0f), new Vector3(0.08f, doorH - 0.06f, thick + 0.07f), q, FrameWoodMat, FrameWoodTint, wIdx));
 
                     // Bậc thềm đá phía ngoài cửa (chỉ đặt khi có móng xác định được mặt ngoài).
                     if (g.BaseBox != null)
@@ -228,19 +244,21 @@ namespace TenTides.Map
                             new Vector3(span + 0.16f, 0.12f, 0.52f),
                             q,
                             TrimStoneMat,
-                            TrimStoneTint));
+                            TrimStoneTint,
+                            g.BaseIdx));
                         dst.Add(new DetailBox(
                             doorPos + wallFwd * (outSign * (thick * 0.5f + 0.58f)) + new Vector3(0f, -0.07f, 0f),
                             new Vector3(span + 0.26f, 0.12f, 0.42f),
                             q,
                             TrimStoneMat,
-                            TrimStoneTint));
+                            TrimStoneTint,
+                            g.BaseIdx));
                     }
                 }
             }
         }
 
-        private static bool TryFindWindowLintel(List<BoxPlacement> walls, BoxPlacement sill, float sillTop, out float lintelBot)
+        private static bool TryFindWindowLintel(List<BoxPlacement> walls, BoxPlacement sill, float sillTop, out float lintelBot, out int lintelListIdx)
         {
             for (int i = 0; i < walls.Count; i++)
             {
@@ -252,18 +270,21 @@ namespace TenTides.Map
                 if (gap >= 0.85f && gap <= 1.45f)
                 {
                     lintelBot = bot;
+                    lintelListIdx = i;
                     return true;
                 }
             }
             lintelBot = 0f;
+            lintelListIdx = -1;
             return false;
         }
 
-        private static void AppendRoofs(List<BoxPlacement> roofs, List<DetailBox> dst)
+        private static void AppendRoofs(List<BoxPlacement> roofs, List<int> roofIdx, List<DetailBox> dst)
         {
             for (int i = 0; i < roofs.Count; i++)
             {
                 BoxPlacement r = roofs[i];
+                int rIdx = roofIdx[i];
                 if (r.w < 1.5f || r.d < 1.5f) continue;
 
                 Vector3 c = UnityCenter(r);
@@ -272,20 +293,20 @@ namespace TenTides.Map
                 float fasciaH = Mathf.Max(0.22f, r.h + 0.06f);
 
                 // Hai thanh gờ đầu hồi.
-                dst.Add(new DetailBox(c + q * new Vector3(-endX, -0.02f, 0f), new Vector3(0.07f, fasciaH, r.d + 0.04f), q, FrameWoodMat, FrameWoodTint));
-                dst.Add(new DetailBox(c + q * new Vector3(endX, -0.02f, 0f), new Vector3(0.07f, fasciaH, r.d + 0.04f), q, FrameWoodMat, FrameWoodTint));
+                dst.Add(new DetailBox(c + q * new Vector3(-endX, -0.02f, 0f), new Vector3(0.07f, fasciaH, r.d + 0.04f), q, FrameWoodMat, FrameWoodTint, rIdx));
+                dst.Add(new DetailBox(c + q * new Vector3(endX, -0.02f, 0f), new Vector3(0.07f, fasciaH, r.d + 0.04f), q, FrameWoodMat, FrameWoodTint, rIdx));
 
                 // Mái dốc: thanh diềm ở mép thấp, nóc mái ở mép cao.
                 float yNeg = (q * new Vector3(0f, 0f, -r.d * 0.5f)).y;
                 float yPos = (q * new Vector3(0f, 0f, r.d * 0.5f)).y;
                 float eaveSign = yNeg <= yPos ? -1f : 1f;
-                dst.Add(new DetailBox(c + q * new Vector3(0f, -0.02f, eaveSign * (r.d * 0.5f + 0.01f)), new Vector3(r.w + 0.08f, fasciaH, 0.07f), q, FrameWoodMat, FrameWoodTint));
+                dst.Add(new DetailBox(c + q * new Vector3(0f, -0.02f, eaveSign * (r.d * 0.5f + 0.01f)), new Vector3(r.w + 0.08f, fasciaH, 0.07f), q, FrameWoodMat, FrameWoodTint, rIdx));
 
                 if (Mathf.Abs(r.pitch) > 0.04f && eaveSign < 0f)
                 {
                     Quaternion yawOnly = Quaternion.Euler(0f, -r.rot * Mathf.Rad2Deg, 0f);
                     Vector3 peak = c + q * new Vector3(0f, r.h * 0.5f + 0.02f, -eaveSign * (r.d * 0.5f));
-                    dst.Add(new DetailBox(peak, new Vector3(r.w + 0.08f, 0.12f, 0.24f), yawOnly, RidgeRoofMat, RidgeRoofTint));
+                    dst.Add(new DetailBox(peak, new Vector3(r.w + 0.08f, 0.12f, 0.24f), yawOnly, RidgeRoofMat, RidgeRoofTint, rIdx));
                 }
             }
         }
@@ -296,7 +317,9 @@ namespace TenTides.Map
             string meshName,
             Vector3 chunkOrigin,
             List<DetailBox> items,
-            List<(string mat, string tint)> subs)
+            List<(string mat, string tint)> subs,
+            out List<List<int>> subTrisOut,
+            out List<List<int>> subDetailOut)
         {
             int count = items.Count;
             int vertCount = count * 24;
@@ -305,6 +328,7 @@ namespace TenTides.Map
             var tans = new Vector4[vertCount];
             var uvs = new Vector2[vertCount];
             var subTris = new List<List<int>>();
+            var subDetail = new List<List<int>>();
             var subIndex = new Dictionary<(string, string), int>();
 
             for (int i = 0; i < count; i++)
@@ -317,8 +341,10 @@ namespace TenTides.Map
                     subIndex[subKey] = sub;
                     subs.Add(subKey);
                     subTris.Add(new List<int>());
+                    subDetail.Add(new List<int>());
                 }
                 List<int> tris = subTris[sub];
+                subDetail[sub].Add(i);
                 int vBase = i * 24;
 
                 for (int f = 0; f < 6; f++)
@@ -357,6 +383,8 @@ namespace TenTides.Map
             mesh.subMeshCount = subTris.Count;
             for (int s = 0; s < subTris.Count; s++) mesh.SetTriangles(subTris[s], s, false);
             mesh.RecalculateBounds();
+            subTrisOut = subTris;
+            subDetailOut = subDetail;
             return mesh;
         }
     }

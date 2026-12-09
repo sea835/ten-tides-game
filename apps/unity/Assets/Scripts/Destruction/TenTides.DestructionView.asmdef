@@ -3,10 +3,12 @@
     "rootNamespace": "TenTides.DestructionView",
     "references": [
         "TenTides.Core",
+        "TenTides.StreakModels",
         "TenTides.Net",
         "TenTides.Map",
         "TenTides.Player",
         "TenTides.Input",
+        "TenTides.Audio",
         "TenTides.Settings",
         "ColyseusSDK",
         "Unity.InputSystem"

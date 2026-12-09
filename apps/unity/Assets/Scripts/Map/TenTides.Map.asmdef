@@ -3,7 +3,8 @@
     "rootNamespace": "TenTides.Map",
     "references": [
         "TenTides.Net",
-        "TenTides.Core"
+        "TenTides.Core",
+        "TenTides.Settings"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

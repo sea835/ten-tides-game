@@ -1,0 +1,78 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="AccountPanel.uss" />
+    <!-- Màn tài khoản: nền mờ phủ kín, thẻ ở giữa. Controller (AccountPanelController) bật/tắt các khối theo trạng thái. -->
+    <ui:VisualElement name="account-overlay" class="ac-overlay">
+        <ui:VisualElement name="account-card" class="ac-card">
+            <ui:VisualElement class="ac-head">
+                <ui:Label text="TÀI KHOẢN" class="ac-title" />
+                <ui:VisualElement class="ac-grow" />
+                <ui:Button name="account-close" text="×" class="ac-close" />
+            </ui:VisualElement>
+
+            <!-- Chưa đăng nhập: tab Đăng nhập / Đăng ký -->
+            <ui:VisualElement name="account-auth" class="ac-section">
+                <ui:VisualElement class="ac-tabs">
+                    <ui:Button name="account-tab-login" text="Đăng nhập" class="ac-tab on" />
+                    <ui:Button name="account-tab-register" text="Đăng ký" class="ac-tab" />
+                </ui:VisualElement>
+                <ui:Label text="Tên đăng nhập" class="ac-label" />
+                <ui:TextField name="account-user" max-length="20" class="ac-input" />
+                <ui:Label text="Mật khẩu" class="ac-label" />
+                <ui:TextField name="account-pass" password="true" mask-character="•" max-length="128" class="ac-input" />
+                <ui:Label name="account-hint" class="ac-hint" />
+                <ui:Button name="account-submit" text="Đăng nhập" class="ac-btn primary" />
+                <ui:Button name="account-guest" text="Chơi khách" class="ac-btn ghost" />
+            </ui:VisualElement>
+
+            <!-- Đã đăng nhập -->
+            <ui:VisualElement name="account-user-view" class="ac-section">
+                <ui:VisualElement class="ac-who">
+                    <ui:Label name="account-avatar" class="ac-avatar" />
+                    <ui:VisualElement class="ac-who-text">
+                        <ui:Label name="account-name" class="ac-name" />
+                        <ui:Label name="account-coins" class="ac-coins" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="ac-rank-box">
+                    <ui:VisualElement class="ac-row">
+                        <ui:Label name="account-rank" class="ac-rank ac-grow" />
+                        <ui:Label name="account-xp" class="ac-xp" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="ac-bar">
+                        <ui:VisualElement name="account-bar-fill" class="ac-bar-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="ac-stats">
+                    <ui:VisualElement class="ac-stat">
+                        <ui:Label name="account-stat-skins" class="ac-stat-value" />
+                        <ui:Label text="Skin đang có" class="ac-stat-label" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="ac-stat">
+                        <ui:Label name="account-stat-epic" class="ac-stat-value" />
+                        <ui:Label text="Bảo hiểm Sử thi" class="ac-stat-label" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="ac-stat">
+                        <ui:Label name="account-stat-legend" class="ac-stat-value" />
+                        <ui:Label text="Bảo hiểm Huyền thoại" class="ac-stat-label" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Chỗ để các màn sau gắn thêm nút (Kho súng · Gacha, Gunsmith, Thẻ tên) -->
+                <ui:VisualElement name="account-extra" class="ac-extra" />
+
+                <ui:Button name="account-logout" text="Đăng xuất" class="ac-btn danger" />
+            </ui:VisualElement>
+
+            <!-- Server tắt tài khoản, mất kết nối, hoặc đang hỏi server -->
+            <ui:VisualElement name="account-off-view" class="ac-section">
+                <ui:Label name="account-off-text" class="ac-note" />
+                <ui:Button name="account-retry" text="Thử lại" class="ac-btn" />
+            </ui:VisualElement>
+
+            <ui:Label name="account-status" class="ac-status" />
+            <ui:Label name="account-error" class="ac-error" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

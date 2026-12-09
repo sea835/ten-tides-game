@@ -9,7 +9,7 @@ namespace TenTides.UI
     /// Binds a <see cref="HudModel"/> to a UI Toolkit <see cref="UIDocument"/> (BattleHud.uxml)
     /// without per-frame heap allocations (dirty-checked labels, pooled killfeed/flags/squad rows).
     /// </summary>
-    public sealed class HudView : MonoBehaviour
+    public sealed partial class HudView : MonoBehaviour
     {
         private const int CompassMarkCount = 13;
         private const float ReticleBoxHalf = 80f;
@@ -66,6 +66,7 @@ namespace TenTides.UI
         }
 
         private HudModel _model;
+        private HudOverlays _overlays;
         private bool _isBound;
         private Font _uiFont;
         private PanelSettings _runtimePanelSettings;
@@ -235,6 +236,8 @@ namespace TenTides.UI
         }
 
         public bool IsBound => _isBound;
+        /// <summary>Lớp phủ dựng bằng mã (ống ngắm, áp chế, mũi tên hướng bị bắn, đầu lâu, cửa hàng); null khi chưa gắn UXML.</summary>
+        public HudOverlays Overlays => _overlays;
         public int KillfeedPoolCount => _killfeedPool.Count;
 
         public VisualElement GetKillfeedRowElement(int index)
@@ -536,6 +539,9 @@ namespace TenTides.UI
             _moneyBox = _hudRoot.Q<VisualElement>("money-box");
             _moneyValue = _hudRoot.Q<Label>("money-value");
 
+            _overlays = new HudOverlays();
+            _overlays.Attach(_hudRoot);
+
             _isBound = true;
         }
 
@@ -727,6 +733,11 @@ namespace TenTides.UI
             UpdateReticleAndHitmarker(m);
             UpdateVitalsAndWeapons(m);
             UpdateAlerts(m);
+            if (_overlays != null)
+            {
+                Rect hudRect = _hudRoot.layout;
+                _overlays.Update(m, Application.isPlaying ? Time.unscaledDeltaTime : 0.016f, hudRect.width, hudRect.height);
+            }
         }
 
         private void UpdateCompass(HudModel m)

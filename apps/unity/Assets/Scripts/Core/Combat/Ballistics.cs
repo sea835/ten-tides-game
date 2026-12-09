@@ -26,14 +26,29 @@ namespace TenTides.Core.Combat
         public const double RicochetRange = 25;
         public const double RicochetDamage = 0.5;
 
-        // Thứ tự cột: Heavy, Rifle, Light, Pellet (theo (int)Caliber).
-        private static readonly double[] PenThickArr = { 0.5, 0.45, 0.3, 0.2 };
-        private static readonly double[] WoodRow = { 1, 1, 0.7, 0.45 };
-        private static readonly double[] SignRow = { 1, 1, 0.75, 0.5 };
-        private static readonly double[] PlasterRow = { 0.9, 0.8, 0.5, 0 };
-        private static readonly double[] SheetRow = { 0.9, 0.8, 0, 0 };
+        // TS: ballistics.ts PEN_THICK / PEN_MAT / penCost / penetration (SERVER-RULES-1209).
+        // Sức xuyên theo cỡ đạn (mét gỗ tương đương). Thứ tự: Heavy, Rifle, Light, Pellet (theo (int)Caliber).
+        private static readonly double[] PenThickArr = { 0.75, 0.6, 0.3, 0.15 };
 
+        /// <summary>Sức xuyên (mét gỗ tương đương) của cỡ đạn.</summary>
         public static double PenThick(Caliber cal) => PenThickArr[(int)cal];
+
+        /// <summary>Hệ số cứng vật liệu: mỗi mét tốn PerM mét gỗ tương đương, hoặc tốn cố định Fixed (tôn, biển báo).</summary>
+        public sealed class PenMatSpec
+        {
+            public readonly double PerM;
+            public readonly double Fixed;
+            public PenMatSpec(double perM, double fixedCost) { PerM = perM; Fixed = fixedCost; }
+            public bool IsFixed => !double.IsNaN(Fixed);
+        }
+
+        private static readonly PenMatSpec Wood = new PenMatSpec(0.6, double.NaN);
+        private static readonly PenMatSpec Plaster = new PenMatSpec(1, double.NaN);
+        private static readonly PenMatSpec Roof = new PenMatSpec(1.5, double.NaN);
+        private static readonly PenMatSpec Brick = new PenMatSpec(2.6, double.NaN);
+        private static readonly PenMatSpec Concrete = new PenMatSpec(6.5, double.NaN);
+        private static readonly PenMatSpec Sign = new PenMatSpec(double.NaN, 0.08);
+        private static readonly PenMatSpec Sheet = new PenMatSpec(double.NaN, 0.2);
 
         /// <summary>Cỡ đạn của súng: pellets > 1 hoặc 12g là shotgun.</summary>
         public static Caliber CaliberOf(string ammo, int pellets)
@@ -44,32 +59,45 @@ namespace TenTides.Core.Combat
             return Caliber.Light;
         }
 
-        /// <summary>Phần sát thương còn lại khi đạn cỡ cal xuyên khối b dày thick mét (0: không xuyên).</summary>
-        public static double Penetration(BattleBox b, Caliber cal, double thick)
+        /// <summary>Hệ số xuyên của khối (null: chặn hẳn). Kim loại đủ mỏng coi như tôn.</summary>
+        public static PenMatSpec PenMatOf(BattleBox b)
         {
-            if (thick > PenThick(cal)) return 0;
-            var row = PenRow(b);
-            return row == null ? 0 : row[(int)cal];
-        }
-
-        /// <summary>Khối này có cho đạn cỡ cal xuyên không, bất kể độ dày.</summary>
-        public static bool PenetrableBy(BattleBox b, Caliber cal)
-        {
-            var row = PenRow(b);
-            return row != null && row[(int)cal] > 0;
-        }
-
-        /// <summary>Bảng xuyên của khối (null: không xuyên được). Kim loại đủ mỏng coi như tôn (bảng "sheet").</summary>
-        private static double[] PenRow(BattleBox b)
-        {
-            if ((b.Mat == BoxMat.Metal || b.Mat == BoxMat.Rust || b.Mat == BoxMat.Container) && Math.Min(b.W, Math.Min(b.H, b.D)) <= SheetMetal) return SheetRow;
+            if ((b.Mat == BoxMat.Metal || b.Mat == BoxMat.Rust || b.Mat == BoxMat.Container) && Math.Min(b.W, Math.Min(b.H, b.D)) <= SheetMetal) return Sheet;
             switch (b.Mat)
             {
-                case BoxMat.Wood: return WoodRow;
-                case BoxMat.Sign: return SignRow;
-                case BoxMat.Plaster: return PlasterRow;
+                case BoxMat.Wood: return Wood;
+                case BoxMat.Plaster: return Plaster;
+                case BoxMat.Roof: return Roof;
+                case BoxMat.Brick: return Brick;
+                case BoxMat.Concrete: return Concrete;
+                case BoxMat.Sign: return Sign;
                 default: return null;
             }
+        }
+
+        /// <summary>Sức xuyên đạn tốn khi đi thick mét trong khối b; +∞ nếu vật liệu chặn hẳn (TS: penCost).</summary>
+        public static double PenCost(BattleBox b, double thick)
+        {
+            var m = PenMatOf(b);
+            if (m == null) return double.PositiveInfinity;
+            return m.IsFixed ? m.Fixed : m.PerM * Math.Max(0, thick);
+        }
+
+        /// <summary>Phần sát thương còn lại khi đạn cỡ cal xuyên khối b dày thick mét: √(1 − tốn/sức xuyên), 0 nếu găm.</summary>
+        public static double Penetration(BattleBox b, Caliber cal, double thick)
+        {
+            double cost = PenCost(b, thick);
+            double cap = PenThick(cal);
+            if (!(cost < cap)) return 0;
+            return Math.Sqrt(1 - cost / cap);
+        }
+
+        /// <summary>Khối này có thể cho đạn cỡ cal xuyên không, bất kể độ dày (tấm cố định thì xét luôn sức xuyên).</summary>
+        public static bool PenetrableBy(BattleBox b, Caliber cal)
+        {
+            var m = PenMatOf(b);
+            if (m == null) return false;
+            return !m.IsFixed || m.Fixed < PenThick(cal);
         }
 
         /// <summary>Góc sượt tối đa (radian) để đạn nảy trên vật liệu này; 0 là không nảy.</summary>

@@ -87,9 +87,12 @@ namespace TenTides.Tests.EditMode.Air
             Assert.AreEqual(2, aw.SpawnedCount, "Expected 1 heli + 1 AA");
             Assert.AreEqual(1, aw.HeliCount);
             Assert.AreEqual(1, aw.AaCount);
-            Assert.AreEqual(1, aw.UavCount);
-            Assert.AreEqual(1, aw.AirdropCount);
-            Assert.AreEqual(1, aw.TowCount);
+            // UAV/thùng dù/TOW trong state KHÔNG được AirWorld vẽ (Destruction vẽ).
+            foreach (Transform child in worldGo.transform)
+            {
+                Assert.IsFalse(child.name.StartsWith("Air_uav_") || child.name.StartsWith("Air_airdrop_") || child.name.StartsWith("Air_tow_") || child.name.StartsWith("Air_arty_"),
+                    $"AirWorld vẽ thừa {child.name}");
+            }
 
             int worldLayer = LayerMask.NameToLayer("World");
             Assert.GreaterOrEqual(worldLayer, 0, "World layer must exist");

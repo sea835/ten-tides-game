@@ -1,0 +1,113 @@
+{
+  "note": "Sinh bởi scripts/audio/ambience.mjs (CC0, tự làm). Không sửa tay. Kiểm: node scripts/audio/ambience.mjs --check",
+  "sampleRate": 48000,
+  "bits": 16,
+  "node": "v20.20.2",
+  "files": [
+    {
+      "file": "ambience/one_bird_1.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.847,
+      "bytes": 81342,
+      "sha256": "c8dc1f922820c3daa2018a03115a491a7dbd3e133c41c0ebe42ff58ac9950c4d"
+    },
+    {
+      "file": "ambience/one_bird_2.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.948,
+      "bytes": 91066,
+      "sha256": "382c4554f3cf4415a57e626ffd8cd0b20956f5c5a3f19701c0bd222620421f84"
+    },
+    {
+      "file": "ambience/one_bird_3.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 1.157,
+      "bytes": 111152,
+      "sha256": "3b8441ad80aa5625df96c210e59c041bf53ccc896b2b56f7e5bf0aace72869e1"
+    },
+    {
+      "file": "ambience/one_bird_4.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.853,
+      "bytes": 81974,
+      "sha256": "3b427ee6e7d5cb4d6eef381d512ba47908fa142df418544eaf0b9de5868bf76a"
+    },
+    {
+      "file": "ambience/one_bird_5.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 1.915,
+      "bytes": 183902,
+      "sha256": "b2056c29c58948daed23a3d352ad940ecf1f361e8c47d23fb8e0e1c20596995e"
+    },
+    {
+      "file": "ambience/one_bird_6.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.873,
+      "bytes": 83882,
+      "sha256": "42e072615f76921a401368e70ee540d1cd1cf29e8eae871c354548e519daa056"
+    },
+    {
+      "file": "ambience/one_bird_7.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.87,
+      "bytes": 83518,
+      "sha256": "375963b1bec514f1fc7e62b2363566972ef8c535b9d1f09080015cc8674cebbc"
+    },
+    {
+      "file": "ambience/one_bird_8.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 1.215,
+      "bytes": 116706,
+      "sha256": "8119414b55a1c8ec9979e25dedcbfc08e6f3234682d2f818e44f7900354c51d4"
+    },
+    {
+      "file": "ambience/one_bird_9.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 0.897,
+      "bytes": 86190,
+      "sha256": "e949e6240266a221ff17aeaecc3e388c9797d97fa51e10a7299c7367a09babce"
+    },
+    {
+      "file": "ambience/one_bird_10.wav",
+      "desc": "Chim hót lẻ: huýt xuống, láy, hai nốt, chíp lên, líu lo (chim sáng / chim ngày)",
+      "seconds": 1.711,
+      "bytes": 164310,
+      "sha256": "6b5eb2dd804947b5c02bf27be4577ea13facc2590a4a1e72c1bbfc359d5afc64"
+    },
+    {
+      "file": "ambience/one_gull_1.wav",
+      "desc": "Hải âu kêu 1–3 tiếng gần bờ biển",
+      "seconds": 1.077,
+      "bytes": 103414,
+      "sha256": "6ec5fbc920cec4499d7b1a5519a0c140d2906c59c92ec4f9dc5edf311a0973f0"
+    },
+    {
+      "file": "ambience/one_gull_2.wav",
+      "desc": "Hải âu kêu 1–3 tiếng gần bờ biển",
+      "seconds": 0.577,
+      "bytes": 55462,
+      "sha256": "4421e923f9d4bba664d3ed1dec3957e07eed58ce8946cd37b6dcbd0566cddb33"
+    },
+    {
+      "file": "ambience/one_gull_3.wav",
+      "desc": "Hải âu kêu 1–3 tiếng gần bờ biển",
+      "seconds": 1.007,
+      "bytes": 96748,
+      "sha256": "9b1a1e3b7eae3392446586ce0356e60fd7e499773bbd0736ed0ccc1f380ac04e"
+    },
+    {
+      "file": "ambience/one_gull_4.wav",
+      "desc": "Hải âu kêu 1–3 tiếng gần bờ biển",
+      "seconds": 1.524,
+      "bytes": 146300,
+      "sha256": "6e9755e32723bd28ee5f3d54df9a0d78dcea43507388cc44627a29f332248f97"
+    },
+    {
+      "file": "ambience/amb_roomtone_1.wav",
+      "desc": "Tiếng phòng/hầm: ồn nâu trầm dao động chậm, vòng lặp 10 s",
+      "seconds": 10,
+      "bytes": 960044,
+      "sha256": "af4338090762f1bb1c1bf9cad38f2ffbc337e2355b66b2e780843931ac820913"
+    }
+  ]
+}

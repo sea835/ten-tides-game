@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="WarCommand.uss" />
+    <!-- Bản đồ chỉ huy chế độ war (phím M). Nằm trong Resources để bản build nạp được (WarCommandController). -->
+    <ui:VisualElement name="wc-root" class="wc-root">
+        <ui:VisualElement name="wc-frame" class="wc-frame">
+            <ui:Label name="wc-title" class="wc-title" text="BẢN ĐỒ CHỈ HUY" picking-mode="Ignore" />
+            <!-- WarCommandMapElement được thêm vào đây bằng mã; kích thước vuông đặt theo màn hình. -->
+            <ui:VisualElement name="wc-map-host" class="wc-map-host" />
+            <ui:VisualElement name="wc-help" class="wc-help">
+                <ui:Label name="wc-selected" class="wc-help-item" text="0 lính đã chọn" picking-mode="Ignore" />
+                <ui:Label class="wc-help-item" text="[Kéo chuột trái] chọn" picking-mode="Ignore" />
+                <ui:Label class="wc-help-item" text="[Chuột phải] đánh chiếm (kéo để tô vùng)" picking-mode="Ignore" />
+                <ui:Label class="wc-help-item" text="[Shift]+[Chuột phải] nấp giữ" picking-mode="Ignore" />
+                <ui:Label class="wc-help-item" text="[A] tất cả · [Q] tổ mình · [X] thả tự do" picking-mode="Ignore" />
+                <ui:Button name="wc-close" class="wc-close" text="[M] đóng" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="wc-toast" class="wc-toast" text="" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

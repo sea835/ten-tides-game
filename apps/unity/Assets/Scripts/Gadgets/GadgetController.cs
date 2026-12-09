@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Gadgets;
@@ -231,7 +232,8 @@ namespace TenTides.GadgetsView
                 return;
             }
 
-            GadgetControlInput input = ReadControlInput();
+            // Cửa hàng (phím B) đang mở: chuột bấm vào bảng, không phải bắn / ném / đâm.
+            GadgetControlInput input = TenTides.UI.HudModal.BlocksGameplayInput ? default : ReadControlInput();
             StepFrame(
                 state,
                 netClient.MyPlayerId,
@@ -449,6 +451,7 @@ namespace TenTides.GadgetsView
                 if (TrySendGadget(msg) && deployablesWorld?.FxPool != null && state.vehicles.TryGetValue(vid, out VehicleState vs) && vs != null)
                 {
                     deployablesWorld.FxPool.SpawnRepairSpark(NetClient.WebToUnityPosition(vs.x, vs.y + 1.0, vs.z));
+                    DetailSfxHooks.Wrench(NetClient.WebToUnityPosition(vs.x, vs.y + 1.0, vs.z)); // âm thanh: mỏ lết (B-AUD-8)
                 }
                 return;
             }
@@ -469,6 +472,7 @@ namespace TenTides.GadgetsView
                     var msg = GadgetGate.Message(GadgetMessage.UseValues.Syringe);
                     if (TrySendGadget(msg))
                     {
+                        DetailSfxHooks.Inject(); // âm thanh: bơm tiêm (B-AUD-8)
                         _readyAtMs[held] = GadgetGate.ClientReadyAt(nowMs, def.Cooldown);
                     }
                     break;
@@ -512,6 +516,7 @@ namespace TenTides.GadgetsView
                     var msg = GadgetGate.Message(held);
                     if (TrySendGadget(msg))
                     {
+                        DetailSfxHooks.Placed(held); // âm thanh: đặt đồ (B-AUD-8)
                         _readyAtMs[held] = GadgetGate.ClientReadyAt(nowMs, def.Cooldown);
                     }
                     break;
@@ -533,6 +538,7 @@ namespace TenTides.GadgetsView
                 if (TrySendBattleThrow(msg))
                 {
                     deployablesWorld?.FxPool?.SpawnThrownGrenade(kind, o, v, (float)(nowMs / 1000.0));
+                    DetailSfxHooks.GrenadeThrown(NetClient.WebToUnityPosition(o.X, o.Y, o.Z)); // âm thanh: vút + cần bẩy (B-AUD-8)
                     playerMotor?.NotifyWeaponFire(nowMs, ResolveViewYawWeb(me));
                 }
                 return;
@@ -541,6 +547,7 @@ namespace TenTides.GadgetsView
             if (input.FirePressed && string.IsNullOrEmpty(_cookingSlot) && !input.Sprinting)
             {
                 _cookingSlot = slot;
+                DetailSfxHooks.PinPull(); // âm thanh: rút chốt (B-AUD-8)
             }
         }
 
@@ -557,6 +564,7 @@ namespace TenTides.GadgetsView
             MeleeMessage msg = Melee.Message(viewYawWeb, target);
             if (TrySendMelee(msg))
             {
+                DetailSfxHooks.KnifeSwing(); // âm thanh: vung dao (B-AUD-8)
                 playerMotor?.NotifyWeaponFire(nowMs, viewYawWeb);
                 return true;
             }

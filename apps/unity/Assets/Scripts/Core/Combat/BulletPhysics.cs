@@ -1,4 +1,5 @@
-// Port packages/content/src/battleItems.ts (phần đường đạn và HITBOX): quỹ đạo đạn, rocket tăng tốc, thân người.
+// Port packages/content/src/battleItems.ts (phần đường đạn và HITBOX): quỹ đạo đạn có lực cản, rocket tăng tốc, thân người.
+// TS: battleItems.ts dòng 145–235 (bản 09/12, SERVER-RULES-1209).
 // Client và server gọi cùng hàm này nên kiểm tra trúng khớp nhau.
 using System;
 using System.Collections.Generic;
@@ -20,16 +21,44 @@ namespace TenTides.Core.Combat
         /// <summary>Gia tốc trọng trường kéo đạn xuống (m/s²).</summary>
         public const double BulletGravity = 9.81;
 
+        // TS: battleItems.ts BULLET_DRAG — lực cản ∝ v², v(s) = v0·e^(−k·s), k nội suy theo sơ tốc (SERVER-RULES-1209).
+        /// <summary>Mốc lực cản: sơ tốc chậm / nhanh (m/s) và hệ số k (1/m) tương ứng.</summary>
+        public const double DragSlow = 350;
+        public const double DragSlowK = 0.0016;
+        public const double DragFast = 950;
+        public const double DragFastK = 0.0007;
+
+        /// <summary>Hệ số cản k (1/m) của đạn có sơ tốc velocity (TS: bulletDragOf).</summary>
+        public static double BulletDragOf(double velocity)
+        {
+            double u = Math.Max(0, Math.Min(1, (velocity - DragSlow) / (DragFast - DragSlow)));
+            return DragSlowK + (DragFastK - DragSlowK) * u;
+        }
+
+        /// <summary>Tốc độ (m/s) sau s mét: v0·e^(−k·s) (TS: bulletSpeed).</summary>
+        public static double BulletSpeed(double velocity, double s) => velocity * Math.Exp(-BulletDragOf(velocity) * s);
+
+        /// <summary>Thời gian bay s mét có lực cản: (e^(k·s) − 1) / (k·v0) (TS: bulletTime).</summary>
+        public static double BulletTime(double velocity, double s)
+        {
+            double k = BulletDragOf(velocity);
+            return (Math.Exp(k * s) - 1) / (k * velocity);
+        }
+
+        /// <summary>Phần động năng còn lại sau s mét: e^(−2k·s) (TS: bulletEnergy).</summary>
+        public static double BulletEnergy(double velocity, double s) => Math.Exp(-2 * BulletDragOf(velocity) * s);
+
+        /// <summary>Điểm trên đường đạn súng bộ binh sau s mét: thẳng theo d, rơi g·t²/2 với t = BulletTime (có cản).</summary>
         public static V3 BulletAt(V3 o, V3 d, double velocity, double s)
         {
-            double t = s / velocity;
+            double t = BulletTime(velocity, s);
             return new V3(o.X + d.X * s, o.Y + d.Y * s - 0.5 * BulletGravity * t * t, o.Z + d.Z * s);
         }
 
-        /// <summary>Đạn rơi bao nhiêu mét so với đường thẳng khi đã bay s mét.</summary>
+        /// <summary>Đạn rơi bao nhiêu mét so với đường thẳng khi đã bay s mét (có cản).</summary>
         public static double BulletDrop(double velocity, double s)
         {
-            double t = s / velocity;
+            double t = BulletTime(velocity, s);
             return 0.5 * BulletGravity * t * t;
         }
 
@@ -65,18 +94,17 @@ namespace TenTides.Core.Combat
             return velocity * tb + 0.5 * accel * tb * tb + (t - tb) * boost.Value.Vmax;
         }
 
-        /// <summary>Như BulletAt nhưng tính cả động cơ rocket: rơi g·t²/2 với t là thời gian bay thật tới s.</summary>
+        /// <summary>Đạn pháo, rocket: rơi g·t²/2 với t = FlightTime (rocket tính động cơ), không lực cản (khác BulletAt).</summary>
         public static V3 ProjectileAt(V3 o, V3 d, double velocity, double s, Boost? boost = null)
         {
-            if (boost == null) return BulletAt(o, d, velocity, s);
             double t = FlightTime(velocity, s, boost);
             return new V3(o.X + d.X * s, o.Y + d.Y * s - 0.5 * BulletGravity * t * t, o.Z + d.Z * s);
         }
 
-        /// <summary>Đạn của khẩu này rơi bao nhiêu mét ở cự ly s (rocket tính cả tăng tốc).</summary>
+        /// <summary>Đạn của khẩu này rơi bao nhiêu mét ở cự ly s (rocket tính cả tăng tốc, đạn thường có cản như BulletAt).</summary>
         public static double WeaponDrop(double velocity, double s, Boost? boost = null)
         {
-            double t = FlightTime(velocity, s, boost);
+            double t = boost.HasValue ? FlightTime(velocity, s, boost) : BulletTime(velocity, s);
             return 0.5 * BulletGravity * t * t;
         }
 

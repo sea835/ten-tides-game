@@ -172,7 +172,7 @@ liên quan chế độ Island.
       bằng mã, sảnh trong phòng (chủ phòng chỉnh chế độ/bản đồ/bot/thời tiết/giờ/vé/xe, phe, lớp lính, Bắt đầu) — Assets/Scripts/Lobby.
       Thiếu: tài khoản, chat; chưa thử vào phòng bằng mã với client thứ hai.
 - [~] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận. Luật thuần (XP, 30 quân hàm, thẻ tên/huy hiệu, skin, gacha có
-      bảo hiểm) đã port sang Core/Meta trên nhánh oc/meta (09/12, vector meta.json, Unity biên dịch sạch; chờ gộp). CÒN: UI, nối API.
+      bảo hiểm) đã port sang Core/Meta (09/12, commit e620234, vector meta.json 277 ca, CoreTests 472/472). CÒN: UI, nối API.
 - [~] P5.3 Cài đặt đầy đủ: đổi phím trong game (Input System rebinding), tay cầm, độ nhạy ngắm riêng từng ống, chế độ mù màu,
       phụ đề/chỉ báo âm thanh trên HUD, tiếng Việt + tiếng Anh (Unity Localization).
       ĐÃ LÀM (09/12, G5): màn Cài đặt 5 tab (Điều khiển, Đồ hoạ, Âm thanh, Phím, Trợ năng) mở từ sảnh và menu tạm dừng, đổi phím có
@@ -180,12 +180,13 @@ liên quan chế độ Island.
       CÒN: mù màu chưa áp lên minimap/hitmarker vẽ bằng code, phụ đề/chỉ báo âm thanh, song ngữ, thử tay cầm thật.
 
 ### P6 — Phát hành (3–4 tuần)
-- [ ] P6.1 Build Mac và Windows bằng **IL2CPP** (nhanh hơn Mono), Build Profiles của Unity 6. Giai đoạn test: build không cần tài
+- [~] P6.1 Build Mac và Windows bằng **IL2CPP** (Mac xong 09/12, U1: Editor/Build/BuildMac.cs, cờ -tt-smoke; Windows chưa) (nhanh hơn Mono), Build Profiles của Unity 6. Giai đoạn test: build không cần tài
       khoản Apple Developer (Unity tự ký ad-hoc, chạy được trên máy mình; máy Mac khác phải bỏ cờ quarantine) và không cần chứng chỉ
       ký Windows (chỉ bị SmartScreen cảnh báo). Phát hành sau: ký + notarize Mac (Apple Developer 99 USD/năm), ký Windows (chứng
       chỉ code signing hoặc Azure Trusted Signing), Steam (chủ dự án đã có tài khoản; cần Steamworks + phí Steam Direct 100 USD/game
       để có App ID; Steamworks.NET, MIT).
-- [ ] P6.2 Rà ngang tính năng với bản web theo checklist; quyết định có ngừng bản web không.
+- [~] P6.2 Rà ngang tính năng với bản web theo checklist; quyết định có ngừng bản web không. Checklist docs/PARITY-CHECKLIST.md
+      (09/12, 179 dòng): 134 xong, 13 thiếu (tài khoản/gacha/kho skin/gunsmith/thẻ tên), 1 dở (cửa hàng B), 31 chưa xác minh.
 - [ ] P6.3 Đợt hiệu năng cuối: 120 FPS ở cảnh 50v50 trên M5 Pro; đo thêm một máy Windows tầm trung.
 - [ ] P6.4 Công nghệ hiệu năng: Burst + Job System cho phần nặng mỗi khung (hoạt ảnh thủ tục 100 lính, nội suy, ragdoll, cắt cỏ),
       GraphicsStateCollection (Unity 6) ghi và làm nóng shader/PSO trước trận để hết khựng lúc vào map (P0.5 khựng 2 s; ghi PSO cũ
@@ -194,10 +195,45 @@ liên quan chế độ Island.
 - [ ] P6.5 CI: test Unity tự động (GameCI trên GitHub Actions; chủ dự án ĐỒNG Ý 08/12/2026). Chủ dự án tự thêm secrets
       UNITY_EMAIL / UNITY_PASSWORD / UNITY_LICENSE vào GitHub (không đưa mật khẩu cho agent, không ghi vào repo). Workflow chạy Core
       `dotnet test`, EditMode, `pnpm typecheck`, `pnpm test`. Push workflow lên cần hỏi trước.
+      Workflow: `.github/workflows/unity-ci.yml` (09/12, K2; chỉ `workflow_dispatch`, job core / web / unity-editmode). Secrets cần thêm:
+      UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE. Thiếu secret thì job unity-editmode bỏ qua bước Unity và in cảnh báo.
 - [ ] P6.6 Báo crash (Sentry hoặc tương đương) — TẠM HOÃN theo chủ dự án (08/12/2026); làm sau khi có bản phát hành.
 
 Ước lượng ban đầu 33–43 tuần đã lỗi thời (P0–P3 phần lớn xong trong một ngày nhờ agent song song). Còn lại chủ yếu: P3.8–P3.11,
 P5, P6 và kiểm thử trong trận thật.
+
+## 2b. Lộ trình hoàn tất (lập 09/12/2026)
+
+Đã có trên nhánh feat/unity (0406932): toàn bộ P0–P2, map, xe/trực thăng/tàu, phá huỷ, comms, thời tiết + sét/tuyết, đồ hoạ PBR,
+cỏ GPU, súng GLB, hiệu ứng hạt, âm thanh 3D, màn cài đặt, camera Cinemachine, luật meta (XP/quân hàm/skin/gacha), checklist parity.
+
+Người làm: Kiro (agent `tentides`, đăng nhập) > Gemini (agy) > OpenCode. Việc Unity chạy lần lượt (một Editor); việc Core/doc chạy
+song song trong worktree `oc/<tên>`. Claude Code nghiệm thu từng việc rồi chủ dự án nói "commit đi".
+Trạng thái 10/12 rạng sáng: wave A Kiro đã gộp vào cây làm việc (chưa commit) — U9 (âm thanh nền 96 voice/DSP 512, AudioLab, tiếng trúng, SMAA/FXAA/TAA, netgraph F3), K6 acoustics, A-NET (Shader.Find 9 chỗ, ShaderLibrary), A-SFX (226 mẫu tự sinh), A-WAR (bản đồ chỉ huy, tường vùng), A-ACC (đăng nhập/đăng ký/hồ sơ, âm UI; client gửi session khi vào phòng), A-SERVER (6 bộ phận, lực cản, xuyên vật liệu — docs/SERVER-RULES-1209.md), A-U5 (UAV/TOW/thùng dù), A-FX (decal atlas, đống vụn, khói lit, khói bom khói), A-HUD (menu B, ống ngắm, áp chế, màn tải, killcam xe). Cổng: CoreTests 540, EditMode 591, pnpm 748/1 skip, typecheck, strings 463. Còn chạy: A-VEH, A-ENV, A-MOV. Wave B (13 agent, docs/NEXT-PLAN.md): AUD-GUNS, AUD-VEH, AUD-WORLD, AUD-MIX, AUD-STEPS, AUD-DETAIL, GUN-IMPACT, GUN-FEEL, HYGIENE, META-UI (U2b), FIXES, VOICE (U8), NET-REAL (B-NET-3). Để sau wave B: U4 localization (đụng mọi UXML), U6 perf 50v50, B-VIS-6, B-REL-1 (cần cài module Windows), nhạc (B-AUD-14).
+
+Trạng thái 09/12 khuya: K1 (account, CoreTests 522), K2 (CI), K3 (parity: 152 xong, 6 dở, 21 thiếu), K4 (461 chuỗi vi/en), U1 (build Mac
+IL2CPP chạy vào trận, 751 MB; warmup PSO 82 biến thể, khựng còn lại do CPU → U6) ĐẠT, đã gộp vào working tree, chờ commit.
+Kế hoạch chi tiết tiếp theo (K5, Kiro Opus): docs/NEXT-PLAN.md — U9, U10–U16, K6–K10 thêm vào hàng đợi. Đang chạy: U9, K6, K8.
+
+| Đợt | ID | Việc | Người/model | Chạy |
+|---|---|---|---|---|
+| 1 | K1 | P5.1 sửa Core/Account (camelCase đúng server, async, thông báo zod) | Kiro sonnet-5.5 | worktree oc/account |
+| 1 | K2 | P6.5 workflow CI (Core dotnet test, pnpm typecheck/test, EditMode GameCI chờ secrets) | Kiro haiku-5.5 | worktree oc/ci |
+| 1 | U1 | P6.1 build Mac IL2CPP + làm nóng shader (GraphicsStateCollection) | Kiro sonnet-5.5 | Unity |
+| 2 | U2 | P5.1/P5.2 UI: đăng nhập/đăng ký/khách, lưu token, hồ sơ, gacha 1/10 có lật thẻ + pity, kho skin/lắp skin, thẻ tên/huy hiệu, gunsmith, dòng XP sau trận | Kiro sonnet-5.5 | Unity |
+| 2 | K3 | Xác minh 31 dòng "unverified" trong checklist bằng bằng chứng mã | Kiro haiku-5.5 | worktree oc/parity3 |
+| 3 | U3a | Cửa hàng B (gửi `buy`), băng bó/túi y tế 8–9 (gửi `heal`), HUD Adrenaline, mũi tên hướng bị bắn, hitstop khi trúng, ống ngắm (P2.5), killcam khi bị xe giết | Kiro sonnet-5.5 | Unity |
+| 3 | U3b | Bản đồ chỉ huy war (M, WarCommand + clearOrders), tường vùng an toàn + vòng kế tiếp trong thế giới (solo/squad) | Kiro sonnet-5.5 | Unity |
+| 3 | U3c | Âm thanh: gió/mưa theo thời tiết, bộ đàm (radio.ts), máy tàu/máy bay (naval.ts, air.ts) | Kiro sonnet-5.5 | Unity |
+| 3 | K4 | Bảng chuỗi vi/en `apps/unity/Localization/strings.csv` + script kiểm (chuẩn bị U4) | Kiro haiku-5.5 | worktree oc/strings |
+| 3 | U4 | P5.3 song ngữ vi/en, phụ đề + chỉ báo âm thanh, mù màu cho minimap/hitmarker | Kiro sonnet-5.5 | Unity |
+| 3 | U5 | UAV, thùng thả dù, TOW đẹp như G7 | Kiro opus-5.5 | Unity |
+| 4 | U6 | P6.3/P6.4 hiệu năng: Burst/Jobs, Mesh LOD nhà (không lính), đo 50v50 ≥120 FPS | Kiro sonnet-5.5 | Unity |
+| 4 | U7 | P6.2 chốt parity, thử web + Unity cùng phòng | Kiro sonnet-5.5 | Unity |
+| 4 | U8 | Voice chat (VoiceChat.tsx, tin `voiceSignal`/`voiceTalk`) bằng gói com.unity.webrtc (miễn phí của Unity) — hỏi chủ dự án trước khi thêm gói | Kiro sonnet-5.5 | Unity |
+
+Cần chủ dự án: thử tay lái xe/bay/tàu và nghe sấm bằng tai nghe (P3.11, P3.9); BLENDSWAP_KEY trong env cho 8 súng còn thiếu GLB;
+secrets UNITY_* trên GitHub cho CI; máy Windows để đo; quyết định ngừng bản web (P6.2).
 
 ## 3. Quy tắc chung (cho mọi agent làm dự án này)
 

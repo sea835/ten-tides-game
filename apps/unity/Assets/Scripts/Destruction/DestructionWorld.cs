@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Colyseus;
+using TenTides.Audio.Detail;
 using TenTides.Core.Combat;
 using TenTides.Core.Destruction;
 using TenTides.Core.MapGen;
@@ -17,6 +18,8 @@ namespace TenTides.DestructionView
     /// Quản lý phá huỷ công trình trên bản đồ (ẩn hộp đã vỡ khỏi mesh chunk gộp, tắt/bật BoxCollider tương ứng,
     /// phủ sạm khối hư), mảnh vỡ bay theo Core DebrisFlight qua DebrisPool, bụi sập nhà (CollapseMessage / BoomMessage),
     /// và thùng thính rơi dù theo AirdropSim kèm BoxCollider khi chạm đất.
+    /// Khối vỡ để lại đống vụn (RubbleField); khói nổ, bom khói (state.smokes), bụi cuộn sập nhà và khói hiệu thùng dù
+    /// vẽ bằng SmokeFx (hạt lit, soft, trôi theo gió); thiếu asset khói thì quay về bụi cầu của DebrisPool.
     /// </summary>
     public sealed class DestructionWorld : MonoBehaviour
     {
@@ -40,12 +43,16 @@ namespace TenTides.DestructionView
         [SerializeField] private NetClient netClient;
         [SerializeField] private RoomMapLoader roomMapLoader;
         [SerializeField] private DebrisPool debrisPool;
+        [SerializeField] private RubbleField rubbleField;
+        [SerializeField] private SmokeFx smokeFx;
 
         private readonly Dictionary<(int cx, int cz, string mat), ChunkRecord> _chunks =
             new Dictionary<(int cx, int cz, string mat), ChunkRecord>();
         private readonly List<ChunkRecord> _dirtyChunks = new List<ChunkRecord>();
         private readonly List<int> _scratchTris = new List<int>(2048);
         private readonly List<string> _removeBuffer = new List<string>();
+        private readonly Dictionary<string, float> _smokeAcc = new Dictionary<string, float>(StringComparer.Ordinal);
+        private Func<double, double, double, double> _floorAt;
         private readonly Dictionary<string, AirdropCrateRefs> _airdrops =
             new Dictionary<string, AirdropCrateRefs>(StringComparer.Ordinal);
 
@@ -60,12 +67,16 @@ namespace TenTides.DestructionView
         private IslandState _manualState;
         private AirdropModelBuilder _airdropBuilder;
         private Transform _airdropsRoot;
+        /// <summary>Chi tiết nhà (khung cửa sổ, gờ mái...) của bản đồ đang gắn: khối vỡ thì chi tiết thuộc khối đó biến mất.</summary>
+        private BuildingDetailsRuntime _details;
         private Action _offCollapse;
         private bool _primed;
         private string _qualityOverride;
 
         public LoadedMap BoundMap => _boundMap;
         public DebrisPool DebrisPool => debrisPool;
+        public RubbleField Rubble => rubbleField;
+        public SmokeFx Smoke => smokeFx;
         public int BrokenBoxCount { get; private set; }
         public int AirdropCount => _airdrops.Count;
         public CollapseMessage LastCollapse { get; private set; }
@@ -154,10 +165,15 @@ namespace TenTides.DestructionView
             if (_boundMap == map) return;
 
             _boundMap = map;
+            Transform detailsRoot = map != null && map.Root != null ? map.Root.transform.Find("BuildingDetails") : null;
+            _details = detailsRoot != null ? detailsRoot.GetComponent<BuildingDetailsRuntime>() : null;
+            if (_details != null) _details.ResetAll();
             _chunks.Clear();
             _dirtyChunks.Clear();
             _primed = false;
             BrokenBoxCount = 0;
+            rubbleField?.ClearAll();
+            _smokeAcc.Clear();
 
             if (map == null || map.Placements?.boxes == null)
             {
@@ -268,6 +284,7 @@ namespace TenTides.DestructionView
                     ReconcileAirdrops(state);
                 }
                 StepAirdrops(state, dt, nowSec);
+                StepGrenadeSmokes(state, dt);
             }
 
             debrisPool?.Step(dt);
@@ -320,6 +337,21 @@ namespace TenTides.DestructionView
             bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
             debrisPool.SpawnBlast(msg.x, msg.y, msg.z, big, CurrentQuality());
 
+            if (smokeFx != null && smokeFx.EnsureBuilt())
+            {
+                Vector3 at = NetClient.WebToUnityPosition(msg.x, msg.y, msg.z);
+                if (msg.kind == BoomMessage.KindValues.Smoke)
+                {
+                    // Phần còn lại của đám khói phát theo state.smokes (StepGrenadeSmokes); đây là luồng đầu khi bom nổ.
+                    for (int i = 0; i < 6; i++) smokeFx.EmitGrenadePuff(at, 20.0);
+                }
+                else
+                {
+                    smokeFx.EmitBlast(at, big, CurrentQuality());
+                }
+                return;
+            }
+
             int dustN = msg.kind == BoomMessage.KindValues.Smoke ? 6 : (big ? 5 : 3);
             Color dustCol = msg.kind == BoomMessage.KindValues.Smoke
                 ? new Color(0.84f, 0.84f, 0.82f, 0.72f)
@@ -342,8 +374,18 @@ namespace TenTides.DestructionView
             if (msg == null) return;
             EnsureDeps();
             LastCollapse = msg;
+            DetailSfxHooks.BuildingCollapsed(NetClient.WebToUnityPosition(msg.x, msg.y, msg.z)); // âm thanh: nhà sập (B-AUD-8)
 
             string quality = CurrentQuality();
+            if (smokeFx != null && smokeFx.EnsureBuilt())
+            {
+                smokeFx.EmitCollapse(
+                    NetClient.WebToUnityPosition(msg.x, msg.y, msg.z),
+                    (float)Math.Max(2.0, msg.r),
+                    (float)Math.Min(8.0, Math.Max(1.0, msg.h * 0.6)),
+                    quality);
+                return;
+            }
             int puffs = quality == "low" ? 10 : 24;
             double rMax = Math.Max(2.0, msg.r * 1.1);
             double hMax = Math.Min(6.0, Math.Max(1.0, msg.h * 0.5));
@@ -367,6 +409,9 @@ namespace TenTides.DestructionView
         {
             ClearAirdrops();
             debrisPool?.ClearAll();
+            rubbleField?.ClearAll();
+            smokeFx?.ClearAll();
+            _smokeAcc.Clear();
             _dirtyChunks.Clear();
             _primed = false;
         }
@@ -416,15 +461,22 @@ namespace TenTides.DestructionView
                 if (prev < 255) BrokenBoxCount++;
                 if (col != null) col.enabled = false;
                 _boundMap.SetPropVisible(idx, false);
+                if (_details != null) _details.SetBoxBroken(idx, true);
                 if (_boxIndex?.Dead != null && idx < _boxIndex.Dead.Length) _boxIndex.Dead[idx] = true;
                 debrisPool?.ClearDamagedOverlay(idx);
                 MarkChunkDirty(idx);
+                // Đống vụn đặt cả khi chưa prime (vào giữa trận vẫn thấy nhà đã sập để lại gạch).
+                if (rubbleField != null && debrisPool != null)
+                {
+                    rubbleField.AddForBox(idx, box, CurrentQuality(), _floorAt, SurfaceMaterialOf(idx));
+                }
 
                 if (_primed)
                 {
                     bool collapse = string.Equals(box.part, "floor", StringComparison.OrdinalIgnoreCase)
                                  || string.Equals(box.part, "roof", StringComparison.OrdinalIgnoreCase);
                     debrisPool?.SpawnBoxBreak(box, CurrentQuality(), collapse);
+                    DetailSfxHooks.BoxBroken(NetClient.WebToUnityPosition(box.x, box.y, box.z), box.mat, box.part); // âm thanh (B-AUD-8)
                 }
                 return;
             }
@@ -434,11 +486,56 @@ namespace TenTides.DestructionView
                 BrokenBoxCount = Math.Max(0, BrokenBoxCount - 1);
                 if (col != null) col.enabled = true;
                 _boundMap.SetPropVisible(idx, true);
+                if (_details != null) _details.SetBoxBroken(idx, false);
                 if (_boxIndex?.Dead != null && idx < _boxIndex.Dead.Length) _boxIndex.Dead[idx] = false;
                 MarkChunkDirty(idx);
+                rubbleField?.ClearBox(idx);
             }
 
             debrisPool?.SetDamagedOverlay(idx, box, next);
+        }
+
+        /// <summary>Vật liệu bề mặt PBR của mảng chứa khối (submesh đầu của chunk) cho đống vụn cùng vân.</summary>
+        private Material SurfaceMaterialOf(int boxIndex)
+        {
+            if (boxIndex < 0 || boxIndex >= _boxSlots.Length) return null;
+            MeshRenderer r = _boxSlots[boxIndex].Chunk?.Renderer;
+            return r != null ? r.sharedMaterial : null;
+        }
+
+        /// <summary>
+        /// Bom khói đang cháy trong state: thả cụm khói theo nhịp SmokeMath.GrenadeRate tới khi hết giờ.
+        /// // TS: apps/client/src/game/battle/Effects.tsx dòng 214–255 (SmokeEmitters)
+        /// </summary>
+        private void StepGrenadeSmokes(IslandState state, float dt)
+        {
+            if (state.smokes == null || smokeFx == null) return;
+            if (state.smokes.Count == 0 && _smokeAcc.Count == 0) return;
+            if (!smokeFx.EnsureBuilt()) return;
+
+            foreach (KeyValuePair<string, SmokeState> kv in state.smokes)
+            {
+                SmokeState sm = kv.Value;
+                if (sm == null || sm.timeLeft <= 0.0) continue;
+                _smokeAcc.TryGetValue(kv.Key, out float acc);
+                acc += dt;
+                float interval = 1f / SmokeMath.GrenadeRate(sm.timeLeft, sm.clear);
+                Vector3 at = NetClient.WebToUnityPosition(sm.x, sm.y, sm.z);
+                int guard = 0;
+                while (acc > interval && guard++ < 8)
+                {
+                    acc -= interval;
+                    smokeFx.EmitGrenadePuff(at, sm.timeLeft);
+                }
+                _smokeAcc[kv.Key] = acc;
+            }
+
+            _removeBuffer.Clear();
+            foreach (KeyValuePair<string, float> kv in _smokeAcc)
+            {
+                if (!state.smokes.TryGetValue(kv.Key, out SmokeState sm) || sm == null) _removeBuffer.Add(kv.Key);
+            }
+            for (int i = 0; i < _removeBuffer.Count; i++) _smokeAcc.Remove(_removeBuffer[i]);
         }
 
         private void MarkChunkDirty(int boxIndex)
@@ -653,6 +750,11 @@ namespace TenTides.DestructionView
                 while (refs.SmokeAccum >= interval)
                 {
                     refs.SmokeAccum -= interval;
+                    if (smokeFx != null && smokeFx.EnsureBuilt())
+                    {
+                        smokeFx.EmitSignal(NetClient.WebToUnityPosition(a.x, a.ground + 1.1, a.z), new Color(0.88f, 0.16f, 0.13f, 0.72f));
+                        continue;
+                    }
                     debrisPool?.SpawnDust(
                         a.x,
                         a.ground + 1.1,
@@ -677,8 +779,22 @@ namespace TenTides.DestructionView
             {
                 debrisPool = GetComponent<DebrisPool>();
                 if (debrisPool == null) debrisPool = gameObject.AddComponent<DebrisPool>();
+                // Pool mới tạo sau khi map đã gắn (Edit mode không gọi Awake): đưa địa hình/khối cho nó dò mặt sàn.
+                if (_boundMap != null) debrisPool.SetWorldProbe(_terrain, _boxIndex);
             }
             debrisPool.Prewarm();
+            _floorAt ??= (x, z, top) => debrisPool != null ? debrisPool.FloorAt(x, z, top) : 0.0;
+
+            if (rubbleField == null)
+            {
+                rubbleField = GetComponent<RubbleField>();
+                if (rubbleField == null) rubbleField = gameObject.AddComponent<RubbleField>();
+            }
+            if (smokeFx == null)
+            {
+                smokeFx = GetComponent<SmokeFx>();
+                if (smokeFx == null) smokeFx = gameObject.AddComponent<SmokeFx>();
+            }
 
             _airdropBuilder ??= new AirdropModelBuilder();
             if (_airdropsRoot == null)

@@ -986,41 +986,42 @@ namespace TenTides.Core.Fire.Tests
         [Test]
         public void Wall_WoodIsPenetratedAtFullStrength_ForRifle()
         {
-            // Gỗ, súng trường (Rifle): WoodRow = 1, vách 0,1 m ≤ 0,45 m → xuyên nguyên sát thương, không chặn tia.
+            // Gỗ, súng trường (Rifle): vách 0,1 m tốn 0,1 × 0,6 = 0,06 m gỗ tương đương trên sức xuyên 0,6 → còn √0,9, không chặn tia.
             WeaponDef m416 = Weapon("m416");
             RayStops st = Scan(m416, BoxesIndex(Wall(BoxMat.Wood, 5, 0.1)), new V3(0, 1.5, 0), new V3(0, 0, 1));
             Assert.That(st.Wall, Is.EqualTo(WeaponRules.MaxRangeOf(m416)), "không dừng ở vách gỗ");
             Assert.That(st.Pens.Count, Is.EqualTo(1));
-            Near(1, st.Pens[0].Mult, "gỗ × 1 cho súng trường");
+            // Đường đạn chúc xuống chút ít (trọng lực) nên quãng trong vách dài hơn độ dày cỡ 1e-8: dung sai 1e-6.
+            Assert.That(st.Pens[0].Mult, Is.EqualTo(Math.Sqrt(0.9)).Within(1e-6), "gỗ × √0,9 cho súng trường");
             Assert.That(st.Pens[0].S, Is.EqualTo(4.95).Within(0.01));
         }
 
         [Test]
         public void Wall_PlasterWeakensRifleRound_ToEightyPercent()
         {
-            // Vữa, súng trường: PlasterRow[Rifle] = 0,8. Sát thương đi qua vách vữa còn 0,8, tính trong Server.
+            // Vữa, súng trường: vách 0,2 m tốn 0,2 trên sức xuyên 0,6 → còn √(2/3) ≈ 0,816. Tính trong Server.
             WeaponDef m416 = Weapon("m416");
             BoxIndex idx = BoxesIndex(Wall(BoxMat.Plaster, 5, 0.2));
             RayStops st = Scan(m416, idx, new V3(0, 1.5, 0), new V3(0, 0, 1));
             Assert.That(st.Pens.Count, Is.EqualTo(1));
-            Near(0.8, st.Pens[0].Mult, "vữa × 0,8");
+            Assert.That(st.Pens[0].Mult, Is.EqualTo(Math.Sqrt(2.0 / 3)).Within(1e-6), "vữa × 0,816 (dung sai: đường đạn chúc xuống)");
 
-            // Người đứng sau vách vữa ở 7 m: 41 × 0,8 = 32,8 (không giảm cự ly, trong tầm 120 m).
+            // Người đứng sau vách vữa ở 7 m: 41 × 0,816 (không giảm cự ly, trong tầm 120 m).
             var target = Standing("enemy", 0, 7);
             var f = ServerHits.Resolve(m416, new V3(0, 1.4, 0), new List<V3> { new V3(0, 0, 1) },
                 new List<FireHit> { new FireHit { Target = "enemy", Part = HitPart.Body, D = 6.9, Ray = 0 } },
                 new List<RayStops> { st }, "me", "", true, id => target, id => null);
             Assert.That(f.Dealt.Count, Is.EqualTo(1));
-            Near(41 * 0.8, f.Dealt[0].Amount, "sát thương sau vữa");
+            Assert.That(f.Dealt[0].Amount, Is.EqualTo(41 * Math.Sqrt(2.0 / 3)).Within(1e-5), "sát thương sau vữa");
         }
 
         [Test]
         public void Wall_ThickerThanRiflePenetrationDepth_StopsBullet()
         {
-            // Gỗ dày 0,6 m > PenThick(Rifle) 0,45: không xuyên, dừng ở mặt gần.
+            // Gỗ dày 1,1 m tốn 0,66 > sức xuyên Rifle 0,6: không xuyên, dừng ở mặt gần.
             WeaponDef m416 = Weapon("m416");
-            RayStops st = Scan(m416, BoxesIndex(Wall(BoxMat.Wood, 5, 0.6)), new V3(0, 1.5, 0), new V3(0, 0, 1));
-            Assert.That(st.Wall, Is.EqualTo(4.7).Within(0.01), "mặt gần của vách 0,6 m tại z = 5 là 4,7");
+            RayStops st = Scan(m416, BoxesIndex(Wall(BoxMat.Wood, 5, 1.1)), new V3(0, 1.5, 0), new V3(0, 0, 1));
+            Assert.That(st.Wall, Is.EqualTo(4.45).Within(0.01), "mặt gần của vách 1,1 m tại z = 5 là 4,45");
             Assert.That(st.Pens.Count, Is.EqualTo(0));
         }
 
@@ -1038,11 +1039,11 @@ namespace TenTides.Core.Fire.Tests
         [Test]
         public void Wall_ThinMetalSheetIsPenetrableButThickMetalIsNot()
         {
-            // Tôn mỏng (≤ 0,12 m) là bảng "sheet": súng trường còn 0,8. Kim loại dày thì không xuyên và dừng đạn.
+            // Tôn mỏng (≤ 0,12 m) tốn cố định 0,2 trên sức xuyên 0,6: súng trường còn √(2/3). Kim loại dày thì không xuyên.
             WeaponDef m416 = Weapon("m416");
             RayStops sheet = Scan(m416, BoxesIndex(Wall(BoxMat.Metal, 5, 0.05)), new V3(0, 1.5, 0), new V3(0, 0, 1));
             Assert.That(sheet.Pens.Count, Is.EqualTo(1));
-            Near(0.8, sheet.Pens[0].Mult, "tôn × 0,8");
+            Near(Math.Sqrt(2.0 / 3), sheet.Pens[0].Mult, "tôn × 0,816");
             RayStops thick = Scan(m416, BoxesIndex(Wall(BoxMat.Metal, 5, 0.3)), new V3(0, 1.5, 0), new V3(0, 0, 1));
             Assert.That(thick.Pens.Count, Is.EqualTo(0));
             Assert.That(thick.Wall, Is.EqualTo(4.85).Within(0.01), "mặt gần của tôn 0,3 m tại z = 5 là 4,85");
@@ -1051,16 +1052,19 @@ namespace TenTides.Core.Fire.Tests
         [Test]
         public void Ballistics_PenetrationTableMatchesTs()
         {
-            // ballistics.ts: cỡ rifle đi qua gỗ × 1, bìa / biển × 0,75 (Light), vữa × 0,8 cho rifle, tôn × 0,8 cho rifle.
+            // ballistics.ts (SERVER-RULES-1209): còn √(1 − tốn / sức xuyên); gỗ 0,6/m, vữa 1/m, gạch 2,6/m, tôn cố định 0,2.
             var wood = Wall(BoxMat.Wood, 0, 0.1);
             var plaster = Wall(BoxMat.Plaster, 0, 0.1);
+            var brick = Wall(BoxMat.Brick, 0, 0.25);
             var sheet = Wall(BoxMat.Metal, 0, 0.05);
-            Near(1, Ballistics.Penetration(wood, Caliber.Rifle, 0.1), "gỗ rifle");
-            Near(0.7, Ballistics.Penetration(wood, Caliber.Light, 0.1), "gỗ light");
-            Near(0.8, Ballistics.Penetration(plaster, Caliber.Rifle, 0.1), "vữa rifle");
-            Near(0.8, Ballistics.Penetration(sheet, Caliber.Rifle, 0.05), "tôn rifle");
-            Near(0, Ballistics.Penetration(plaster, Caliber.Pellet, 0.1), "vữa không cho viên chì");
-            Near(0, Ballistics.Penetration(wood, Caliber.Rifle, 0.6), "dày quá không xuyên");
+            Near(Math.Sqrt(1 - 0.06 / 0.6), Ballistics.Penetration(wood, Caliber.Rifle, 0.1), "gỗ rifle");
+            Near(Math.Sqrt(1 - 0.06 / 0.3), Ballistics.Penetration(wood, Caliber.Light, 0.1), "gỗ light");
+            Near(Math.Sqrt(1 - 0.1 / 0.6), Ballistics.Penetration(plaster, Caliber.Rifle, 0.1), "vữa rifle");
+            Near(Math.Sqrt(1 - 0.2 / 0.6), Ballistics.Penetration(sheet, Caliber.Rifle, 0.05), "tôn rifle");
+            Near(Math.Sqrt(1 - 0.65 / 0.75), Ballistics.Penetration(brick, Caliber.Heavy, 0.25), "gạch 7.62");
+            Near(0, Ballistics.Penetration(brick, Caliber.Rifle, 0.25), "gạch chặn 5.56");
+            Near(0, Ballistics.Penetration(plaster, Caliber.Pellet, 0.2), "vữa 0,2 m không cho viên chì");
+            Near(0, Ballistics.Penetration(wood, Caliber.Rifle, 1.1), "dày quá không xuyên");
         }
 
         [Test]

@@ -219,6 +219,145 @@
                             <ui:Label name="gfx-stp-val" text="Tắt" class="st-toggle-state" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-taa-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Khử răng cưa TAA" class="st-row-title" />
+                            <ui:Label text="Tắt: SMAA (Cao / Trung bình) hoặc FXAA (Thấp). Bật: TAA mượt hơn, hơi nhòe khi chuyển động" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-taa" class="st-toggle" />
+                            <ui:Label name="gfx-taa-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="HIỆU ỨNG CẢM GIÁC" class="st-section-head" />
+
+                    <ui:VisualElement name="gfx-feel-barrelheat-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Nòng nóng khi bắn liên thanh" class="st-row-title" />
+                            <ui:Label text="Khí nóng méo hình, khói đầu nòng và nòng đỏ nhẹ sau băng dài (khí nóng không có ở mức Thấp)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-barrelheat" class="st-toggle" />
+                            <ui:Label name="gfx-feel-barrelheat-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-barrelheat-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-barrelheat-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-barrelheat-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-gunkick-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Rung vai khi bắn" class="st-row-title" />
+                            <ui:Label text="Súng nặng đẩy vai: DP-28, AWM, shotgun mạnh, SMG gần như không. Chỉ là cảm giác, không đổi độ giật thật. Tắt cùng &quot;Tắt rung màn hình&quot;" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-gunkick" class="st-toggle" />
+                            <ui:Label name="gfx-feel-gunkick-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-gunkick-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-gunkick-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-gunkick-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-hurt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cảm giác bị thương" class="st-row-title" />
+                            <ui:Label text="Viền máu và mất màu khi máu thấp" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-hurt" class="st-toggle" />
+                            <ui:Label name="gfx-feel-hurt-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-hurt-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-hurt-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-hurt-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-chromatic-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Lệch màu viền (Chromatic)" class="st-row-title" />
+                            <ui:Label text="Viền màu lệch khi trúng đạn, nổ gần hoặc bị choáng" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-chromatic" class="st-toggle" />
+                            <ui:Label name="gfx-feel-chromatic-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-chromatic-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-chromatic-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-chromatic-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-motionblur-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Nhoè chuyển động (Motion blur)" class="st-row-title" />
+                            <ui:Label text="Nhoè nhẹ khi chạy nhanh hoặc ngoặt gắt (chỉ ở mức Trung bình / Cao)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-motionblur" class="st-toggle" />
+                            <ui:Label name="gfx-feel-motionblur-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-motionblur-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-motionblur-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-motionblur-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-dof-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Làm mờ súng khi ngắm (DOF)" class="st-row-title" />
+                            <ui:Label text="Súng mờ nhẹ, mục tiêu rõ (chỉ ở mức Trung bình / Cao)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-feel-dof" class="st-toggle" />
+                            <ui:Label name="gfx-feel-dof-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-feel-dof-amt-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cường độ" class="st-row-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-feel-dof-amt" low-value="0" high-value="1.5" class="st-slider" />
+                            <ui:Label name="gfx-feel-dof-amt-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- TAB 3: ÂM THANH -->

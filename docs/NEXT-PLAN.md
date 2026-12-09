@@ -1,0 +1,319 @@
+# NEXT-PLAN — Kế hoạch tiếp theo cho bản Unity (K5)
+
+Lập sau đợt K3 (checklist 179 dòng: 152 xong, 6 dở, 21 thiếu). Chỉ đọc code, không chạy Unity. Đường dẫn Unity viết tắt tính từ
+`apps/unity/Assets/Scripts/` (vd. `Audio/AudioEngine.cs:874`); web tính từ `apps/client/src/game/`; server từ `apps/server/src/`.
+ID cũ (P*, K1–K4, U1–U8) lấy từ `UNITY-PORT-PLAN.md` §2/§2b; ID mới: A* (thiếu so với web), B-<nhóm>-n (làm tốt hơn web), K6+ và U9+
+(đợt mới).
+
+## 0. Tóm tắt
+
+1. Đã có: toàn bộ lõi bắn súng (đạn đạo, giật, xuyên, nảy, 4 chế độ), xe/trực thăng/tàu, phá huỷ, comms, killcam, HUD, thời tiết, PBR, cỏ GPU.
+2. Âm thanh là chỗ yếu nhất. Chỉ 11 chỗ trong code gọi AudioEngine (súng, nổ, đạn rít, va chạm, 3 tiếng cơ khí, radio, bị trúng, sấm).
+3. Không có bước chân, máy xe/trực thăng/tàu, âm môi trường, nhạc. `CreateLoop` không có nơi gọi, dù 82 nhóm mẫu (có `step_*`, `eng_*`, `amb_*`) đã nạp.
+4. Checklist ghi sai 3 dòng âm thanh là "done" (máy xe/tàu, cánh trực thăng, còi khoá IGLA); xem A1–A3.
+5. Thiếu lớn khác: ống ngắm (khi ngắm bằng ống thì không có tâm), meta/tài khoản (U2), cửa hàng B + hồi máu (U3a), lệnh chỉ huy war (U3b).
+6. Va chạm đạn hiện ngay lúc bắn chứ không chờ đạn bay tới; không có lỗ vào/ra khi xuyên tường (web có).
+7. Hình ảnh: tắt STP thì không có khử răng cưa; nước sông/hồ là một quad URP Lit phẳng; sương mù kiểu Linear; gió cỏ không đổi.
+8. Năm việc nên làm ngay: (1) U9 nền âm thanh: số voice, độ trễ DSP, cảnh nghe thử AudioLab, tiếng trúng/hạ;
+9. (2) U3c+ bước chân + máy xe/trực thăng/tàu + nền môi trường; (3) K6 port `acoustics.ts` sang Core rồi U10 tiếng súng nhiều lớp;
+10. (4) U3a+ ống ngắm + va chạm theo thời gian bay; (5) K8 sửa checklist để không ai tin các dòng "done" sai.
+
+## A. Còn thiếu so với web
+
+### A-1. Từ checklist (đã có ID trong §2b, chỉ ghép lại)
+
+| Dòng checklist (thiếu/dở) | ID đã lập |
+|---|---|
+| Tài khoản (đăng nhập, đăng ký, khách, token, hồ sơ, đăng xuất), gacha 1/10 + pity + lật thẻ, kho skin, xem trước skin, gunsmith, thẻ tên/huy hiệu, dòng XP | K1 (Core) → U2 (UI) |
+| Cửa hàng B, băng bó/túi y tế (`heal`), HUD Adrenaline, mũi tên hướng bị bắn, hitstop, ống ngắm | U3a |
+| WarCommand + clearOrders, tường vùng an toàn, vòng kế tiếp trong thế giới | U3b |
+| Gió/mưa, tiếng radio/ping, máy tàu/máy bay | U3c (mở rộng thành U3c+, xem Phần C) |
+| Voice chat | U8 |
+| Thông báo phần cứng WebGL2 | Không áp dụng cho bản native → đề nghị đánh dấu N/A (câu hỏi D8) |
+
+### A-2. Tự phát hiện, checklist chưa có hoặc ghi sai
+
+| ID | Thiếu gì | Bằng chứng web | Bằng chứng Unity | Xử lý bằng |
+|---|---|---|---|---|
+| A1 | Checklist dòng 240–241 ghi "done" cho máy xe/tàu và cánh trực thăng, thực tế chưa có | `sound/motors.ts:18`, `sound/guns.ts:1920` (tankEngine), `sound/air.ts:23` (rotorSound), `sound/naval.ts:56,134` | `AudioEngine.CreateLoop` (`Audio/AudioEngine.cs:1078`) không có nơi gọi; Vehicles/, Air/, Naval/ không tham chiếu AudioEngine | B-AUD-4 |
+| A2 | Checklist dòng 131 ghi "done" cho còi khoá IGLA, thực tế chỉ có HUD | `sound/air.ts:114` (playLockBeep), `:126` (playCockpitWarning) | Air/ không gọi âm thanh nào | B-AUD-5 |
+| A3 | Checklist dòng 242 ghi đạn rít "done", nhưng cờ siêu thanh bị gán cứng nên không có tiếng "vút" cận âm | `battle/Effects.tsx:927` truyền `fb.supersonic` theo vận tốc | `Weapons/WeaponController.cs:810` `supersonic: true`; `Audio/AudioEngine.cs:1029` bỏ qua mọi đạn cận âm | B-AUD-7 |
+| A4 | Bước chân, đáp đất, lội nước (mình và người khác) | `RemotePlayers.tsx:399`, `sound/guns.ts:1495,1528` | Không có nơi gọi `step_*`/`land`; `Player/PlayerMotor.cs:624–653` có pha bước nhưng chỉ dùng cho nhún camera | B-AUD-2 |
+| A5 | Tiếng dấu trúng, trúng đầu, hạ, trúng giáp | `battle/Shooter.tsx:166,408,422`, `battle/killConfirm.ts:71` | `HandleServerHit` (`Weapons/WeaponController.cs:751–764`) chỉ ghi log và phát sự kiện | B-AUD-6 |
+| A6 | Tiếng nạp đạn theo pha, kéo khoá nòng, bơm shotgun | `sound/guns.ts:1018` (playReload), `:1098` (pump), `:1130` (bolt) | Chỉ một mẫu lúc bắt đầu nạp (`Weapons/WeaponController.cs:304`) | B-AUD-9 |
+| A7 | Âm thanh khí tài, dao, ném: rút chốt, ném, đặt hộp/bao cát/mìn, cờ lê, tiêm | `sound/gadgets.ts:9–63`, `sound/guns.ts:1434,1734,1745,1805,1820` | Gadgets/ không gọi AudioEngine; nhóm `grenade_pin`, `place`, `wrench`, `inject` đã nạp nhưng không dùng | B-AUD-8 |
+| A8 | Âm thanh vũ khí phương tiện và chi viện: pháo tăng, cối + còi rơi, rocket, pháo sáng, còi báo động | `sound/guns.ts:1880` (playCannon), `sound/mortar.ts:8,25`, `sound/air.ts:141,155`, `sound/streaks.ts:11` | Vehicles/, Air/, Naval/, Destruction/ không gọi AudioEngine (chỉ tiếng nổ qua `Audio/AudioDirector.cs:117`) | B-AUD-5 |
+| A9 | Âm thanh thế giới: sập nhà, đạn nảy, vỏ đạn rơi, lựu đạn nảy, mìn bíp, tíc vùng bo, đếm ngược, mua đồ | `battle/Wreckage.tsx:225`, `battle/Shooter.tsx:978`, `battle/Casings.tsx:103`, `battle/Effects.tsx:650,988`, `battle/BattleHud.tsx:642,681,781` | Không có nơi gọi (nhóm `crumble`, `ricochet`, `shell_brass` có trong `Assets/Audio/sample_index.json`) | B-AUD-8 |
+| A10 | Nhạc nền theo nhịp trận (Music) và phím N tắt nhạc | `sound/Soundscape.tsx:140–240, 548, 723` | `Bus.Music` có (`Audio/AudioTypes.cs:10`) nhưng không có nguồn phát | B-AUD-14 |
+| A11 | Âm thanh UI và nhịp dồn trước khi lật thẻ gacha | `sound/ui.ts:74,84` | Không có (cần cho U2) | B-AUD-19 |
+| A12 | Nền môi trường ngoài gió/mưa: biển, sóng vỗ, lửa, rừng, đêm (checklist dòng 243 chỉ nhắc gió/mưa) | `sound/Soundscape.tsx:528–536` | Không có nơi gọi `amb_*` | B-AUD-10 |
+| A13 | Hiệu ứng bị áp chế: mép màn tối và mờ khi đạn sượt sát | `battle/Suppression.tsx`, gắn ở `battle/BattleHud.tsx:1209` | Không có (grep `suppression` trong UI/ không ra) | B-GUN-7 |
+| A14 | Đầu lâu hạ dưới tâm (viền vàng khi trúng đầu) | `battle/KillSkulls.tsx:29`, `battle/BattleHud.tsx:1207` | Không có; chỉ có callout chuỗi hạ trong `Destruction/StreakController.cs:62–88` | B-UI-1 |
+| A15 | Nhiệt nòng: khí nóng méo hình sau hơn 10 viên, khói đầu nòng | `battle/BarrelFx.tsx:158`, `battle/barrelHeat.ts` | `Core/Weapons/BarrelHeat.cs` đã port nhưng không có nơi gọi | B-GUN-4 |
+| A16 | Va chạm theo thời gian bay, lỗ vào + lỗ ra khi xuyên, tia nảy phụ | `battle/Shooter.tsx:918–921, 969–978` | Decal/FX/âm thanh tạo ngay lúc bắn, chỉ ở điểm cuối (`Weapons/WeaponController.cs:669–694`); bên người khác cũng vậy (`:815–818`) | B-GUN-1, B-GUN-2 |
+| A17 | Giọt mưa trên kính | `RainGlass.tsx`, gắn ở `Game.tsx:346` | Không có | B-VIS-4 |
+| A18 | Tia nắng (god rays) | `GodRays.tsx`, `postFx.ts:118` | Không có | B-VIS-6 |
+
+## B. Làm game tốt hơn, thật hơn
+
+Ràng buộc chung cho mọi dòng: server quyết luật. Sát thương theo bộ phận, lực cản không khí của đạn, độ xuyên vật liệu là luật
+server (`Core/Fire/HitBody.cs:130,143` chỉ có Head/Body; `Core/Combat/BulletPhysics.cs:21` chỉ có trọng lực, khớp server). Client
+không được tự đổi những thứ đó, nên các đề xuất dưới đây chỉ đổi phần hiển thị, âm thanh và cảm giác. Đổi luật là câu hỏi D7.
+
+Cột "Ed." = cần Unity Editor (Có/Không). Model: sonnet = sonnet-5.5, haiku = haiku-5.5, opus = opus-5.5.
+
+### B-GUN. Bắn súng
+
+Hiện trạng:
+- Giật, độ tán, nín thở, quán tính đã port có vector (`Core/Weapons/Recoil.cs:46`, `Core/Fire/FireRecoil.cs:40,83`, `Core/Weapons/ViewInertia.cs`). Súng trên tay giật bằng lò xo (`Weapons/WeaponViewModel.cs:261–288`).
+- Ngắm bằng ống: súng trên tay bị ẩn khi `AdsT > 0.85` (`Weapons/WeaponViewModel.cs:178`), tâm cũng bị ẩn khi `IsScoped` (`UI/HudView.cs:1219`), và không có lớp ống ngắm. Kết quả: ngắm ống không có tâm (đã ghi trong U3a).
+- Rung camera có cho nổ, pháo, cối, bị trúng, trực thăng va (`Camera/CameraDirector.cs:423–491`); súng bộ binh bắn thì không rung.
+- Va chạm: xem A16. Đạn rít: xem A3.
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-GUN-1 | Hàng đợi va chạm: mỗi điểm cuối có thời điểm tới = `BulletPhysics.FlightTime(vel, s, boost)`; decal, hạt, âm thanh phát lúc tới, âm thanh trễ thêm `d/343` theo người nghe. Áp cho súng mình và `HandleRemoteShot`. Pool cố định, không cấp phát mỗi khung. | Bắn tỉa 600 m thấy bụi bay sau 0,7 s như thật; tiếng va không còn đến trước tia đạn | `Weapons/WeaponController.cs:669–694, 815–818, 823–842`; `Weapons/WeaponFxPool.cs` | M | P0 | — | Có | sonnet | EditMode: phát bắn 300 m với vel 900 thì FX hiện ở t ≈ 0,33 s ±1 khung; quay video so sánh |
+| B-GUN-2 | Khi `WallScan` cho xuyên: decal lỗ vào + lỗ ra (pháp tuyến ngược) và bụi phía sau vách; khi nảy: tia phụ + tiếng `ricochet` (giống `battle/Shooter.tsx:918–921, 974–978`) | Thấy rõ đạn xuyên tường gỗ, hiểu vì sao bị hạ sau vách | `Weapons/WeaponController.cs` (SpawnShotEffects), `Core/Fire/WallScan.cs` (chỉ đọc) | M | P1 | B-GUN-1 | Có | sonnet | Ảnh trước/sau vách gỗ; EditMode đếm 2 decal cho 1 lần xuyên |
+| B-GUN-3 | = B-AUD-6 (tiếng dấu trúng/hạ/giáp) | | | | | | | | |
+| B-GUN-4 | Nhiệt nòng: dùng `Core/Weapons/BarrelHeat.cs` cho khí nóng méo hình (shader dùng `_CameraOpaqueTexture`, chỉ lớp view model) + vệt khói mỏng ở đầu nòng và cửa thoát vỏ | Bắn liên thanh có cảm giác súng nóng | `Weapons/WeaponViewModel.cs`, shader mới `Shaders/Weapons/` | M | P2 | — | Có | opus | Ảnh sau 15 viên M249; đo GPU < 0,2 ms |
+| B-GUN-5 | Rung camera nhỏ khi tự bắn (Impulse riêng, theo lớp súng: sniper/shotgun/launcher mạnh, SMG gần như không), tắt theo cài đặt "tắt rung" như các Impulse khác | Súng nặng có lực đẩy vai | `Camera/CameraDirector.cs`, `Camera/CameraImpulseLogic.cs` | S | P1 | — | Có | sonnet | EditMode: `ComputeFireStrength` = 0 khi tắt rung; quay video AWM |
+| B-GUN-6 | Ống ngắm (ngoài phần U3a): bóng mép ống, thị sai khi lắc/đi, lệch tâm theo nín thở, chớp kính địch (glint) khi ống địch hướng về mình | Ngắm ống ra dáng súng thật; glint giúp chống bắn tỉa | `UI/HudView.cs`, `Weapons/WeaponViewModel.cs`, `Character/SoldierAnimator.cs` (glint) | M | P1 | U3a | Có | opus | Ảnh ống 4x/8x; kiểm glint chỉ hiện khi góc < 10° |
+| B-GUN-7 | Áp chế: khi đạn sượt (`TryComputeWhiz` báo miss < 4 m), tối mép + mờ nhẹ + giảm âm thế giới ~0,3 s (port `battle/Suppression.tsx`) | Biết mình đang bị bắn trúng chỗ ẩn nấp | `UI/HudView.cs`, `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs` | S | P1 | — | Có | sonnet | EditMode: amount giảm theo `exp(-3.2t)` như web |
+
+### B-MOV. Di chuyển và nhân vật
+
+Hiện trạng:
+- Hoạt ảnh thủ tục port từ `Character.tsx`, có IK chân bám đất (`Character/SoldierAnimator.cs:540–560`), IK hai tay lên súng (`:839–841`), nghiêng, leo (`_climb`), giật khi bắn (`:331–338`).
+- IK chân tắt ngoài 26 m tính từ camera (`Character/SoldierAnimator.cs:43, 546, 1244`). Đây có thể bị coi là "giảm hoạt ảnh" (câu hỏi D3). Kế hoạch này không đề xuất giảm thêm.
+- Phản ứng trúng đạn: lò xo giật khi HP giảm, hướng ngang chọn ngẫu nhiên (`Character/SoldierAnimator.cs:341–349`), không theo hướng đạn.
+- Ragdoll Verlet 13 điểm, vận tốc ban đầu lấy từ vận tốc chạy (`Character/SoldierAnimator.cs:1055`), chỉ va với một mặt phẳng đất (`Core/Character/Ragdoll.cs:19`) dò lại mỗi 0,25 s (`Character/SoldierAnimator.cs:301–304`). Xác có thể xuyên tường.
+- Vượt chướng ngại có trong luật di chuyển (`Core/Movement/MovementStep.cs:55` VaultCurve).
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-MOV-1 | Phản ứng trúng có hướng: lấy hướng từ tia `shot` có điểm cuối trong 1 m quanh lính (hoặc gốc `hurt`), đẩy lò xo `_hit/_hitZ` theo hướng đó; trúng đầu thì đầu giật mạnh hơn | Nhìn là biết mình bắn trúng và trúng phía nào | `Character/SoldierAnimator.cs:341–349`, `Net/RemotePlayers.cs` | S | P1 | — | Có | sonnet | EditMode: bắn từ trái thì `_hitZ` dương; video 3 phát |
+| B-MOV-2 | Ragdoll: (a) xung lực ban đầu theo hướng phát hạ hoặc tâm nổ; (b) va chạm với hộp nhà gần (BoxIndex, tối đa 8 hộp) ngoài mặt đất. Phần (b) viết trong Core với test riêng, ghi rõ là mở rộng so với web | Xác ngã theo hướng bị bắn, không chui vào tường | `Core/Character/Ragdoll.cs`, `Character/SoldierAnimator.cs:1038–1060` | M | P1 | — | Không (Core) + Có (gắn) | sonnet | `dotnet test` ca mới: điểm không vào trong hộp sau 2 s; ảnh xác cạnh tường |
+| B-MOV-3 | = B-AUD-2 (bước chân) | | | | | | | | |
+| B-MOV-4 | Hạt dưới chân khi chạy: bụi ở sa mạc, bọt ở nước nông, tuyết bắn ở map tuyết; lấy bề mặt giống B-AUD-2 | Chạy trên các mặt đất khác nhau trông khác nhau | `Character/SoldierAnimator.cs` (pha bước), `Weapons/WeaponFxPool.cs` | S | P2 | B-AUD-2 | Có | sonnet | Ảnh Alamein/sông; giới hạn 40 hạt mỗi giây |
+| B-MOV-5 | Tay khi vượt/leo: đặt đích IK tay lên mép vật đang vượt trong pha VaultCurve | Vượt tường thấp trông như chống tay thật | `Character/SoldierAnimator.cs` (SolveArm), `Core/Movement/MovementStep.cs:55` (chỉ đọc) | M | P2 | — | Có | opus | Video vượt bao cát ở 3 tốc độ |
+| B-MOV-6 | Tay trái hở trên súng lục (P3.8e CÒN) | | `Weapons/ViewArmsRig.cs` | S | P1 | — | Có | sonnet | Ảnh P92 hông/ngắm |
+
+### B-VEH. Xe, trực thăng, tàu
+
+Hiện trạng:
+- Lái là luật chung với server (`Core/Vehicles/VehicleDrive.cs:161`) và có dự đoán (`Vehicles/VehicleController.cs:199`). Không đổi cảm giác lái ở client.
+- Phần vẽ: xe tăng/jeep nghiêng theo 4 điểm dò đất (`Vehicles/VehicleWorld.cs:399–415`), jeep có rung sóng sin và bánh quay (`:416–426`). Không có lò xo treo từng bánh, không chúi khi tăng tốc/phanh, không nghiêng khi cua. Xích xe tăng không chạy (không có code cuộn UV trong Vehicles/).
+- Hư hại: chỉ có hai trạng thái nguyên/xác (`Vehicles/VehicleWorld.cs:276, 456`). Tàu có vết cháy và lỗ thủng (`Naval/NavalWorld.cs`).
+- Không có âm thanh động cơ (A1).
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-VEH-1 | Treo hình ảnh: lò xo-giảm chấn cho từng bánh/bánh tì (dò đất dưới từng bánh), thân chúi theo gia tốc dọc, nghiêng theo gia tốc ngang; chỉ đổi transform của mesh, không đổi pose gửi server | Xe có trọng lượng, qua ổ gà thấy nảy | `Vehicles/VehicleWorld.cs:390–447`, `Vehicles/Models/GroundVehicleMeshes.cs` (pivot bánh) | M | P1 | — | Có | opus | Video jeep qua đồi; EditMode: thân về cân bằng < 1 s khi dừng |
+| B-VEH-2 | Xích chạy (cuộn UV từng bên theo tốc độ trái/phải khi quay tại chỗ) + vết xích decal (P3.8d CÒN), mờ dần sau 30 s, tối đa 256 đoạn | Xe tăng trông đang bám đất | `Vehicles/Models/VehicleTextureAtlas.cs`, `Settings/DecalPool.cs` | M | P1 | — | Có | sonnet | Ảnh xe tăng quay tại chỗ; đếm decal ≤ 256 |
+| B-VEH-3 | Hư hại theo cấp: dưới 60% HP khói trắng, dưới 30% khói đen + lửa nhỏ ở khoang máy, xích đứt có tia lửa; trực thăng dưới 40% HP kéo khói | Đọc được tình trạng xe địch mà không cần HUD | `Vehicles/VehicleFxPool.cs`, `Air/AirFxPool.cs` | M | P1 | — | Có | opus | Ảnh 3 mức HP; đo hạt ≤ 1 ms GPU với 10 xe cháy |
+| B-VEH-4 | Bụi bánh theo bề mặt (cát, đất, tuyết), bắn nước khi jeep/tăng qua sông | Thấy xe từ xa qua bụi | `Vehicles/VehicleFxPool.cs:389–400`, `Terrain/TerrainSplatRules.cs` (đọc biome) | S | P2 | — | Có | sonnet | Ảnh Alamein/Normandy |
+| B-VEH-5 | Va chạm: khi `DriveStep` báo bị chặn hoặc tốc độ giảm đột ngột, phát tia lửa + tiếng kim loại + rung camera nhẹ | Đâm tường có phản hồi | `Vehicles/VehicleController.cs:199`, `Camera/CameraDirector.cs` | S | P2 | B-AUD-4 | Có | sonnet | Thử tay: đâm nhà ở 10 m/s |
+| B-VEH-6 | = B-AUD-4 (động cơ), B-AUD-5 (vũ khí xe) | | | | | | | | |
+
+### B-VIS. Hình ảnh
+
+Hiện trạng:
+- URP Forward+, HDR, bóng 4 tầng 120 m, shadowmap 4096 (`apps/unity/Assets/Settings/PC_RPAsset.asset:26, 46, 57–58`); decal + SSAO bật (`PC_Renderer.asset:69–92`).
+- Khử răng cưa: MSAA tắt (`PC_RPAsset.asset:28`); `GraphicsRuntime.ApplyCameraAntiAliasing` chỉ bật TAA khi có STP, tắt STP thì đặt `None` (`Settings/GraphicsRuntime.cs:95–118`). Cỏ, dây, mép nhà sẽ răng cưa.
+- Hậu kỳ: ColorAdjustments, Bloom, ColorLookup (AgX), Vignette, Tonemapping (`apps/unity/Assets/Settings/Atmosphere/AtmosphereGrade.asset`). Sương mù `FogMode.Linear` (`Atmosphere/AtmosphereController.cs:332–333`).
+- Nước battle: quad phẳng (`Map/MapLoader.cs:471–529`), vật liệu `Materials/Water.mat` dùng shader URP Lit (`Water.mat:11`, guid 933532a4…), gắn ở `Scenes/P2_Battle.unity:686`. Hải chiến có shader riêng với 4 sóng Gerstner, Fresnel, bọt (`apps/unity/Assets/Shaders/Naval/TenTidesNavalWater.shader:70–168`).
+- Gió cỏ là hằng số (`Grass/GrassField.cs:93`), không theo thời tiết. Mưa không làm ướt bề mặt (không có `wet`/`puddle` trong Atmosphere/).
+- Decal: 6 loại (`Settings/DecalLibrary.cs:6–14`), các loại lỗ đạn dùng chung một ảnh (P3.8d CÒN).
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-VIS-1 | Khử răng cưa mặc định: tắt STP thì dùng SMAA High (High/Medium), FXAA (Low); thêm lựa chọn "TAA" trong tab Đồ hoạ | Cỏ và mép nhà hết nhấp nháy | `Settings/GraphicsRuntime.cs:95–118`, `Settings/GameSettings.cs`, `UI/Settings/SettingsMenuController.cs` | S | P0 | — | Có | sonnet | Ảnh cỏ 1080p trước/sau; đo GPU SMAA ≤ 0,4 ms |
+| B-VIS-2 | Nước sông/hồ dùng biến thể của shader nước hải chiến: sóng nhỏ hơn, bọt bờ theo độ sâu (depth texture), khúc xạ nhẹ (opaque texture), màu theo độ sâu | Sông ở Normandy/Điện Biên trông như nước thật thay vì tấm kính | `Map/MapLoader.cs:496–512`, `Materials/Water.mat`, shader mới `Shaders/Water/` | M | P1 | — | Có | opus | Ảnh bờ sông Normandy 3 giờ trong ngày; GPU ≤ 0,5 ms |
+| B-VIS-3 | Sương mù theo độ cao + phối cảnh không khí (exponential height fog trong sky/terrain, màu theo mặt trời) thay Linear | Chiều sâu cảnh xa, núi xa xanh nhạt | `Atmosphere/AtmosphereController.cs:320–340`, `Shaders/Sky/TenTidesSky.shader` | M | P1 | — | Có | opus | Ảnh đồi bao quát 3 thời tiết |
+| B-VIS-4 | Ướt khi mưa: tăng smoothness, tối albedo cho 16 vật liệu Surfaces và TerrainLayer theo cường độ mưa; vũng nước ở chỗ phẳng, gợn mưa; giọt mưa trên kính khi ở trong xe/trực thăng (A17) | Mưa có cảm giác ướt | `Atmosphere/AtmosphereWeather.cs`, `Map/MapLoader.cs` (MapArtLibrary), `Terrain/` | M | P1 | — | Có | opus | Ảnh mưa/khô cùng góc |
+| B-VIS-5 | Gió theo thời tiết: nối cường độ/hướng gió của AtmosphereWeather vào `_GrassWind` và lá cây, có cơn giật | Bão thì cỏ rạp, trời lặng thì yên | `Grass/GrassField.cs:93`, `Atmosphere/AtmosphereWeather.cs`, `Shaders/Vegetation/TenTidesInstanced.shader` | S | P1 | — | Có | sonnet | EditMode: wind > 1,5× khi storm; video |
+| B-VIS-6 | Tia nắng (renderer feature làm mờ tỏa từ mặt trời, đọc depth, A18) + bóng mây chạy trên đất (light cookie nhiễu sinh bằng code) | Bình minh/hoàng hôn đẹp hơn | `Atmosphere/`, renderer feature mới, `Settings/PC_Renderer.asset` | M | P2 | — | Có | opus | Ảnh hoàng hôn; GPU ≤ 0,4 ms |
+| B-VIS-7 | Hậu kỳ phản hồi: mất màu + chromatic nhẹ khi máu thấp/choáng, DOF nhẹ cho súng khi ngắm, motion blur tuỳ chọn (mặc định tắt) | Cảm giác bị thương, ngắm tập trung | `Atmosphere/AtmosphereController.cs` (runtime profile), `UI/HudView.cs` | S | P2 | — | Có | sonnet | Ảnh HP 20; bật/tắt trong Cài đặt |
+| B-VIS-8 | Vân decal riêng (P3.8d CÒN): sinh bằng code các biến thể lỗ đạn gỗ (dăm), kim loại (viền sáng), bê tông (vỡ), đất; atlas 4×4, chọn ngẫu nhiên | Hết lặp hình lỗ đạn | `Settings/DecalLibrary.cs`, `Settings/DecalPool.cs`, editor script sinh ảnh | M | P1 | — | Có | opus | Ảnh tường sau 30 phát |
+| B-VIS-9 | Phá huỷ: đống vụn còn lại sau sập, bụi cuộn lớn lúc sập (kèm tiếng `crumble`, A9) | Nhà sập để lại dấu, chiến trường thay đổi | `Destruction/DestructionWorld.cs:340–366`, `Destruction/DebrisPool.cs` | M | P1 | B-AUD-8 | Có | opus | Video sập nhà Stalingrad |
+| B-VIS-10 | Khói nổ, khói lựu đạn có ánh sáng (lit particles), soft particles, trôi theo gió | Khói hoà vào cảnh, không thành tấm phẳng | `Destruction/`, `Weapons/WeaponFxPool.cs`, `apps/unity/Assets/VFX` | S | P2 | B-VIS-5 | Có | opus | Ảnh khói ngược sáng |
+| B-VIS-11 | 8 súng chưa có GLB (P3.8e, chờ BLENDSWAP_KEY) | | | | | | | | |
+
+### B-AUD. Âm thanh (ưu tiên cao)
+
+Hiện trạng và chỗ yếu cụ thể:
+1. **Độ phủ.** Chỉ 11 nơi gọi: `Weapons/WeaponController.cs:250, 304, 330, 632, 792, 810, 828, 840`, `Audio/AudioDirector.cs:117, 127`, `Comms/CommsController.cs:495`. `CreateLoop` (`Audio/AudioEngine.cs:1078`) không có nơi gọi. `Assets/Audio/sample_index.json` có 82 nhóm, trong đó `step_*` (6 bề mặt, 6–12 tệp mỗi nhóm), `eng_*` (8), `amb_*` (8), `ir_*` (3) chưa dùng.
+2. **Cấu hình engine.** `apps/unity/ProjectSettings/AudioManager.asset:14` RealVoiceCount 32, trong khi pool có 32 one-shot + 16 loop + 1 UI (`Audio/AudioEngine.cs:21`, `Audio/VoiceLimiter.cs:39`). Khi thêm động cơ và bước chân, Unity sẽ ảo hoá bớt nguồn. DSP buffer 1024 (`AudioManager.asset:12`), khoảng 21 ms ở 48 kHz, cộng vào độ trễ tiếng súng của mình.
+3. **Tiếng súng một lớp.** `PlayGunshot` phát một mẫu và một đuôi; đuôi chính là mẫu `gun_distant` dùng lại (`Audio/AudioEngine.cs:904–925`), chỉ có khi ngoài trời với súng mình hoặc xa hơn 45 m. So với web (`sound/guns.ts:827–933`) thiếu: lớp cơ khí của mình (`:870–877`), lớp trầm "thump" trong 40 m (`:880–886`), phản xạ sớm trong nhà (`:900–906`), tiếng dội vách theo `echoTaps` (`:908–913`, `sound/acoustics.ts:166`), tiếng dội đồi muộn cho súng lớn (`:915–917`), cao độ riêng từng khẩu (`:840`), đuôi nhỏ lại khi bắn liên thanh (`:843–845`).
+4. **Chuyển gần/xa cứng.** Đổi sang mẫu xa ở đúng 150 m (`Audio/AudioTypes.cs:62`, `Audio/AudioEngine.cs:874`), nghe thấy bước nhảy khi địch đi qua ngưỡng.
+5. **Môi trường âm.** Chỉ 3 loại Outdoor/Indoor/Tunnel (`Audio/AudioTypes.cs:35–39`), dò quanh người nghe. Web có 5 loại open/hilltop/forest/urban/indoor (`sound/acoustics.ts:110–124, 142–153`) và tính theo vị trí của nguồn (`sound/guns.ts:854`).
+6. **Vang.** Một SFX Reverb chung, thông số đổi theo 8 snapshot (`Editor/Audio/AudioMixerBuilder.cs:56–130, 240`). Snapshot cắt hẳn từ môi trường này sang môi trường khác, không trộn.
+7. **Che tiếng.** Đếm số vách trên một tia rồi giảm âm/lọc thấp (`Audio/AudioMath.cs:33–37, 260–290`). Không phân biệt vật cản một phần (âm đi vòng cửa) với tường kín, không theo vật liệu.
+8. **Mix động.** AmbienceDuck chỉ là mức cố định theo snapshot (`Editor/Audio/AudioMixerBuilder.cs:220–230`), Master có một Compressor (`:237`). Không có ducking theo tiếng súng/nổ gần, không có cửa sổ loudness kiểu HDR audio, không có limiter.
+9. **Va chạm và đạn rít.** `PlayImpact` cố định âm lượng 0,55, nghe 60 m, không trễ (`Audio/AudioEngine.cs:1038–1042`). Đạn rít chỉ có tiếng nứt siêu thanh (`:1027–1036`), xem A3.
+10. **Bị trúng.** Mẫu `impact_flesh` 2D, không hướng (`Audio/AudioDirector.cs:127`).
+11. **Người nghe.** Đặt ở camera (`Audio/AudioDirector.cs:82`). Ở góc nhìn thứ ba, tai nằm sau lưng lính vài mét nên tiếng ở gần bị lệch hướng.
+12. **Đã tốt, giữ:** pool không cấp phát, giới hạn voice theo ưu tiên (`Audio/VoiceLimiter.cs`), trễ 343 m/s, lọc theo hướng + lệch thời gian hai tai (`Audio/AudioItdFilter.cs`), ù tai tự sinh (`Audio/AudioEngine.cs:661–690, 1599`), raycast có ngân sách 16/khung.
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-AUD-0 | RealVoiceCount 32 → 96, DSP buffer 1024 → 512, loop pool 16 → 32; ghi số đo độ trễ trước/sau | Không mất tiếng khi đông; súng mình phản hồi nhanh hơn ~10 ms | `ProjectSettings/AudioManager.asset`, `Audio/AudioEngine.cs:21` | S | P0 | — | Có | sonnet | Profiler Audio: 0 voice bị ảo hoá trong cảnh 40 bot; đo trễ bằng ghi âm loopback |
+| B-AUD-1 | (K6) Port `sound/acoustics.ts` + `sound/environment.ts` sang `Core/Audio` (C# thuần): `classifyEnvironment` 5 loại, `ENV_SHAPE`, `echoTaps`, `closestApproach`, `flybyTiming`, `duckAt`, lưới AcousticCell 6 m có TTL 15 s; vector sinh từ TS (`scripts/unity/vectors/acoustics.ts`) | Nền đúng như web cho B-AUD-3/7/12 | `Core/Audio/` (mới), `apps/unity/CoreTests~` | M | P0 | — | Không | sonnet | `dotnet test` khớp vector TS |
+| B-AUD-2 | Bước chân, đáp đất, lội nước cho mình và người khác: kích theo pha bước (`Player/PlayerMotor.cs:634–649`, chân chạm đất trong SoldierAnimator), bề mặt lấy từ TerrainSplatRules (cỏ/cát/đất/tuyết), BoxMat (gỗ/kim loại/bê tông), boong tàu, nước; mức theo đi/chạy/cúi/sấp; thêm tiếng sột soạt đồ nghề khi chạy; chỉ 8 người gần nhất được phát | Nghe được địch đến gần và từ hướng nào, đây là thông tin chiến thuật chính | `Audio/`, `Player/PlayerMotor.cs`, `Character/SoldierAnimator.cs`, `Terrain/TerrainSplatRules.cs` | M | P0 | B-AUD-0 | Có | opus | EditMode: 1 tiếng mỗi lần chạm đất, đúng nhóm bề mặt; AudioLab: nghe 5 bề mặt |
+| B-AUD-3 | Tiếng súng nhiều lớp: (a) cơ khí của mình (mẫu `mech_bolt` + lớp tổng hợp), (b) thump trong 40 m, (c) đuôi theo 5 môi trường với hold/fade/cut như `ENV_SHAPE`, (d) 3 phản xạ sớm trong nhà, (e) tiếng dội vách theo `echoTaps` tại môi trường của nguồn, (f) dội đồi 0,35–0,7 s cho sniper/DMR/LMG xa > 110 m, (g) đuôi liên thanh × 0,6, (h) cao độ theo hash tên súng; crossfade gần/xa 100–220 m thay ngưỡng 150 m | Mỗi khẩu nghe riêng, nghe được bắn trong nhà hay ngoài phố, ở xa hay gần | `Audio/AudioEngine.cs:849–932`, `Audio/AudioMath.cs` | L | P0 | B-AUD-1, B-AUD-17 | Có | opus | AudioLab: 6 khẩu × 5 môi trường × 4 cự ly; EditMode đếm lớp và trễ đúng `2d/343` |
+| B-AUD-4 | Vòng động cơ bằng `SampleLoop` (đã có `Set(level, rate, at)`): tank (`eng_tank` + `eng_diesel`), jeep, boat/rhib, heli (`eng_heli` + nhịp cánh theo spin/tải như `sound/air.ts:23`), tàu theo cỡ (`sound/naval.ts:56`), máy bay (`:134`); cao độ theo tốc độ và tải, Doppler tính tay cho máy bay/trực thăng, ngồi trong thì lọc thấp | Phương tiện có tiếng, nghe được xe tăng đến | `Vehicles/VehicleWorld.cs`, `Air/AirWorld.cs`, `Naval/NavalWorld.cs`, `Audio/SampleLoop.cs` | M | P0 | B-AUD-0 | Có | opus | EditMode: số loop = số xe trong 300 m (tối đa 24); thử tay lái |
+| B-AUD-5 | Vũ khí phương tiện và chi viện: pháo tăng (`gun_cannon`), cối + `whistle_incoming` theo thời gian rơi, rocket/tên lửa/pháo sáng (`flare`), còi khoá IGLA (A2), pháo/AA tàu, `siren` streak | Biết sắp bị pháo, bị khoá tên lửa | `Vehicles/VehicleFxPool.cs:276–326`, `Air/AirFxPool.cs:246`, `Air/AirHudController.cs`, `Naval/NavalFxPool.cs`, `Destruction/StreakController.cs` | M | P1 | B-AUD-4 | Có | sonnet | EditMode: mỗi gói fx phát đúng nhóm; nghe còi khoá |
+| B-AUD-6 | Phản hồi chiến đấu: tiếng dấu trúng thân/đầu/hạ, tiếng giáp, tiếng xác nhận hạ (tổng hợp như `sound/guns.ts:1142–1195, 1231`); bị trúng thì phát có hướng từ gốc đòn; thở nặng khi HP < 30 | Biết chắc mình trúng mà không nhìn HUD | `Weapons/WeaponController.cs:751–764`, `Audio/AudioDirector.cs:120–128` | S | P0 | — | Có | sonnet | EditMode: `HitMessage` kind head → đúng mẫu |
+| B-AUD-7 | Đạn bay đủ 3 dải: crack siêu thanh < 12 m, whiz cận âm < 4 m, snap sát tai < 1 m (`sound/acoustics.ts:10–14`), siêu thanh theo vận tốc thật của súng; kèm B-GUN-7 | Biết đạn sượt sát cỡ nào; súng giảm thanh cận âm có tiếng riêng | `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs:1027–1036` | S | P1 | B-AUD-1 | Có | sonnet | EditMode theo vector `flybyTiming` |
+| B-AUD-8 | Âm thanh thế giới theo thời gian bay (gắn B-GUN-1): va chạm trễ + giảm theo khoảng cách, nảy (`ricochet`), vỏ đạn rơi theo bề mặt (`shell_brass`), lựu đạn nảy, mìn bíp, sập nhà (`crumble`), rút chốt/ném/đặt đồ/cờ lê/tiêm (`grenade_pin`, `place`, `wrench`, `inject`), dao, tíc vùng bo, đếm ngược | Chiến trường có chi tiết, nghe được lựu đạn rơi cạnh mình | `Weapons/`, `Gadgets/GadgetController.cs`, `Destruction/DestructionWorld.cs`, `UI/HudView.cs` | M | P1 | B-GUN-1 | Có | sonnet | Danh sách 15 sự kiện, EditMode mỗi sự kiện 1 ca |
+| B-AUD-9 | Nạp đạn theo pha (tháo băng 0,12, lắp 0,62–0,76, kéo khoá) khớp hoạt ảnh `Weapons/WeaponViewModel.cs:332–389`; bolt/pump sau phát; nạp từng viên; nghe người gần nạp đạn | Nghe địch đang nạp là cơ hội tấn công | `Weapons/WeaponController.cs:296–310`, `Character/SoldierAnimator.cs` (ActN) | M | P1 | — | Có | sonnet | EditMode: Kar98k phát 1 bolt sau mỗi phát |
+| B-AUD-10 | Nền môi trường (U3c+): gió theo độ cao/thời tiết, mưa theo cường độ (trong nhà lọc thấp như mưa trên mái), biển/sóng vỗ gần bờ, rừng ban ngày, côn trùng ban đêm, lửa gần xác xe; trộn theo lưới 6 m của B-AUD-1 | Bản đồ có không khí riêng, im lặng không "chết" | `Audio/`, `Atmosphere/AtmosphereWeather.cs`, `Map/` | M | P1 | B-AUD-1 | Có | opus | AudioLab: đi một vòng map 2 phút, ghi âm |
+| B-AUD-11 | Che tiếng tốt hơn: 3 tia (thẳng + 2 lệch 1,5 m) để ước lượng âm đi vòng; hệ số truyền theo BoxMat (gỗ, tôn mỏng nhẹ hơn bê tông); cửa mở/tường thủng theo DestructionSim | Nghe đúng địch ở phòng bên hay sau góc | `Audio/AudioOcclusion.cs`, `Audio/AudioMath.cs:260–290` | M | P2 | — | Có | sonnet | EditMode: nguồn sau cửa mở bị lọc ít hơn sau tường kín; đo ≤ 16 tia/khung |
+| B-AUD-12 | Vang theo 5 môi trường: thêm snapshot Forest/Urban/Hilltop, trộn nhiều snapshot có trọng số (`TransitionToSnapshots` với nhiều phần tử) thay vì cắt; gửi reverb theo môi trường của nguồn | Bắn trong phố vang khác bắn trong rừng | `Editor/Audio/AudioMixerBuilder.cs:56–130`, `Audio/AudioEngine.cs:1410–1461` | M | P1 | B-AUD-1 | Có | opus | Dựng lại mixer bằng builder; AudioLab so 5 môi trường |
+| B-AUD-13 | Mix động: (a) cửa sổ loudness kiểu HDR audio, tức sự kiện to nhất trong 300 ms quyết định sàn, tiếng nhỏ hơn sàn bị giảm hoặc loại khỏi VoiceLimiter; (b) ducking sidechain (Duck Volume) Ambience/Music theo bus Weapons; (c) limiter cuối Master | Trận đông vẫn rõ tiếng quan trọng, không vỡ tiếng | `Audio/VoiceLimiter.cs`, `Audio/AudioEngine.cs`, `Editor/Audio/AudioMixerBuilder.cs:237` | M | P1 | B-AUD-0 | Có | opus | Ghi âm cảnh 40 bot: đỉnh ≤ −1 dBFS, không clip |
+| B-AUD-14 | Nhạc: port lớp Music của `sound/Soundscape.tsx:140–240` (tổng hợp, theo phase/vùng bo), stinger thắng/thua/streak, phím N | Không khí đầu/cuối trận | `Audio/` (mới), Bus.Music | M | P2 | B-AUD-13 | Có | opus | Nghe 1 trận solo; tắt nhạc bằng N |
+| B-AUD-15 | Radio: lọc dải 300–3400 Hz + méo nhẹ + tiếng squelch đầu/cuối cho lệnh radio và ping (`sound/radio.ts:8, 30`), đưa sang bus Voice thay UI; chuẩn bị đường tiếng cho voice chat U8 | Lệnh đội nghe như bộ đàm | `Comms/CommsController.cs:495`, `Audio/` | S | P1 | — | Có | sonnet | AudioLab: 4 loại ping |
+| B-AUD-16 | Người nghe ở góc nhìn thứ ba: vị trí ở đầu lính, hướng theo camera | Hướng tiếng gần đúng khi chơi góc 3 | `Audio/AudioDirector.cs:74–90` | S | P1 | — | Có | sonnet | EditMode: listener = đầu khi `!FirstPerson` |
+| B-AUD-17 | (K7) Bộ mẫu tự sinh bằng code (script Node trong `scripts/audio/`, xuất WAV 48 kHz, CC0 vì tự làm): lớp cơ khí từng loại khoá nòng, thump, tiếng UI, squelch radio, đuôi biến thể; thêm biến thể cho nhóm ít tệp (`gun_magnum` 1, `gun_9mm` 2, `ricochet` 1, `impact_water` 1) bằng biến đổi cao độ/EQ/thời lượng | Giảm lặp tiếng, có lớp B-AUD-3 cần mà không mua tài nguyên | `scripts/audio/` (mới), `apps/unity/Assets/Audio/Sfx` | M | P1 | — | Không | opus | Script chạy lại ra tệp giống nhau (seed cố định); nghe thử |
+| B-AUD-18 | AudioLab: cảnh/menu debug phát mọi sự kiện ở 10/50/150/400 m, trong 5 môi trường, quanh 8 hướng; hiện meter từng bus và số voice | Chủ dự án nghe bằng tai nghe và duyệt từng thay đổi | `Audio/`, `Bench/`, cảnh mới `Scenes/AudioLab.unity` | S | P0 | — | Có | sonnet | Mở cảnh, bấm phím phát từng nhóm |
+| B-AUD-19 | Âm thanh UI (hover, click, trang bị, gacha build-up theo `sound/ui.ts:74, 84`) cho U2 | Meta có cảm giác chạm | `UI/`, `Lobby/` | S | P2 | U2, B-AUD-17 | Có | sonnet | Nghe trong sảnh |
+
+### B-UI. Giao diện
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-UI-1 | Đầu lâu hạ dưới tâm (A14), nối với callout chuỗi hạ có sẵn | Phản hồi hạ rõ | `UI/HudView.cs`, `Destruction/StreakController.cs:62–88` | S | P1 | — | Có | sonnet | Ảnh 3 lần hạ liên tiếp |
+| B-UI-2 | Màn tải trận có tiến độ (dựng map, làm nóng shader U1) thay khung đứng hình | P0.5 đo khựng 161–2018 ms lúc vào map | `Map/RoomMapLoader.cs`, `Bench/PsoWarmup.cs`, UXML mới | S | P1 | U1 | Có | sonnet | Video vào trận; không khung > 100 ms khi đã hiện thanh tiến độ |
+| B-UI-3 | Netgraph trong PerfOverlay (F3): ping, số `correct`/phút, tuổi gói nội suy | Biết vì sao giật/lệch khi chơi online | `Bench/PerfOverlay.cs`, `Net/NetClient.cs` | S | P1 | — | Có | haiku | Ảnh F3 trong trận thật |
+
+### B-PERF, B-NET, B-REL. Hiệu năng, mạng, phát hành
+
+Hiện trạng:
+- `Debug.Log` trong đường nóng: mỗi phát trúng (`Weapons/WeaponController.cs:762`), mỗi lần server sửa lệch (`Net/NetClient.cs:631`). Trong bản build mỗi log tốn tạo stack trace.
+- `Net/NetClient.cs:333` ghi 8 ký tự đầu của token khách vào log.
+- Nội suy lùi cố định 0,1 s (`Net/NetInterp.cs:196`), phải khớp `LAG_INTERP = 0.1` của server (`apps/server/src/battle/lagComp.ts:14`). Đổi một bên là trượt dò trúng, nên không đề xuất nội suy thích ứng.
+- Gửi move 15 Hz (`Net/NetClient.cs:61`), dội rtt có (`Net/NetClient.cs:473–477`).
+- Shader lấy bằng `Shader.Find` ở 44 chỗ ngoài Editor, có chuỗi dự phòng về "Standard" (vd. `Vehicles/VehicleModelBuilder.cs:591`, `Naval/NavalWorld.cs:739`). Shader "Standard" không chạy trên URP. Nếu URP Lit/Unlit bị loại khỏi bản build thì vật thể hiện màu hồng.
+- Burst và Collections có sẵn gián tiếp qua URP (`apps/unity/Packages/packages-lock.json:29, 54–56`), chưa khai báo trong `manifest.json`.
+
+| ID | Việc cụ thể | Vì sao | Tệp/vùng Unity | Công | Ưu tiên | Phụ thuộc | Ed. | Model | Cách kiểm |
+|---|---|---|---|---|---|---|---|---|---|
+| B-PERF-1 | Bọc log đường nóng bằng cờ verbose hoặc `[Conditional("TT_VERBOSE")]` | Bỏ giật nhỏ khi bắn trúng liên tục | `Weapons/WeaponController.cs:762`, `Net/NetClient.cs:631`, các log khác ngoài Bench/Editor | S | P0 | — | Không (biên dịch lúc nghiệm thu) | haiku | grep không còn `Debug.Log(` trong đường mỗi khung/mỗi phát |
+| B-NET-1 | Bỏ token khỏi log | Không lộ token khách trong log người chơi gửi lên | `Net/NetClient.cs:333` | S | P0 | — | Không | haiku | grep `GuestToken` trong chuỗi log = 0 |
+| B-PERF-2 | Kiểm shader bản build: thay `Shader.Find` dự phòng bằng tham chiếu serialize (MapArtLibrary hoặc asset mới), bỏ dự phòng "Standard"; ghép vào U1 | Bản IL2CPP không hồng | 44 chỗ `Shader.Find` | S | P1 | U1 | Có | sonnet | Bản build: 0 vật liệu hồng ở 9 map |
+| B-PERF-3 | Ngân sách âm thanh 50v50 sau B-AUD-2/4: đo `AudioEngine.Tick` và số raycast/khung | Âm thanh mới không ăn FPS | `Audio/AudioEngine.cs:407–480` | S | P1 | B-AUD-2, B-AUD-4 | Có | sonnet | Profiler: Tick ≤ 0,3 ms, raycast ≤ 16/khung |
+| B-NET-2 | Test khoá hằng: `NetInterp.INTERP_DELAY` = `LAG_INTERP` server (đọc từ vector hoặc hằng xuất) | Không ai vô tình đổi làm hỏng dò trúng | `Net/NetInterp.cs:196`, test EditMode Net | S | P1 | — | Có | haiku | Test đỏ khi đổi hằng |
+| B-NET-3 | Thử mạng xấu: 100/200 ms, mất 2% gói (Network Link Conditioner của macOS); đo số `correct`, tỉ lệ trúng xác nhận, killcam | Biết game chơi được với mạng thật | Không đổi code, ghi kết quả vào §2 | M | P1 | B-UI-3 | Có | sonnet | Bảng số đo 3 mức mạng |
+| — | Hiệu năng lớn (Burst/Jobs, Mesh LOD nhà, 50v50 ≥ 120 FPS) | | | | | | | | đã có: U6 |
+| — | Build Mac IL2CPP + làm nóng shader | | | | | | | | đã có: U1 |
+| B-REL-1 | Build Windows: Mono build được từ Mac; IL2CPP Windows cần máy Windows; ký và Steam cần phí (D5) | Có bản cho người chơi Windows | Build Profiles | M | P2 | U1, D4 | Có | sonnet | Chạy được trên máy Windows thật |
+| — | Báo crash (Sentry) | | | | | | | | tạm hoãn (P6.6) |
+
+## C. Lộ trình theo đợt
+
+Nguyên tắc như §2b: việc cần Unity xếp một hàng (một Editor, một agent vào Play mode); việc không cần Unity chạy song song trong
+worktree `oc/<tên>`. ID cũ giữ nguyên, chỉ thêm việc mới hoặc mở rộng.
+
+### Hàng không cần Unity (chạy song song ngay)
+
+| ID mới | Gồm | Model | Worktree | Ghi chú |
+|---|---|---|---|---|
+| K6 | B-AUD-1 (Core/Audio + vector acoustics) | sonnet | oc/acoustics | Chặn B-AUD-3, 7, 10, 12 |
+| K7 | B-AUD-17 (bộ mẫu tự sinh) | opus | oc/sfxgen | Chỉ tạo tệp mới trong `scripts/audio/` và `Assets/Audio/Sfx`; nhập vào Unity ở U10 |
+| K8 | Sửa checklist: A1–A3 đổi trạng thái, thêm dòng A4–A18, dòng phần cứng thành N/A (nếu D8 đồng ý) | haiku | oc/parity4 | Chỉ sửa `docs/PARITY-CHECKLIST.md` |
+| K9 | B-PERF-1 + B-NET-1 (log) | haiku | oc/logs | Biên dịch và chạy test khi đến lượt Unity tiếp theo |
+| K10 | Phần Core của B-MOV-2 (ragdoll va hộp + xung lực) | sonnet | oc/ragdoll | `dotnet test`; gắn vào view ở U14 |
+| K4 | (đã lập) bảng chuỗi vi/en | haiku | oc/strings | |
+
+### Hàng Unity (lần lượt, đề xuất thứ tự)
+
+| Thứ tự | ID | Gồm | Model | Lý do xếp chỗ này |
+|---|---|---|---|---|
+| 1 | U1 | (đang chạy) build Mac IL2CPP + làm nóng shader; thêm B-PERF-2 | sonnet | Đã chạy |
+| 2 | U9 (mới) | B-AUD-0, B-AUD-18, B-AUD-6, B-AUD-16, B-VIS-1, B-UI-3 | sonnet | Việc nhỏ, lợi ngay, dựng AudioLab để duyệt các đợt âm thanh sau |
+| 3 | U2 | (đã lập) meta UI | sonnet | Giữ vị trí cũ sau U9; nếu chủ dự án muốn âm thanh trước thì đổi chỗ với U3c+ (D6) |
+| 4 | U3c+ | U3c cũ (gió/mưa, radio, máy tàu/máy bay) + B-AUD-2 bước chân, B-AUD-4 mọi động cơ, B-AUD-10 nền môi trường, B-AUD-15 radio | opus | Lấp lỗ âm thanh lớn nhất (A1, A4, A12) |
+| 5 | U10 (mới) | B-AUD-3 tiếng súng nhiều lớp, B-AUD-12 vang 5 môi trường, B-AUD-7 đạn bay; nhập mẫu K7 | opus | Cần K6, K7 xong |
+| 6 | U3a+ | U3a cũ (cửa hàng, heal, adrenaline, hướng bị bắn, hitstop, ống ngắm, killcam xe) + B-GUN-1, B-GUN-2, B-GUN-7, B-AUD-8 | sonnet | Cùng vùng WeaponController/HudView nên gộp một lượt |
+| 7 | U3b | (đã lập) WarCommand, tường vùng bo | sonnet | |
+| 8 | U11 (mới) | B-AUD-5, B-AUD-9, B-AUD-13, B-PERF-3 | opus | Hoàn thiện âm thanh, đo ngân sách |
+| 9 | U4 | (đã lập) song ngữ, phụ đề + chỉ báo âm thanh, mù màu | sonnet | Phụ đề âm thanh cần danh sách sự kiện từ U3c+/U10/U11 |
+| 10 | U12 (mới) | B-VIS-2, B-VIS-3, B-VIS-4, B-VIS-5, B-VIS-8 | opus | Đợt hình ảnh môi trường |
+| 11 | U13 (mới) | B-VEH-1 … B-VEH-5 | opus | |
+| 12 | U14 (mới) | B-MOV-1, B-MOV-2 (gắn K10), B-MOV-4, B-MOV-5, B-MOV-6 | sonnet (B-MOV-5: opus) | |
+| 13 | U5 | (đã lập) UAV, thùng dù, TOW | opus | |
+| 14 | U15 (mới) | B-GUN-4, B-GUN-5, B-GUN-6, B-VIS-6, B-VIS-7, B-VIS-9, B-VIS-10, B-UI-1, B-UI-2 | opus | Đánh bóng |
+| 15 | U6 | (đã lập) hiệu năng 50v50 | sonnet | Đo sau khi đã thêm âm thanh và hiệu ứng |
+| 16 | U7 | (đã lập) chốt parity + web/Unity cùng phòng; thêm B-NET-2, B-NET-3 | sonnet | |
+| 17 | U8 | (đã lập) voice chat, cần hỏi gói | sonnet | |
+| 18 | U16 (mới) | B-AUD-11, B-AUD-14, B-AUD-19, B-REL-1 | sonnet | P2 |
+
+Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet test`, EditMode, `pnpm typecheck`, `pnpm test`, chạy trận thật,
+ảnh hoặc bản ghi âm từ AudioLab gửi chủ dự án.
+
+## D. Câu hỏi cho chủ dự án
+
+1. **Gói Unity miễn phí:** đồng ý thêm `com.unity.localization` (U4) và `com.unity.webrtc` (U8) không? Có muốn khai báo tường minh `com.unity.burst` và `com.unity.collections` (đang có gián tiếp qua URP) cho U6 không? Kế hoạch không cần gói âm thanh ngoài (Steam Audio đã bị bỏ).
+2. **Nguồn âm thanh:** chỉ tự sinh (K7), hay chấp nhận thêm mẫu Freesound có giấy phép đúng CC0 (lọc từng tệp)? Các bộ "royalty-free" như Sonniss GDC không phải CC0 nên kế hoạch không dùng.
+3. **IK chân tắt ngoài 26 m** (`Character/SoldierAnimator.cs:43, 546`): có tính là "giảm hoạt ảnh nhân vật" bị cấm không? Giữ hay bật ở mọi khoảng cách?
+4. **Thiết bị test:** tai nghe để duyệt AudioLab; một máy Windows (đo hiệu năng, build IL2CPP); tay cầm thật; cài Network Link Conditioner (Xcode Additional Tools, miễn phí, cần Apple ID) cho B-NET-3.
+5. **Phí:** Apple Developer 99 USD/năm (ký, notarize), chứng chỉ ký Windows, Steam Direct 100 USD. Khi nào làm?
+6. **Thứ tự:** làm U3c+ (bước chân, động cơ) trước U2 (meta UI) không? Mặc định trong Phần C là U9 → U2 → U3c+.
+7. **Luật server:** sát thương theo bộ phận (tay/chân), lực cản đạn, xuyên theo vật liệu chi tiết hơn đều là thay đổi server. Mặc định giữ nguyên server. Có muốn mở dự án riêng (sửa cả server và web) không?
+8. **Dòng "Thông báo phần cứng WebGL2"** trong checklist: đánh dấu N/A cho bản native được không?
+9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
+10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
+
+## E. Trạng thái bàn giao — 2026-12-10 ~01:20 (Claude tạm dừng, Kiro làm orchestrator)
+
+Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
+Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
+
+### E-1. Đã xong (gộp vào cây làm việc `feat/unity`, CHƯA COMMIT — chờ chủ dự án nói "commit đi")
+Commit cuối: `0406932`. Mọi thứ dưới đây nằm trong working tree, cổng xanh: EditMode 1163/1163, Core 577, ns2.1 OK, typecheck OK,
+pnpm 748/1 skip, `generate.mjs --check` OK (237 tệp), check-strings OK (659 khoá); trận thật trời bão: OK, console không lỗi.
+- **Wave A (12 agent):** U9 nền âm thanh (96 voice, DSP 512, AudioLab, tiếng trúng/hạ, SMAA/FXAA/TAA, netgraph F3), K6 acoustics (Core),
+  A-NET (bỏ Shader.Find → ShaderLibrary), A-SFX (226 mẫu tự sinh), A-WAR (bản đồ chỉ huy M, tường vùng), A-ACC (đăng nhập/đăng ký/hồ sơ;
+  client gửi `session` khi vào phòng), A-SERVER (6 bộ phận cơ thể, lực cản, xuyên vật liệu — `docs/SERVER-RULES-1209.md`), A-U5 (UAV/TOW/thùng dù),
+  A-FX (decal atlas, đống vụn, khói lit), A-HUD (cửa hàng B, ống ngắm, áp chế, màn tải, killcam xe), A-VEH, A-ENV (nước sông, sương theo độ
+  cao, gió), A-MOV (dáng đi, ragdoll).
+- **Wave B (13 agent):** AUD-GUNS (súng nhiều lớp + vang), AUD-VEH (máy xe/trực thăng/tàu, va chạm xe), AUD-WORLD (che khuất, môi trường),
+  AUD-MIX (bus/duck/ù tai), AUD-STEPS (bước chân theo bề mặt), AUD-DETAIL (âm chi tiết), GUN-IMPACT (decal theo vật liệu), GUN-FEEL,
+  HYGIENE (ShaderLibrary mọi nơi, StreakModelKit một bản), META-UI (U2b: gacha, kho skin, gunsmith, thẻ tên, huy hiệu), FIXES,
+  VOICE (U8, com.unity.webrtc 3.0.0-pre.8), NET-REAL (B-NET-3, đo mạng xấu — `docs/NET-REAL.md`).
+- Hạ tầng: hub `partial`, `Localization/pending` (đã nhập hết, thư mục đã xoá), `merge_wt.sh`, `make_base.sh`, `launch_agent.sh`.
+
+### E-2. Đang chạy lúc bàn giao — wave C (6 agent Kiro, claude-sonnet-5.5, base `a3eeb5a32cb99eb332e172ca3b89a0031cc47526`)
+Spec bản lưu: `~/.claude/skills/tentides-delegate/waves/wave-c/*.md`. Worktree + log nằm trong thư mục tạm của phiên Claude
+(MẤT khi khởi động lại máy!): `/private/tmp/claude-501/-Users-haingo-ten-tides-game/584dca68-44aa-413d-8d59-d12aad54e962/scratchpad/wt3/<tên>`,
+log `.../scratchpad/par3/<tên>/out.txt`, xong khi `.../par3/<tên>.launch.log` có `DONE <tên>`.
+
+| Tên | Việc | Vùng chính |
+|---|---|---|
+| server-lag | lagComp dùng RTT trung vị/min + LAG_SLACK; PatchClock bắt kịp; chạy lại NET-REAL (mục tiêu ≥95% @150ms/2%, ≥85% @200ms/3%) | apps/server, Net/, docs/NET-REAL.md |
+| glue | nối các đề xuất "ngoài vùng" của wave B (AudioLab trang mới, radio/ping, công tắc ù tai, nút giọng nói ở Esc, micro macOS, dấu voice trên bảng điểm, EmitVehicleImpact, dọn code chết Air, âm mua/dao, che khuất số thực, duck ambience) | nhiều tệp nhỏ |
+| skins | skin đã lắp trong trận (góc 1 + 3), thẻ tên/huy hiệu trên bảng điểm + băng "bị hạ bởi", nút Gunsmith | WeaponViewModel, Account/Meta, MatchFlow |
+| perf | U6: đo trên build Mac IL2CPP, giảm chi phí sương/nước, 40–50 bot, 0 vật liệu hồng ở 9 map → `docs/PERF.md` | Bench, Build, HeightFog, Water |
+| vis-sky | B-VIS-6 bình minh/hoàng hôn + god rays, cây lắc theo `_TT_Wind`, tuyết phủ cho FootFx, sông Normandy | Atmosphere, Shaders/Sky, Vegetation |
+| loc | U4: đổi ngôn ngữ vi/en từ strings.csv lúc chạy, chọn trong Cài đặt, mặc định theo OS | Localization/ (mới), Settings |
+
+Khi mỗi agent xong: gộp theo `CLAUDE.md` → "Quy trình điều phối" bước 4–7. Nếu máy đã khởi động lại và worktree mất: tạo base mới bằng
+`make_base.sh` và chạy lại agent đó bằng `launch_agent.sh` với spec trong `waves/wave-c/` (đã có sẵn).
+Thứ tự gộp gợi ý (ít xung đột trước): server-lag → vis-sky → perf → skins → loc → glue (glue đụng nhiều tệp nhất).
+
+### E-3. Vấn đề mở (chưa ai xử lý xong)
+- Hiệu năng: A-ENV đo trong Editor sương +25–28 ms GPU, nước +13 ms — cần số trên build (agent perf).
+- Mạng: trúng bị bỏ khi mạng xấu (83% / 63%) — agent server-lag.
+- VOICE chưa thử thật giữa 2 máy; `microphoneUsageDescription` macOS trống (glue làm).
+- Chưa ai NGHE các âm mới (cần chủ dự án đeo tai nghe mở AudioLab: cảnh `AudioLab`, phím số/trang). Đổi DSP 512 cần khởi động lại Editor.
+- Tài khoản chưa thử thật (server local không có DB: `/api/status` → `accounts:false`).
+
+### E-4. Hàng đợi sau wave C
+1. Docs: đánh dấu xong các dòng trong §A/§B ở file này và `docs/PARITY-CHECKLIST.md` theo E-1/E-2 (haiku, không cần Unity).
+2. U7: chốt parity, B-NET-2.
+3. Các mục §B chưa ai làm: B-GUN-4/5/6, B-VIS-7/9/10, B-UI-1/2, B-MOV-5, B-VEH còn lại, B-AUD-11/19 (xem lại từng mục với E-1 trước khi giao).
+4. Để sau: B-REL-1 build Windows (chưa cài module Windows), nhạc B-AUD-14 (chủ dự án: "nhạc để sau").
+
+### E-5. Cần chủ dự án
+Nói "commit đi" để commit toàn bộ (không push); nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;
+BLENDSWAP_KEY trong env nếu muốn thêm súng GLB.

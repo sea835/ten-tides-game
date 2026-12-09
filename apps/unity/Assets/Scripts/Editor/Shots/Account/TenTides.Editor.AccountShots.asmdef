@@ -1,0 +1,12 @@
+{
+    "name": "TenTides.Editor.AccountShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.AccountView"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

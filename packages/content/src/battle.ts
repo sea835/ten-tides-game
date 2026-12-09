@@ -894,7 +894,7 @@ export function boxSpan(index: BoxIndex, i: number, o: readonly [number, number,
 
 // ---------------------------------------------------------------------------- phá huỷ: tường vỡ, đạn xuyên, nhà sập
 
-/** Đạn súng trường xuyên qua được tấm mỏng chừng này mét; cỡ đạn khác xem `PEN_THICK` (ballistics.ts). */
+/** Sức xuyên của đạn súng trường 5.56 (mét gỗ tương đương); cỡ đạn khác, hệ số vật liệu xem `PEN_THICK`, `PEN_MAT` (ballistics.ts). */
 export const PEN_MAX = PEN_THICK.rifle;
 /**
  * Sát thương còn lại sau mỗi lần xuyên — giá trị cũ dùng chung cho mọi vật liệu, nay chỉ còn để tương thích; sát thương
@@ -902,7 +902,7 @@ export const PEN_MAX = PEN_THICK.rifle;
  */
 export const PEN_DAMAGE = 0.6;
 
-/** Vật liệu đạn súng trường xuyên qua được khi đủ mỏng: gỗ, vữa, tôn. Gạch, bê tông, đá, bao cát, thép dày thì không. */
+/** Vật liệu đạn súng trường có thể xuyên khi đủ mỏng: gỗ, vữa, mái, gạch, bê tông, tôn, biển báo. Đá, bao cát, thép dày thì không. */
 export function penetrable(b: BattleBox): boolean {
   return penetrableBy(b, "rifle");
 }

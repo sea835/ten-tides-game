@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Colyseus;
+using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Air;
 using TenTides.Core.Destruction;
@@ -314,6 +315,7 @@ namespace TenTides.DestructionView
             {
                 _activeCallout = callout;
                 _calloutUntilMs = nowMs + CalloutDurationMs;
+                DetailSfxHooks.StreakStinger(callout.Tier); // âm thanh: tiếng nhấn chuỗi hạ (U9)
             }
         }
 

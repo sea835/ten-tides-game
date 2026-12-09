@@ -101,6 +101,9 @@ namespace TenTides.UI.Settings
         private VisualElement _stpRow;
         private Toggle _stpToggle;
         private Label _stpVal;
+        private Toggle _taaToggle;
+        private Label _taaVal;
+        private readonly FeelSettingsPanel _feelPanel = new FeelSettingsPanel(); // hiệu ứng cảm giác (gun-feel)
 
         // Audio tab
         private Toggle _mutedToggle;
@@ -457,6 +460,8 @@ namespace TenTides.UI.Settings
                         cur.fpsCap = d.fpsCap;
                         cur.renderScale = d.renderScale;
                         cur.stpUpscaling = d.stpUpscaling;
+                        cur.taaEnabled = d.taaEnabled;
+                        FeelSettingsPanel.ResetToDefaults(ref cur, in d);
                     });
                     break;
                 case SettingsTab.Audio:
@@ -663,6 +668,8 @@ namespace TenTides.UI.Settings
             _stpRow = _overlay.Q<VisualElement>("gfx-stp-row");
             _stpToggle = _overlay.Q<Toggle>("gfx-stp");
             _stpVal = _overlay.Q<Label>("gfx-stp-val");
+            _taaToggle = _overlay.Q<Toggle>("gfx-taa");
+            _taaVal = _overlay.Q<Label>("gfx-taa-val");
 
             if (_qLowBtn != null) _qLowBtn.clicked += () => UpdateQuality(GraphicsQuality.Low);
             if (_qMedBtn != null) _qMedBtn.clicked += () => UpdateQuality(GraphicsQuality.Medium);
@@ -701,6 +708,8 @@ namespace TenTides.UI.Settings
             }
 
             RegisterToggle(_stpToggle, (ref GameSettingsData d, bool v) => d.stpUpscaling = v);
+            RegisterToggle(_taaToggle, (ref GameSettingsData d, bool v) => d.taaEnabled = v);
+            _feelPanel.Bind(_overlay, () => _syncingUi);
         }
 
         private void BindAudioTab()
@@ -862,6 +871,8 @@ namespace TenTides.UI.Settings
                 _stpRow?.EnableInClassList("disabled", !pipelineExtrasAllowed);
                 _stpToggle?.SetEnabled(pipelineExtrasAllowed);
                 SetToggle(_stpToggle, _stpVal, data.stpUpscaling);
+                SetToggle(_taaToggle, _taaVal, data.taaEnabled);
+                _feelPanel.Sync(in data);
 
                 // Audio
                 SetToggle(_mutedToggle, _mutedVal, data.muted);

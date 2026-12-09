@@ -3,6 +3,7 @@
     "rootNamespace": "TenTides.Lobby",
     "references": [
         "TenTides.Core",
+        "TenTides.AccountView",
         "TenTides.Net",
         "ColyseusSDK"
     ],

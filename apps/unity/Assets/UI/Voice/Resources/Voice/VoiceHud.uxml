@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="VoiceHud.uss" />
+    <!-- HUD giọng nói trong trận (VoiceHudView). Nằm trong Resources để bản build nạp được. Các dòng được thêm bằng mã. -->
+    <ui:VisualElement name="v-root" class="v-root" picking-mode="Ignore">
+        <ui:VisualElement name="v-rows" class="v-rows" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

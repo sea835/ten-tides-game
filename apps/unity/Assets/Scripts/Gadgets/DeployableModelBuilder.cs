@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Core.Gadgets;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -307,8 +308,8 @@ namespace TenTides.GadgetsView
             if (_materialsReady) return;
             _materialsReady = true;
 
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default") ?? _litShader;
+            _litShader = ShaderLibrary.ResolveLit();
+            _unlitShader = ShaderLibrary.ResolveUnlit() ?? _litShader;
 
             _ammoCrateMat = CreateLitMat("DeployAmmoCrate", new Color(0.290f, 0.310f, 0.212f, 1f), 0.20f, 0f); // #4a4f36
             _metalDarkMat = CreateLitMat("DeployMetalDark", new Color(0.20f, 0.21f, 0.22f, 1f), 0.45f, 0.7f);

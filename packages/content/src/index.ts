@@ -9,6 +9,7 @@ export * from "./battleItems.ts";
 export * from "./battle.ts";
 export * from "./clutter.ts";
 export * from "./ballistics.ts";
+export * from "./wounds.ts";
 export * from "./squad.ts";
 export * from "./classes.ts";
 export * from "./war.ts";

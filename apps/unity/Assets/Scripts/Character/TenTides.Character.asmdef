@@ -3,7 +3,10 @@
     "rootNamespace": "TenTides.Character",
     "references": [
         "TenTides.Core",
-        "TenTides.Net"
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "TenTides.Audio"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

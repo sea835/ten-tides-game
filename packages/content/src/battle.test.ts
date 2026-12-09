@@ -107,11 +107,11 @@ describe("boxAt", () => {
 });
 
 describe("đường đạn", () => {
-  it("đạn rơi dần theo quãng bay, súng bắn tỉa ở 400 m rơi cỡ một mét rưỡi", () => {
+  it("đạn rơi dần theo quãng bay, súng bắn tỉa ở 400 m rơi cỡ hai mét (có lực cản)", () => {
     const kar = WEAPON.get("kar98k")!;
     expect(bulletDrop(kar.velocity, 50)).toBeLessThan(0.05);
-    expect(bulletDrop(kar.velocity, 400)).toBeGreaterThan(1);
-    expect(bulletDrop(kar.velocity, 400)).toBeLessThan(2);
+    expect(bulletDrop(kar.velocity, 400)).toBeGreaterThan(1.5);
+    expect(bulletDrop(kar.velocity, 400)).toBeLessThan(2.3);
     const p = bulletAt([0, 10, 0], [1, 0, 0], kar.velocity, 200);
     expect(p[0]).toBe(200);
     expect(p[1]).toBeCloseTo(10 - bulletDrop(kar.velocity, 200), 6);

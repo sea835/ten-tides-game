@@ -60,6 +60,7 @@ namespace TenTides.VehiclesView
 
         // Trạng thái ngồi xe hiện tại
         private string _activeVid = "";
+        private readonly VehicleImpactDetector _impactDetector = new VehicleImpactDetector();
         private string _activeKind = "";
         private int _activeSeat = -1;
         private bool _isGunner;
@@ -281,6 +282,7 @@ namespace TenTides.VehiclesView
             {
                 _activeVid = vid;
                 _activeKind = kind;
+                _impactDetector.Reset();
                 _pose = new VehiclePose(v.x, v.y, v.z, v.rotY, kind);
                 _speed = 0.0;
                 _turret = v.turret;
@@ -327,9 +329,17 @@ namespace TenTides.VehiclesView
                 if (seat == 0)
                 {
                     bool tracksIntact = kind != "tank" || v.tracks <= 0;
+                    float speedBefore = (float)_speed;
                     DriveStep step = StepDriveWithVehicleCheck(kind, map, _pose, throttle, steer, _speed, dt, tracksIntact, vid, state.vehicles);
                     _pose = step.Pose;
                     _speed = step.Speed;
+
+                    // Đâm vật cản: tia lửa, mảnh vỡ, rung camera nhẹ (chỉ hình ảnh, không đổi pose gửi server).
+                    float impact = _impactDetector.Step(step.Blocked, speedBefore, (float)step.Speed, dt);
+                    if (impact > 0f && vehicleWorld != null)
+                    {
+                        vehicleWorld.NotifyImpact(vid, impact, local: true, nowMs / 1000.0);
+                    }
                 }
                 else
                 {
@@ -378,6 +388,7 @@ namespace TenTides.VehiclesView
                         entry.RecoilKick = 1f;
                         Muzzle m = VehicleGeometry.CannonMuzzle(_pose, _turret, _pitch);
                         Vector3 muzzleU = NetClient.WebToUnityPosition(m.O.X, m.O.Y, m.O.Z);
+                        VehicleAudioDriver.NotifyLocalCannon(muzzleU); // hook AUD-VEH
                         vehicleWorld.FxPool?.SpawnFlash(muzzleU, (float)(nowMs / 1000.0), 0.75f, 0.1f);
                         (cameraDirector ?? CameraDirector.ResolveInstance())?.EmitTankCannon(muzzleU, isLocalShooter: true);
                     }

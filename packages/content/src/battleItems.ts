@@ -146,18 +146,52 @@ export const WEAPON: ReadonlyMap<string, WeaponDef> = new Map([...WEAPONS, ...ST
 export const BULLET_GRAVITY = 9.81;
 
 /**
+ * Lực cản không khí của đạn súng bộ binh (SERVER-RULES-1209): lực cản tỉ lệ v², nên tốc độ giảm theo hàm mũ của quãng
+ * bay, v(s) = v0·e^(−k·s), với k (1/m) = ρ·Cd·A / (2m). Hệ số k lấy theo sơ tốc: đạn súng lục / tiểu liên chậm, ngắn,
+ * nhẹ (k lớn); đạn súng trường nhanh, dài, nặng (k nhỏ). Nội suy thẳng giữa hai mốc, ngoài khoảng thì giữ mốc.
+ * Lấy theo sơ tốc (không theo bảng loại đạn) để mọi chỗ gọi `bulletAt(o, d, velocity, s)` ở server, client web và
+ * TenTides.Core (Unity) tự khớp nhau mà không đổi chữ ký hàm. Mốc chọn gần số đo thật: 9 mm 360 m/s mất ~8% tốc độ sau
+ * 50 m; 5.56 880 m/s còn ~640 m/s ở 300 m (k thật ≈ 0,001); .300 WM 945 m/s còn ~790 m/s ở 250 m.
+ * Đạn pháo, rocket (projectileAt, flightTime) nặng, hệ số cản tương đối nhỏ: vẫn bay không cản như cũ.
+ */
+export const BULLET_DRAG = { slow: 350, slowK: 0.0016, fast: 950, fastK: 0.0007 } as const;
+
+/** Hệ số cản k (1/m) của đạn có sơ tốc `velocity` (xem BULLET_DRAG). */
+export function bulletDragOf(velocity: number): number {
+  const D = BULLET_DRAG;
+  const u = Math.max(0, Math.min(1, (velocity - D.slow) / (D.fast - D.slow)));
+  return D.slowK + (D.fastK - D.slowK) * u;
+}
+
+/** Tốc độ (m/s) của đạn sơ tốc `velocity` sau khi bay `s` mét: v0·e^(−k·s). */
+export function bulletSpeed(velocity: number, s: number): number {
+  return velocity * Math.exp(-bulletDragOf(velocity) * s);
+}
+
+/** Thời gian (giây) đạn súng bộ binh bay hết `s` mét có lực cản: t = (e^(k·s) − 1) / (k·v0). */
+export function bulletTime(velocity: number, s: number): number {
+  const k = bulletDragOf(velocity);
+  return (Math.exp(k * s) - 1) / (k * velocity);
+}
+
+/** Phần động năng còn lại (0–1) sau `s` mét: (v/v0)² = e^(−2k·s). */
+export function bulletEnergy(velocity: number, s: number): number {
+  return Math.exp(-2 * bulletDragOf(velocity) * s);
+}
+
+/**
  * Điểm trên đường đạn sau khi đi được `s` mét theo hướng bắn `d` (vector đơn vị) từ `o`: bay thẳng theo hướng bắn
- * và rơi dần xuống do trọng lực (rơi g·t²/2 với t = s / sơ tốc), càng xa rơi càng nhanh. Server và máy người bắn tính
- * cùng một hàm nên kiểm tra trúng đích khớp nhau.
+ * và rơi dần xuống do trọng lực (rơi g·t²/2 với t là thời gian bay có lực cản, `bulletTime`): đạn chậm dần nên càng
+ * xa rơi càng nhanh. Server và máy người bắn tính cùng một hàm nên kiểm tra trúng đích khớp nhau.
  */
 export function bulletAt(o: readonly [number, number, number], d: readonly [number, number, number], velocity: number, s: number): [number, number, number] {
-  const t = s / velocity;
+  const t = bulletTime(velocity, s);
   return [o[0] + d[0] * s, o[1] + d[1] * s - 0.5 * BULLET_GRAVITY * t * t, o[2] + d[2] * s];
 }
 
-/** Đạn rơi bao nhiêu mét so với đường thẳng khi đã bay `s` mét. */
+/** Đạn rơi bao nhiêu mét so với đường thẳng khi đã bay `s` mét (có lực cản). */
 export function bulletDrop(velocity: number, s: number): number {
-  const t = s / velocity;
+  const t = bulletTime(velocity, s);
   return 0.5 * BULLET_GRAVITY * t * t;
 }
 
@@ -191,16 +225,18 @@ export function flightDistance(velocity: number, t: number, boost?: Boost): numb
   return velocity * tb + 0.5 * boost.accel * tb * tb + (t - tb) * boost.vmax;
 }
 
-/** Như `bulletAt` nhưng tính cả động cơ rocket: rơi g·t²/2 với t là thời gian bay thật tới quãng `s`. */
+/**
+ * Đạn pháo, rocket: rơi g·t²/2 với t là thời gian bay thật tới quãng `s` (rocket tính cả động cơ, `flightTime`). Không
+ * có lực cản (đạn nặng, quãng bay ngắn so với hệ số cản), khác `bulletAt` của đạn súng bộ binh.
+ */
 export function projectileAt(o: readonly [number, number, number], d: readonly [number, number, number], velocity: number, s: number, boost?: Boost): [number, number, number] {
-  if (!boost) return bulletAt(o, d, velocity, s);
   const t = flightTime(velocity, s, boost);
   return [o[0] + d[0] * s, o[1] + d[1] * s - 0.5 * BULLET_GRAVITY * t * t, o[2] + d[2] * s];
 }
 
-/** Đạn của khẩu này rơi bao nhiêu mét ở cự ly `s` (rocket tính cả tăng tốc). */
+/** Đạn của khẩu này rơi bao nhiêu mét ở cự ly `s` (rocket tính cả tăng tốc, đạn thường có lực cản như `bulletAt`). */
 export function weaponDrop(def: Pick<WeaponDef, "velocity" | "boost">, s: number): number {
-  const t = flightTime(def.velocity, s, def.boost);
+  const t = def.boost ? flightTime(def.velocity, s, def.boost) : bulletTime(def.velocity, s);
   return 0.5 * BULLET_GRAVITY * t * t;
 }
 
@@ -466,7 +502,7 @@ export const KILL_REWARD = 800;
 export const MAX_HP = 100;
 
 /** Sát thương giảm theo khoảng cách: đủ trong tầm, giảm dần còn một nửa ở gấp đôi tầm. */
-export function falloff(def: WeaponDef, distance: number): number {
+export function falloff(def: Pick<WeaponDef, "range">, distance: number): number {
   if (distance <= def.range) return 1;
   return Math.max(0.5, 1 - ((distance - def.range) / def.range) * 0.5);
 }

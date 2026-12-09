@@ -18,22 +18,31 @@ export function caliberOf(def: Pick<WeaponDef, "ammo" | "pellets">): Caliber {
   return "light";
 }
 
-/** Đạn cỡ này xuyên được tấm dày tối đa chừng này mét (đo dọc đường đạn bên trong tấm). */
-export const PEN_THICK: Record<Caliber, number> = { heavy: 0.5, rifle: 0.45, light: 0.3, pellet: 0.2 };
+/**
+ * Sức xuyên của cỡ đạn (SERVER-RULES-1209), đo bằng mét "gỗ tương đương": đạn đi qua vật liệu tốn sức xuyên bằng
+ * quãng đi trong vật liệu nhân hệ số cứng của vật liệu (`PEN_MAT`); tốn quá sức xuyên thì găm lại. 7.62 / .300 khoẻ
+ * nhất, 5.56 sau đó, đạn súng lục / tiểu liên yếu, viên chì shotgun yếu nhất.
+ */
+export const PEN_THICK: Record<Caliber, number> = { heavy: 0.75, rifle: 0.6, light: 0.3, pellet: 0.15 };
 
 /** Tấm kim loại mỏng hơn chừng này (m) là tôn, vách thép mỏng: súng trường xuyên được. */
 export const SHEET_METAL = 0.12;
 
 /**
- * Phần sát thương còn lại sau khi xuyên một lớp vật liệu (0: đạn găm lại). Theo kế hoạch: vách gỗ mỏng, tôn, biển báo
- * thì đạn súng trường đi qua gần như nguyên vẹn; vữa ăn bớt; đạn súng lục / tiểu liên yếu hơn nhiều; bao cát, gạch,
- * bê tông dày, đá thì chặn hẳn.
+ * Hệ số cứng của vật liệu khi đạn xuyên (SERVER-RULES-1209). `perM`: mỗi mét đi trong vật liệu tốn chừng ấy mét gỗ
+ * tương đương. `fixed`: tấm mỏng thật (tôn, biển báo) mà hộp trên bản đồ vẽ dày hơn thật, nên tốn cố định chừng ấy, bất
+ * kể hộp dày bao nhiêu. Vật liệu không có ở đây (bê tông dày, đá, bao cát, thép dày, thân tàu, đường, lưới rào) chặn hẳn;
+ * lưới rào thì đạn vốn bay qua (`bulletPasses`). Tường trên bản đồ dày 0,25 m: gỗ, vữa thì súng trường, súng lục xuyên (yếu đi),
+ * viên chì chỉ qua vách gỗ mỏng hơn; gạch chỉ đạn 7.62 / .300 qua được; bê tông 0,25 m không đạn nào qua (tấm 10 cm thì đạn nặng qua, yếu hẳn).
  */
-const PEN_TABLE: Partial<Record<BoxMat | "sheet", Record<Caliber, number>>> = {
-  wood: { heavy: 1, rifle: 1, light: 0.7, pellet: 0.45 },
-  sign: { heavy: 1, rifle: 1, light: 0.75, pellet: 0.5 },
-  plaster: { heavy: 0.9, rifle: 0.8, light: 0.5, pellet: 0 },
-  sheet: { heavy: 0.9, rifle: 0.8, light: 0, pellet: 0 },
+export const PEN_MAT: Partial<Record<BoxMat | "sheet", { perM?: number; fixed?: number }>> = {
+  wood: { perM: 0.6 },
+  plaster: { perM: 1 },
+  roof: { perM: 1.5 },
+  brick: { perM: 2.6 },
+  concrete: { perM: 6.5 },
+  sign: { fixed: 0.08 },
+  sheet: { fixed: 0.2 },
 };
 
 /** Vật liệu của khối khi xét xuyên đạn (kim loại đủ mỏng là "tôn"). */
@@ -42,15 +51,29 @@ function penMat(b: BattleBox): BoxMat | "sheet" {
   return b.mat;
 }
 
-/** Phần sát thương còn lại khi đạn cỡ `cal` xuyên qua khối `b` dày `thick` mét theo đường đạn (0: không xuyên). */
-export function penetration(b: BattleBox, cal: Caliber, thick: number): number {
-  if (thick > PEN_THICK[cal]) return 0;
-  return PEN_TABLE[penMat(b)]?.[cal] ?? 0;
+/** Sức xuyên (mét gỗ tương đương) đạn tốn khi đi `thick` mét trong khối `b`; Infinity nếu vật liệu chặn hẳn. */
+export function penCost(b: BattleBox, thick: number): number {
+  const m = PEN_MAT[penMat(b)];
+  if (!m) return Infinity;
+  return m.fixed ?? (m.perM ?? Infinity) * Math.max(0, thick);
 }
 
-/** Khối này có thể cho đạn (cỡ nào đó) xuyên không, bất kể độ dày. */
+/**
+ * Phần sát thương còn lại khi đạn cỡ `cal` xuyên qua khối `b` dày `thick` mét theo đường đạn (0: đạn găm lại). Đạn mất
+ * động năng đúng bằng phần sức xuyên đã tốn, sát thương theo căn bậc hai năng lượng còn lại: √(1 − tốn / sức xuyên).
+ */
+export function penetration(b: BattleBox, cal: Caliber, thick: number): number {
+  const cost = penCost(b, thick);
+  const cap = PEN_THICK[cal];
+  if (!(cost < cap)) return 0;
+  return Math.sqrt(1 - cost / cap);
+}
+
+/** Khối này có thể cho đạn cỡ `cal` xuyên không, bất kể độ dày (tấm cố định thì xét luôn sức xuyên). */
 export function penetrableBy(b: BattleBox, cal: Caliber): boolean {
-  return (PEN_TABLE[penMat(b)]?.[cal] ?? 0) > 0;
+  const m = PEN_MAT[penMat(b)];
+  if (!m) return false;
+  return m.fixed === undefined || m.fixed < PEN_THICK[cal];
 }
 
 // ---------------------------------------------------------------------------- đạn nảy

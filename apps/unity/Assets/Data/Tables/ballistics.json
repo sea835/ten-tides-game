@@ -1,12 +1,35 @@
 {
   "BULLET_GRAVITY": 9.81,
   "PEN_DAMAGE": 0.6,
-  "PEN_MAX": 0.45,
+  "PEN_MAT": {
+    "brick": {
+      "perM": 2.6
+    },
+    "concrete": {
+      "perM": 6.5
+    },
+    "plaster": {
+      "perM": 1
+    },
+    "roof": {
+      "perM": 1.5
+    },
+    "sheet": {
+      "fixed": 0.2
+    },
+    "sign": {
+      "fixed": 0.08
+    },
+    "wood": {
+      "perM": 0.6
+    }
+  },
+  "PEN_MAX": 0.6,
   "PEN_THICK": {
-    "heavy": 0.5,
+    "heavy": 0.75,
     "light": 0.3,
-    "pellet": 0.2,
-    "rifle": 0.45
+    "pellet": 0.15,
+    "rifle": 0.6
   },
   "RICOCHET": {
     "damage": 0.5,
@@ -18,6 +41,7 @@
   "_skipped": [
     "boxNormalAt",
     "caliberOf",
+    "penCost",
     "penetrableBy",
     "penetration",
     "ricochet",

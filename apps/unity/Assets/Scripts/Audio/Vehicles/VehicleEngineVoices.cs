@@ -1,0 +1,332 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TenTides.Audio
+{
+    /// <summary>
+    /// Quản lý vòng lặp tiếng máy của mọi phương tiện (xe, thuyền, trực thăng, tàu, máy bay) trên kho vòng của AudioEngine.
+    /// Mỗi khung: các Driver gọi Submit cho từng phương tiện, rồi EndFrame một lần. EndFrame chia ngân sách
+    /// (VehicleEngineBudget), tạo/dừng vòng, cập nhật mức + cao độ theo vòng tua, Doppler, lọc thấp khi ngồi trong.
+    /// </summary>
+    public sealed class VehicleEngineVoices
+    {
+        private sealed class Voice
+        {
+            public string Key;
+            public VehicleEngineModel Model;
+            public readonly MotionTracker Motion = new MotionTracker();
+            public readonly EngineCandidate Cand = new EngineCandidate();
+            public EngineDetail Detail;
+            public SampleLoop Basic, Idle, Rev, Track;
+            public int Stamp;
+            public Vector3 Position;
+            public EngineFrame Frame;
+        }
+
+        private readonly AudioEngine _engine;
+        private readonly Dictionary<string, Voice> _voices = new Dictionary<string, Voice>(32);
+        private readonly List<EngineCandidate> _cands = new List<EngineCandidate>(32);
+        private readonly List<Voice> _submitted = new List<Voice>(32);
+        private readonly List<string> _drop = new List<string>(8);
+        private readonly HashSet<string> _missingGroups = new HashSet<string>();
+        private readonly MotionTracker _listenerMotion = new MotionTracker();
+        private int _stamp;
+
+        /// <summary>Số vòng lặp đang chiếm kho vòng.</summary>
+        public int ActiveLoops { get; private set; }
+        public int VoiceCount => _voices.Count;
+        /// <summary>Số xe được Submit ở khung gần nhất.</summary>
+        public int SubmittedCount => _submitted.Count;
+
+        public VehicleEngineVoices(AudioEngine engine)
+        {
+            _engine = engine;
+        }
+
+        public EngineDetail DetailOf(string key)
+        {
+            return _voices.TryGetValue(key, out Voice v) ? v.Detail : EngineDetail.None;
+        }
+
+        /// <summary>Chép các vòng đang sống của một phương tiện vào `into` (cho test và chẩn đoán). Trả về số vòng.</summary>
+        public int CopyLoops(string key, List<SampleLoop> into)
+        {
+            if (into == null || !_voices.TryGetValue(key, out Voice v))
+            {
+                return 0;
+            }
+
+            int n = 0;
+            if (Alive(v.Basic)) { into.Add(v.Basic); n++; }
+            if (Alive(v.Idle)) { into.Add(v.Idle); n++; }
+            if (Alive(v.Rev)) { into.Add(v.Rev); n++; }
+            if (Alive(v.Track)) { into.Add(v.Track); n++; }
+            return n;
+        }
+
+        public bool TryGetModel(string key, out VehicleEngineModel model)
+        {
+            if (_voices.TryGetValue(key, out Voice v))
+            {
+                model = v.Model;
+                return true;
+            }
+
+            model = null;
+            return false;
+        }
+
+        /// <summary>Báo một phương tiện còn máy chạy ở khung này (vị trí thế giới Unity).</summary>
+        public void Submit(string key, EngineKind kind, Vector3 position, in EngineFrame frame)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return;
+            }
+
+            if (!_voices.TryGetValue(key, out Voice v) || v.Model.Profile.Kind != kind)
+            {
+                if (v != null)
+                {
+                    StopAllLoops(v);
+                }
+
+                v = new Voice { Key = key, Model = new VehicleEngineModel(VehicleEngineProfile.For(kind)) };
+                _voices[key] = v;
+            }
+
+            if (v.Stamp == _stamp + 1)
+            {
+                return; // đã Submit trong khung này
+            }
+
+            v.Stamp = _stamp + 1;
+            v.Position = position;
+            v.Frame = frame;
+            _submitted.Add(v);
+        }
+
+        public void EndFrame(float dt)
+        {
+            _stamp++;
+            if (_engine == null)
+            {
+                _submitted.Clear();
+                return;
+            }
+
+            Vector3 listener = _engine.ListenerPosition;
+            _listenerMotion.Step(listener, dt);
+
+            _cands.Clear();
+            for (int i = 0; i < _submitted.Count; i++)
+            {
+                Voice v = _submitted[i];
+                VehicleEngineProfile p = v.Model.Profile;
+                EngineCandidate c = v.Cand;
+                c.Key = v.Key;
+                c.Kind = p.Kind;
+                c.Local = v.Frame.Local;
+                c.Distance = c.Local ? 0f : Vector3.Distance(v.Position, listener);
+                c.Hearing = p.Hearing;
+                c.Previous = v.Detail;
+                _cands.Add(c);
+            }
+
+            VehicleEngineBudget.Plan(_cands);
+
+            int loops = 0;
+            for (int i = 0; i < _submitted.Count; i++)
+            {
+                Voice v = _submitted[i];
+                v.Motion.Step(v.Position, dt);
+                EngineMix mix = v.Model.Step(dt, v.Frame);
+                EngineDetail want = v.Cand.Detail;
+                ApplyDetail(v, want, v.Cand.Loops);
+                UpdateLoops(v, in mix, listener);
+                loops += CountLoops(v);
+            }
+
+            // Phương tiện không còn Submit (đã xoá/nổ/ra khỏi tầm quan tâm): dừng vòng và quên.
+            foreach (KeyValuePair<string, Voice> kv in _voices)
+            {
+                if (kv.Value.Stamp != _stamp)
+                {
+                    _drop.Add(kv.Key);
+                }
+            }
+
+            for (int i = 0; i < _drop.Count; i++)
+            {
+                StopAllLoops(_voices[_drop[i]]);
+                _voices.Remove(_drop[i]);
+            }
+
+            _drop.Clear();
+            _submitted.Clear();
+            ActiveLoops = loops;
+        }
+
+        /// <summary>Dừng mọi vòng và quên mọi phương tiện (rời phòng, đổi trận).</summary>
+        public void StopAll()
+        {
+            foreach (KeyValuePair<string, Voice> kv in _voices)
+            {
+                StopAllLoops(kv.Value);
+            }
+
+            _voices.Clear();
+            _submitted.Clear();
+            ActiveLoops = 0;
+        }
+
+        private static int CountLoops(Voice v)
+        {
+            return (Alive(v.Basic) ? 1 : 0) + (Alive(v.Idle) ? 1 : 0) + (Alive(v.Rev) ? 1 : 0) + (Alive(v.Track) ? 1 : 0);
+        }
+
+        private static bool Alive(SampleLoop l) => l != null && !l.IsDisposed && !l.IsStopped;
+
+        private void ApplyDetail(Voice v, EngineDetail want, int budgetLoops)
+        {
+            VehicleEngineProfile p = v.Model.Profile;
+            if (want == EngineDetail.Full)
+            {
+                bool ok = EnsureLoop(ref v.Idle, p.IdleGroup, null);
+                if (ok && p.RevGroup != null) ok = EnsureLoop(ref v.Rev, p.RevGroup, null);
+                bool wantTrack = p.TrackGroup != null && budgetLoops >= 3;
+                if (ok && wantTrack) EnsureLoop(ref v.Track, p.TrackGroup, null);
+                else StopLoop(ref v.Track);
+                if (!ok)
+                {
+                    // Thiếu mẫu tổng hợp (thư viện chưa nạp): lùi về vòng đơn.
+                    StopLoop(ref v.Idle);
+                    StopLoop(ref v.Rev);
+                    StopLoop(ref v.Track);
+                    want = EngineDetail.Basic;
+                }
+                else
+                {
+                    StopLoop(ref v.Basic);
+                }
+            }
+
+            if (want == EngineDetail.Basic)
+            {
+                if (EnsureLoop(ref v.Basic, p.BasicGroup, p.BasicIds))
+                {
+                    StopLoop(ref v.Idle);
+                    StopLoop(ref v.Rev);
+                    StopLoop(ref v.Track);
+                }
+                else if (p.IdleGroup != null)
+                {
+                    // Không có mẫu thật: dùng lớp tổng hợp làm vòng đơn.
+                    EnsureLoop(ref v.Idle, p.IdleGroup, null);
+                }
+            }
+
+            if (want == EngineDetail.None)
+            {
+                StopAllLoops(v);
+            }
+
+            v.Detail = want;
+        }
+
+        private bool EnsureLoop(ref SampleLoop slot, string group, int[] ids)
+        {
+            if (Alive(slot))
+            {
+                return true;
+            }
+
+            slot = null;
+            if (string.IsNullOrEmpty(group) || _missingGroups.Contains(group))
+            {
+                return false;
+            }
+
+            if (!_engine.Bank.HasGroup(group))
+            {
+                _missingGroups.Add(group);
+                return false;
+            }
+
+            SampleLoop loop = _engine.CreateLoop(group, Bus.Sfx, ids);
+            if (loop == null)
+            {
+                // Kho vòng đầy hoặc mẫu chưa nạp: thử lại khung sau (không đánh dấu thiếu).
+                return false;
+            }
+
+            slot = loop;
+            return true;
+        }
+
+        private static void StopLoop(ref SampleLoop slot)
+        {
+            if (slot != null)
+            {
+                slot.Stop();
+                slot = null;
+            }
+        }
+
+        private static void StopAllLoops(Voice v)
+        {
+            StopLoop(ref v.Basic);
+            StopLoop(ref v.Idle);
+            StopLoop(ref v.Rev);
+            StopLoop(ref v.Track);
+            v.Detail = EngineDetail.None;
+        }
+
+        private void UpdateLoops(Voice v, in EngineMix mix, Vector3 listener)
+        {
+            VehicleEngineProfile p = v.Model.Profile;
+            bool local = v.Frame.Local;
+            Vector3? at = local ? (Vector3?)null : v.Position;
+            float dop = local ? 1f : DopplerMath.Factor(v.Position, v.Motion.Velocity, listener, _listenerMotion.Velocity, p.Doppler);
+            float hearing = p.Hearing;
+
+            if (Alive(v.Basic))
+            {
+                v.Basic.Set(mix.BasicLevel, mix.BasicRate * dop, at, hearing);
+                Muffle(v.Basic, local, p);
+            }
+
+            if (Alive(v.Idle))
+            {
+                // Lớp tổng hợp làm vòng đơn (khi thiếu mẫu thật) dùng mức/rate của vòng đơn.
+                bool solo = !Alive(v.Rev) && v.Detail == EngineDetail.Basic;
+                v.Idle.Set(solo ? mix.BasicLevel : mix.IdleLevel, (solo ? mix.BasicRate : mix.IdleRate) * dop, at, hearing);
+                Muffle(v.Idle, local, p);
+            }
+
+            if (Alive(v.Rev))
+            {
+                v.Rev.Set(mix.RevLevel, mix.RevRate * dop, at, hearing);
+                Muffle(v.Rev, local, p);
+            }
+
+            if (Alive(v.Track))
+            {
+                v.Track.Set(mix.TrackLevel, mix.TrackRate, at, Mathf.Min(hearing, VehicleEngineBudget.TrackRange * 1.5f));
+                Muffle(v.Track, local, p);
+            }
+        }
+
+        /// <summary>
+        /// Ngồi trong phương tiện thì lọc thấp. SampleLoop.Tick kéo cutoff về 20 kHz với vòng không có vị trí,
+        /// nên đặt lại ngay sau Tick (Driver chạy ở LateUpdate, sau AudioEngine.Update).
+        /// </summary>
+        private static void Muffle(SampleLoop loop, bool local, VehicleEngineProfile p)
+        {
+            if (local && loop.LowPass != null)
+            {
+                loop.LowPass.cutoffFrequency = p.CabinCutoff;
+            }
+        }
+    }
+}

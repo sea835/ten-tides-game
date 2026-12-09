@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text.Json;
 using NUnit.Framework;
 using TenTides.Core.Combat;
+using TenTides.Core.Fire;
+using TenTides.Core.Weapons;
 
 namespace TenTides.Core.Tests
 {
@@ -66,7 +68,36 @@ namespace TenTides.Core.Tests
             Assert.That(Hitbox.SlackDown, Is.EqualTo(Num(h.GetProperty("slackDown"))).Within(Tol));
             Assert.That(Hitbox.SlackUp, Is.EqualTo(Num(h.GetProperty("slackUp"))).Within(Tol));
             Assert.That(Hitbox.WallSlack, Is.EqualTo(Num(h.GetProperty("wallSlack"))).Within(Tol));
+            // Luật 09/12 (SERVER-RULES-1209): lực cản, hệ số bộ phận, ranh giới bộ phận, mốc năng lượng.
+            var dg = k.GetProperty("bulletDrag");
+            Assert.That(BulletPhysics.DragSlow, Is.EqualTo(Num(dg.GetProperty("slow"))).Within(Tol));
+            Assert.That(BulletPhysics.DragSlowK, Is.EqualTo(Num(dg.GetProperty("slowK"))).Within(Tol));
+            Assert.That(BulletPhysics.DragFast, Is.EqualTo(Num(dg.GetProperty("fast"))).Within(Tol));
+            Assert.That(BulletPhysics.DragFastK, Is.EqualTo(Num(dg.GetProperty("fastK"))).Within(Tol));
+            Assert.That(Wounds.EnergyFull, Is.EqualTo(Num(k.GetProperty("energyFull"))).Within(Tol));
+            var zm = k.GetProperty("zoneMult");
+            foreach (Caliber cal in Enum.GetValues(typeof(Caliber)))
+            {
+                var row = zm.GetProperty(cal.ToString().ToLowerInvariant());
+                foreach (HitZone z in new[] { HitZone.Neck, HitZone.Chest, HitZone.Stomach, HitZone.Arm, HitZone.Leg })
+                    Assert.That(Wounds.TableMult(cal, z), Is.EqualTo(Num(row.GetProperty(z.ToString().ToLowerInvariant()))).Within(Tol), $"{cal} {z}");
+            }
+            var zg = k.GetProperty("zoneGeometry");
+            Assert.That(Wounds.NeckY, Is.EqualTo(Num(zg.GetProperty("neck"))).Within(Tol));
+            Assert.That(Wounds.ChestY, Is.EqualTo(Num(zg.GetProperty("chest"))).Within(Tol));
+            Assert.That(Wounds.StomachY, Is.EqualTo(Num(zg.GetProperty("stomach"))).Within(Tol));
+            Assert.That(Wounds.ArmSide, Is.EqualTo(Num(zg.GetProperty("arm"))).Within(Tol));
+            Assert.That(Wounds.ArmLow, Is.EqualTo(Num(zg.GetProperty("armLow"))).Within(Tol));
+            Assert.That(Wounds.ProneChest, Is.EqualTo(Num(zg.GetProperty("proneChest"))).Within(Tol));
+            Assert.That(Wounds.ProneStomach, Is.EqualTo(Num(zg.GetProperty("proneStomach"))).Within(Tol));
+            Assert.That(Wounds.ProneNeck, Is.EqualTo(Num(zg.GetProperty("proneNeck"))).Within(Tol));
         }
+
+        [Test]
+        public void DragGroup() => RunGroup("bulletDragOf", "bulletSpeed", "bulletTime", "bulletEnergy");
+
+        [Test]
+        public void WoundsGroup() => RunGroup("hitZone", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage");
 
         [Test]
         public void RayFamilyGroup() => RunGroup("raycastBoxes", "raycastBoxesHit", "bulletThrough", "boxSpan");
@@ -79,7 +110,7 @@ namespace TenTides.Core.Tests
 
         [Test]
         public void PenetrationGroup() =>
-            RunGroup("penetration", "penetrableBy", "penetrable", "bulletPasses", "boxDurability", "bulletWallFactor", "caliberOf");
+            RunGroup("penetration", "penetrableBy", "penetrable", "penCost", "bulletPasses", "boxDurability", "bulletWallFactor", "caliberOf");
 
         [Test]
         public void BulletPhysicsGroup() =>
@@ -95,6 +126,8 @@ namespace TenTides.Core.Tests
                 "boxAt", "insideBox", "pointInBox", "boxesNear", "deckTop", "penetration", "penetrableBy", "penetrable",
                 "bulletPasses", "boxDurability", "bulletWallFactor", "caliberOf", "bulletAt", "bulletDrop", "bulletSteps",
                 "flightTime", "flightDistance", "projectileAt", "weaponDrop", "hitboxHeight", "hitPart",
+                "bulletDragOf", "bulletSpeed", "bulletTime", "bulletEnergy", "penCost",
+                "hitZone", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage",
             };
             var unknown = _cases.Select(c => c.GetProperty("fn").GetString()).Where(f => !known.Contains(f)).Distinct().ToList();
             Assert.That(unknown, Is.Empty);
@@ -218,6 +251,40 @@ namespace TenTides.Core.Tests
                     string got = BulletPhysics.HitPartOf(Bool(c, "claimHead"), Num(c, "py"), Num(c, "targetY"), Bool(c, "crouch")).ToString().ToLowerInvariant();
                     return got == exp.GetString() ? null : $"got {got} want {exp.GetString()}";
                 }
+                case "bulletDragOf":
+                    return NumErr(BulletPhysics.BulletDragOf(Num(c, "v")), exp);
+                case "bulletSpeed":
+                    return NumErr(BulletPhysics.BulletSpeed(Num(c, "v"), Num(c, "s")), exp);
+                case "bulletTime":
+                    return NumErr(BulletPhysics.BulletTime(Num(c, "v"), Num(c, "s")), exp);
+                case "bulletEnergy":
+                    return NumErr(BulletPhysics.BulletEnergy(Num(c, "v"), Num(c, "s")), exp);
+                case "penCost":
+                    return NumErr(Ballistics.PenCost(ParseBox(c.GetProperty("box")), Num(c, "thick")), exp);
+                case "hitZone":
+                {
+                    var pe = c.GetProperty("pose");
+                    var pose = new BodyPose
+                    {
+                        X = Num(pe, "x"), Y = Num(pe, "y"), Z = Num(pe, "z"), RotY = Num(pe, "rotY"),
+                        Crouch = Bool(pe, "crouch"), Prone = Bool(pe, "prone"), Lean = Num(pe, "lean"),
+                    };
+                    string got = Wounds.HitZoneOf(Vec(c, "p"), pose, Bool(c, "head")).ToString().ToLowerInvariant();
+                    return got == exp.GetString() ? null : $"got {got} want {exp.GetString()}";
+                }
+                case "zoneMult":
+                    return NumErr(Wounds.ZoneMult(WeaponOf(c), ZoneOf(c)), exp);
+                case "zoneArmor":
+                {
+                    string got = Wounds.ArmorOf(ZoneOf(c)) switch { ZoneArmor.Helmet => "helmet", ZoneArmor.Vest => "vest", _ => "none" };
+                    return got == exp.GetString() ? null : $"got {got} want {exp.GetString()}";
+                }
+                case "energyFactor":
+                    return NumErr(Wounds.EnergyFactor(Num(c, "v"), Num(c, "s")), exp);
+                case "damageAt":
+                    return NumErr(Wounds.DamageAt(WeaponOf(c), Num(c, "s")), exp);
+                case "shotDamage":
+                    return NumErr(Wounds.ShotDamage(WeaponOf(c), Num(c, "s"), ZoneOf(c), Num(c, "through")), exp);
                 default:
                     return "fn không rõ: " + fn;
             }
@@ -296,6 +363,25 @@ namespace TenTides.Core.Tests
 
         private static BoxMat Mat(JsonElement c, string name) =>
             (BoxMat)Enum.Parse(typeof(BoxMat), c.GetProperty(name).GetString(), true);
+
+        private static HitZone ZoneOf(JsonElement c) =>
+            (HitZone)Enum.Parse(typeof(HitZone), c.GetProperty("zone").GetString(), true);
+
+        /// <summary>Súng tối thiểu cho các hàm wounds (id, đạn, số viên, hệ số đầu, sát thương, tầm, sơ tốc).</summary>
+        private static WeaponDef WeaponOf(JsonElement c)
+        {
+            var w = c.GetProperty("weapon");
+            return new WeaponDef
+            {
+                Id = w.GetProperty("id").GetString(),
+                Ammo = w.GetProperty("ammo").GetString(),
+                Pellets = Int(w, "pellets"),
+                Headshot = Num(w, "headshot"),
+                Damage = Num(w, "damage"),
+                Range = Num(w, "range"),
+                Velocity = Num(w, "velocity"),
+            };
+        }
 
         private static Boost? BoostOf(JsonElement c)
         {

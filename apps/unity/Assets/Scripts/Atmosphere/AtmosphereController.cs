@@ -2,6 +2,7 @@ using System;
 using TenTides.Map;
 using TenTides.Net;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -28,6 +29,8 @@ namespace TenTides.AtmosphereView
         [SerializeField] private Shader terrainSnowShader;
         [SerializeField] private Shader lightningShader;
         [SerializeField] private ReflectionProbe reflectionProbe;
+        [Tooltip("Hidden/TenTides/HeightFog (sương theo độ cao); trống thì nạp Resources/TenTidesHeightFog.mat")]
+        [SerializeField] private Shader heightFogShader;
 
         /// <summary>
         /// Nhân độ sáng mặt trời/trăng của web khi đưa vào URP: AgX LUT nắn vùng sáng cao (cát/nắng) mềm hơn
@@ -47,6 +50,9 @@ namespace TenTides.AtmosphereView
         private static readonly int SnowCoverId = Shader.PropertyToID("_SnowCover");
         private static readonly int GrassWindId = Shader.PropertyToID("_GrassWind");
         private static readonly int SkyFlashId = Shader.PropertyToID("_Flash");
+        private static readonly int WetnessId = Shader.PropertyToID("_TT_Wetness");
+        private static readonly int RainId = Shader.PropertyToID("_TT_Rain");
+        private static readonly int WindId = Shader.PropertyToID("_TT_Wind");
 
         private VolumeProfile _runtimeProfile;
         private Material _sky;
@@ -69,6 +75,18 @@ namespace TenTides.AtmosphereView
         private ProbeUpdateGate _probeGate;
         private int _ambientUpdateCount;
         private int _probeUpdateCount;
+
+        // Môi trường (B-VIS-2..5): gió, độ ướt, sương theo độ cao, vật liệu ướt/cây lắc của bản đồ đang chơi.
+        private readonly WetSurfaces _wetSurfaces = new WetSurfaces();
+        private readonly VegetationWind _vegetationWind = new VegetationWind();
+        private LoadedMap _manualMap;
+        private bool _hasManualMap;
+        private bool _fogHooked;
+        private bool _fogTried;
+        private float _wetness;
+        private float _windTime;
+        private WindSample _wind;
+        private FogSettings _fog;
 
         // Trạng thái sét: thời điểm đánh gần nhất, lần kế tiếp, độ mạnh, và tia gần có hiện lưới không.
         private float _flashAt = -10f;
@@ -95,10 +113,49 @@ namespace TenTides.AtmosphereView
         public ReflectionProbe SkyProbe => reflectionProbe;
         public int AmbientUpdateCount => _ambientUpdateCount;
         public int ProbeUpdateCount => _probeUpdateCount;
+        /// <summary>Độ ướt bề mặt 0–1 đang áp (theo mưa, ướt nhanh khô chậm).</summary>
+        public float Wetness => _wetness;
+        /// <summary>Gió tức thời đang áp cho cỏ, cây, hạt mưa/bụi/tuyết.</summary>
+        public WindSample Wind => _wind;
+        /// <summary>Thông số sương theo độ cao đang áp.</summary>
+        public FogSettings Fog => _fog;
+        /// <summary>Vật liệu bản đồ đang được làm ướt (bản sao).</summary>
+        public WetSurfaces WetSurfaces => _wetSurfaces;
+        public VegetationWind VegetationWind => _vegetationWind;
+        /// <summary>Sương theo độ cao đang thay sương Linear cho vật đục (pass Render Graph đã cắm).</summary>
+        public bool HeightFogActive => _fogHooked && HeightFogHook.Enabled;
 
         private void OnEnable()
         {
             Wire();
+        }
+
+        private void OnDisable()
+        {
+            ReleaseEnvironment();
+        }
+
+        /// <summary>Gỡ pass sương, trả vật liệu bản đồ về gốc (gọi khi tắt/huỷ; Wire cắm lại khi bật).</summary>
+        private void ReleaseEnvironment()
+        {
+            if (_fogHooked)
+            {
+                HeightFogHook.Unregister();
+                _fogHooked = false;
+            }
+            _fogTried = false;
+            _wetSurfaces.Restore();
+            _vegetationWind.Restore();
+        }
+
+        /// <summary>
+        /// Dùng bản đồ này cho mặt ướt/cây lắc/độ cao sương thay vì RoomMapLoader.CurrentMap (dựng ảnh, test).
+        /// Null: quay lại RoomMapLoader.
+        /// </summary>
+        public void BindMap(LoadedMap map)
+        {
+            _manualMap = map;
+            _hasManualMap = map != null;
         }
 
         /// <summary>
@@ -107,6 +164,11 @@ namespace TenTides.AtmosphereView
         /// </summary>
         private void Wire()
         {
+            if (!_fogHooked && !_fogTried)
+            {
+                _fogTried = true;
+                _fogHooked = HeightFogHook.Register(heightFogShader);
+            }
             if (_wired) return;
             _wired = true;
             if (netClient == null) netClient = FindFirstObjectByType<NetClient>();
@@ -125,8 +187,8 @@ namespace TenTides.AtmosphereView
             }
             if (viewCamera == null) viewCamera = Camera.main;
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
-            if (terrainSnowShader == null) terrainSnowShader = Shader.Find("TenTides/Terrain/SnowLit");
-            if (lightningShader == null) lightningShader = Shader.Find("TenTides/LightningBolt");
+            if (terrainSnowShader == null) terrainSnowShader = ShaderLibrary.Find(ShaderLibrary.SnowLitName);
+            if (lightningShader == null) lightningShader = ShaderLibrary.Find(ShaderLibrary.LightningBoltName);
             // Vòm trời: shader TenTides/Sky 1-pass (gradient, mặt trời, mây 2D cuộn, trăng/sao).
             if (_sky == null)
             {
@@ -136,7 +198,7 @@ namespace TenTides.AtmosphereView
                 }
                 else
                 {
-                    Shader sky = skyShader != null ? skyShader : (Shader.Find("TenTides/Sky") ?? Shader.Find("Skybox/Procedural"));
+                    Shader sky = skyShader != null ? skyShader : (ShaderLibrary.Find(ShaderLibrary.SkyName) ?? ShaderLibrary.Find(ShaderLibrary.SkyboxProceduralName));
                     if (sky != null) _sky = new Material(sky) { name = "Atmo_Sky" };
                 }
                 if (_sky != null) RenderSettings.skybox = _sky;
@@ -183,6 +245,7 @@ namespace TenTides.AtmosphereView
 
         private void OnDestroy()
         {
+            ReleaseEnvironment();
             if (_ownsProbe && reflectionProbe != null)
             {
                 if (RenderSettings.defaultReflectionMode == DefaultReflectionMode.Custom &&
@@ -228,6 +291,7 @@ namespace TenTides.AtmosphereView
             _biome = biome;
             _levels = AtmosphereMath.LevelsFor(weatherName, biome);
             _snowCover = _levels.Snow > 0.5f ? 1f : 0f;
+            _wetness = WetnessMath.Target(in _levels);
             _exposure = AtmosphereMath.ComputeWith(clock, _levels).ExposureTarget;
             Current = AtmosphereMath.ComputeWith(clock, _levels);
             ApplyInternal(Current, _levels, _exposure, forceProbes: true);
@@ -329,13 +393,23 @@ namespace TenTides.AtmosphereView
                 _sunFlare.enabled = flareGain > 0.02f;
             }
 
+            // Sương Linear của RenderSettings giữ như web cho vật trong suốt (hạt, khói); vật đục và bầu trời dùng sương
+            // theo độ cao (HeightFogHook tắt Linear cho chúng), nước sông tự tính cùng công thức.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = s.FogColor;
             RenderSettings.fogStartDistance = s.FogNear;
             RenderSettings.fogEndDistance = s.FogFar;
 
-            if (viewCamera != null) viewCamera.farClipPlane = s.CameraFar;
+            LoadedMap map = CurrentMap();
+            _wetSurfaces.Bind(map);
+            _vegetationWind.Bind(map);
+            float seaLevel = map != null && map.Meta != null ? map.Meta.seaLevel : 0f;
+            _fog = AtmosphereFog.Build(in s, in w, seaLevel);
+            bool heightFog = HeightFogActive;
+            AtmosphereFog.PushGlobals(in _fog, heightFog);
+
+            if (viewCamera != null) viewCamera.farClipPlane = heightFog ? _fog.CameraFar : s.CameraFar;
             if (_sky != null)
             {
                 Vector3 sunDir = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z).normalized;
@@ -413,15 +487,31 @@ namespace TenTides.AtmosphereView
             }
             if (_vignette != null) _vignette.intensity.value = VignetteIntensity;
 
-            float windStrength = 1f + 0.8f * w.Rain + 2.2f * w.Storm + 0.4f * w.Snow;
-            Shader.SetGlobalVector(GrassWindId, new Vector4(0.8f, 0.5f, 0.22f * windStrength, 0f));
+            // Gió theo thời tiết (WindMath): cỏ (_GrassWind: hướng, biên độ, độ giật), cây (biên độ vật liệu), hạt.
+            _wind = WindMath.Sample(in w, _windTime);
+            Vector2 windVel = _wind.Velocity;
+            Shader.SetGlobalVector(GrassWindId, new Vector4(_wind.Dir.x, _wind.Dir.y, WindMath.GrassAmplitude(_wind.Speed), _wind.Gustiness));
+            Shader.SetGlobalVector(WindId, new Vector4(windVel.x, windVel.y, _wind.Speed, _wind.Gust));
+            _vegetationWind.Apply(WindMath.VegetationScale(_wind.Speed));
+
+            // Mặt ướt: địa hình/cỏ/nước đọc biến toàn cục, vật liệu Lit của bản đồ đổi qua bản sao.
+            Shader.SetGlobalFloat(WetnessId, _wetness);
+            Shader.SetGlobalFloat(RainId, Mathf.Clamp01(w.Rain));
+            _wetSurfaces.Apply(_wetness, forceProbes);
 
             if (weather != null)
             {
                 Vector3 focus = viewCamera != null ? viewCamera.transform.position : Vector3.zero;
                 Vector3? camFwd = viewCamera != null ? viewCamera.transform.forward : (Vector3?)null;
-                weather.SetLevels(w, new Vector2(windStrength, 0.35f * windStrength), focus, camFwd);
+                // Hạt nhận nửa vận tốc gió (mưa nghiêng ≈ 10° trời quang, ≈ 20° khi bão giật).
+                weather.SetLevels(w, windVel * 0.5f, focus, camFwd);
             }
+        }
+
+        private LoadedMap CurrentMap()
+        {
+            if (_hasManualMap) return _manualMap;
+            return roomMapLoader != null ? roomMapLoader.CurrentMap : null;
         }
 
         private void ReadState()
@@ -443,6 +533,7 @@ namespace TenTides.AtmosphereView
             if (!_started)
             {
                 _levels = goal;
+                _wetness = WetnessMath.Target(in goal);
                 _exposure = AtmosphereMath.ComputeWith(_clock, _levels).ExposureTarget;
                 _started = true;
             }
@@ -457,6 +548,8 @@ namespace TenTides.AtmosphereView
             Current = AtmosphereMath.ComputeWith(_clock, _levels);
             _cloudDrift += dt * (0.012f + 0.05f * _levels.Storm);
             _snowCover = AtmosphereMath.SnowCoverStep(_snowCover, _levels.Snow, dt);
+            _wetness = WetnessMath.Step(_wetness, WetnessMath.Target(in _levels), dt);
+            _windTime += dt;
 
             float now = Application.isPlaying ? Time.time : Time.realtimeSinceStartup;
             if (_levels.Storm > 0.3f)

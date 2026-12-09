@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TenTides.Map;
 using TenTides.Net;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -197,10 +198,10 @@ namespace TenTides.NavalView
         {
             if (waterMaterialOverride != null) return waterMaterialOverride;
 
-            Shader shader = Shader.Find(ShaderName);
+            Shader shader = ShaderLibrary.ResolveOceanWater();
             if (shader == null)
             {
-                shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                shader = ShaderLibrary.ResolveLit();
                 var fallback = new Material(shader) { name = "NavalOceanFallbackMat" };
                 fallback.SetColor("_BaseColor", new Color(0.035f, 0.062f, 0.074f, 0.94f));
                 _ownedAssets.Add(fallback);

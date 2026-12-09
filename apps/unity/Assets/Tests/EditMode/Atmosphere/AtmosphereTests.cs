@@ -235,7 +235,10 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(RenderSettings.fogColor.r, Is.EqualTo(s.FogColor.r).Within(Tol));
             Assert.That(RenderSettings.fogColor.b, Is.EqualTo(s.FogColor.b).Within(Tol));
             Assert.That(RenderSettings.ambientMode, Is.EqualTo(AmbientMode.Custom));
-            Assert.That(cam.farClipPlane, Is.EqualTo(AtmosphereMath.FarForFog(s.FogFar)).Within(0.01f));
+            // Có sương theo độ cao (B-VIS-3) thì mặt phẳng xa lùi ra tới chỗ sương đã gần kín, không bao giờ gần hơn luật web.
+            float expectedFar = c.HeightFogActive ? AtmosphereFog.CameraFar(s.FogNear, s.FogFar) : AtmosphereMath.FarForFog(s.FogFar);
+            Assert.That(cam.farClipPlane, Is.EqualTo(expectedFar).Within(0.01f));
+            Assert.That(cam.farClipPlane, Is.GreaterThanOrEqualTo(AtmosphereMath.FarForFog(s.FogFar) - 0.01f));
             Assert.That(RenderSettings.skybox, Is.Not.Null, "vòm trời được dựng");
             Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.b).Within(Tol), "đỉnh trời ăn theo giờ");
             Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.r).Within(Tol), "chân trời ăn theo sương");

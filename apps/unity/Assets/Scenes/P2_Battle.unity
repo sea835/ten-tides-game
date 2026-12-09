@@ -1535,6 +1535,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &923142200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 923142202}
+  - component: {fileID: 923142201}
+  m_Layer: 0
+  m_Name: PsoWarmup
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &923142201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 923142200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c75a9449be08c4f0a8519f34dfe1b61c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.Bench::TenTides.Bench.PsoWarmup
+  graphicsStateCollection: {fileID: -6766982352335285333, guid: 797fcdaa1516540b38e4be48a56aa327, type: 3}
+  shaderVariantCollection: {fileID: 0}
+  waitPanelSettings: {fileID: 11400000, guid: 800ab9c437d5e4f069ffd9b95474f701, type: 2}
+  shaderVariantsPerFrame: 8
+  psoStatesPerFrame: 16
+  postWarmupSettleFrames: 3
+  showWaitOverlay: 1
+--- !u!4 &923142202
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 923142200}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &941048662
 GameObject:
   m_ObjectHideFlags: 0
@@ -4105,3 +4156,4 @@ SceneRoots:
   - {fileID: 643250772}
   - {fileID: 1985961147}
   - {fileID: 261651477}
+  - {fileID: 923142202}

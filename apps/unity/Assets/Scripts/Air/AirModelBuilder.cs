@@ -4,8 +4,10 @@ using TenTides.Core;
 using TenTides.Core.Air;
 using TenTides.Core.Vehicles;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
+using TenTides.StreakModels;
 
 namespace TenTides.AirView
 {
@@ -115,6 +117,7 @@ namespace TenTides.AirView
 
         private AirVehicleMeshes.HeliSet _heliMeshes;
         private AirVehicleMeshes.AaSet _aaMeshes;
+        private StreakModelKit _streakKit;
 
         public AirModelBuilder()
         {
@@ -235,15 +238,12 @@ namespace TenTides.AirView
         {
             EnsureMaterials();
             var root = new GameObject($"Air_uav_{id}");
-            AddCylinder("Body", root.transform, Vector3.zero, 0.28f, 5.0f, Quaternion.Euler(90f, 0f, 0f), _uavGreyMat, null);
-            AddBox("Wing", root.transform, new Vector3(0f, 0.15f, 0.20f), new Vector3(9.0f, 0.10f, 0.90f), Quaternion.identity, _uavGreyMat, null);
-            AddBox("Tail", root.transform, new Vector3(0f, 0.10f, -2.30f), new Vector3(2.60f, 0.08f, 0.50f), Quaternion.identity, _uavGreyMat, null);
-            AddBox("Fin", root.transform, new Vector3(0f, 0.50f, -2.30f), new Vector3(0.08f, 1.00f, 0.50f), Quaternion.identity, _uavGreyMat, null);
-            Renderer blink = AddSphere("Beacon", root.transform, new Vector3(0f, -0.40f, 0f), new Vector3(0.32f, 0.32f, 0.32f), Quaternion.identity, _uavBlinkMat, null);
+            _streakKit ??= StreakModelKit.Create(_ownedAssets);
+            GameObject blink = _streakKit.BuildUavInto(root.transform);
             return new UavVisualRefs
             {
                 Root = root,
-                BlinkLight = blink.gameObject,
+                BlinkLight = blink,
                 Phase = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
             };
         }
@@ -262,28 +262,16 @@ namespace TenTides.AirView
             var crate = new GameObject("CrateGroup").transform;
             crate.SetParent(root.transform, false);
             crate.localPosition = new Vector3(0f, 0.5f, 0f);
-            AddBox("Crate", crate, Vector3.zero, new Vector3(1.2f, 1.0f, 1.2f), Quaternion.identity, _woodMat, null);
-            AddBox("EdgeTop", crate, new Vector3(0f, 0.46f, 0f), new Vector3(1.26f, 0.12f, 1.26f), Quaternion.identity, _steelMat, null);
-            AddBox("EdgeBot", crate, new Vector3(0f, -0.46f, 0f), new Vector3(1.26f, 0.12f, 1.26f), Quaternion.identity, _steelMat, null);
-            AddBox("Band", crate, Vector3.zero, new Vector3(1.22f, 0.22f, 1.22f), Quaternion.identity, _redBandMat, null);
 
             var chute = new GameObject("ChuteGroup").transform;
             chute.SetParent(root.transform, false);
             chute.localPosition = new Vector3(0f, 7.0f, 0f);
-            AddSphere("Canopy", chute, Vector3.zero, new Vector3(6.8f, 2.6f, 6.8f), Quaternion.identity, _canopyRedMat, null);
-            AddSphere("CanopyStripe", chute, new Vector3(0f, 0.05f, 0f), new Vector3(6.6f, 2.65f, 6.6f), Quaternion.Euler(0f, 22.5f, 0f), _canopyWhiteMat, null);
 
             var lines = new GameObject("LinesGroup");
             lines.transform.SetParent(root.transform, false);
-            float[,] corners = { { 0.55f, 0.55f, 2.2f, 2.2f }, { -0.55f, 0.55f, -2.2f, 2.2f }, { 0.55f, -0.55f, 2.2f, -2.2f }, { -0.55f, -0.55f, -2.2f, -2.2f } };
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 a = new Vector3(corners[i, 0], 1.0f, corners[i, 1]);
-                Vector3 b = new Vector3(corners[i, 2], 7.0f, corners[i, 3]);
-                Vector3 mid = (a + b) * 0.5f;
-                Vector3 dir = b - a;
-                AddCylinder($"Line_{i}", lines.transform, mid, 0.015f, dir.magnitude, Quaternion.FromToRotation(Vector3.up, dir.normalized), _lineMat, null);
-            }
+
+            _streakKit ??= StreakModelKit.Create(_ownedAssets);
+            _streakKit.BuildAirdropInto(crate, chute, lines.transform, 7.0f, 0.5f);
 
             return new AirdropVisualRefs
             {
@@ -299,8 +287,8 @@ namespace TenTides.AirView
         {
             EnsureMaterials();
             var root = new GameObject($"Air_tow_{id}");
-            AddCylinder("MissileBody", root.transform, Vector3.zero, 0.075f, 1.1f, Quaternion.Euler(90f, 0f, 0f), _towMat, null);
-            AddSphere("MissileFlame", root.transform, new Vector3(0f, 0f, -0.6f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, _towFlameMat, null);
+            _streakKit ??= StreakModelKit.Create(_ownedAssets);
+            _streakKit.BuildTowInto(root.transform);
             return root;
         }
 
@@ -597,9 +585,11 @@ namespace TenTides.AirView
         {
             if (_materialsReady) return;
             _materialsReady = true;
+            // Sinh sẵn atlas mô hình chi viện (~0,2 s một lần) lúc nạp, tránh khựng khi UAV/TOW/thùng dù đầu tiên xuất hiện.
+            StreakModelAtlas.Ensure();
 
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
+            _litShader = ShaderLibrary.ResolveLit();
+            _unlitShader = ShaderLibrary.ResolveUnlit();
 
             AirTextureAtlas.MaterialPack pack = AirTextureAtlas.CreateAll(_litShader, _ownedAssets);
             _bodyMat = pack.BodyMat;

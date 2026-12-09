@@ -44,3 +44,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a53542d86af64f7fb31fc42a6842b2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TenTides.Weapons::TenTides.Weapons.WeaponFxPool
+  smokeMat: {fileID: 2100000, guid: 7ef7768b693ad464e8852c36ef0a99a6, type: 2}
+  dustMat: {fileID: 2100000, guid: 6658dca51174b4fb392d6ebdbf89d7fd, type: 2}
+  sparkMat: {fileID: 2100000, guid: d8e9eff417aa045cea18ab3640e71421, type: 2}
+  muzzleStarMat: {fileID: 0}
+  splashMat: {fileID: 0}
+  bloodMistMat: {fileID: 0}
+  debrisLitMat: {fileID: 0}
+  debrisMesh: {fileID: 0}
+  splinterMesh: {fileID: 0}
+  casingMeshAsset: {fileID: 0}

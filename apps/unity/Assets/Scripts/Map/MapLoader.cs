@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using TenTides.Core.MapGen;
+using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -276,7 +277,7 @@ namespace TenTides.Map
                 if (MapScatter.TryGenerate(normalizedId, effectiveSeed, placements, out ScatterResult scatter))
                 {
                     loaded.MineCount = scatter.Mines.Count;
-                    loaded.Vegetation = MapVegetation.Build(root.transform, scatter, meta, terrain, effectiveSeed, loaded, Shader.Find(MapVegetation.ShaderName));
+                    loaded.Vegetation = MapVegetation.Build(root.transform, scatter, meta, terrain, effectiveSeed, loaded, ShaderLibrary.Find(MapVegetation.ShaderName));
                 }
                 else
                 {
@@ -452,7 +453,7 @@ namespace TenTides.Map
             Material terrainMat = options?.TerrainMaterial;
             if (terrainMat == null)
             {
-                Shader terrainShader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                Shader terrainShader = ShaderLibrary.Find(ShaderLibrary.TerrainLitName);
                 if (terrainShader != null)
                 {
                     terrainMat = new Material(terrainShader);
@@ -467,6 +468,9 @@ namespace TenTides.Map
 
             return terrain;
         }
+
+        /// <summary>Shader nước sông/hồ của battle (Assets/Shaders/Water, Materials/Water.mat dùng shader này).</summary>
+        public const string RiverWaterShader = "TenTides/Water/River";
 
         private static GameObject CreateWater(Transform parent, MapMeta meta, MapVisualOptions options, LoadedMap loaded)
         {
@@ -496,7 +500,17 @@ namespace TenTides.Map
             Material waterMat = options?.WaterMaterial;
             if (waterMat == null)
             {
-                Shader litShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
+                // B-VIS-2: nước sông/hồ dùng shader riêng (màu theo độ sâu, bọt bờ, khúc xạ, phản chiếu trời) nếu có.
+                Shader riverShader = ShaderLibrary.Find(RiverWaterShader);
+                if (riverShader != null && riverShader.isSupported)
+                {
+                    waterMat = new Material(riverShader) { name = "RuntimeRiverWater" };
+                    loaded.TrackAsset(waterMat);
+                }
+            }
+            if (waterMat == null)
+            {
+                Shader litShader = options?.BoxShader ?? ShaderLibrary.ResolveLit();
                 if (litShader != null)
                 {
                     waterMat = new Material(litShader);
@@ -589,7 +603,7 @@ namespace TenTides.Map
                 list.Add(i);
             }
 
-            Shader boxShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
+            Shader boxShader = options?.BoxShader ?? ShaderLibrary.ResolveLit();
             var materials = new BoxMaterialCache(boxShader, options, loaded);
 
             int rendererCount = 0;
@@ -881,7 +895,7 @@ namespace TenTides.Map
                 return 0;
             }
 
-            Shader litShader = options?.BoxShader ?? Shader.Find("Universal Render Pipeline/Lit");
+            Shader litShader = options?.BoxShader ?? ShaderLibrary.ResolveLit();
             Material poleMat = options?.FlagPoleMaterial;
             if (poleMat == null && litShader != null)
             {

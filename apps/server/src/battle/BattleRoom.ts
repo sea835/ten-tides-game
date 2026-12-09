@@ -28,7 +28,11 @@ import {
   maxRangeOf,
   battleSpawn,
   checkBodyPoint,
-  falloff,
+  damageAt,
+  hitZone,
+  shotDamage,
+  zoneArmor,
+  type HitZone,
   rayVehicle,
   type WeaponDef,
   SQUAD_BOTS,
@@ -1357,7 +1361,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       }
       return maxRange;
     });
-    const dealt = new Map<string, { amount: number; head: boolean; d: number }>();
+    const dealt = new Map<string, { amount: number; head: boolean; d: number; zones: Map<HitZone, number> }>();
     const hitRay = new Map<number, number>();
     for (const h of hits) {
       const d = dirs[h.ray];
@@ -1373,23 +1377,30 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const slack = rewound ? LAG_SLACK : undefined;
       const rico = stops[h.ray]!.rico;
       // Phát thẳng (trước chỗ găm), hoặc viên nảy (sau chỗ găm, trong quãng bay của viên nảy).
-      let check = h.d <= walls[h.ray]! + HITBOX.wallSlack ? checkBodyPoint(bulletAt(o, d, def.velocity, h.d), body, h.part === "head", slack) : null;
+      let pt = bulletAt(o, d, def.velocity, h.d);
+      let check = h.d <= walls[h.ray]! + HITBOX.wallSlack ? checkBodyPoint(pt, body, h.part === "head", slack) : null;
       let bounce = 1;
       if (!check && rico && h.d > rico.s && h.d <= rico.s + rico.len + HITBOX.wallSlack) {
         const k = h.d - rico.s;
-        check = checkBodyPoint([rico.p[0] + rico.d[0] * k, rico.p[1] + rico.d[1] * k, rico.p[2] + rico.d[2] * k], body, h.part === "head", slack);
+        pt = [rico.p[0] + rico.d[0] * k, rico.p[1] + rico.d[1] * k, rico.p[2] + rico.d[2] * k];
+        check = checkBodyPoint(pt, body, h.part === "head", slack);
         bounce = rico.mult;
       }
       if (!check) continue;
       const head = check.head;
+      // Bộ phận trúng (đầu / cổ / ngực / bụng / tay / chân) tính lại ở server từ điểm trên đường đạn.
+      const zone = hitZone(pt, body, head);
       // Viên nảy: vệt đạn ở máy khác vẽ tới chỗ nảy.
       hitRay.set(h.ray, bounce < 1 ? rico!.s : h.d);
       // Bắn xuyên vách mỏng thì đạn yếu đi tuỳ vật liệu và cỡ đạn, mỗi lớp xuyên qua trước người.
       let through = bounce;
       for (const pen of stops[h.ray]!.pens) if (pen.s < h.d) through *= pen.mult;
-      const amount = def.damage * falloff(def, h.d) * (head ? def.headshot : 1) * through;
+      const amount = shotDamage(def, h.d, zone, through);
       const prev = dealt.get(h.target);
-      dealt.set(h.target, { amount: (prev?.amount ?? 0) + amount, head: (prev?.head ?? false) || head, d: h.d });
+      // Nhiều viên (shotgun) vào nhiều bộ phận: giáp tính theo phần nhận nhiều sát thương nhất.
+      const zones = prev?.zones ?? new Map<HitZone, number>();
+      zones.set(zone, (zones.get(zone) ?? 0) + amount);
+      dealt.set(h.target, { amount: (prev?.amount ?? 0) + amount, head: (prev?.head ?? false) || head, d: h.d, zones });
     }
     dirs.forEach((d, i) => {
       const t = hitRay.get(i) ?? walls[i]!;
@@ -1405,19 +1416,24 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     for (const [ray, hv] of tankOf) {
       if (hitRay.has(ray)) continue;
       const dist = walls[ray]!;
-      this.vehicles.bulletHit(hv.vid, def.damage * falloff(def, dist), id, def.id, hv.face, hv.cos);
+      this.vehicles.bulletHit(hv.vid, def.damage * damageAt(def, dist), id, def.id, hv.face, hv.cos);
     }
     // Đạn làm hư tường nó găm vào, vách nó xuyên qua, và thân cây trúng đạn.
     stops.forEach((st, ray) => {
       const stop = hitRay.get(ray) ?? walls[ray]!;
-      const power = def.damage * falloff(def, stop) * def.pellets ** -0.3;
+      const power = def.damage * damageAt(def, stop) * def.pellets ** -0.3;
       for (const pen of st.pens) if (pen.s < stop) this.destruction.hitBox(pen.box, power * 0.5 * bulletWallFactor(this.map.index.boxes[pen.box]!), id);
       if (hitRay.has(ray)) return;
       if (st.box >= 0) this.destruction.hitBox(st.box, power * bulletWallFactor(this.map.index.boxes[st.box]!), id);
       else if (st.tree >= 0) this.destruction.hitTree(st.tree, power * 0.5, st.yaw);
     });
     for (const [target, hit] of dealt) {
-      const result = this.damage(target, hit.amount, hit.head ? "head" : "body", id, weaponId, [p.x, p.z]);
+      // Có viên vào đầu thì cả đòn tính là đầu (mũ đỡ, hạ gục bằng đầu) như cũ; không thì theo bộ phận nhận nhiều nhất.
+      let zone: HitZone = "chest";
+      let most = -1;
+      for (const [z, a] of hit.zones) if (a > most) [zone, most] = [z, a];
+      if (hit.head) zone = "head";
+      const result = this.damage(target, hit.amount, zone, id, weaponId, [p.x, p.z], hit.head);
       if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : hit.head ? "head" : "body", armor: result.armor, amount: Math.round(result.amount), ...(result.killed && hit.head ? { head: 1 as const } : {}) } satisfies HitMessage);
       this.bots.onHurt(target, id);
     }
@@ -1496,7 +1512,12 @@ export class BattleRoom extends Room<{ state: IslandState }> {
    * Trừ máu (giáp, mũ chặn bớt). Trả về sát thương thật, có trúng giáp không, có hạ gục không.
    * `part`: head, body, blast (nổ: áo giáp chặn), zone (vùng độc: không gì chặn).
    */
-  damage(id: string, raw: number, part: "head" | "body" | "blast" | "zone", attacker: string, weapon: string, from?: [number, number]) {
+  /**
+   * Trừ máu một đòn. `part`: bộ phận trúng đạn (HitZone), "body" (đòn không chia bộ phận: dao, va chạm…, áo giáp đỡ như
+   * thân), "blast" (nổ, áo giáp đỡ), "zone" (vùng độc, không gì đỡ). Mũ đỡ đầu; áo giáp đỡ ngực, bụng, "body", nổ; cổ,
+   * tay, chân không được đỡ (SERVER-RULES-1209). `headKill`: hạ gục tính là trúng đầu (mặc định: part là đầu).
+   */
+  damage(id: string, raw: number, part: HitZone | "body" | "blast" | "zone", attacker: string, weapon: string, from?: [number, number], headKill = part === "head") {
     const p = this.state.players.get(id);
     if (!p || !p.alive) return null;
     // Ngồi trong xe tăng: đạn, mảnh nổ không tới (xe chịu thay); chỉ vùng độc vẫn làm mất máu.
@@ -1513,7 +1534,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       kit.helmetHp = Math.max(0, kit.helmetHp - Math.round(blocked * 1.5));
       if (kit.helmetHp <= 0) kit.helmet = 0;
       armor = true;
-    } else if ((part === "body" || part === "blast") && kit.armor > 0) {
+    } else if ((part === "body" || part === "blast" || (part !== "zone" && zoneArmor(part) === "vest")) && kit.armor > 0) {
       const spec = ARMOR[kit.armor - 1]!;
       const blocked = amount * spec.absorb;
       amount -= blocked;
@@ -1527,7 +1548,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.cancelHeal(id);
     this.stats.onDamage(id, attacker);
     const killed = p.hp <= 0;
-    if (killed) this.kill(id, attacker, weapon, part === "head");
+    if (killed) this.kill(id, attacker, weapon, headKill);
     return { amount, armor, killed };
   }
 

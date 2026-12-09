@@ -52,11 +52,47 @@ namespace TenTides.Bench
         private WarmupStage _stage = WarmupStage.Done;
         private int _settleFramesRemaining;
         private bool _recordMode;
+        private bool _skipWarmup;
         private bool _traceSaved;
         private string _customPsoPath;
 
+        /// <summary>
+        /// Bật khi một màn tải riêng (TenTides.UI.Battle.MapLoadingScreen) đã lo phần hiển thị: PsoWarmup chỉ báo tiến độ,
+        /// không tự dựng khung chữ chờ của nó nữa.
+        /// </summary>
+        public static bool ExternalOverlay;
+
         public bool IsReady { get; private set; }
         public bool IsRecordingPso => _recordMode;
+        /// <summary>Tiến độ làm nóng 0–1 (shader biến thể 40%, trạng thái đồ hoạ 60%; thiếu một loại thì loại kia chiếm hết).</summary>
+        public float Progress01 { get; private set; }
+        /// <summary>Dòng mô tả bước đang chạy (tiếng Việt), rỗng khi xong.</summary>
+        public string StageText { get; private set; } = string.Empty;
+        private float _variantsFraction;
+        private float _statesFraction;
+        private bool _hasVariants;
+        private bool _hasStates;
+
+        /// <summary>Gộp hai phần tiến độ thành một số 0–1 (hàm thuần để test).</summary>
+        public static float CombineProgress(bool hasVariants, float variants01, bool hasStates, float states01)
+        {
+            if (!hasVariants && !hasStates)
+            {
+                return 1f;
+            }
+
+            if (!hasStates)
+            {
+                return Mathf.Clamp01(variants01);
+            }
+
+            if (!hasVariants)
+            {
+                return Mathf.Clamp01(states01);
+            }
+
+            return Mathf.Clamp01(variants01) * 0.4f + Mathf.Clamp01(states01) * 0.6f;
+        }
 
         public string GetRuntimePsoPath()
         {
@@ -76,6 +112,11 @@ namespace TenTides.Bench
                 {
                     _recordMode = true;
                 }
+                else if (string.Equals(args[i], "-nowarmup", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Để đo so sánh: bỏ làm nóng, vào trận như chưa có bộ ghi trạng thái.
+                    _skipWarmup = true;
+                }
                 else if (string.Equals(args[i], "-psofile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     _customPsoPath = args[i + 1];
@@ -92,6 +133,14 @@ namespace TenTides.Bench
                 return;
             }
 
+            if (_skipWarmup)
+            {
+                Debug.Log("[PsoWarmup] -nowarmup: bỏ qua làm nóng.");
+                IsReady = true;
+                _stage = WarmupStage.Done;
+                return;
+            }
+
             _activePsoCollection = ResolvePsoCollection();
             bool hasShaderVariants = shaderVariantCollection != null && shaderVariantCollection.variantCount > 0 && !shaderVariantCollection.isWarmedUp;
             bool hasPsoStates = _activePsoCollection != null && _activePsoCollection.totalGraphicsStateCount > 0 && !_activePsoCollection.isWarmedUp;
@@ -99,8 +148,12 @@ namespace TenTides.Bench
             if (hasShaderVariants || hasPsoStates)
             {
                 IsReady = false;
+                _hasVariants = hasShaderVariants;
+                _hasStates = hasPsoStates;
+                Progress01 = 0f;
+                StageText = "Đang làm nóng shader…";
                 _stage = WarmupStage.ShowWaitScreen;
-                if (showWaitOverlay)
+                if (showWaitOverlay && !ExternalOverlay)
                 {
                     CreateWaitOverlay();
                 }
@@ -108,6 +161,7 @@ namespace TenTides.Bench
             else
             {
                 IsReady = true;
+                Progress01 = 1f;
                 _stage = WarmupStage.Done;
             }
         }
@@ -123,7 +177,7 @@ namespace TenTides.Bench
             {
                 case WarmupStage.ShowWaitScreen:
                     // Let one frame render the waiting screen before blocking on shader/PSO warmup.
-                    SetWaitText("Warming up shaders & PSOs...");
+                    SetWaitText("Đang làm nóng shader…");
                     _stage = WarmupStage.WarmingShaderVariants;
                     break;
 
@@ -131,13 +185,17 @@ namespace TenTides.Bench
                     if (shaderVariantCollection != null && shaderVariantCollection.variantCount > 0 && !shaderVariantCollection.isWarmedUp)
                     {
                         bool finished = shaderVariantCollection.WarmUpProgressively(Mathf.Max(1, shaderVariantsPerFrame));
-                        SetWaitText($"Warming up shader variants ({shaderVariantCollection.warmedUpVariantCount}/{shaderVariantCollection.variantCount})...");
+                        _variantsFraction = shaderVariantCollection.variantCount > 0 ? shaderVariantCollection.warmedUpVariantCount / (float)shaderVariantCollection.variantCount : 1f;
+                        StageText = $"Đang làm nóng biến thể shader ({shaderVariantCollection.warmedUpVariantCount}/{shaderVariantCollection.variantCount})…";
+                        Progress01 = CombineProgress(_hasVariants, finished ? 1f : _variantsFraction, _hasStates, 0f);
+                        SetWaitText(StageText);
                         if (!finished)
                         {
                             return;
                         }
                         Debug.Log($"[PsoWarmup] ShaderVariantCollection warmed up ({shaderVariantCollection.variantCount} variants).");
                     }
+                    _variantsFraction = 1f;
                     _stage = WarmupStage.WarmingGraphicsStates;
                     break;
 
@@ -160,7 +218,10 @@ namespace TenTides.Bench
 
                         int total = _activePsoCollection.totalGraphicsStateCount;
                         int completed = _activePsoCollection.completedWarmupCount;
-                        SetWaitText($"Warming up graphics PSOs ({completed}/{total})...");
+                        _statesFraction = total > 0 ? completed / (float)total : 1f;
+                        StageText = $"Đang làm nóng trạng thái đồ hoạ ({completed}/{total})…";
+                        Progress01 = CombineProgress(_hasVariants, 1f, _hasStates, _statesFraction);
+                        SetWaitText(StageText);
 
                         if (!_activePsoCollection.isWarmedUp && completed < total)
                         {
@@ -169,7 +230,7 @@ namespace TenTides.Bench
                             return;
                         }
 
-                        Debug.Log($"[PsoWarmup] GraphicsStateCollection warmed up ({completed}/{total} states, {_activePsoCollection.variantCount} variants).");
+                        Debug.Log($"[PsoWarmup] GraphicsStateCollection warmed up ({completed}/{total} states, {_activePsoCollection.variantCount} variants) at t={Time.realtimeSinceStartup:F2}s.");
                     }
 
                     _settleFramesRemaining = Mathf.Max(0, postWarmupSettleFrames);
@@ -275,6 +336,8 @@ namespace TenTides.Bench
         {
             _stage = WarmupStage.Done;
             IsReady = true;
+            Progress01 = 1f;
+            StageText = string.Empty;
             CleanupWaitOverlay();
         }
 
@@ -309,7 +372,8 @@ namespace TenTides.Bench
 
             root.pickingMode = PickingMode.Ignore;
             _waitRoot = new VisualElement();
-            _waitRoot.pickingMode = PickingMode.Ignore;
+            // Chặn chuột/phím xuống sảnh trong lúc làm nóng (người chơi không bấm Tạo phòng giữa chừng).
+            _waitRoot.pickingMode = PickingMode.Position;
             _waitRoot.style.position = Position.Absolute;
             _waitRoot.style.left = 0f;
             _waitRoot.style.right = 0f;
@@ -323,7 +387,7 @@ namespace TenTides.Bench
                 new[] { "Menlo", "SF Mono", "Consolas", "Courier New" },
                 16);
 
-            _waitLabel = new Label("Warming up shaders & PSOs...");
+            _waitLabel = new Label("Đang làm nóng shader…");
             _waitLabel.pickingMode = PickingMode.Ignore;
             _waitLabel.style.fontSize = 18f;
             _waitLabel.style.unityFontStyleAndWeight = FontStyle.Bold;

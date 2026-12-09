@@ -3,10 +3,12 @@
     "rootNamespace": "TenTides.GadgetsView",
     "references": [
         "TenTides.Core",
+        "TenTides.UI",
         "TenTides.Net",
         "TenTides.Player",
         "TenTides.Map",
         "TenTides.Input",
+        "TenTides.Audio",
         "TenTides.Settings",
         "ColyseusSDK",
         "Unity.InputSystem"

@@ -1,0 +1,20 @@
+{
+    "name": "TenTides.Voice.WebRtc",
+    "rootNamespace": "TenTides.Voice.WebRtc",
+    "references": [
+        "TenTides.Voice",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Audio",
+        "Unity.WebRTC"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

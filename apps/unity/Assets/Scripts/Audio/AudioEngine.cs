@@ -11,14 +11,14 @@ namespace TenTides.Audio
     /// - AudioMixer bus routing (Master -> World -> [SFX, Weapons, Ambience, Voice, Reverb], Music, UI)
     /// - Smooth AudioMixerSnapshot transitions (Outdoor, Indoor, Tunnel, *_ADS, Stunned, Underwater)
     /// - SampleBank group lookup with no-repeat selection and Freesound id filtering
-    /// - Pooled AudioSources (32 one-shots + 16 loops + 1 UI, zero Instantiate during match)
+    /// - Pooled AudioSources (32 one-shots + 32 loops + 1 UI, zero Instantiate during match)
     /// - 3D spatialization: spatialBlend = 1, directional pinna/elevation lowpass + head-shadow gain + Woodworth ITD
     /// - Multi-wall occlusion via non-alloc Physics raycast (budget <= 16 raycasts/frame, round-robin)
     /// - Speed-of-sound delay (343 m/s), distant gunshot variants (> 150 m), and explosion echo tails
     /// </summary>
-    public sealed class AudioEngine : MonoBehaviour
+    public sealed partial class AudioEngine : MonoBehaviour
     {
-        public const int DefaultLoopPoolSize = 16;
+        public const int DefaultLoopPoolSize = 32;
         public const int DefaultMaxRaycastsPerFrame = 16;
 
         private sealed class PooledVoice : IVoiceSlot
@@ -203,6 +203,7 @@ namespace TenTides.Audio
         private readonly float[] _transitionWeights = { 1f };
 
         private AudioSource _uiSource;
+        private HitSoundBank _hitBank;
         private AudioClip _proceduralTinnitusClip;
         private AnimationCurve _flatRolloffCurve;
         private SampleBank _bank;
@@ -406,6 +407,7 @@ namespace TenTides.Audio
         /// </summary>
         public void Tick(double now, float dt)
         {
+            TickGunFoley(now); // AUD-GUNS: thao tác súng theo lịch (AudioEngine.Guns.cs)
             for (int i = 0; i < _pool.Count; i++)
             {
                 PooledVoice v = _pool[i];
@@ -442,6 +444,7 @@ namespace TenTides.Audio
                 }
             }
 
+            MixTick(now, dt); // AUD-MIX (AudioEngine.Mix.cs): dò ô K6 trước khi che khuất lấy hết ngân sách tia
             UpdateOcclusionRoundRobin();
 
             Vector3 listenerPos = ListenerPosition;
@@ -676,6 +679,7 @@ namespace TenTides.Audio
             {
                 return;
             }
+            if (!MixAllowTinnitus()) return; // AUD-MIX: tuỳ chọn tắt ù tai (AudioEngine.Mix.cs)
 
             _lastStunRingTime = now;
             AudioClip clip = _bank != null ? _bank.Pick("tinnitus") : null;
@@ -855,6 +859,7 @@ namespace TenTides.Audio
             float volume = 1f)
         {
             EnsureInitialized();
+            if (TryPlayLayeredGunshot(weaponId, position, isLocal, suppressed, weaponClass, volume, out bool layered)) return layered; // AUD-GUNS: AudioEngine.Guns.cs
 
             string wId = weaponId ?? string.Empty;
             string cls = !string.IsNullOrEmpty(weaponClass) ? weaponClass : InferWeaponClass(wId);
@@ -899,6 +904,7 @@ namespace TenTides.Audio
                 useGunshotCurve: !isLocal,
                 useDistantCutoff: !isLocal && (!pickedDistantSample || useDistant),
                 refDistance: 32f);
+            if (played) MixGunshotReflections(clip, position, shotVolume, delay, isLocal, suppressed, dist3D); // AUD-MIX
 
             // Add outdoor / distant echo tail when unsuppressed
             if (played && !suppressed && (dist3D > 45f || (isLocal && _currentEnvironment == AcousticEnvironment.Outdoor)))
@@ -1026,6 +1032,7 @@ namespace TenTides.Audio
 
         public bool PlayBulletWhiz(Vector3 closestPoint, float missDistance, float delaySeconds, bool supersonic)
         {
+            if (TryPlayLegacyWhiz(closestPoint, missDistance, delaySeconds, supersonic, out bool flyby)) return flyby; // AUD-GUNS
             if (!supersonic || missDistance > 12f)
             {
                 return false;
@@ -1072,6 +1079,84 @@ namespace TenTides.Audio
                 useDistantCutoff: true,
                 refDistance: 220f,
                 maxCutoffOverride: maxCutoff);
+        }
+
+        /// <summary>
+        /// Phát tiếng dấu trúng / xác nhận hạ (tổng hợp bằng code, bus UI, 2D như web).
+        /// TS: apps/client/src/game/sound/guns.ts dòng 1142–1195
+        /// </summary>
+        public bool PlayHitFeedback(HitSoundKind kind)
+        {
+            EnsureInitialized();
+            if (muted)
+            {
+                return true;
+            }
+
+            AudioClip clip = (_hitBank ?? (_hitBank = new HitSoundBank())).Get(kind);
+            return PlayClipInternal(
+                clip,
+                null,
+                1f,
+                Bus.Ui,
+                rate: 1f,
+                priority: VoicePriority.Self,
+                hearing: AudioDefaults.DefaultHearing,
+                delay: 0f,
+                useGunshotCurve: false,
+                useDistantCutoff: false,
+                refDistance: 20f);
+        }
+
+        /// <summary>
+        /// Mình bị trúng đạn: tiếng va chạm đục + thụp trầm (và tiếng giáp nếu giáp đỡ), phát có hướng từ gốc đòn
+        /// (`sourceUnityPos` là vị trí thế giới Unity của người bắn); không biết gốc thì phát 2D.
+        /// TS: apps/client/src/game/sound/guns.ts dòng 1219 (playHurt), 1231 (playArmorHit), battle/Shooter.tsx dòng 419–424
+        /// </summary>
+        public bool PlayHurt(Vector3? sourceUnityPos, bool armor)
+        {
+            EnsureInitialized();
+            if (muted)
+            {
+                return true;
+            }
+
+            Vector3? pos = null;
+            if (sourceUnityPos.HasValue && HurtDirection.TryGetVirtualSource(ListenerPosition, sourceUnityPos.Value, out Vector3 virt))
+            {
+                pos = virt;
+            }
+
+            HitSoundBank bank = _hitBank ?? (_hitBank = new HitSoundBank());
+            bool ok = PlayClipInternal(
+                bank.Get(HitSoundKind.Hurt),
+                pos,
+                1f,
+                Bus.Sfx,
+                rate: AudioMath.RandomPitch(_rng),
+                priority: VoicePriority.Self,
+                hearing: 60f,
+                delay: 0f,
+                useGunshotCurve: false,
+                useDistantCutoff: false,
+                refDistance: 2f);
+            if (armor)
+            {
+                PlayClipInternal(
+                    bank.Get(HitSoundKind.ArmorHit),
+                    pos,
+                    1f,
+                    Bus.Sfx,
+                    rate: AudioMath.RandomPitch(_rng),
+                    priority: VoicePriority.Self,
+                    hearing: 60f,
+                    delay: 0f,
+                    useGunshotCurve: false,
+                    useDistantCutoff: false,
+                    refDistance: 2f);
+            }
+
+            return ok;
         }
 
         /// <summary>Creates a looping sample player from the preallocated loop pool (zero Instantiate).</summary>
@@ -1222,6 +1307,7 @@ namespace TenTides.Audio
 
             double now = Clock();
             VoicePriority prio = priority ?? VoiceLimiter.DefaultPriority(bus, dist);
+            if (!MixAdmit(bus, dist, ref prio, ref volume, ref gain, now, delay)) return true; // AUD-MIX (AudioEngine.Mix.cs)
             Admission admission = Voices.Admit(prio, gain, now);
             if (!admission.Ok)
             {
@@ -1293,6 +1379,7 @@ namespace TenTides.Audio
                 }
             }
 
+            GunHookBeforePlay(slot); // AUD-GUNS: lớp phụ tiếng súng (AudioEngine.Guns.cs)
             if (safeDelay > 0.0)
             {
                 src.PlayDelayed((float)safeDelay);
@@ -1418,6 +1505,7 @@ namespace TenTides.Audio
 
             AudioSnapshotKind prev = _currentSnapshot;
             _currentSnapshot = want;
+            if (MixOwnsSnapshots()) return; // AUD-MIX: trộn nhiều snapshot có trọng số (AudioEngine.Mix.cs)
 
             if (audioMixer == null || !_snapshots.TryGetValue(want, out AudioMixerSnapshot snap) || snap == null)
             {

@@ -45,6 +45,11 @@ namespace TenTides.CommsView
         private Vector3 _lastLookUnityPos;
         private KillcamHudSnapshot _hudSnapshot;
 
+        // Kẻ giết ngồi trong xe: nhớ loại xe gần nhất của từng người (replay chỉ lưu cờ "không còn là lính đi bộ").
+        private readonly Dictionary<string, string> _vehicleKindOf = new Dictionary<string, string>();
+        private bool _killerInVehicle;
+        private Vector3 _lastPivotUnityPos;
+
         private GameObject _victimGhost;
         private IslandState _manualState;
         private string _manualMyId;
@@ -56,6 +61,8 @@ namespace TenTides.CommsView
         public Vector3 CurrentCameraUnityPos => _lastCameraUnityPos;
         public Vector3 CurrentLookUnityPos => _lastLookUnityPos;
         public KillcamHudSnapshot CurrentHudSnapshot => _hudSnapshot;
+        /// <summary>Camera đang ở chế độ lùi ra sau/trên xe vì kẻ giết ngồi trong xe.</summary>
+        public bool KillerInVehicle => _killerInVehicle;
 
         public event Action<ShotRec, bool> OnReplayShot;
 
@@ -143,10 +150,12 @@ namespace TenTides.CommsView
                 {
                     Position = _lastCameraUnityPos,
                     LookAt = _lastLookUnityPos,
-                    FollowPivot = _lastLookUnityPos,
                     FovDeg = GameSettings.Current.fov,
                     ZoomFactor = 1f,
-                    Deocclude = false,
+                    // Kẻ giết trong xe: chống xuyên tường để không nhìn từ trong đồi / nhà (CM_Killcam có Deoccluder).
+                    Deocclude = _killerInVehicle,
+                    FollowPivot = _killerInVehicle ? _lastPivotUnityPos : _lastLookUnityPos,
+                    DeoccludeMinDistance = _killerInVehicle ? 1.5f : 0f,
                 });
                 return;
             }
@@ -169,6 +178,7 @@ namespace TenTides.CommsView
 
             CommsUtils.BuildReplayPlayers(state, _replayBufferPlayers);
             _buffer.Record(nowSec, _replayBufferPlayers);
+            RememberVehicleKinds(state);
 
             PlayerState me = null;
             if (state.players != null && !string.IsNullOrEmpty(myId))
@@ -226,9 +236,24 @@ namespace TenTides.CommsView
             ReplayPose kp = _buffer.ReplayPose(_killerId);
             if (kp != null)
             {
-                double eyeH = KillcamView.EyeHeight(kp.Prone, kp.Crouching);
-                V3 camWant = KillcamView.CameraWant(kp.X, kp.Y, kp.Z, kp.RotY, eyeH);
-                V3 lookWant = KillcamView.LookWant(kp.X, kp.Y, kp.Z, kp.RotY, kp.AimPitch, eyeH);
+                // Replay đánh dấu "không sống" cho người đang ngồi trong xe: camera sát vai sẽ nằm trong thân xe, nên lùi ra ngoài.
+                bool inVehicle = !kp.Alive && _vehicleKindOf.TryGetValue(_killerId, out _);
+                _killerInVehicle = inVehicle;
+                V3 camWant;
+                V3 lookWant;
+                if (inVehicle)
+                {
+                    double[] half = KillcamVehicleRig.HalfOf(_vehicleKindOf[_killerId]);
+                    camWant = KillcamVehicleRig.CameraWant(kp.X, kp.Y, kp.Z, kp.RotY, half);
+                    lookWant = KillcamVehicleRig.LookWant(kp.X, kp.Y, kp.Z, kp.RotY, kp.AimPitch, half);
+                    _lastPivotUnityPos = NetClient.WebToUnityPosition(kp.X, kp.Y + KillcamVehicleRig.EyeHeight(half), kp.Z);
+                }
+                else
+                {
+                    double eyeH = KillcamView.EyeHeight(kp.Prone, kp.Crouching);
+                    camWant = KillcamView.CameraWant(kp.X, kp.Y, kp.Z, kp.RotY, eyeH);
+                    lookWant = KillcamView.LookWant(kp.X, kp.Y, kp.Z, kp.RotY, kp.AimPitch, eyeH);
+                }
 
                 if (!_camInit)
                 {
@@ -265,6 +290,7 @@ namespace TenTides.CommsView
             _skipRequested = false;
             _camInit = false;
             _hasLastCamera = false;
+            _killerInVehicle = false;
             _hudSnapshot = default;
             (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Killcam);
             if (_victimGhost != null && _victimGhost.activeSelf)
@@ -313,6 +339,21 @@ namespace TenTides.CommsView
                 DistanceMeters = dist,
                 Progress01 = 0f,
             };
+        }
+
+        /// <summary>Ghi nhớ loại xe của mỗi người đang ngồi trong xe (để biết cỡ xe khi chiếu lại).</summary>
+        private void RememberVehicleKinds(IslandState state)
+        {
+            if (state.vehicles == null) return;
+            for (int i = 0; i < _replayBufferPlayers.Count; i++)
+            {
+                ReplayPlayer rp = _replayBufferPlayers[i];
+                if (string.IsNullOrEmpty(rp.Vehicle)) continue;
+                if (state.vehicles.TryGetValue(rp.Vehicle, out VehicleState v) && v != null)
+                {
+                    _vehicleKindOf[rp.Id] = v.kind ?? "tank";
+                }
+            }
         }
 
         private static KillState FindLatestMyDeath(IslandState state, string myId, uint seenN)
@@ -374,6 +415,7 @@ namespace TenTides.CommsView
         private void HandleRoomReady(Colyseus.Room<IslandState> room)
         {
             _buffer.Clear();
+            _vehicleKindOf.Clear();
             StopKillcam();
             _wasAlive = true;
             _pendingAt = 0.0;

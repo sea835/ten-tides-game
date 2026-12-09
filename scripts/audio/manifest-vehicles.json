@@ -1,0 +1,195 @@
+{
+  "note": "Sinh bởi scripts/audio/generate-vehicles.mjs. Không sửa tay. Kiểm: node scripts/audio/generate-vehicles.mjs --check",
+  "sampleRate": 48000,
+  "bits": 16,
+  "node": "v20.20.2",
+  "files": [
+    {
+      "file": "eng_tank_idle_900002101_1.wav",
+      "group": "eng_tank_idle",
+      "id": 900002101,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "1800993ed2d53dec80b870d943f52ec7a3afca5343d9adcb827cb6baba0779b2",
+      "need": "B-AUD-4",
+      "desc": "Xe tăng nổ máy không tải: diesel rền, xả chuff 22 Hz (vòng 2 s)"
+    },
+    {
+      "file": "eng_tank_rev_900002102_1.wav",
+      "group": "eng_tank_rev",
+      "id": 900002102,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "386d6dde1971c9856caf5062651170570f58e58163193819955d0bca80981943",
+      "need": "B-AUD-4",
+      "desc": "Xe tăng ga lớn: nhịp nổ 47 Hz, tua-bin rít (vòng 2 s)"
+    },
+    {
+      "file": "eng_track_900002103_1.wav",
+      "group": "eng_track",
+      "id": 900002103,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "5aadf247a61cfdb26d31391a76b1ce46a5a70713b3a58fa12e1e4d4def89ff56",
+      "need": "B-AUD-4",
+      "desc": "Xích xe tăng lách cạch 16 mắt/s (vòng 2 s); rate phát ∝ tốc độ"
+    },
+    {
+      "file": "eng_jeep_idle_900002104_1.wav",
+      "group": "eng_jeep_idle",
+      "id": 900002104,
+      "loop": true,
+      "seconds": 1.5,
+      "bytes": 144044,
+      "sha256": "c3a2c3fc2a09409606dac919746bffdd9f294d6bed01cb1d2f37eea957ee8f3f",
+      "need": "B-AUD-4",
+      "desc": "Jeep không tải: 4 xi-lanh ~800 vòng/phút (vòng 1,5 s)"
+    },
+    {
+      "file": "eng_jeep_rev_900002105_1.wav",
+      "group": "eng_jeep_rev",
+      "id": 900002105,
+      "loop": true,
+      "seconds": 1.5,
+      "bytes": 144044,
+      "sha256": "f32c694656b8f0024be757647a4533427657717f6cfe5b201054f69ff4d2a039",
+      "need": "B-AUD-4",
+      "desc": "Jeep rồ ga: ~2900 vòng/phút, rít nạp (vòng 1,5 s)"
+    },
+    {
+      "file": "eng_boat_idle_900002106_1.wav",
+      "group": "eng_boat_idle",
+      "id": 900002106,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "ace91bf945f298de1fb138ca9d68a8d6f82dc256b67a5ceb2b54b56ca021466c",
+      "need": "B-AUD-4",
+      "desc": "Máy đuôi tôm không tải: lục bục, bọt nước (vòng 2 s)"
+    },
+    {
+      "file": "eng_boat_rev_900002107_1.wav",
+      "group": "eng_boat_rev",
+      "id": 900002107,
+      "loop": true,
+      "seconds": 1.5,
+      "bytes": 144044,
+      "sha256": "b0210973c0820c573fa5551ec87575b20359708ac175c778e04fea1b6af08408",
+      "need": "B-AUD-4",
+      "desc": "Máy đuôi tôm lướt nhanh: rít cao, nước rẽ (vòng 1,5 s)"
+    },
+    {
+      "file": "eng_heli_blade_900002108_1.wav",
+      "group": "eng_heli_blade",
+      "id": 900002108,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "3b4110db13e6626b5a7eb42afd54b9fd4404f450d5ff400433dd49f9eec02645",
+      "need": "B-AUD-4",
+      "desc": "Cánh quạt trực thăng: nhịp phạch 11 Hz + cánh đuôi (vòng 2 s)"
+    },
+    {
+      "file": "eng_heli_turbine_900002109_1.wav",
+      "group": "eng_heli_turbine",
+      "id": 900002109,
+      "loop": true,
+      "seconds": 1.5,
+      "bytes": 144044,
+      "sha256": "c8f13f8e4bcc92cb89ba076602bdeab0fd9ff9bc4b18a34a0018984e493b3e2b",
+      "need": "B-AUD-4",
+      "desc": "Tua-bin rít trực thăng ~820 Hz (vòng 1,5 s)"
+    },
+    {
+      "file": "veh_crash_light_900002111_1.wav",
+      "group": "veh_crash_light",
+      "id": 900002111,
+      "loop": false,
+      "seconds": 0.352,
+      "bytes": 33800,
+      "sha256": "61d35cb2479a3bf2eaaeeda60a30bd3dabd6a4425e962d38fabcade611542873",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe nhẹ/thuyền đâm vật cứng"
+    },
+    {
+      "file": "veh_crash_light_900002111_2.wav",
+      "group": "veh_crash_light",
+      "id": 900002111,
+      "loop": false,
+      "seconds": 0.357,
+      "bytes": 34306,
+      "sha256": "a6a6ef866cf500f7943c0924a5f29b1b4d75de1bcda87a9fe579dbcf2cedefa0",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe nhẹ/thuyền đâm vật cứng"
+    },
+    {
+      "file": "veh_crash_light_900002111_3.wav",
+      "group": "veh_crash_light",
+      "id": 900002111,
+      "loop": false,
+      "seconds": 0.382,
+      "bytes": 36742,
+      "sha256": "1182acc48d4fea84432bf192a8b0902ae8fc566059d4ef01cc0f8dfee701fe50",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe nhẹ/thuyền đâm vật cứng"
+    },
+    {
+      "file": "veh_crash_heavy_900002112_1.wav",
+      "group": "veh_crash_heavy",
+      "id": 900002112,
+      "loop": false,
+      "seconds": 0.935,
+      "bytes": 89810,
+      "sha256": "97dfa45598bed6c4b82d07cc16ff223257238d4da3c27b4f66d8edbfcd8c205b",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe tăng/tàu đâm vật cứng"
+    },
+    {
+      "file": "veh_crash_heavy_900002112_2.wav",
+      "group": "veh_crash_heavy",
+      "id": 900002112,
+      "loop": false,
+      "seconds": 0.742,
+      "bytes": 71246,
+      "sha256": "18475d3048800dd9e37f9e380eab73f86d238b2d7ca24b01f23ef99c8ff6a809",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe tăng/tàu đâm vật cứng"
+    },
+    {
+      "file": "veh_crash_heavy_900002112_3.wav",
+      "group": "veh_crash_heavy",
+      "id": 900002112,
+      "loop": false,
+      "seconds": 0.869,
+      "bytes": 83422,
+      "sha256": "df88bfc04519893deececadeb4e9cf1f55d27a6468ecf3d10280247556902018",
+      "need": "B-AUD-4 (B-VEH-5)",
+      "desc": "Xe tăng/tàu đâm vật cứng"
+    },
+    {
+      "file": "veh_cannon_breech_900002113_1.wav",
+      "group": "veh_cannon_breech",
+      "id": 900002113,
+      "loop": false,
+      "seconds": 0.178,
+      "bytes": 17176,
+      "sha256": "339c8e53be857006127da121ede6d7c9e3d318d826acd66bacb472e144ec3426",
+      "need": "B-AUD-5",
+      "desc": "Khoá nòng pháo xe tăng đóng sau khi nạp"
+    },
+    {
+      "file": "veh_cannon_breech_900002113_2.wav",
+      "group": "veh_cannon_breech",
+      "id": 900002113,
+      "loop": false,
+      "seconds": 0.177,
+      "bytes": 17018,
+      "sha256": "c291b9ca431959462a2efa4b672edcde01bce941ee525fe195729c51ba96dc66",
+      "need": "B-AUD-5",
+      "desc": "Khoá nòng pháo xe tăng đóng sau khi nạp"
+    }
+  ]
+}

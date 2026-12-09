@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99a41292466f14ab08f7305a128f5555, type: 3}
+  m_Name: ShaderLibrary
+  m_EditorClassIdentifier: TenTides.Settings::TenTides.Settings.ShaderLibrary
+  urpLit: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  urpUnlit: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  unlitColor: {fileID: 10755, guid: 0000000000000000f000000000000000, type: 0}
+  oceanWater: {fileID: 4800000, guid: ed2a5ee8f7157448eb2aea9acb038ce9, type: 3}
+  extraShaders:
+  - {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  - {fileID: 4800000, guid: 69c1f799e772cb6438f56c23efccb782, type: 3}
+  - {fileID: 4800000, guid: 9f7b9d1a520674a139d8f4bad53dade8, type: 3}
+  - {fileID: 4800000, guid: 57ac854b43c0d48a6afbdac1af1b5613, type: 3}
+  - {fileID: 4800000, guid: 80df0d3252c6b4592beb869f9e9fafa1, type: 3}
+  - {fileID: 106, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 4800000, guid: 1310049001fa84535884f93b10687573, type: 3}
+  - {fileID: -6465566751694194690, guid: 9b4e681081e2b4c469111bb649e2f7ee, type: 3}
+  - {fileID: 4800000, guid: 83f2ac8cf6fc74a9bbc9981bcdf9cd13, type: 3}
+  - {fileID: 4800000, guid: 027c3d99fb1e8459588e3328dcb7b5e3, type: 3}
+  - {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}

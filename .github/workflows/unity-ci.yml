@@ -1,0 +1,142 @@
+# CI cho Ten Tides. Chỉ chạy khi chủ dự án bấm "Run workflow" (workflow_dispatch).
+# Chưa bật push/pull_request: chủ dự án sẽ bật sau.
+#
+# Secrets cần có (chủ dự án tự thêm trong GitHub, workflow chỉ đọc tên):
+#   UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE
+# Thiếu secret thì job unity-editmode vẫn xanh nhưng bỏ qua các bước Unity và in cảnh báo.
+
+name: unity-ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core (dotnet test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Cài .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Chạy test Core
+        run: dotnet test apps/unity/CoreTests~/CoreTests.csproj
+
+  web:
+    name: Web (typecheck + test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Tải file LFS *.r16 (dữ liệu địa hình cho test web)
+        run: git lfs pull -I "*.r16"
+
+      - name: Cài Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # package.json gốc không có trường packageManager, nên ghim pnpm theo bản đang dùng local (11.14.0).
+      - name: Bật corepack và ghim pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.14.0 --activate
+          pnpm -v
+
+      - name: Cài dependency (khóa đóng băng)
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+  unity-editmode:
+    name: Unity EditMode tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+    steps:
+      - name: Lấy mã nguồn (không tải LFS ngay)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      # Kiểm env, không in giá trị. Bước sau dùng output "ready" để bỏ qua khi thiếu secret.
+      - name: Kiểm tra secret Unity
+        id: unity_creds
+        shell: bash
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ] || [ -z "$UNITY_LICENSE" ]; then
+            echo "::warning::Thiếu secret UNITY_EMAIL, UNITY_PASSWORD hoặc UNITY_LICENSE. Bỏ qua test EditMode."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Danh sách OID LFS dùng làm khóa cache, để mỗi lượt không tải lại ~1 GB từ LFS.
+      - name: Tạo danh sách OID LFS
+        if: steps.unity_creds.outputs.ready == 'true'
+        shell: bash
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache đối tượng LFS
+        if: steps.unity_creds.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: |
+            lfs-
+
+      - name: Tải LFS đầy đủ
+        if: steps.unity_creds.outputs.ready == 'true'
+        run: git lfs pull
+
+      # Cache Library theo phiên bản Unity và package. Đổi manifest hoặc editor thì cache mới.
+      - name: Cache apps/unity/Library
+        if: steps.unity_creds.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: apps/unity/Library
+          key: unity-library-${{ hashFiles('apps/unity/Packages/manifest.json', 'apps/unity/Packages/packages-lock.json', 'apps/unity/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-
+
+      - name: Chạy test EditMode (Unity 6000.3.30f1)
+        if: steps.unity_creds.outputs.ready == 'true'
+        uses: game-ci/unity-test-runner@v4
+        with:
+          unityVersion: 6000.3.30f1
+          projectPath: apps/unity
+          testMode: editmode
+
+      - name: Lưu kết quả test
+        if: always() && steps.unity_creds.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-editmode-results
+          path: artifacts
+          if-no-files-found: warn

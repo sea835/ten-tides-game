@@ -1,0 +1,90 @@
+using TenTides.Audio.Footsteps;
+using UnityEngine;
+
+namespace TenTides.Audio
+{
+    /// <summary>
+    /// Bước chân và đáp đất (NEXT-PLAN B-AUD-2). Định vị, ITD, che chắn, lọc xa do <see cref="PlaySample"/> lo như mọi tiếng khác;
+    /// phần này chỉ chọn lớp âm (<see cref="FootstepPlanner"/>), giới hạn 8 người gần nhất (<see cref="FootstepBudget"/>)
+    /// và thêm biến thiên cao độ. Không có hook nào trong AudioEngine.cs.
+    /// </summary>
+    public sealed partial class AudioEngine
+    {
+        private readonly FootstepLayer[] _stepLayers = new FootstepLayer[FootstepPlanner.MaxLayers];
+        private readonly FootstepBudget _stepBudget = new FootstepBudget();
+
+        /// <summary>Danh sách người đang phát bước (chỉ đọc, để test và đo).</summary>
+        public FootstepBudget StepBudget => _stepBudget;
+
+        /// <summary>
+        /// Có nên phát bước chân của người <paramref name="emitterId"/> không: trong tầm nghe của kiểu bước (25–40 m) và nằm trong
+        /// 8 người gần nhất. Bản thân luôn được. Gọi trước khi dò bề mặt để người ở xa không tốn tia.
+        /// </summary>
+        public bool AdmitFootstep(int emitterId, Vector3 feet, FootstepKind kind, FootstepRelation relation, float hardness = 0f)
+        {
+            if (relation == FootstepRelation.Self)
+            {
+                return true;
+            }
+
+            float d = Vector3.Distance(feet, ListenerPosition);
+            if (d > FootstepPlanner.HearingOf(kind, hardness))
+            {
+                return false;
+            }
+
+            // Đáp đất hiếm và đáng nghe nên không tính vào hạn mức; bước thì chỉ 8 người gần nhất.
+            return kind == FootstepKind.Land || _stepBudget.Allow(emitterId, d, Clock());
+        }
+
+        /// <summary>
+        /// Phát một bước chân (hoặc cú đáp đất khi <paramref name="kind"/> là Land) của người <paramref name="emitterId"/> ở chân
+        /// <paramref name="feet"/>: <see cref="AdmitFootstep"/> rồi <see cref="EmitFootstep"/>. Trả về số lớp âm có mẫu (0 nếu
+        /// ngoài tầm nghe, ngoài 8 người gần nhất, hay thiếu mẫu).
+        /// </summary>
+        public int PlayFootstep(
+            int emitterId,
+            Vector3 feet,
+            FootstepKind kind,
+            FootstepSurface surface,
+            FootstepRelation relation,
+            int footIndex = 0,
+            float hardness = 0f)
+        {
+            return AdmitFootstep(emitterId, feet, kind, relation, hardness)
+                ? EmitFootstep(feet, kind, surface, relation, footIndex, hardness)
+                : 0;
+        }
+
+        /// <summary>
+        /// Phát các lớp âm của bước chân, không kiểm tầm nghe và hạn mức. Bản thân (<see cref="FootstepRelation.Self"/>) phát không
+        /// định vị và nhỏ; người khác định vị theo chân (ITD, che chắn, lọc xa do <see cref="PlaySample"/> lo).
+        /// </summary>
+        /// <param name="hardness">Độ nặng 0–1, chỉ dùng cho Land (<see cref="FootstepPlanner.LandHardness"/>).</param>
+        /// <param name="footIndex">Số thứ tự bước (đồ nghề chỉ lách cách ở bước lẻ).</param>
+        public int EmitFootstep(Vector3 feet, FootstepKind kind, FootstepSurface surface, FootstepRelation relation, int footIndex = 0, float hardness = 0f)
+        {
+            EnsureInitialized();
+            if (muted)
+            {
+                return 0;
+            }
+
+            int n = FootstepPlanner.Plan(kind, surface, relation, hardness, footIndex, _stepLayers);
+            Vector3? at = relation != FootstepRelation.Self ? feet + Vector3.up * 0.1f : (Vector3?)null;
+            int played = 0;
+            for (int i = 0; i < n; i++)
+            {
+                FootstepLayer layer = _stepLayers[i];
+                float jitter = (float)(_rng.NextDouble() * 2.0 - 1.0) * layer.RateJitter;
+                float rate = layer.Rate * (1f + jitter);
+                if (PlaySample(layer.Group, at, layer.Volume, Bus.Sfx, rate, null, layer.Priority, layer.Hearing))
+                {
+                    played++;
+                }
+            }
+
+            return played;
+        }
+    }
+}

@@ -40,12 +40,20 @@ namespace TenTides.Character
         private const float SLIDE_BACK = 0.5f;
         private const float BANK_PER_TURN = 0.09f;
         private const float BANK_MAX = 0.19f;
-        private const float IK_RANGE_SQ = 26f * 26f;
+        /// <summary>Ngưỡng vận tốc đứng (m/s) để coi là đang trèo lên vật cản (kèm có mép vật phía trước).</summary>
+        private const float VAULT_VY_MIN = 0.6f;
+        /// <summary>Pha vượt kéo dài 0,5 s ở MovementStep (VAULT_TIME); hết ngưỡng này thì thả mép.</summary>
+        private const float VAULT_HOLD_MAX = 0.62f;
+        /// <summary>Cao độ mép tối thiểu / tối đa so với chân (m), đúng VAULT_MIN/VAULT_MAX của MovementStep.</summary>
+        private const float VAULT_EDGE_MIN = 0.45f;
+        private const float VAULT_EDGE_MAX = 1.35f;
+        /// <summary>Tối đa số hộp collider mà ragdoll dò quanh xác (lấy 8 gần nhất).</summary>
+        private const int RAG_COLLIDER_BUF = 32;
+        private const float RAG_BOX_RADIUS = 3f;
 
         [Header("Grounding & Performance")]
         [SerializeField] private LayerMask groundMask = Physics.DefaultRaycastLayers;
         [SerializeField] private bool enableGroundIK = true;
-        [SerializeField] private bool useCameraDistanceCulling = true;
 
         [Header("Weapons (Assets/Models/Guns)")]
         [SerializeField] private WeaponPrefabEntry[] weaponPrefabs = Array.Empty<WeaponPrefabEntry>();
@@ -54,6 +62,8 @@ namespace TenTides.Character
         {
             public double x, z, lift, toe;
             public float thigh, knee, foot, splay;
+            /// <summary>Đang ở pha chạm đất khung này / khung trước. strike = vừa chạm đất (gót chạm).</summary>
+            public bool stance, strike;
         }
 
         private SoldierRig _rig;
@@ -65,6 +75,9 @@ namespace TenTides.Character
         private readonly TurnOut _turnOut = new TurnOut();
         private readonly Spring _hit = new Spring();
         private readonly Spring _hitZ = new Spring();
+        // Đầu giật riêng (B-MOV-1): trúng đầu thì đầu giật mạnh hơn thân.
+        private readonly Spring _hitH = new Spring();
+        private readonly Spring _hitHZ = new Spring();
         private readonly GroundPlane _ragGround = new GroundPlane();
         private readonly double[] _ragPts = new double[Ragdoll.POINTS * 3];
         private readonly RaycastHit[] _rayHits = new RaycastHit[8];
@@ -78,6 +91,7 @@ namespace TenTides.Character
 
         // Trạng thái hoạt ảnh.
         private double _phase;
+        private SoldierFootsteps _footsteps; // AUD-STEPS: tiếng bước chân (Character/SoldierFootsteps.cs)
         private float _amount;
         private float _spdS;
         private float _sit;
@@ -135,6 +149,38 @@ namespace TenTides.Character
         private Ragdoll _rag;
         private double _ragGroundProbeAt;
 
+        // Hướng trúng gần nhất (B-MOV-1, B-MOV-2a): do RemotePlayers báo từ tia `shot` / tâm nổ `boom`, hết hiệu lực sau HitReact.Window.
+        private bool _pend;
+        private bool _pendBlast;
+        private bool _pendHead;
+        private double _pendDx, _pendDy, _pendDz;
+        private double _pendKick;
+        private double _pendK;
+        private float _pendAge;
+
+        // Ragdoll va hộp (B-MOV-2b): bộ đệm dùng lại, chỉ cấp phát một lần khi có xác đầu tiên.
+        private Collider[] _colBuf;
+        private RagdollBox[] _boxPool;
+        private float[] _boxDist;
+        private int[] _boxPick;
+        private readonly List<RagdollBox> _boxSel = new List<RagdollBox>(Ragdoll.MAX_BOXES);
+
+        // Mép vật đang vượt (B-MOV-5).
+        private bool _vaulting;
+        private float _vaultT;
+        private float _vaultW;
+        private float _vaultCool;
+        private Vector3 _vaultEdge;
+        private Vector3 _vaultRight;
+        private readonly Quaternion[] _vaultSaved = new Quaternion[6];
+
+        // Bộ nhớ đệm dò đất (cùng chân đứng yên thì không bắn lại tia).
+        private bool _probeValid;
+        private double _probeAt;
+        private double _pKx, _pKy, _pKz, _pKlx, _pKlz, _pKrx, _pKrz;
+        private double _pHc, _pHl, _pHr;
+        private V3 _pNL, _pNR;
+
         // Bộ đệm vũ khí đang cầm.
         private string _activeWeaponId = "";
         private WeaponSpec _activeWeaponSpec;
@@ -156,6 +202,19 @@ namespace TenTides.Character
         public Ragdoll CurrentRagdoll => _rag;
         public float SmoothedSpeed => _spdS;
         public float GroundIkWeight => _ikW;
+        /// <summary>Lò xo giật thân: dương = ngửa ra sau (bị bắn từ trước). Dùng cho kiểm thử, gỡ lỗi.</summary>
+        public double HitSpringX => _hit.X;
+        /// <summary>Lò xo nghiêng thân: dương = nghiêng sang phải (bị bắn từ bên trái).</summary>
+        public double HitSpringZ => _hitZ.X;
+        public double HitSpringZVelocity => _hitZ.V;
+        public double HitSpringXVelocity => _hit.V;
+        /// <summary>Lò xo giật đầu (trúng đầu thì lớn hơn thân nhiều).</summary>
+        public double HeadSpringX => _hitH.X;
+        public double HeadSpringXVelocity => _hitH.V;
+        /// <summary>Đang giữ mép vật (pha vượt) và mức trộn IK tay 0–1.</summary>
+        public bool IsVaulting => _vaulting;
+        public float VaultWeight => _vaultW;
+        public Vector3 VaultEdgeWorld => _vaultEdge;
 
         private void Awake()
         {
@@ -180,6 +239,67 @@ namespace TenTides.Character
         public void ApplyMotion(in RemoteSoldierMotion motion)
         {
             _motion = motion;
+        }
+
+        /// <summary>
+        /// Báo một phát đạn bay tới lính này (toạ độ web). dir là hướng đạn bay (không cần chuẩn hoá), end là điểm cuối tia
+        /// (server đã tính). Khi HP giảm trong HitReact.Window giây, thân giật theo hướng đó; chết thì xác bị đẩy theo hướng đó.
+        /// </summary>
+        public void NotifyShot(double dirX, double dirY, double dirZ, double endX, double endY, double endZ)
+        {
+            EnsureInitialized();
+            if (_pend && _pendBlast && _pendAge <= HitReact.Window) return;
+            double len = JsMath.Hypot(dirX, dirY, dirZ);
+            if (len < 1e-9) return;
+            _pend = true;
+            _pendBlast = false;
+            _pendDx = dirX / len;
+            _pendDy = dirY / len;
+            _pendDz = dirZ / len;
+            _pendKick = HitReact.BulletKick;
+            _pendK = 1.0;
+            _pendAge = 0f;
+            // Trúng đầu: điểm cuối tia trong 0,22 m quanh tâm đầu.
+            _pendHead = false;
+            if (_rig != null && _rig.Head != null)
+            {
+                Vector3 headC = _rig.Head.TransformPoint(new Vector3(0f, 0.12f, 0f));
+                double ex = -headC.x - endX, ey = headC.y - endY, ez = headC.z - endZ;
+                _pendHead = ex * ex + ey * ey + ez * ez < 0.22 * 0.22;
+            }
+        }
+
+        /// <summary>
+        /// Báo một vụ nổ (frag, mìn, đạn pháo) tại tâm (toạ độ web). Lính trong HitReact.BlastRange bị đẩy ra xa tâm.
+        /// Trả về khoảng cách tới tâm (m), âm nếu ngoài tầm (không đổi gì).
+        /// </summary>
+        public double NotifyBlast(double cx, double cy, double cz)
+        {
+            EnsureInitialized();
+            Vector3 p = transform.position;
+            double dx = -p.x - cx, dz = p.z - cz;
+            double dist = JsMath.Hypot(dx, p.y + 0.9 - cy, dz);
+            if (dist >= HitReact.BlastRange) return -1.0;
+            double h = Math.Sqrt(dx * dx + dz * dz);
+            if (h < 1e-3)
+            {
+                // Ngay trên tâm nổ: văng theo hướng mặt cho khỏi trùng một điểm.
+                Vector3 f = transform.forward;
+                dx = -f.x;
+                dz = f.z;
+                h = Math.Sqrt(dx * dx + dz * dz);
+                if (h < 1e-6) { dx = 1; dz = 0; h = 1; }
+            }
+            _pend = true;
+            _pendBlast = true;
+            _pendHead = false;
+            _pendDx = dx / h;
+            _pendDy = 0.55;
+            _pendDz = dz / h;
+            _pendKick = HitReact.BlastKickSpeed(dist);
+            _pendK = HitReact.BlastK(dist);
+            _pendAge = 0f;
+            return dist;
         }
 
         public void ResetAnimatorState()
@@ -242,15 +362,32 @@ namespace TenTides.Character
             _hit.V = 0;
             _hitZ.X = 0;
             _hitZ.V = 0;
+            _hitH.X = 0;
+            _hitH.V = 0;
+            _hitHZ.X = 0;
+            _hitHZ.V = 0;
+            _pend = false;
+            _pendAge = 99f;
+            _vaulting = false;
+            _vaultT = 0f;
+            _vaultW = 0f;
+            _vaultCool = 0f;
+            _probeValid = false;
+            _ftL.stance = _ftL.strike = false;
+            _ftR.stance = _ftR.strike = false;
             _turn.T = -1;
             HideActiveGun();
         }
 
-        public void SetGroundProbeSettings(LayerMask mask, bool ikEnabled, bool cameraCull)
+        /// <summary>
+        /// Đặt lớp dò đất và bật/tắt IK chân. IK chạy ở mọi khoảng cách (quyết định chủ dự án): tham số cameraCull chỉ còn để
+        /// tương thích mã gọi cũ và bị bỏ qua.
+        /// </summary>
+        public void SetGroundProbeSettings(LayerMask mask, bool ikEnabled, bool cameraCull = false)
         {
             groundMask = mask;
             enableGroundIK = ikEnabled;
-            useCameraDistanceCulling = cameraCull;
+            _probeValid = false;
         }
 
         public void EnsureInitialized()
@@ -285,6 +422,7 @@ namespace TenTides.Character
             float span = rawDt > 0f ? rawDt : 1f / 60f;
             float dt = Mathf.Min(rawDt > 0f ? rawDt : 1f / 60f, 0.05f);
             _frames++;
+            if (_pend) _pendAge += dt;
 
             // 1. Chết -> Ragdoll (Verlet 13 điểm từ Core.Character.Ragdoll).
             if (_motion.Dead)
@@ -302,6 +440,7 @@ namespace TenTides.Character
                     {
                         _ragGroundProbeAt = nowSeconds;
                         ProbeGroundAt(_rag.P[Ragdoll.PELVIS * 3], _rag.Ground.Y, _rag.P[Ragdoll.PELVIS * 3 + 2], _rag.Ground);
+                        GatherRagdollBoxes(_rag);
                     }
                     Ragdoll.Step(_rag, Math.Min(span, 1.0 / 20.0));
                 }
@@ -318,6 +457,7 @@ namespace TenTides.Character
             }
 
             // 2. Hành động một lần, bắn, trúng đạn.
+            float yawNow = -transform.eulerAngles.y * Mathf.Deg2Rad;
             if (_motion.ActN != _actN)
             {
                 if (_actN != -1)
@@ -343,13 +483,30 @@ namespace TenTides.Character
                 if (_hp >= 0f && _motion.Hp < _hp && _motion.Hp > 0f)
                 {
                     float k = 0.5f + Mathf.Min(1f, (_hp - _motion.Hp) / 40f);
-                    _hit.V += 5.0 * k;
-                    _hitZ.V += (NextRand01() < 0.5f ? -4.0 : 4.0) * k;
+                    if (_pend && _pendAge <= HitReact.Window)
+                    {
+                        // Có hướng đạn (hoặc tâm nổ): giật theo hướng đó, trúng đầu thì đầu giật mạnh hơn (B-MOV-1).
+                        HitReact.Springs(_pendDx, _pendDz, yawNow, k * _pendK, _pendHead,
+                            out double pitchV, out double rollV, out double headPitchV, out double headRollV);
+                        _hit.V += pitchV;
+                        _hitZ.V += rollV;
+                        _hitH.V += headPitchV;
+                        _hitHZ.V += headRollV;
+                        _pend = false;
+                    }
+                    else
+                    {
+                        // Không biết hướng (ngã, lửa, nguồn không phát `shot`): giật ra sau, nghiêng ngẫu nhiên như web.
+                        _hit.V += 5.0 * k;
+                        _hitZ.V += (NextRand01() < 0.5f ? -4.0 : 4.0) * k;
+                    }
                 }
                 _hp = _motion.Hp;
             }
             Gait.SpringStep(_hit, dt);
             Gait.SpringStep(_hitZ, dt);
+            Gait.SpringStep(_hitH, dt);
+            Gait.SpringStep(_hitHZ, dt);
             _actT += dt;
 
             float Ease(float k) => Mathf.Min(1f, dt * k);
@@ -406,6 +563,7 @@ namespace TenTides.Character
                 {
                     _landAmt = k;
                     _landT = 0f;
+                    (_footsteps ??= SoldierFootsteps.For(gameObject)).Land(-_fallV, _motion.Team); // AUD-STEPS
                 }
             }
             _wasAir = airNow;
@@ -495,6 +653,7 @@ namespace TenTides.Character
             {
                 _phase += dt * rate;
             }
+            (_footsteps ??= SoldierFootsteps.For(gameObject)).Feed(_phase, spd, crouching, proning, (upright || proning) && !airNow && moving, _motion.Team); // AUD-STEPS
 
             Gait.UpdateTurn(_turn, yaw, !(upright && !airNow && _amount < 0.1f), dt, _turnOut);
 
@@ -543,35 +702,35 @@ namespace TenTides.Character
 
             // 8. GroundProbe IK: dò mặt đất dưới hai chân, hạ hông & nghiêng bàn chân theo dốc.
             float ikTarget = 0f;
-            bool withinRange = !useCameraDistanceCulling || IsWithinIkRange(rootPosUnity);
-            if (enableGroundIK && withinRange && !airborne && air < 0.05f && prone < 0.05f && slide < 0.05f && swim < 0.05f && climb < 0.05f && sit < 0.05f && !diving)
+            // IK chân chạy ở mọi khoảng cách (quyết định chủ dự án). Giữ hiệu năng bằng cách không bắn lại tia khi chân
+            // đứng nguyên chỗ (xem ProbeFeet), không phải bằng cách bỏ IK.
+            if (enableGroundIK && !airborne && air < 0.05f && prone < 0.05f && slide < 0.05f && swim < 0.05f && climb < 0.05f && sit < 0.05f && !diving)
             {
-                double hc = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, rootWx, rootWy, rootWz, out _);
-                if (!double.IsNaN(hc) && Math.Abs(hc - rootWy) < 0.3)
-                {
-                    double totalYaw = yaw + hipYawAll;
-                    double cyh = Math.Cos(totalYaw);
-                    double syh = Math.Sin(totalYaw);
-                    double lxW = _ftL.x * cyh + _ftL.z * syh + rootWx;
-                    double lzW = -_ftL.x * syh + _ftL.z * cyh + rootWz;
-                    double rxW = _ftR.x * cyh + _ftR.z * syh + rootWx;
-                    double rzW = -_ftR.x * syh + _ftR.z * cyh + rootWz;
+                double totalYaw = yaw + hipYawAll;
+                double cyh = Math.Cos(totalYaw);
+                double syh = Math.Sin(totalYaw);
+                double lxW = _ftL.x * cyh + _ftL.z * syh + rootWx;
+                double lzW = -_ftL.x * syh + _ftL.z * cyh + rootWz;
+                double rxW = _ftR.x * cyh + _ftR.z * syh + rootWx;
+                double rzW = -_ftR.x * syh + _ftR.z * cyh + rootWz;
 
-                    double hl = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, lxW, rootWy, lzW, out V3 nL);
-                    double hr = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, rxW, rootWy, rzW, out V3 nR);
-                    if (!double.IsNaN(hl) && !double.IsNaN(hr))
-                    {
-                        ikTarget = 1f;
-                        float k = Ease(16f);
-                        _ikL += (Mathf.Clamp((float)(hl - rootWy), -0.4f, 0.4f) - _ikL) * k;
-                        _ikR += (Mathf.Clamp((float)(hr - rootWy), -0.4f, 0.4f) - _ikR) * k;
-                        float kp = Ease(12f);
-                        _pitchL += (Mathf.Clamp((float)Math.Atan2(nL.X * sinYaw + nL.Z * cosYaw, nL.Y), -0.6f, 0.6f) - _pitchL) * kp;
-                        _pitchR += (Mathf.Clamp((float)Math.Atan2(nR.X * sinYaw + nR.Z * cosYaw, nR.Y), -0.6f, 0.6f) - _pitchR) * kp;
-                        _rollL += (Mathf.Clamp(-(float)Math.Atan2(nL.X * cosYaw - nL.Z * sinYaw, nL.Y), -0.5f, 0.5f) - _rollL) * kp;
-                        _rollR += (Mathf.Clamp(-(float)Math.Atan2(nR.X * cosYaw - nR.Z * sinYaw, nR.Y), -0.5f, 0.5f) - _rollR) * kp;
-                    }
+                ProbeFeet(nowSeconds, rootWx, rootWy, rootWz, lxW, lzW, rxW, rzW, out double hc, out double hl, out double hr, out V3 nL, out V3 nR);
+                if (!double.IsNaN(hc) && Math.Abs(hc - rootWy) < 0.3 && !double.IsNaN(hl) && !double.IsNaN(hr))
+                {
+                    ikTarget = 1f;
+                    float k = Ease(16f);
+                    _ikL += (Mathf.Clamp((float)(hl - rootWy), -0.4f, 0.4f) - _ikL) * k;
+                    _ikR += (Mathf.Clamp((float)(hr - rootWy), -0.4f, 0.4f) - _ikR) * k;
+                    float kp = Ease(12f);
+                    _pitchL += (Mathf.Clamp((float)Math.Atan2(nL.X * sinYaw + nL.Z * cosYaw, nL.Y), -0.6f, 0.6f) - _pitchL) * kp;
+                    _pitchR += (Mathf.Clamp((float)Math.Atan2(nR.X * sinYaw + nR.Z * cosYaw, nR.Y), -0.6f, 0.6f) - _pitchR) * kp;
+                    _rollL += (Mathf.Clamp(-(float)Math.Atan2(nL.X * cosYaw - nL.Z * sinYaw, nL.Y), -0.5f, 0.5f) - _rollL) * kp;
+                    _rollR += (Mathf.Clamp(-(float)Math.Atan2(nR.X * cosYaw - nR.Z * sinYaw, nR.Y), -0.5f, 0.5f) - _rollR) * kp;
                 }
+            }
+            else
+            {
+                _probeValid = false;
             }
             _ikW += (ikTarget - _ikW) * Ease(8f);
             if (ikTarget == 0f)
@@ -588,6 +747,13 @@ namespace TenTides.Character
             ApplyLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, _ftR, crouch, amount, upright, air, ext, reachDown, wind, landSq, crawl, prone, mid, sit, slide, swim, climb, stanceK, ikW, _ikR, _pitchR, _rollR, drop);
 
             _rig.Hips.localRotation = WebEulerXYZ(0f, hipYawAll + sinP * 0.08f * gaitW * Mathf.Abs(cosR), 0f);
+
+            // Hạt dưới chân khi chạy: chỉ khi đứng thẳng, chạm đất thật, không bơi (B-MOV-4).
+            if ((_ftL.strike || _ftR.strike) && upright && !airNow && !airborne && !_motion.Swimming && crouch < 0.3f && prone < 0.1f)
+            {
+                if (_ftL.strike) EmitFootFx(_rig.FootL, spd, nowSeconds);
+                if (_ftR.strike) EmitFootFx(_rig.FootR, spd, nowSeconds);
+            }
 
             // 10. Tay không súng / hành động một lần.
             float swing = sinP * (0.3f + 0.4f * runK) * go * (0.4f + 0.6f * Mathf.Abs(cosR)) * (1f - swim) * (1f - air);
@@ -686,8 +852,8 @@ namespace TenTides.Character
             float low = bob * (1f - sit) - SIT_DROP * sit - CROUCH_DROP * crouch - SLIDE_DROP * slide - 0.3f * landSq * (1f - crouch) - 0.13f * wind - 0.17f * mid;
             float bodyY = low * (1f - swim) * (1f - prone) + 0.95f * Mathf.Sin(_lie) + Mathf.Sin((float)_phase * 0.5f) * 0.04f * swim + PRONE_LIFT * prone + drop;
             float bodyRx = (pitchBody * (1f - slide) - SLIDE_BACK * slide) * (1f - swim) * (1f - climb) * (1f - prone) + _lie + 0.32f * climb + lunge * 0.4f + PRONE_TILT * prone;
-            float bodyZ = lunge * 0.5f - 0.2f * climb - PRONE_BACK * prone;
-            float bodyX = -_lean * (float)Locomotion.LEAN_HIP + cosP * 0.022f * gaitW + shift * 0.032f * idle;
+            float bodyZ = lunge * 0.5f - 0.2f * climb - PRONE_BACK * prone - (float)_hit.X * 0.05f + 0.08f * _vaultW;
+            float bodyX = -_lean * (float)Locomotion.LEAN_HIP + cosP * 0.022f * gaitW + shift * 0.032f * idle - (float)_hitZ.X * 0.06f;
             float dizzyOff = _motion.Dizzy > 0f ? Mathf.Sin((float)(nowSeconds * (1000.0 / 260.0))) * 0.12f : 0f;
             float bodyRz = cosP * 0.045f * gaitW + shift * 0.035f * idle + _bank - sinP * 0.07f * crawl * prone * (1f - _dive) + dizzyOff;
 
@@ -705,16 +871,16 @@ namespace TenTides.Character
             float look = Mathf.Clamp(_pitch, -1.2f, 1.2f);
             float pitch = look + PRONE_TILT * prone;
 
-            float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f;
+            float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f + 0.55f * _vaultW;
             float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle;
             float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone;
             _rig.Torso.localPosition = new Vector3(0f, WAIST_Y, 0f);
             Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
             _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
 
-            float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle;
+            float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f - (float)_hitH.X * 0.5f + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle;
             float headRy = -torsoRy * 0.8f + (float)Gait.IdleNoise(tb + 3.7, 5.3) * 0.1f * idle;
-            float headRz = (withGun && !pistol ? 0.14f * aimW : 0f) - _lean * (float)Locomotion.LEAN_HEAD - _bank * 0.5f;
+            float headRz = (withGun && !pistol ? 0.14f * aimW : 0f) - _lean * (float)Locomotion.LEAN_HEAD - _bank * 0.5f + (float)_hitHZ.X * 0.5f;
             _rig.Head.localPosition = new Vector3(0f, NECK_Y - (pistol ? 0f : 0.045f) * aimW, 0.012f + (pistol ? 0.01f : 0.045f) * aimW);
             _rig.Head.localRotation = WebEulerXYZ(headRx, headRy, headRz);
 
@@ -863,6 +1029,137 @@ namespace TenTides.Character
                     _rig.HandL.localRotation = Quaternion.identity;
                 }
             }
+
+            // 13. Vượt vật cản: hai tay chống lên mép (B-MOV-5).
+            UpdateVault(dt, airborne || _motion.Climbing || _motion.Swimming || proning || sliding || diving, withGun, torsoQ_w);
+        }
+
+        /// <summary>
+        /// Nhận biết pha vượt từ phía lính khác (mạng không gửi cờ vượt): đang đi, không trên không, đang lên (Vy &gt; ngưỡng) và
+        /// phía trước có vật chắn ngang gối cùng mép trên cao 0,45–1,35 m (đúng khoảng của MovementStep.TryVault). Trong pha
+        /// vượt, đích IK hai tay là mép vật; trọng số mượt vào/ra nên không giật.
+        /// </summary>
+        private void UpdateVault(float dt, bool blocked, bool withGun, Quaternion torsoQ_w)
+        {
+            if (_vaultCool > 0f) _vaultCool -= dt;
+            if (!_vaulting)
+            {
+                if (_vaultCool <= 0f && !blocked && _motion.Moving && _motion.Vy > VAULT_VY_MIN && TryFindLedge(out _vaultEdge))
+                {
+                    _vaulting = true;
+                    _vaultT = 0f;
+                    _vaultRight = transform.right;
+                }
+            }
+            else
+            {
+                _vaultT += dt;
+                if (blocked || _vaultT > VAULT_HOLD_MAX || !_motion.Moving)
+                {
+                    _vaulting = false;
+                    _vaultCool = 0.6f; // một lần trèo là một lần vượt: không tự bắt lại mép cũ khi còn đang đi lên
+                }
+            }
+
+            // Hai tay chống từ lúc bắt đầu tới ~60% pha rồi thả; vào nhanh (14/s) ra chậm hơn một chút.
+            float target = _vaulting && _vaultT < 0.5f ? 1f : 0f;
+            _vaultW += (target - _vaultW) * Mathf.Min(1f, dt * (target > _vaultW ? 14f : 9f));
+            if (_vaultW < 0.01f) return;
+
+            Transform[] arm = _vaultArm;
+            arm[0] = _rig.UpperL; arm[1] = _rig.ForeL; arm[2] = _rig.HandL;
+            arm[3] = _rig.UpperR; arm[4] = _rig.ForeR; arm[5] = _rig.HandR;
+            for (int i = 0; i < 6; i++) _vaultSaved[i] = arm[i].localRotation;
+
+            Quaternion invTorso = Quaternion.Inverse(torsoQ_w);
+            Vector3 torsoPos = new Vector3(0f, WAIST_Y, 0f);
+            // Tay trái (web +X = Unity −phải), tay phải đối xứng, cách nhau 0,38 m dọc mép.
+            Vector3 lEdge = _vaultEdge - _vaultRight * 0.19f;
+            Vector3 rEdge = _vaultEdge + _vaultRight * 0.19f;
+            Vector3 lTarget = VaultHandTarget(lEdge, invTorso, torsoPos);
+            Vector3 rTarget = VaultHandTarget(rEdge, invTorso, torsoPos);
+            // Tay chỉ với mép khi đủ gần (xem ReachWeight): xa hơn thì giữ tư thế cũ, giữa hai mức thì pha dần.
+            float wl = _vaultW * ReachWeight(Vector3.Distance(_rig.UpperL.position, lEdge));
+            float wr = _vaultW * ReachWeight(Vector3.Distance(_rig.UpperR.position, rEdge));
+            SolveArm(_rig.UpperL, _rig.ForeL, new Vector3(SHOULDER_X, SHOULDER_Y, 0f), lTarget, new Vector3(0.9f, -0.5f, -0.4f));
+            SolveArm(_rig.UpperR, _rig.ForeR, new Vector3(-SHOULDER_X, SHOULDER_Y, 0f), rTarget, new Vector3(-0.9f, -0.5f, -0.4f));
+            // Bàn tay úp xuống mép: gập cổ tay nhẹ.
+            _rig.HandL.localRotation = WebEulerXYZ(0.35f, 0f, 0f);
+            _rig.HandR.localRotation = WebEulerXYZ(0.35f, 0f, 0f);
+
+            float w = _vaultW;
+            for (int i = 0; i < 6; i++)
+            {
+                float wi = i < 3 ? wl : wr;
+                arm[i].localRotation = Quaternion.Slerp(_vaultSaved[i], arm[i].localRotation, wi);
+            }
+            // Súng khỏi lơ lửng: hạ về trước ngực khi hai tay rời súng.
+            if (withGun && _activeGunGo != null)
+            {
+                Transform g = _activeGunGo.transform;
+                g.localPosition = Vector3.Lerp(g.localPosition, new Vector3(0f, WAIST_Y + 0.15f, 0.14f), w);
+                g.localRotation = Quaternion.Slerp(g.localRotation, Quaternion.Euler(75f, 0f, 0f), w * 0.8f);
+            }
+        }
+
+        private readonly Transform[] _vaultArm = new Transform[6];
+
+        /// <summary>
+        /// 1 khi mép cách vai ≤ 0,8 m (cánh tay 0,55 m cộng thân chồm tới), giảm mượt về 0 ở 1,3 m: xa hơn nữa thì không với.
+        /// </summary>
+        private static float ReachWeight(float dist)
+        {
+            float t = Mathf.Clamp01((dist - 0.8f) / 0.5f);
+            return 1f - t * t * (3f - 2f * t);
+        }
+
+        /// <summary>Điểm thế giới (Unity) → đích tay trong hệ eo của thân (toạ độ web) cho SolveArm.</summary>
+        private Vector3 VaultHandTarget(Vector3 worldUnity, Quaternion invTorsoWeb, Vector3 torsoPosWeb)
+        {
+            Vector3 b = _rig.Body.InverseTransformPoint(worldUnity);
+            Vector3 bodyWeb = new Vector3(-b.x, b.y, b.z);
+            return invTorsoWeb * (bodyWeb - torsoPosWeb);
+        }
+
+        /// <summary>
+        /// Tìm mép vật trước mặt: tia ngang ở độ cao gối chạm vật không phải địa hình trong 1,3 m, rồi tia xuống ngay sau mép
+        /// gần cho mặt trên. Mép (điểm trên mặt, cách mép gần 0,1 m vào trong) trả về qua edge, toạ độ thế giới Unity.
+        /// </summary>
+        private bool TryFindLedge(out Vector3 edge)
+        {
+            edge = default;
+            Vector3 root = transform.position;
+            Vector3 fwd = transform.forward;
+            Vector3 knee = root + new Vector3(0f, 0.55f, 0f);
+            if (!NearestSolidHit(knee, fwd, 1.3f, out RaycastHit front)) return false;
+            // Vật chắn nằm sau lưng hay quá thấp/cao thì thôi: dò mặt trên ngay sau mép gần.
+            Vector3 above = root + fwd * (front.distance + 0.1f) + new Vector3(0f, VAULT_EDGE_MAX + 0.3f, 0f);
+            if (!NearestSolidHit(above, Vector3.down, VAULT_EDGE_MAX + 0.3f, out RaycastHit top)) return false;
+            float h = top.point.y - root.y;
+            if (h < VAULT_EDGE_MIN || h > VAULT_EDGE_MAX) return false;
+            edge = new Vector3(top.point.x, top.point.y + 0.015f, top.point.z);
+            return true;
+        }
+
+        /// <summary>Va chạm gần nhất không phải địa hình, không thuộc chính lính này.</summary>
+        private bool NearestSolidHit(Vector3 origin, Vector3 dir, float max, out RaycastHit best)
+        {
+            int n = Physics.RaycastNonAlloc(origin, dir, _rayHits, max, groundMask, QueryTriggerInteraction.Ignore);
+            float bestD = float.PositiveInfinity;
+            best = default;
+            bool found = false;
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = _rayHits[i].collider;
+                if (c == null || c is TerrainCollider || c.transform.IsChildOf(transform)) continue;
+                if (_rayHits[i].distance < bestD)
+                {
+                    bestD = _rayHits[i].distance;
+                    best = _rayHits[i];
+                    found = true;
+                }
+            }
+            return found;
         }
 
         private void ComputeFootTarget(
@@ -907,6 +1204,11 @@ namespace TenTides.Character
                 }
                 comp = Math.Max(comp, Math.Sin(Math.PI * _fp.K) * 0.06 * runK);
             }
+
+            // Vừa chuyển từ vung sang chạm đất: gót chạm, kích hạt dưới chân (B-MOV-4).
+            bool st = _fp.Stance && go > 0.01f;
+            ft.strike = st && !ft.stance;
+            ft.stance = st;
         }
 
         /// <summary>Điểm đế giày thấp nhất (gót, giữa, mũi), cùng hình học với đo trong SoldierAnimatorTests.</summary>
@@ -1054,22 +1356,33 @@ namespace TenTides.Character
             ProbeGroundAt(_ragPts[Ragdoll.PELVIS * 3], transform.position.y, _ragPts[Ragdoll.PELVIS * 3 + 2], _ragGround);
             Ragdoll r = Ragdoll.Make(_ragPts, vx, 0.0, vz, new RagdollBuild(THIGH, SHIN, UPPER + FORE), _ragGround);
 
-            Vector3 fwdUnity = transform.forward;
-            double fx = -fwdUnity.x;
-            double fz = fwdUnity.z;
-            double back = 0.8 + NextRand01() * 1.2;
-            double side = (NextRand01() - 0.5) * 1.6;
-            const double dt = 1.0 / 60.0;
-            double px = (-fx * back + fz * side) * dt;
-            double pz = (-fz * back - fx * side) * dt;
+            if (_pend && _pendAge <= HitReact.Window)
+            {
+                // Xung lực theo hướng phát hạ hay tâm nổ (B-MOV-2a, mở rộng so với web).
+                Ragdoll.Kick(r, _pendDx, _pendDy + 0.2, _pendDz, _pendKick);
+                _pend = false;
+            }
+            else
+            {
+                // Không biết hướng: ngã ra sau theo hướng mặt, lệch ngang ngẫu nhiên như web.
+                Vector3 fwdUnity = transform.forward;
+                double fx = -fwdUnity.x;
+                double fz = fwdUnity.z;
+                double back = 0.8 + NextRand01() * 1.2;
+                double side = (NextRand01() - 0.5) * 1.6;
+                const double dt = 1.0 / 60.0;
+                double px = (-fx * back + fz * side) * dt;
+                double pz = (-fz * back - fx * side) * dt;
 
-            PushRagdollPoint(r, Ragdoll.HEAD, px, pz, 1.0);
-            PushRagdollPoint(r, Ragdoll.NECK, px, pz, 1.0);
-            PushRagdollPoint(r, Ragdoll.SH_L, px, pz, 1.0);
-            PushRagdollPoint(r, Ragdoll.SH_R, px, pz, 1.0);
-            PushRagdollPoint(r, Ragdoll.KNEE_L, px, pz, -0.7);
-            PushRagdollPoint(r, Ragdoll.KNEE_R, px, pz, -0.7);
+                PushRagdollPoint(r, Ragdoll.HEAD, px, pz, 1.0);
+                PushRagdollPoint(r, Ragdoll.NECK, px, pz, 1.0);
+                PushRagdollPoint(r, Ragdoll.SH_L, px, pz, 1.0);
+                PushRagdollPoint(r, Ragdoll.SH_R, px, pz, 1.0);
+                PushRagdollPoint(r, Ragdoll.KNEE_L, px, pz, -0.7);
+                PushRagdollPoint(r, Ragdoll.KNEE_R, px, pz, -0.7);
+            }
 
+            GatherRagdollBoxes(r);
             if (instant || !Ragdoll.AcquireSim(r))
             {
                 Ragdoll.Settle(r);
@@ -1082,6 +1395,80 @@ namespace TenTides.Character
             int o = idx * 3;
             r.Q[o] -= px * k;
             r.Q[o + 2] -= pz * k;
+        }
+
+        /// <summary>
+        /// Chọn tối đa 8 BoxCollider (hộp nhà, vách, xe…) gần xác nhất quanh bụng và đưa cho Ragdoll làm vật cản
+        /// (B-MOV-2b). Không cấp phát sau lần đầu. Chạy lại mỗi 0,25 s cùng lúc dò mặt đất.
+        /// </summary>
+        private void GatherRagdollBoxes(Ragdoll r)
+        {
+            if (_colBuf == null)
+            {
+                _colBuf = new Collider[RAG_COLLIDER_BUF];
+                _boxPool = new RagdollBox[Ragdoll.MAX_BOXES];
+                for (int i = 0; i < _boxPool.Length; i++) _boxPool[i] = new RagdollBox();
+                _boxDist = new float[RAG_COLLIDER_BUF];
+                _boxPick = new int[Ragdoll.MAX_BOXES];
+            }
+
+            double px = r.P[Ragdoll.PELVIS * 3], py = r.P[Ragdoll.PELVIS * 3 + 1], pz = r.P[Ragdoll.PELVIS * 3 + 2];
+            Vector3 center = new Vector3((float)-px, (float)py, (float)pz);
+            int n = Physics.OverlapSphereNonAlloc(center, RAG_BOX_RADIUS, _colBuf, groundMask, QueryTriggerInteraction.Ignore);
+            int cand = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = _colBuf[i];
+                if (!(c is BoxCollider) || c.transform.IsChildOf(transform))
+                {
+                    _colBuf[i] = null;
+                    continue;
+                }
+                _boxDist[i] = (c.ClosestPoint(center) - center).magnitude;
+                cand++;
+            }
+
+            // Chọn dần cái gần nhất (≤ 8 lần × ≤ 32 ứng viên, không sắp xếp, không cấp phát).
+            int picked = 0;
+            for (; picked < Ragdoll.MAX_BOXES && picked < cand; picked++)
+            {
+                int best = -1;
+                float bd = float.PositiveInfinity;
+                for (int i = 0; i < n; i++)
+                {
+                    if (_colBuf[i] == null || _boxDist[i] >= bd) continue;
+                    bd = _boxDist[i];
+                    best = i;
+                }
+                if (best < 0) break;
+                FillRagdollBox(_boxPool[picked], (BoxCollider)_colBuf[best]);
+                _colBuf[best] = null;
+            }
+            for (int i = 0; i < n; i++) _colBuf[i] = null;
+
+            _boxSel.Clear();
+            for (int i = 0; i < picked; i++) _boxSel.Add(_boxPool[i]);
+            Ragdoll.SetBoxes(r, _boxSel);
+        }
+
+        /// <summary>BoxCollider (thế giới Unity) → hộp định hướng hệ web (X → −X, các trục phản chiếu theo).</summary>
+        private static void FillRagdollBox(RagdollBox b, BoxCollider c)
+        {
+            Transform t = c.transform;
+            Vector3 ctr = t.TransformPoint(c.center);
+            Vector3 ls = t.lossyScale;
+            Vector3 size = c.size;
+            b.X = -ctr.x;
+            b.Y = ctr.y;
+            b.Z = ctr.z;
+            b.Hx = Mathf.Abs(size.x * ls.x) * 0.5;
+            b.Hy = Mathf.Abs(size.y * ls.y) * 0.5;
+            b.Hz = Mathf.Abs(size.z * ls.z) * 0.5;
+            Vector3 u = t.right, v = t.up, w = t.forward;
+            double[] a = b.Axes;
+            a[0] = -u.x; a[1] = u.y; a[2] = u.z;
+            a[3] = -v.x; a[4] = v.y; a[5] = v.z;
+            a[6] = -w.x; a[7] = w.y; a[8] = w.z;
         }
 
         private void ReadRagdollPoint(Transform t, float lx, float ly, float lz, int idx)
@@ -1237,11 +1624,73 @@ namespace TenTides.Character
             return t.SampleHeight(new Vector3((float)-x, 0f, (float)z)) + t.transform.position.y;
         }
 
-        private bool IsWithinIkRange(Vector3 rootPos)
+        /// <summary>
+        /// Phân loại mặt đất dưới bàn chân (đất cảnh quan, nước nông, hộp nhà) rồi phát hạt tương ứng. Dò đất bằng một tia
+        /// ngắn, chỉ khi bước thật sự đủ nhanh để có hạt.
+        /// </summary>
+        private void EmitFootFx(Transform foot, float speed, double now)
         {
-            Camera cam = Camera.main;
-            if (cam == null) return true;
-            return (rootPos - cam.transform.position).sqrMagnitude < IK_RANGE_SQ;
+            if (speed < 1.8f) return;
+            FootFxWorld.Refresh(now);
+            Vector3 origin = foot.position + new Vector3(0f, 0.45f, 0f);
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, _rayHits, 1.3f, groundMask, QueryTriggerInteraction.Ignore);
+            float best = float.PositiveInfinity;
+            int bi = -1;
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = _rayHits[i].collider;
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                if (_rayHits[i].distance < best)
+                {
+                    best = _rayHits[i].distance;
+                    bi = i;
+                }
+            }
+            if (bi < 0) return;
+
+            RaycastHit hit = _rayHits[bi];
+            bool onBox = FootFxWorld.IsMapBox(hit.collider);
+            FootFxKind kind = FootSurface.Classify(FootFxWorld.Biome, hit.point.y, FootFxWorld.SeaLevel, onBox, FootFxWorld.SnowCover);
+            if (kind == FootFxKind.None) return;
+            Vector3 vel = new Vector3(-_vx, 0f, _vz);
+            SoldierFootFx.Emit(kind, hit.point, hit.normal, vel, speed, now);
+        }
+
+        /// <summary>
+        /// Dò đất dưới thân và hai bàn chân (3 tia). Kết quả y hệt bắn tia mỗi khung; để rẻ hơn, khi thân và hai chân không
+        /// nhích quá 1 mm so với lần dò trước (lính đứng yên) thì dùng lại kết quả, và vẫn dò lại ít nhất mỗi 0,2 giây
+        /// phòng nền đất đổi (xe chạy qua, hộp vỡ).
+        /// </summary>
+        private void ProbeFeet(double now, double rx, double ry, double rz, double lx, double lz, double fx, double fz,
+            out double hc, out double hl, out double hr, out V3 nL, out V3 nR)
+        {
+            const double tol = 1e-3;
+            if (_probeValid && now - _probeAt < 0.2 && now >= _probeAt
+                && Math.Abs(rx - _pKx) < tol && Math.Abs(ry - _pKy) < tol && Math.Abs(rz - _pKz) < tol
+                && Math.Abs(lx - _pKlx) < tol && Math.Abs(lz - _pKlz) < tol && Math.Abs(fx - _pKrx) < tol && Math.Abs(fz - _pKrz) < tol)
+            {
+                hc = _pHc;
+                hl = _pHl;
+                hr = _pHr;
+                nL = _pNL;
+                nR = _pNR;
+                return;
+            }
+
+            hc = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, rx, ry, rz, out _);
+            hl = double.NaN;
+            hr = double.NaN;
+            nL = new V3(0, 1, 0);
+            nR = nL;
+            if (!double.IsNaN(hc) && Math.Abs(hc - ry) < 0.3)
+            {
+                hl = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, lx, ry, lz, out nL);
+                hr = MotionFx.GroundProbe(_rayCastDelegate, _heightAtDelegate, fx, ry, fz, out nR);
+            }
+            _probeValid = true;
+            _probeAt = now;
+            _pKx = rx; _pKy = ry; _pKz = rz; _pKlx = lx; _pKlz = lz; _pKrx = fx; _pKrz = fz;
+            _pHc = hc; _pHl = hl; _pHr = hr; _pNL = nL; _pNR = nR;
         }
 
         private void UpdateWeaponVisual(string weaponId)

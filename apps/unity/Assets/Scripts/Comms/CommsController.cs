@@ -125,6 +125,10 @@ namespace TenTides.CommsView
             if (killcamController == null) killcamController = GetComponent<KillcamController>() ?? FindFirstObjectByType<KillcamController>();
             if (spectatorController == null) spectatorController = GetComponent<SpectatorController>() ?? FindFirstObjectByType<SpectatorController>();
             if (mainCamera == null) mainCamera = Camera.main;
+
+            // U3b: bản đồ chỉ huy war (phím M) và tường vùng an toàn tự gắn lúc chạy game, không cần sửa cảnh.
+            WarCommandController.EnsureExists(gameObject, this);
+            ZoneWallView.EnsureExists(gameObject);
         }
 
         public void SetReferences(

@@ -479,6 +479,9 @@ namespace TenTides.DestructionView
                 size);
         }
 
+        /// <summary>Mặt sàn/đất cao nhất dưới điểm (x, z) tính từ độ cao <paramref name="top"/> (toạ độ web, bỏ khối đã vỡ).</summary>
+        public double FloorAt(double x, double z, double top) => DefaultFloorAt(x, z, top);
+
         private double DefaultFloorAt(double x, double z, double top)
         {
             double ground = _terrain != null ? _terrain.HeightAt(x, z) : 0.0;

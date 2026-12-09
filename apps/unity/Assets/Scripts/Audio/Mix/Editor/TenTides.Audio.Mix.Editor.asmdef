@@ -1,0 +1,21 @@
+{
+    "name": "TenTides.Audio.Mix.Editor",
+    "rootNamespace": "TenTides.Audio.Mix.Editor",
+    "references": [
+        "TenTides.Audio",
+        "TenTides.Audio.Editor",
+        "TenTides.Core",
+        "TenTides.Map"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

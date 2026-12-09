@@ -1,7 +1,9 @@
 {
     "name": "TenTides.UI",
     "rootNamespace": "TenTides.UI",
-    "references": [],
+    "references": [
+        "TenTides.Core"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

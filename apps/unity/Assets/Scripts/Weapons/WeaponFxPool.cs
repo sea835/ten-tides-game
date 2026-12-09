@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Settings;
@@ -22,7 +23,7 @@ namespace TenTides.Weapons
     /// vỏ đạn văng, tia máu, và va chạm theo vật liệu: bê tông/gỗ/kim loại/đất/nước).
     /// Cấp phát trước một lần khi Prewarm(); không Instantiate/Destroy và không cấp phát mỗi khung trong vòng bắn.
     /// </summary>
-    public sealed class WeaponFxPool : MonoBehaviour
+    public sealed partial class WeaponFxPool : MonoBehaviour
     {
         public const int MaxTracers = 64;
         public const int MaxDecals = DecalPool.MaxDecals;
@@ -281,7 +282,8 @@ namespace TenTides.Weapons
             {
                 case DecalKind.BulletWood: return WeaponImpactSurface.Wood;
                 case DecalKind.BulletMetal: return WeaponImpactSurface.Metal;
-                case DecalKind.BulletDirt: return WeaponImpactSurface.Dirt;
+                case DecalKind.BulletDirt:
+                case DecalKind.BulletSand: return WeaponImpactSurface.Dirt;
                 default: return WeaponImpactSurface.Concrete;
             }
         }
@@ -323,7 +325,7 @@ namespace TenTides.Weapons
             slot.HasBoost = boost.HasValue;
             slot.Boost = boost ?? default;
             slot.BornSec = nowSec;
-            slot.FlightSec = boost.HasValue ? (float)BulletPhysics.FlightTime(speed, len, boost) : len / speed;
+            slot.FlightSec = TracerFlightSec(speed, len, boost); // B-GUN-1: lực cản (WeaponFxPool.Impacts.cs)
             float streak = Mathf.Min(len, Mathf.Clamp(speed * 0.016f, 4f, 14f));
             slot.LagSec = streak / speed;
             slot.Width = mine ? 0.026f : 0.040f;
@@ -649,6 +651,7 @@ namespace TenTides.Weapons
                 {
                     c.Pos.y = c.FloorY + r;
                     c.Bounces++;
+                    if (c.Bounces == 1) DetailSfxHooks.CasingDrop(c.Pos, DetailRules.IsShotgunShell(c.Scale.x)); // âm thanh: vỏ đạn rơi (B-AUD-8)
                     c.Vel.y = Mathf.Abs(c.Vel.y) * 0.35f;
                     c.Vel.x *= 0.5f;
                     c.Vel.z *= 0.5f;
@@ -768,6 +771,7 @@ namespace TenTides.Weapons
         private static Vector3 TracerPosAt(in TracerSlot t, float tau)
         {
             float tt = Mathf.Clamp(tau, 0f, t.FlightSec);
+            if (!t.HasBoost) return TracerPosDrag(in t, tt); // B-GUN-1: đường đạn có cản (WeaponFxPool.Impacts.cs)
             float k;
             if (t.HasBoost)
             {
@@ -991,9 +995,9 @@ namespace TenTides.Weapons
 
         private void EnsureFallbackMaterials()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            Shader partUnlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            Shader unlit = ShaderLibrary.ResolveUnlit();
+            Shader partUnlit = ShaderLibrary.ResolveParticlesUnlit();
+            Shader lit = ShaderLibrary.ResolveLit();
 
             if (_tracerMat == null && (partUnlit != null || unlit != null))
             {

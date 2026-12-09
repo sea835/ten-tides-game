@@ -184,7 +184,7 @@ namespace TenTides.Game
             {
                 SetGameplay(gameplay);
             }
-            else if (gameplay && Cursor.lockState != CursorLockMode.Locked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            else if (gameplay && !TenTides.CommsView.WarCommandController.AnyOpen && Cursor.lockState != CursorLockMode.Locked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
                 // Bấm vào cảnh để khóa chuột lại (sau Esc hay khi đổi cửa sổ).
                 Cursor.lockState = CursorLockMode.Locked;

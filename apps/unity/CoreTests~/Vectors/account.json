@@ -1,0 +1,1107 @@
+{
+  "meta": {
+    "generator": "scripts/unity/vectors/account.ts",
+    "source": "apps/server/src/api/schemas.ts (Username, Password, Credentials)"
+  },
+  "username": [
+    {
+      "input": "hero",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "a",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "ab",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "abc",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "abcdefghijklmnopqrst",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "abcdefghijklmnopqrstu",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "héro_9",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "HERO",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "user.name",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "user-name",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "user_name",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "999",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": " a ",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "ab ",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "a b",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "a/b",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "a@b",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "a b c",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "😀",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "   ",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "abc\n",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "\tabc\n",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "ab\nc",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "a\nbc",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": " abc ",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "﻿abc",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "abc",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "ab　",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "Việt_Nam",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "ab/",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "input": "a/",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "G",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "xYDiFw2cGkop",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "BOY",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "qtvaZplq",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "aykGddCDQa5",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "EFXHKSYmeVlKzi",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "TQ2b0",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "n4bw",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "zLbXZeDBBiuIKDaUenG2dx",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "E7l_2jXoqIkR",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "X",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "input": "dZC.PbwLO.uTXaGBC7eP",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "pp1gKvscUvdT0UYCI",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "ImG_Y5wCG",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "mDenCdrDrR-rHU--bi",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "znt",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "HQvPhHCb",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "px5",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "BctHfHm6I8gyTvi0589-",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "z8C5-ZmQn0h",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "kVNb1gmcUaUPy_wwvJv",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "inH5F21igre",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "AcVHhUheFL96Rv",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "28REmtz0EoNPoTNWRSo",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "4O1O2sXWMxvJe",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "n35iKZILSz-C07Hwo-ndy",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "E5hUr2oJMM943NyMPe",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "T36ECMaPwk9XQliszopd0",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "JHApLTsMfZrsXO6qPOf",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "L5qDpLEVrn1S9",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "85XofJvxcLdair-pAOhI1",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "wCej_lWlqGq8nvV9SVGi5",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "Y0SHDr",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "cUEIOJWg5CnC",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "2UrIBWlF",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "s0GL",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "A.cOwS4Pqld",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "lu5W8GHxn2ed-q64GqZTL_",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "input": "wloqx3TB",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "rqj4aEwAdH4N4w0",
+      "valid": true,
+      "message": null
+    }
+  ],
+  "password": [
+    {
+      "input": "123456",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "12345",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "abcdef",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "abcdefghijklmnopqrstuvwxyz",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "message": "Mật khẩu quá dài."
+    },
+    {
+      "input": " 123456 ",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "   ",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "sac0Buvhm8wGmOFUyu5YiXM",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "k9YtaOs",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "w36T-sdlrU3-E0HtAe6egnny",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "M.AH2x9Yjd",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": ".d-YgYnPJGRkm",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "f44",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "goMlY_n4qAf-",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "zmVbH2Y-B",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "8ep2M4l",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "4MQ8CWfYzD9fwVat2CyzL",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "HXlP.O3IjkbCdwp",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "pxqFT0",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "hHQt",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "uQk3y_9MkoxQIJya1co3MY",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "w6MaakJVAdhuvdwSsoe",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "_BAL9nsqFVX0f0I4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "Jr41P.wEd75",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "-7pboozGGU8mG",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "R-zm",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "5d",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": ".YGuEAGL6Y6zDOTNWg",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "1",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "reia5xhTEfPknQ",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "3FfpvJ.b2riWU",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "7kra_jUty4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "45S",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "NND.3s7PCR",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "DpbsAY6WHLSs_5",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "arNtD_j",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "rXFaeEDjS",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "pWBxwCZ0Q9A",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "cvJC",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "JKFbgSmH0Go",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "rG-hii3IClCz",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "gMRAKXflHEvnnfmFmR6j",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "kNd9O8_u",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "alxiWSF-ebcExl3Pm",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "lTIX62bwtKsnuDreVvYn",
+      "valid": true,
+      "message": null
+    },
+    {
+      "input": "nbF8",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "input": "lNX",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    }
+  ],
+  "credentials": [
+    {
+      "username": "px5",
+      "password": "w6MaakJVAdhuvdwSsoe",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "wloqx3TB",
+      "password": "lTIX62bwtKsnuDreVvYn",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "inH5F21igre",
+      "password": "HXlP.O3IjkbCdwp",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "dZC.PbwLO.uTXaGBC7eP",
+      "password": "_BAL9nsqFVX0f0I4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "xYDiFw2cGkop",
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "\tabc\n",
+      "password": "_BAL9nsqFVX0f0I4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "dZC.PbwLO.uTXaGBC7eP",
+      "password": "zmVbH2Y-B",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "BOY",
+      "password": "pWBxwCZ0Q9A",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "wloqx3TB",
+      "password": "gMRAKXflHEvnnfmFmR6j",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "px5",
+      "password": "NND.3s7PCR",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "28REmtz0EoNPoTNWRSo",
+      "password": "3FfpvJ.b2riWU",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "4O1O2sXWMxvJe",
+      "password": "4MQ8CWfYzD9fwVat2CyzL",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "E7l_2jXoqIkR",
+      "password": "kNd9O8_u",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "AcVHhUheFL96Rv",
+      "password": "k9YtaOs",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "\tabc\n",
+      "password": "HXlP.O3IjkbCdwp",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "mDenCdrDrR-rHU--bi",
+      "password": "arNtD_j",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "EFXHKSYmeVlKzi",
+      "password": "w36T-sdlrU3-E0HtAe6egnny",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "pp1gKvscUvdT0UYCI",
+      "password": "abcdef",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "JHApLTsMfZrsXO6qPOf",
+      "password": "7kra_jUty4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "héro_9",
+      "password": "_BAL9nsqFVX0f0I4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "Việt_Nam",
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "z8C5-ZmQn0h",
+      "password": "_BAL9nsqFVX0f0I4",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "qtvaZplq",
+      "password": "reia5xhTEfPknQ",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "wloqx3TB",
+      "password": "8ep2M4l",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "AcVHhUheFL96Rv",
+      "password": "pxqFT0",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": " abc ",
+      "password": "alxiWSF-ebcExl3Pm",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "BOY",
+      "password": "rG-hii3IClCz",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "BOY",
+      "password": "3FfpvJ.b2riWU",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "s0GL",
+      "password": "Jr41P.wEd75",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "aykGddCDQa5",
+      "password": "w36T-sdlrU3-E0HtAe6egnny",
+      "valid": true,
+      "message": null
+    },
+    {
+      "username": "ab/",
+      "password": "",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "abcdefghijklmnopqrstu",
+      "password": "cvJC",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": " a ",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "ab\nc",
+      "password": "   ",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "abcdefghijklmnopqrstu",
+      "password": "45S",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a",
+      "password": "1",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "😀",
+      "password": "cvJC",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "lu5W8GHxn2ed-q64GqZTL_",
+      "password": "f44",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a b",
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "wCej_lWlqGq8nvV9SVGi5",
+      "password": "lNX",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "ab",
+      "password": "12345",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "a b",
+      "password": "lNX",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "abc",
+      "password": "45S",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": " a ",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "a b c",
+      "password": "12345",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "xxxxxxxxxxxxxxxxxxxxx",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a/b",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": " a ",
+      "password": "1",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "85XofJvxcLdair-pAOhI1",
+      "password": "lNX",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "abcdefghijklmnopqrstu",
+      "password": "   ",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "",
+      "password": "lNX",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "G",
+      "password": "",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": " a ",
+      "password": "5d",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "a",
+      "password": "",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "zLbXZeDBBiuIKDaUenG2dx",
+      "password": "",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a",
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "ab　",
+      "password": "lNX",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "a@b",
+      "password": "12345",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "ab/",
+      "password": "5d",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "ab/",
+      "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "a b c",
+      "password": "rXFaeEDjS",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "",
+      "password": "HXlP.O3IjkbCdwp",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "zLbXZeDBBiuIKDaUenG2dx",
+      "password": "Jr41P.wEd75",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a b",
+      "password": "lTIX62bwtKsnuDreVvYn",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "85XofJvxcLdair-pAOhI1",
+      "password": "_BAL9nsqFVX0f0I4",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "a b c",
+      "password": "JKFbgSmH0Go",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "a@b",
+      "password": "rXFaeEDjS",
+      "valid": false,
+      "message": "Tên chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang."
+    },
+    {
+      "username": "lu5W8GHxn2ed-q64GqZTL_",
+      "password": "uQk3y_9MkoxQIJya1co3MY",
+      "valid": false,
+      "message": "Tên đăng nhập tối đa 20 ký tự."
+    },
+    {
+      "username": "G",
+      "password": ".d-YgYnPJGRkm",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "a/",
+      "password": "arNtD_j",
+      "valid": false,
+      "message": "Tên đăng nhập phải từ 3 ký tự."
+    },
+    {
+      "username": "TQ2b0",
+      "password": "5d",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "﻿abc",
+      "password": "nbF8",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "HQvPhHCb",
+      "password": "45S",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "user_name",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "28REmtz0EoNPoTNWRSo",
+      "password": "",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "px5",
+      "password": "f44",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "\tabc\n",
+      "password": "nbF8",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "inH5F21igre",
+      "password": "5d",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "px5",
+      "password": "1",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    },
+    {
+      "username": "xxxxxxxxxxxxxxxxxxxx",
+      "password": "hHQt",
+      "valid": false,
+      "message": "Mật khẩu phải từ 6 ký tự."
+    }
+  ]
+}

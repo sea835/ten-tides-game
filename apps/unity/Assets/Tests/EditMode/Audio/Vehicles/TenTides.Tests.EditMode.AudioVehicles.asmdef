@@ -1,0 +1,33 @@
+{
+    "name": "TenTides.Tests.EditMode.AudioVehicles",
+    "rootNamespace": "TenTides.Tests.EditMode.AudioVehicles",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Audio",
+        "TenTides.Audio.Editor",
+        "TenTides.VehiclesView",
+        "TenTides.AirView",
+        "TenTides.NavalView",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "ColyseusSDK"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

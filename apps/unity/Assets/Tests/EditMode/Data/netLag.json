@@ -1,0 +1,4 @@
+{
+  "source": "apps/server/src/battle/lagComp.ts LAG_INTERP",
+  "lagInterp": 0.1
+}

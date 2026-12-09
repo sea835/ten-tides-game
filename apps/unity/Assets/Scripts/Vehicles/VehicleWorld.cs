@@ -7,6 +7,7 @@ using TenTides.Core.Vehicles;
 using TenTides.Map;
 using TenTides.Net;
 using TenTides.Net.Schema;
+using TenTides.CameraSystem;
 using UnityEngine;
 
 namespace TenTides.VehiclesView
@@ -33,6 +34,12 @@ namespace TenTides.VehiclesView
             public float TiltX, TiltZ;
             public float WheelRoll;
             public float RecoilKick;
+            public float PrevRecoilKick;
+            /// <summary>Phần hình ảnh động: treo, xích, bụi, hư hại.</summary>
+            public VehicleRig Rig;
+            public double LastImpactSec = -999.0;
+            /// <summary>Phát hiện tốc độ tụt đột ngột (va chạm), dùng cho mọi xe di chuyển.</summary>
+            public readonly VehicleImpactDetector Impact = new VehicleImpactDetector();
             public ushort LastShots;
             public bool InitializedShots;
 
@@ -56,6 +63,9 @@ namespace TenTides.VehiclesView
         private readonly PatchClock _clock = new PatchClock();
 
         private VehicleModelBuilder _builder;
+        private VehicleRigFactory _rigFactory;
+        private VehicleSurfaceMap _surfaceMap = VehicleSurfaceMap.Uniform(VehicleSurface.Dirt);
+        private Func<float, float, float> _groundFn;
         private VehicleMap _vehicleMap;
         private LoadedMap _boundMap;
         private Room<IslandState> _boundRoom;
@@ -114,6 +124,8 @@ namespace TenTides.VehiclesView
             ClearAll();
             _builder?.Dispose();
             _builder = null;
+            _rigFactory?.Dispose();
+            _rigFactory = null;
         }
 
         private void Update()
@@ -374,6 +386,33 @@ namespace TenTides.VehiclesView
                 _builder.ApplyWreckAndTeam(e.Visuals, wreck, v.team);
                 VehicleModelBuilder.UpdateRiders(e.Visuals, v, wreck, e.LocalHideGunner, e.LocalSeat);
 
+                if (e.Rig != null)
+                {
+                    // Giật nòng làm thân xe tăng ngửa mũi một nhịp (xung vận tốc chúi, lò xo thân tự kéo về).
+                    if (e.RecoilKick > e.PrevRecoilKick + 0.5f && !wreck) e.Rig.Body.KickPitch(-0.22f);
+                    var frame = new VehicleRigFrame
+                    {
+                        Dt = dt,
+                        NowSec = (float)nowSec,
+                        Speed = e.Speed,
+                        RotY = e.AnimRotY,
+                        Wreck = wreck,
+                        State = v,
+                        Map = map,
+                        Surfaces = _surfaceMap,
+                        Fx = fxPool,
+                        GroundY = _groundFn,
+                    };
+                    e.Rig.Step(in frame);
+                }
+
+                if (!isEmplace && !wreck)
+                {
+                    float impact = e.Impact.Step(false, e.Speed, e.Speed, dt);
+                    if (impact > 0f) NotifyImpact(id, impact, mine, nowSec);
+                }
+                e.PrevRecoilKick = e.RecoilKick;
+
                 float fireSize = e.Kind == "tank" ? 1f : VehicleUtils.IsEmplacement(e.Kind) ? 0.5f : e.Kind == "jeep" ? 0.7f : 0.8f;
                 float fireTop = e.Kind == "tank" ? 2.2f : e.Kind == "mortar" ? 0.6f : e.Kind == "hmg_nest" ? 1.0f : e.Kind == "jeep" ? 1.4f : 0.9f;
                 VehicleModelBuilder.AnimateWreckFire(e.Visuals, wreck, fireSize, fireTop, nowSec);
@@ -478,6 +517,7 @@ namespace TenTides.VehiclesView
                 InitializedShots = true,
             };
 
+            entry.Rig = _rigFactory?.Create(visuals, id);
             _entries[id] = entry;
             if (!_tracks.ContainsKey(id))
             {
@@ -514,6 +554,41 @@ namespace TenTides.VehiclesView
             _entries.Clear();
             _tracks.Clear();
             _clock.Reset();
+            fxPool?.TrackMarks?.Clear();
+        }
+
+        /// <summary>
+        /// Báo va chạm của xe vid (tốc độ va chạm m/s): tia lửa + mảnh vỡ nhỏ ở mũi/đuôi xe, thân nhún theo hướng đâm,
+        /// rung camera nhẹ (xe mình lái: đủ mạnh; xe khác: giảm theo khoảng cách tới camera).
+        /// Gọi từ VehicleController khi DriveStep.Blocked vừa bật, hoặc từ chính VehicleWorld khi tốc độ xe khác tụt đột ngột.
+        /// </summary>
+        public void NotifyImpact(string vid, float impactSpeed, bool local, double nowSec)
+        {
+            if (impactSpeed <= 0f || !_entries.TryGetValue(vid, out VehicleEntry e) || e.Visuals?.Root == null) return;
+            if (nowSec - e.LastImpactSec < VehicleImpactDetector.CooldownSeconds) return;
+            e.LastImpactSec = nowSec;
+
+            Transform root = e.Visuals.Root.transform;
+            double[] half = VehicleSpecs.Of(e.Kind).Half;
+            float dir = e.Speed < -0.5f ? -1f : 1f;
+            Vector3 fwd = root.forward * dir;
+            Vector3 contact = root.position + fwd * (float)half[2] + Vector3.up * (float)(half[1] * 0.6);
+            fxPool?.EmitImpact(contact, -fwd, impactSpeed);
+
+            if (e.Rig != null)
+            {
+                e.Rig.Body.KickPitch(dir * VehicleImpactLogic.PitchKick(impactSpeed));
+                e.Rig.Body.KickHeave(Mathf.Min(0.8f, impactSpeed * 0.04f));
+            }
+
+            Camera cam = Camera.main;
+            float shakeSpeed = local || cam == null
+                ? impactSpeed
+                : VehicleImpactLogic.RemoteShakeSpeed(impactSpeed, Vector3.Distance(cam.transform.position, contact));
+            if (shakeSpeed > 0f)
+            {
+                CameraDirector.ResolveInstance()?.EmitHeliImpact(contact, shakeSpeed);
+            }
         }
 
         private VehicleMap EnsureVehicleMap()
@@ -523,17 +598,33 @@ namespace TenTides.VehiclesView
             {
                 _boundMap = current;
                 _vehicleMap = VehicleUtils.BuildVehicleMap(current);
+                _surfaceMap = VehicleSurfaceMap.Build(current);
+                fxPool?.TrackMarks?.Clear();
             }
             else if (_vehicleMap == null)
             {
                 _vehicleMap = VehicleUtils.BuildVehicleMap(null);
             }
+            _groundFn ??= GroundUnity;
             return _vehicleMap;
+        }
+
+        /// <summary>Độ cao đất (Unity) tại (x, z) theo bản đồ xe hiện tại, kể cả mặt cầu/boong.</summary>
+        private float GroundUnity(float ux, float uz)
+        {
+            return _vehicleMap != null ? (float)VehicleFit.TankGround(_vehicleMap, -ux, uz) : 0f;
+        }
+
+        /// <summary>Đặt bản đồ bề mặt (bụi bánh) thủ công, dùng khi kiểm thử/chụp ảnh không có RoomMapLoader.</summary>
+        public void SetSurfaceMapOverride(VehicleSurfaceMap map)
+        {
+            _surfaceMap = map ?? VehicleSurfaceMap.Uniform(VehicleSurface.Dirt);
         }
 
         private void EnsureBuilderAndFx()
         {
             _builder ??= new VehicleModelBuilder();
+            _rigFactory ??= new VehicleRigFactory();
             if (fxPool == null)
             {
                 fxPool = GetComponent<VehicleFxPool>();
@@ -543,6 +634,7 @@ namespace TenTides.VehiclesView
                 }
             }
             fxPool.Prewarm();
+            if (GetComponent<VehicleAudioDriver>() == null) gameObject.AddComponent<VehicleAudioDriver>(); // hook AUD-VEH
         }
 
         private void HandleRoomReady(Room<IslandState> room) => BindRoom(room);

@@ -53,7 +53,7 @@ namespace TenTides.Net
     /// tự kết nối lại bằng ReconnectionToken, gửi MoveMessage 15 Hz, nhận CorrectMessage,
     /// và cập nhật Track nội suy cho mọi người chơi khác.
     /// </summary>
-    public class NetClient : MonoBehaviour
+    public partial class NetClient : MonoBehaviour
     {
         public const string BattleRoomName = "battle";
         public const string MoveMessageName = "move";
@@ -68,6 +68,7 @@ namespace TenTides.Net
 
         [Header("Connection")]
         [SerializeField] private string serverUrl = "ws://localhost:2567";
+        public string ServerUrl => serverUrl;
         [SerializeField] private string playerName = "Unity";
         [SerializeField] private bool connectOnStart = true;
         [SerializeField] private bool tryResumeSavedSession = true;
@@ -133,6 +134,8 @@ namespace TenTides.Net
         public string GuestToken { get; private set; } = "";
         public bool IsConnected => _room != null && _room.Connection != null && _room.Connection.IsOpen;
         public IReadOnlyDictionary<string, Track> PlayerTracks => _playerTracks;
+        /// <summary>Số liệu mạng cho netgraph (F3): ping, `correct`/phút, tuổi gói nội suy.</summary>
+        public NetGraphStats Graph { get; } = new NetGraphStats();
         public bool HasSentMove => _hasSentMove;
         public MoveSample LastSentMove => _lastSentMove;
         public bool HasMapInfo { get; private set; }
@@ -174,6 +177,7 @@ namespace TenTides.Net
 
         private void Update()
         {
+            NetSimPump();
             if (!_hasPendingMove || !IsConnected)
             {
                 return;
@@ -221,7 +225,6 @@ namespace TenTides.Net
             }
 
             _client ??= new Client(serverUrl);
-            string safeName = SanitizePlayerName(playerName);
 
             try
             {
@@ -237,11 +240,7 @@ namespace TenTides.Net
 
                 if (joined == null)
                 {
-                    var options = new Dictionary<string, object>
-                    {
-                        ["name"] = safeName,
-                        ["token"] = GuestToken,
-                    };
+                    var options = BuildJoinOptions();
                     joined = await _client.JoinOrCreate<IslandState>(BattleRoomName, options);
                 }
 
@@ -249,7 +248,7 @@ namespace TenTides.Net
             }
             catch (Exception e)
             {
-                Debug.LogError($"[Net] join failed: {e.Message}");
+                Debug.LogError($"[Net] join failed: {NetLog.Scrub(e.Message, GuestToken)}");
             }
         }
 
@@ -330,7 +329,7 @@ namespace TenTides.Net
             await joined.WaitForFirstState();
             ResolveMyPlayerId(joined.State);
             PublishMapInfoIfChanged(joined.State, !HasMapInfo);
-            Debug.Log($"[Net] joined room {joined.RoomId} session {joined.SessionId} playerId '{MyPlayerId}' token {GuestToken[..8]}...");
+            Debug.Log($"[Net] joined room {joined.RoomId} session {NetLog.Hide(joined.SessionId)} playerId '{MyPlayerId}' token {NetLog.Hide(GuestToken)}");
             OnRoomReady?.Invoke(joined);
         }
 
@@ -346,11 +345,15 @@ namespace TenTides.Net
 
         private Dictionary<string, object> BuildJoinOptions()
         {
-            return new Dictionary<string, object>
+            var options = new Dictionary<string, object>
             {
                 ["name"] = SanitizePlayerName(playerName),
                 ["token"] = GuestToken,
             };
+            // TS: net.ts joinOptions gửi session tài khoản để trận cộng xu/XP. Khoá = PlayerPrefsTokenStore.SessionKey (Net không tham chiếu AccountView).
+            string session = PlayerPrefs.GetString("tentides.session", "");
+            if (!string.IsNullOrEmpty(session)) options["session"] = session;
+            return options;
         }
 
         public async Task LeaveCleanlyAsync()
@@ -378,7 +381,7 @@ namespace TenTides.Net
             {
                 if (!_quitting)
                 {
-                    Debug.LogWarning($"[Net] leave warning: {e.Message}");
+                    Debug.LogWarning($"[Net] leave warning: {NetLog.Scrub(e.Message, GuestToken)}");
                 }
             }
         }
@@ -449,10 +452,23 @@ namespace TenTides.Net
             public double t;
         }
 
+        /// <summary>Gửi một gói ping của Colyseus (server tự dội lại) và ghi kết quả vào Graph. Không làm gì nếu chưa kết nối.</summary>
+        public void RequestPing()
+        {
+            if (!IsConnected)
+            {
+                return;
+            }
+
+            _room.Ping(ms => Graph.RecordPing(ms));
+        }
+
         private void AttachRoom(Room<IslandState> room)
         {
             _room = room;
+            NetSimAttach(room);
             _clock.Reset();
+            Graph.Reset(Time.realtimeSinceStartupAsDouble);
             _playerTracks.Clear();
             _lastSentKey = "";
             HasMapInfo = false;
@@ -485,7 +501,7 @@ namespace TenTides.Net
             {
                 if (m != null)
                 {
-                    Debug.LogWarning($"[Net] rejected: {m.reason}");
+                    Debug.LogWarning($"[Net] rejected: {NetLog.Scrub(m.reason, GuestToken)}");
                     OnRejectedReceived?.Invoke(m);
                 }
             });
@@ -540,6 +556,7 @@ namespace TenTides.Net
             ResolveMyPlayerId(state);
             PublishMapInfoIfChanged(state, isFirstState);
 
+            Graph.RecordPatch(Time.realtimeSinceStartupAsDouble);
             double t = _clock.Tick(Time.realtimeSinceStartupAsDouble);
             if (state.players != null)
             {
@@ -628,7 +645,8 @@ namespace TenTides.Net
             }
 
             ResetMoveDedup();
-            Debug.Log($"[Net] correct ({msg.x:F2}, {msg.y:F2}, {msg.z:F2})");
+            Graph.RecordCorrection(Time.realtimeSinceStartupAsDouble);
+            NetLog.Verbose($"[Net] correct ({msg.x:F2}, {msg.y:F2}, {msg.z:F2})");
             OnCorrectReceived?.Invoke(msg);
         }
 
@@ -642,13 +660,13 @@ namespace TenTides.Net
             if (_room != null)
             {
                 SaveReconnectToken(_room.ReconnectionToken);
-                Debug.Log($"[Net] reconnected room {_room.RoomId} session {_room.SessionId}");
+                Debug.Log($"[Net] reconnected room {_room.RoomId} session {NetLog.Hide(_room.SessionId)}");
             }
         }
 
         private void HandleRoomError(int code, string message)
         {
-            Debug.LogError($"[Net] room error {code}: {message}");
+            Debug.LogError($"[Net] room error {code}: {NetLog.Scrub(message, GuestToken)}");
         }
 
         private void HandleRoomLeave(int code)
@@ -751,7 +769,7 @@ namespace TenTides.Net
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Net] reconnect failed: {e.Message}");
+                Debug.LogWarning($"[Net] reconnect failed: {NetLog.Scrub(e.Message, GuestToken)}");
                 return null;
             }
         }
@@ -818,11 +836,11 @@ namespace TenTides.Net
 
             if (_hasSentMove)
             {
-                Debug.Log($"[Net] me '{MyPlayerId}' sent=({_lastSentMove.x:F2},{_lastSentMove.y:F2},{_lastSentMove.z:F2},rotY={_lastSentMove.rotY:F2}) server=({me.x:F2},{me.y:F2},{me.z:F2},rotY={me.rotY:F2}) players={_room.State.players.Count}");
+                NetLog.Verbose($"[Net] me '{MyPlayerId}' sent=({_lastSentMove.x:F2},{_lastSentMove.y:F2},{_lastSentMove.z:F2},rotY={_lastSentMove.rotY:F2}) server=({me.x:F2},{me.y:F2},{me.z:F2},rotY={me.rotY:F2}) players={_room.State.players.Count}");
             }
             else
             {
-                Debug.Log($"[Net] me '{MyPlayerId}' server=({me.x:F2},{me.y:F2},{me.z:F2},rotY={me.rotY:F2}) players={_room.State.players.Count}");
+                NetLog.Verbose($"[Net] me '{MyPlayerId}' server=({me.x:F2},{me.y:F2},{me.z:F2},rotY={me.rotY:F2}) players={_room.State.players.Count}");
             }
         }
 

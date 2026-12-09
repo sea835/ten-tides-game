@@ -8,7 +8,11 @@
         "TenTides.Net",
         "TenTides.VehiclesView",
         "TenTides.AirView",
-        "ColyseusSDK"
+        "ColyseusSDK",
+        "TenTides.NavalView",
+        "TenTides.TerrainView",
+        "TenTides.Settings",
+        "TenTides.Map"
     ],
     "includePlatforms": [
         "Editor"
