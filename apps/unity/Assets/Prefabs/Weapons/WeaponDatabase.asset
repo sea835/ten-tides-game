@@ -35,6 +35,10 @@ MonoBehaviour:
     prefab: {fileID: 8771091787928289351, guid: 1ed2eeeb8a06346e7a5495bd1afcc9ae, type: 3}
   - id: vector
     prefab: {fileID: 8771091787928289351, guid: 6aa712d26225a4beea79e5174378d2e8, type: 3}
+  - id: akm
+    prefab: {fileID: 8771091787928289351, guid: 6391214cbcc61463dabbca47d53f9f60, type: 3}
+  - id: p92
+    prefab: {fileID: 8771091787928289351, guid: e163135ad66b44ff4a9bebf6548d2375, type: 3}
   sightPrefabs:
   - id: reddot
     prefab: {fileID: 8771091787928289351, guid: e69743c2c0d1b4e20bed0cd7d9809dfa, type: 3}
@@ -48,11 +52,40 @@ MonoBehaviour:
     prefab: {fileID: -6082046697548276244, guid: 64d8c43112967440286186a7159e8d9e, type: 3}
   - id: x20
     prefab: {fileID: -6082046697548276244, guid: c70a4dab23a01406abd32c08d65f7454, type: 3}
+  - id: x4
+    prefab: {fileID: -6082046697548276244, guid: 68692bd246ef446fabea7ee796df9189, type: 3}
   muzzlePrefabs:
   - id: comp
     prefab: {fileID: -6082046697548276244, guid: 3e6e8de5714c24372a8d36fffc68348d, type: 3}
   - id: flashhider
     prefab: {fileID: -6082046697548276244, guid: e734a2a4949904156a2d0cb79b3690e5, type: 3}
+  gearMaterials:
+  - id: metal
+    material: {fileID: 2100000, guid: 46ea14f3482c04ae4a3268d711a198de, type: 2}
+  - id: steel
+    material: {fileID: 2100000, guid: 2c85d7727693541c7a909ab0ddeb6793, type: 2}
+  - id: poly
+    material: {fileID: 2100000, guid: 217b4090b9ac34db3be630a9972a8a95, type: 2}
+  - id: tan
+    material: {fileID: 2100000, guid: 999d9b12d305c4e00aa55d4c8699e6b0, type: 2}
+  - id: olive
+    material: {fileID: 2100000, guid: 7f32f44face344997a058ed663f8f30d, type: 2}
+  - id: wood
+    material: {fileID: 2100000, guid: f3f1dfcabd42d495c855b3b55ee63bbf, type: 2}
+  - id: darkwood
+    material: {fileID: 2100000, guid: 6d91955faeeb740a8aec2be2cbe3cc98, type: 2}
+  - id: bakelite
+    material: {fileID: 2100000, guid: 3f269802bf79b442dbdaf7ba4ddb1809, type: 2}
+  - id: rubber
+    material: {fileID: 2100000, guid: 6248540583bd2431ca207872d067972f, type: 2}
+  - id: brass
+    material: {fileID: 2100000, guid: c544b6f8a91b14d07b833b1fad3d3447, type: 2}
+  - id: reflex
+    material: {fileID: 2100000, guid: 3794c49893ce5474f8fdc2b11ba18f60, type: 2}
+  - id: glass
+    material: {fileID: 2100000, guid: faf4cfae374914c8989f10558f013170, type: 2}
+  - id: lens
+    material: {fileID: 2100000, guid: 2b758269b0a3f4edf8cf5d5dc7dfe866, type: 2}
   muzzleFlashMaterial: {fileID: 2100000, guid: 371ccaf5cb9f74210975b52f68c165b0, type: 2}
   tracerMaterial: {fileID: 2100000, guid: f38aaff0cbaf5477ebd136db2eeb5915, type: 2}
   bulletHoleMaterial: {fileID: 2100000, guid: 88b771012232042d2a252cb505c83321, type: 2}

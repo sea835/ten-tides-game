@@ -31,9 +31,12 @@ namespace TenTides.GrassView
         public float SeaLevel;
         public float DefaultDensity;
         public float Dryness;
+        public string Biome;
+        public Color[] LayerColors;
+        public float[][] LayerWeights;
     }
 
-    /// <summary>Kết quả nướng: độ cao (m, Unity y) và mặt nạ R = mật độ cỏ, G = độ khô.</summary>
+    /// <summary>Kết quả nướng: độ cao (m, Unity y), mặt nạ R = mật độ cỏ, G = độ khô, và màu đất nền sRGB bên dưới.</summary>
     public sealed class GrassMapData
     {
         public int Res;
@@ -41,6 +44,7 @@ namespace TenTides.GrassView
         public Vector2 Size;
         public float[] Height;
         public Color32[] Mask;
+        public Color32[] GroundColor;
     }
 
     /// <summary>
@@ -65,7 +69,10 @@ namespace TenTides.GrassView
                 Size = input.Size,
                 Height = new float[n],
                 Mask = new Color32[n],
+                GroundColor = new Color32[n],
             };
+            GrassLayout.PaletteFor(input.Biome, out Color fallbackLush, out Color fallbackDry);
+            Color fallbackGround = Color.Lerp(fallbackLush, fallbackDry, input.Dryness);
             float cellX = input.Size.x / res;
             float cellZ = input.Size.y / res;
 
@@ -104,9 +111,34 @@ namespace TenTides.GrassView
                         (byte)Mathf.Clamp(Mathf.RoundToInt(dry * 255f), 0, 255),
                         0,
                         255);
+                    outData.GroundColor[i] = SampleGroundColor(input.LayerColors, input.LayerWeights, i, fallbackGround);
                 }
             }
             return outData;
+        }
+
+        private static Color32 SampleGroundColor(Color[] layerColors, float[][] layerWeights, int index, Color fallback)
+        {
+            if (layerColors == null || layerWeights == null || layerColors.Length == 0)
+            {
+                return fallback;
+            }
+            float r = 0f, g = 0f, b = 0f, wSum = 0f;
+            int count = Mathf.Min(layerColors.Length, layerWeights.Length);
+            for (int l = 0; l < count; l++)
+            {
+                float[] ch = layerWeights[l];
+                if (ch == null || index >= ch.Length) continue;
+                float w = ch[index];
+                if (w <= 0f) continue;
+                r += layerColors[l].r * w;
+                g += layerColors[l].g * w;
+                b += layerColors[l].b * w;
+                wSum += w;
+            }
+            if (wSum <= 1e-4f) return fallback;
+            float inv = 1f / wSum;
+            return new Color(Mathf.Clamp01(r * inv), Mathf.Clamp01(g * inv), Mathf.Clamp01(b * inv), 1f);
         }
 
         /// <summary>Đánh dấu các ô tâm nằm trong khối (vòng lồi, tính theo AABB rồi thử từng ô).</summary>

@@ -19,6 +19,8 @@ Shader "TenTides/Vegetation/Instanced"
         _Translucency ("Translucency", Range(0, 1)) = 0
         _BarkMapping ("Bark UV in metres (1 = on)", Float) = 0
         _UVTile ("Tile per metre (bark)", Float) = 0.5
+        _ShadowStrength ("Shadow Receive Strength", Range(0, 1)) = 1
+        _Foliage ("Foliage Outward Normal (1 = on)", Float) = 0
     }
 
     SubShader
@@ -58,6 +60,8 @@ Shader "TenTides/Vegetation/Instanced"
                 half _Translucency;
                 float _BarkMapping;
                 float _UVTile;
+                half _ShadowStrength;
+                float _Foliage;
             CBUFFER_END
 
             struct Attributes
@@ -137,7 +141,9 @@ Shader "TenTides/Vegetation/Instanced"
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
                 if (_Cutoff > 0) clip(tex.a - _Cutoff);
 
-                float3 n = normalize(IN.normalWS) * (isFrontFace ? 1.0 : -1.0);
+                // Lá hai mặt giữ pháp tuyến hướng ra ngoài tán để tán cây có khối tròn mềm, không tối sẫm nửa số thẻ.
+                float faceSign = _Foliage > 0.5 ? 1.0 : (isFrontFace ? 1.0 : -1.0);
+                float3 n = normalize(IN.normalWS) * faceSign;
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
                 n = PerturbNormal(IN.positionWS, n, IN.uv, nTS);
                 float ao = SAMPLE_TEXTURE2D(_ARM, sampler_ARM, IN.uv).r;
@@ -146,17 +152,24 @@ Shader "TenTides/Vegetation/Instanced"
                 Light mainLight = GetMainLight(shadowCoord);
                 float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
-                // Ánh sáng ôm (wrap) cho lá và cỏ mỏng để không tối đen mặt khuất nắng.
-                float ndl = saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
+                // Ánh sáng ôm (wrap) cho lá và cỏ mỏng để phần tán khuất nắng vẫn lên khối nhẹ nhàng.
+                float ndl = _Foliage > 0.5
+                    ? saturate((dot(n, mainLight.direction) + 0.58) / 1.58)
+                    : saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
+                float shadow = lerp(1.0 - _ShadowStrength, 1.0, mainLight.shadowAttenuation);
                 float3 ambient = SampleSH(n);
 
                 float shade = 1.0 + (IN.variation - 0.5) * 2.0 * _Variation;
-                float3 albedo = _BaseColor.rgb * tex.rgb * IN.color.rgb * shade;
-                float3 lit = albedo * (ambient * ao + mainLight.color * (ndl * mainLight.shadowAttenuation));
+                float3 hueShift = _Foliage > 0.5
+                    ? lerp(float3(0.92, 0.98, 0.96), float3(1.08, 1.04, 0.88), IN.variation)
+                    : float3(1.0, 1.0, 1.0);
+                float3 albedo = _BaseColor.rgb * tex.rgb * IN.color.rgb * shade * hueShift;
+                float3 sunDirect = mainLight.color * (ndl * shadow + 0.08 * _Foliage * lerp(0.5, 1.0, shadow));
+                float3 lit = albedo * (ambient * ao + sunDirect);
 
                 // Xuyên lá: mặt nhìn ngược nắng sáng lên (chỉ khi có translucency).
                 float back = pow(saturate(dot(V, -mainLight.direction)), 3.0);
-                lit += albedo * mainLight.color * (_Translucency * back * mainLight.shadowAttenuation);
+                lit += albedo * mainLight.color * (_Translucency * back * lerp(0.35, 1.0, mainLight.shadowAttenuation));
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);
@@ -195,6 +208,8 @@ Shader "TenTides/Vegetation/Instanced"
                 half _Translucency;
                 float _BarkMapping;
                 float _UVTile;
+                half _ShadowStrength;
+                float _Foliage;
             CBUFFER_END
 
             float3 _LightDirection;
@@ -203,6 +218,7 @@ Shader "TenTides/Vegetation/Instanced"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -217,7 +233,13 @@ Shader "TenTides/Vegetation/Instanced"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 ShadowVaryings OUT;
+                float3 origin = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
+                float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
+                float sway = IN.color.a * _WindStrength * gust;
+                posWS.x += sway;
+                posWS.z += sway * 0.5;
                 float3 normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normalWS, _LightDirection));
 #if UNITY_REVERSED_Z

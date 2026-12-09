@@ -139,5 +139,30 @@ namespace TenTides.Tests.EditMode.Grass
             Assert.IsFalse(GrassBake.InsideConvex(new Vector2(3f, 1f), sq));
             Assert.IsFalse(GrassBake.InsideConvex(new Vector2(-0.1f, 1f), sq));
         }
+
+        [Test]
+        public void GroundColor_BlendsLayerColorsByAlphamapWeights()
+        {
+            GrassBakeInput input = Flat();
+            input.Biome = "temperate";
+            input.LayerColors = new[] { new Color(0.8f, 0.7f, 0.4f), new Color(0.2f, 0.6f, 0.2f) };
+            var w0 = new float[Res * Res];
+            var w1 = new float[Res * Res];
+            w0[Idx(4, 4)] = 1f; w1[Idx(4, 4)] = 0f;
+            w0[Idx(8, 8)] = 0f; w1[Idx(8, 8)] = 1f;
+            w0[Idx(12, 12)] = 0.5f; w1[Idx(12, 12)] = 0.5f;
+            input.LayerWeights = new[] { w0, w1 };
+
+            GrassMapData d = GrassBake.Compute(input);
+            Assert.AreEqual(Res * Res, d.GroundColor.Length);
+
+            Color32 sand = d.GroundColor[Idx(4, 4)];
+            Color32 grass = d.GroundColor[Idx(8, 8)];
+            Color32 mid = d.GroundColor[Idx(12, 12)];
+
+            Assert.Greater(sand.r, grass.r, "vùng cát phải ấm đỏ/vàng hơn vùng cỏ");
+            Assert.Greater(grass.g, sand.g * 0.7f);
+            Assert.That(mid.r, Is.InRange(120, 136), "vùng pha 50/50 phải trung bình hai màu");
+        }
     }
 }

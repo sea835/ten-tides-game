@@ -9,6 +9,7 @@ Shader "TenTides/Grass/Blades"
         _DryColor ("Dry Colour", Color) = (0.52, 0.47, 0.27, 1)
         _GrassHeight ("Height map (internal)", 2D) = "black" {}
         _GrassMask ("Mask R=density G=dry (internal)", 2D) = "black" {}
+        _GrassGroundColor ("Ground colour sRGB (internal)", 2D) = "white" {}
         _GrassOrigin ("Terrain origin xz, size xz (internal)", Vector) = (0, 0, 1, 1)
         _RingTile ("Ring tile (internal)", Float) = 44
         _RingGrid ("Ring grid (internal)", Float) = 233
@@ -36,8 +37,9 @@ Shader "TenTides/Grass/Blades"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            TEXTURE2D(_GrassHeight); SAMPLER(sampler_GrassHeight);
-            TEXTURE2D(_GrassMask);   SAMPLER(sampler_GrassMask);
+            TEXTURE2D(_GrassHeight);      SAMPLER(sampler_GrassHeight);
+            TEXTURE2D(_GrassMask);        SAMPLER(sampler_GrassMask);
+            TEXTURE2D(_GrassGroundColor); SAMPLER(sampler_GrassGroundColor);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _LushColor;
@@ -116,6 +118,7 @@ Shader "TenTides/Grass/Blades"
                 bool inside = all(uvT >= 0.0) && all(uvT <= 1.0);
                 float4 mask = SAMPLE_TEXTURE2D_LOD(_GrassMask, sampler_GrassMask, uvT, 0);
                 float gY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvT, 0).r;
+                half3 groundCol = SAMPLE_TEXTURE2D_LOD(_GrassGroundColor, sampler_GrassGroundColor, uvT, 0).rgb;
 
                 bool keep = inside && fade > 0.001 && Hash01(id * 3u + 7u) < mask.r;
                 if (!keep)
@@ -130,19 +133,22 @@ Shader "TenTides/Grass/Blades"
                 float h4 = Hash01(id * 13u + 19u);
                 float dry = mask.g;
 
-                float height = (0.25 + 0.45 * h1 * h1) * lerp(1.0, 0.65, dry);
+                float height = (0.24 + 0.42 * h1 * h1) * lerp(1.0, 0.68, dry);
                 float ang = h2 * 6.2831853;
                 float2 dir = float2(cos(ang), sin(ang));
                 float2 perp = float2(-dir.y, dir.x);
-                float halfW = 0.032 + 0.02 * h3;
-                float lean = (0.1 + 0.3 * h4) * height;
+                float halfW = 0.020 + 0.013 * h3;
+                float lean = (0.12 + 0.28 * h4) * height;
 
                 float t = IN.positionOS.y;
-                float width = IN.positionOS.x * 2.0 * halfW * (1.0 - 0.8 * t);
+                float width = IN.positionOS.x * 2.0 * halfW * (1.0 - pow(t, 1.25) * 0.92);
 
-                // Gió: ba lớp sóng, lướt qua bãi như web (Grass.tsx gust).
-                float gust = 0.4 + 0.6 * sin(_Time.y * 1.7 + xz.x * 0.21 + xz.y * 0.13) + 0.25 * sin(_Time.y * 3.1 - xz.x * 0.37 + xz.y * 0.5);
-                float2 sway = _GrassWind.xy * (_GrassWind.z * gust) * 2.5;
+                // Gió mượt nhiều lớp sóng lướt qua bãi cỏ (cộng pha theo lá để chuyển động tự nhiên).
+                float windT = _Time.y * 1.45;
+                float wave1 = sin(windT + xz.x * 0.16 + xz.y * 0.11);
+                float wave2 = sin(windT * 1.9 - xz.x * 0.27 + xz.y * 0.34);
+                float gust = 0.35 + 0.48 * wave1 + 0.18 * wave2;
+                float2 sway = _GrassWind.xy * (_GrassWind.z * gust) * (2.2 + 0.6 * h2);
 
                 // Người và xe: cỏ bị đẩy ra theo hướng xa tâm và rạp xuống theo độ gần.
                 float2 push = 0;
@@ -161,16 +167,21 @@ Shader "TenTides/Grass/Blades"
                     }
                 }
 
-                float bend = t * t;
+                float bend = t * t * (0.75 + 0.25 * t);
                 float2 xzPos = xz + perp * width + dir * lean * bend + (sway + push * 0.55 * height) * bend * height;
                 float yPos = gY - 0.02 + height * (1.0 - 0.7 * flatten) * t;
                 float3 pos = float3(xzPos.x, yPos, xzPos.y);
 
                 OUT.positionWS = pos;
                 OUT.positionCS = TransformWorldToHClip(pos);
-                OUT.normalWS = normalize(float3(dir.x * 0.35, 1.0, dir.y * 0.35));
-                float shade = 0.8 + 0.4 * h2;
-                OUT.albedo = lerp(_LushColor.rgb, _DryColor.rgb, dry) * shade * lerp(0.55, 1.1, t);
+                OUT.normalWS = normalize(float3(dir.x * 0.22, 1.0, dir.y * 0.22));
+                float shade = 0.85 + 0.30 * h2;
+                half3 biomeCol = lerp(_LushColor.rgb, _DryColor.rgb, dry);
+                half3 hueTint = lerp(half3(0.92, 1.04, 0.86), half3(1.16, 1.06, 0.78), smoothstep(0.55, 1.0, h4));
+                half3 bladeBase = lerp(groundCol, biomeCol, 0.42 - 0.18 * dry) * hueTint * shade;
+                half3 rootCol = lerp(groundCol * 0.94, bladeBase * 0.84, 0.35);
+                half3 tipCol = bladeBase * 1.24 + half3(0.02, 0.025, 0.004) * (1.0 - dry);
+                OUT.albedo = lerp(rootCol, tipCol, pow(t, 0.75));
                 OUT.fade = fade;
                 OUT.t = t;
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
@@ -186,14 +197,15 @@ Shader "TenTides/Grass/Blades"
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 float3 n = normalize(IN.normalWS);
-                float ndl = saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
-                float ao = lerp(0.65, 1.0, IN.t);
-                float3 lit = IN.albedo * (SampleSH(n) * ao + mainLight.color * (ndl * mainLight.shadowAttenuation));
+                float ndl = saturate((dot(n, mainLight.direction) + 0.60) / 1.60);
+                float shadow = lerp(0.42, 1.0, mainLight.shadowAttenuation);
+                float ao = lerp(0.84, 1.0, IN.t);
+                float3 lit = IN.albedo * (SampleSH(n) * ao + mainLight.color * (ndl * shadow + 0.08 * lerp(0.5, 1.0, shadow)));
 
                 // Cỏ mỏng: ánh sáng xuyên qua khi nhìn ngược nắng.
                 float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
                 float back = pow(saturate(dot(V, -mainLight.direction)), 3.0);
-                lit += IN.albedo * mainLight.color * (0.35 * back * IN.t * mainLight.shadowAttenuation);
+                lit += IN.albedo * mainLight.color * (0.42 * back * IN.t * lerp(0.35, 1.0, mainLight.shadowAttenuation));
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);

@@ -26,6 +26,9 @@ namespace TenTides.Map
         /// <summary>Cỏ cao ngoài tầm này không vẽ (sương mù che phần xa, như web Vegetation far()).</summary>
         public const float GrassDrawDistance = 90f;
         private const float GrassCell = 24f;
+        private const float TreeCell = 150f;
+        private const float CoreLodDistance = 85f;
+        private const float CanopyLodDistance = 115f;
         /// <summary>Mật độ cỏ cao theo m² (web Vegetation.tsx: fillPatches(world.tallGrass, 3.4, 16)).</summary>
         private const float GrassPerSquareMetre = 3.4f;
         private const float BoundsMargin = 8f;
@@ -39,6 +42,7 @@ namespace TenTides.Map
             public RenderParams Params;
             public Vector3 Centre;
             public float Radius;
+            public float MinDistance;
             public float CullDistance;
         }
 
@@ -108,7 +112,9 @@ namespace TenTides.Map
             for (int i = 0; i < _batches.Count; i++)
             {
                 Batch b = _batches[i];
-                if (Vector3.Distance(camera, b.Centre) - b.Radius > b.CullDistance) continue;
+                float dist = Vector3.Distance(camera, b.Centre);
+                if (dist - b.Radius > b.CullDistance) continue;
+                if (b.MinDistance > 0f && dist + b.Radius <= b.MinDistance) continue;
                 Graphics.RenderMeshInstanced(b.Params, b.Mesh, 0, b.Matrices, b.Matrices.Length);
                 visible++;
             }
@@ -147,26 +153,32 @@ namespace TenTides.Map
 
             Mesh broadTrunk = VegetationMeshes.BroadTrunk();
             Mesh canopy = VegetationMeshes.BroadCanopy();
+            Mesh canopyLod = VegetationMeshes.BroadCanopyLod();
             Mesh canopyCore = VegetationMeshes.BroadCanopyCore();
-            c.Loaded.TrackAsset(canopyCore);
             Mesh palmTrunk = VegetationMeshes.PalmTrunk();
             Mesh palmCrown = VegetationMeshes.PalmCrown();
             c.Loaded.TrackAsset(broadTrunk);
             c.Loaded.TrackAsset(canopy);
+            c.Loaded.TrackAsset(canopyLod);
+            c.Loaded.TrackAsset(canopyCore);
             c.Loaded.TrackAsset(palmTrunk);
             c.Loaded.TrackAsset(palmCrown);
 
+            Color leafCol = LeafColour(c.Biome);
+            Color coreCol = Color.Lerp(leafCol, leafCol * 0.72f, 0.45f);
             Material barkMat = Mat(c, "VegBroadBark", Color.white, 0.10f, 0f, 1f);
-            Bind(barkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true);
-            Material coreMat = Mat(c, "VegBroadCore", LeafColour(c.Biome), 0.20f, 0.30f, 1.2f);
-            Material leafMat = Mat(c, "VegBroadLeaf", LeafColour(c.Biome), 0.20f, 0.30f, 1.2f);
-            Bind(leafMat, c.Art?.leafAtlas, null, null, cutoff: 0.5f, translucency: 0.6f, barkMapping: false);
+            Bind(barkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
+            Material coreMat = Mat(c, "VegBroadCore", coreCol, 0.16f, 0.25f, 1.2f);
+            Bind(coreMat, null, null, null, cutoff: 0f, translucency: 0.25f, barkMapping: false, shadowStrength: 0.25f, foliage: true);
+            Material leafMat = Mat(c, "VegBroadLeaf", leafCol, 0.18f, 0.30f, 1.2f);
+            Bind(leafMat, c.Art?.leafAtlas, c.Art?.leafNormal, null, cutoff: 0.42f, translucency: 0.65f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f);
             Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, 0f, 1f);
-            Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true);
-            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.24f, 0.34f, 0.31f), 0.15f, 0.30f, 1.4f);
+            Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
+            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.26f, 0.44f, 0.45f), 0.15f, 0.30f, 1.4f);
+            Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.6f, barkMapping: false, shadowStrength: 0.32f, foliage: true);
 
-            var broadTrunkM = new List<Matrix4x4>();
-            var canopyM = new List<Matrix4x4>();
+            var broadTrunkCells = new Dictionary<long, List<Matrix4x4>>();
+            var canopyCells = new Dictionary<long, List<Matrix4x4>>();
             var palmTrunkM = new List<Matrix4x4>();
             var palmCrownM = new List<Matrix4x4>();
 
@@ -193,17 +205,36 @@ namespace TenTides.Map
                     float yaw = PoseOf(t.Id).Draw * TwoPi;
                     Matrix4x4 trunk = Matrix4x4.TRS(basePos, Quaternion.Euler(0f, yaw * Deg, 0f), new Vector3(lean, (float)t.Height + 0.2f, lean));
                     Matrix4x4 crown = Matrix4x4.TRS(new Vector3((float)t.X, gy + (float)t.Height * 0.95f, (float)t.Z), Quaternion.identity, Vector3.one * lean);
-                    broadTrunkM.Add(Mirror * trunk);
-                    canopyM.Add(Mirror * crown);
+                    long cellKey = CellKey((int)Math.Floor(-t.X / TreeCell), (int)Math.Floor(t.Z / TreeCell));
+                    AddCellMatrix(broadTrunkCells, cellKey, Mirror * trunk);
+                    AddCellMatrix(canopyCells, cellKey, Mirror * crown);
                 }
             }
 
-            AddBatches(broadTrunk, barkMat, broadTrunkM, castShadows: true, cull: float.MaxValue);
-            AddBatches(canopyCore, coreMat, canopyM, castShadows: true, cull: float.MaxValue);
-            AddBatches(canopy, leafMat, canopyM, castShadows: true, cull: float.MaxValue);
+            foreach (List<Matrix4x4> list in broadTrunkCells.Values)
+            {
+                AddBatches(broadTrunk, barkMat, list, castShadows: true, cull: float.MaxValue);
+            }
+            foreach (List<Matrix4x4> list in canopyCells.Values)
+            {
+                // Lõi tán không đổ bóng đen lên lá ngoài; ở xa > 85 m bỏ lõi, > 115 m chuyển qua LOD tán nhẹ.
+                AddBatches(canopyCore, coreMat, list, castShadows: false, cull: CoreLodDistance);
+                AddBatches(canopy, leafMat, list, castShadows: true, cull: CanopyLodDistance, minDist: 0f);
+                AddBatches(canopyLod, leafMat, list, castShadows: false, cull: float.MaxValue, minDist: CanopyLodDistance);
+            }
             AddBatches(palmTrunk, palmBarkMat, palmTrunkM, castShadows: true, cull: float.MaxValue);
             AddBatches(palmCrown, frondMat, palmCrownM, castShadows: true, cull: float.MaxValue);
             AddTreeColliders(c, trees, parent);
+        }
+
+        private static void AddCellMatrix(Dictionary<long, List<Matrix4x4>> cells, long key, Matrix4x4 m)
+        {
+            if (!cells.TryGetValue(key, out List<Matrix4x4> list))
+            {
+                list = new List<Matrix4x4>();
+                cells[key] = list;
+            }
+            list.Add(m);
         }
 
         private void AddTreeColliders(Ctx c, List<MapTree> trees, Transform parent)
@@ -241,7 +272,8 @@ namespace TenTides.Map
             int count = 0;
             Mesh tuft = VegetationMeshes.GrassTuft();
             c.Loaded.TrackAsset(tuft);
-            Material grassMat = Mat(c, "VegTallGrass", Hsl(0.16f, 0.38f, 0.36f), 0.25f, 0.35f, 1.6f);
+            Material grassMat = Mat(c, "VegTallGrass", Hsl(0.21f, 0.38f, 0.48f), 0.20f, 0.35f, 1.6f);
+            Bind(grassMat, c.Art?.tallGrassAtlas, null, null, cutoff: c.Art?.tallGrassAtlas != null ? 0.35f : 0f, translucency: 0.55f, barkMapping: false, shadowStrength: 0.32f, foliage: true);
 
             foreach (GrassPatch p in patches)
             {
@@ -337,7 +369,7 @@ namespace TenTides.Map
 
         // ---------- Tiện ích ----------
 
-        private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull)
+        private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull, float minDist = 0f)
         {
             for (int start = 0; start < all.Count; start += MaxPerCall)
             {
@@ -370,6 +402,7 @@ namespace TenTides.Map
                     Params = rp,
                     Centre = bounds.center,
                     Radius = bounds.extents.magnitude,
+                    MinDistance = minDist,
                     CullDistance = cull,
                 });
                 InstanceCount += n;
@@ -377,7 +410,7 @@ namespace TenTides.Map
         }
 
         /// <summary>Gắn vân vỏ/lá cho vật liệu cây (null thì dùng mặc định của shader: trắng, không bump).</summary>
-        private static void Bind(Material m, Texture2D albedo, Texture2D normal, Texture2D arm, float cutoff, float translucency, bool barkMapping)
+        private static void Bind(Material m, Texture2D albedo, Texture2D normal, Texture2D arm, float cutoff, float translucency, bool barkMapping, float shadowStrength = 1f, bool foliage = false, float bumpScale = 1f)
         {
             m.SetTexture("_MainTex", albedo);
             m.SetTexture("_BumpMap", normal);
@@ -386,6 +419,9 @@ namespace TenTides.Map
             m.SetFloat("_Translucency", translucency);
             m.SetFloat("_BarkMapping", barkMapping ? 1f : 0f);
             m.SetFloat("_UVTile", 0.5f);
+            m.SetFloat("_ShadowStrength", shadowStrength);
+            m.SetFloat("_Foliage", foliage ? 1f : 0f);
+            m.SetFloat("_BumpScale", bumpScale);
         }
 
         private static Material Mat(Ctx c, string name, Color colour, float variation, float wind, float windSpeed)
@@ -411,14 +447,15 @@ namespace TenTides.Map
 
         private static long CellKey(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
 
-        private static Color LeafColour(string biome)
+        public static Color LeafColour(string biome)
         {
-            Color leaf = Hsl(0.25f, 0.34f, 0.31f);
+            Color leaf = Hsl(0.26f, 0.44f, 0.47f);
             switch (biome)
             {
-                case "snow": return Color.Lerp(leaf, Srgb("#e4eaf0"), 0.7f);
-                case "mud": return Color.Lerp(leaf, Srgb("#5b4a35"), 0.6f);
-                case "desert": return Color.Lerp(leaf, Srgb("#8a8a55"), 0.4f);
+                case "snow": return Color.Lerp(leaf, Srgb("#e4eaf0"), 0.62f);
+                case "mud": return Color.Lerp(leaf, Srgb("#857050"), 0.55f);
+                case "desert": return Color.Lerp(leaf, Srgb("#b0ad6c"), 0.45f);
+                case "jungle": return Hsl(0.29f, 0.48f, 0.42f);
                 default: return leaf;
             }
         }

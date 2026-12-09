@@ -7,37 +7,73 @@ using UnityEngine.Audio;
 namespace TenTides.Audio
 {
     /// <summary>
-    /// Unity audio engine mirroring engine.ts + samples.ts + voices.ts:
-    /// - AudioMixer bus routing (Master -> SFX, Ambience, Music, UI) with dB volume control
+    /// Unity 3D audio engine:
+    /// - AudioMixer bus routing (Master -> World -> [SFX, Weapons, Ambience, Voice, Reverb], Music, UI)
+    /// - Smooth AudioMixerSnapshot transitions (Outdoor, Indoor, Tunnel, *_ADS, Stunned, Underwater)
     /// - SampleBank group lookup with no-repeat selection and Freesound id filtering
-    /// - Pooled AudioSources (MAX_VOICES = 32) governed by VoiceLimiter
-    /// - Distance attenuation pow(1 - d / hearing, 1.7) and lowpass max(500, 17000 * exp(-d / 60))
-    /// - Random pitch 0.96..1.04 and SampleLoop management
+    /// - Pooled AudioSources (32 one-shots + 16 loops + 1 UI, zero Instantiate during match)
+    /// - 3D spatialization: spatialBlend = 1, directional pinna/elevation lowpass + head-shadow gain + Woodworth ITD
+    /// - Multi-wall occlusion via non-alloc Physics raycast (budget <= 16 raycasts/frame, round-robin)
+    /// - Speed-of-sound delay (343 m/s), distant gunshot variants (> 150 m), and explosion echo tails
     /// </summary>
     public sealed class AudioEngine : MonoBehaviour
     {
+        public const int DefaultLoopPoolSize = 16;
+        public const int DefaultMaxRaycastsPerFrame = 16;
+
         private sealed class PooledVoice : IVoiceSlot
         {
             public readonly AudioSource Source;
             public readonly AudioLowPassFilter LowPass;
+            public readonly AudioItdFilter ItdFilter;
             public readonly Action<PooledVoice> Release;
 
             public bool Active;
             public bool HasDelay;
+            public bool IsPositional;
+            public bool UseGunshotCurve;
+            public bool UseDistantCutoff;
+            public Vector3 WorldPosition;
+            public float BaseVolume;
+            public float HearingRange;
+            public float RefDistance;
+            public int OcclusionWalls;
+            public float TargetGain;
+            public float TargetPan;
+            public float TargetCutoff;
+            public float TargetResonanceQ;
+            public float TargetItdSeconds;
             public double Start;
             public double Duration;
             public VoicePriority Prio { get; private set; }
             public double Level { get; private set; }
             public double End { get; private set; }
 
-            public PooledVoice(AudioSource source, AudioLowPassFilter lowPass, Action<PooledVoice> release)
+            public PooledVoice(
+                AudioSource source,
+                AudioLowPassFilter lowPass,
+                AudioItdFilter itdFilter,
+                Action<PooledVoice> release)
             {
                 Source = source;
                 LowPass = lowPass;
+                ItdFilter = itdFilter;
                 Release = release;
             }
 
-            public void Activate(VoicePriority prio, double level, double start, double duration, bool hasDelay)
+            public void Activate(
+                VoicePriority prio,
+                double level,
+                double start,
+                double duration,
+                bool hasDelay,
+                bool isPositional,
+                Vector3 worldPos,
+                float baseVolume,
+                float hearingRange,
+                bool useGunshotCurve,
+                bool useDistantCutoff,
+                float refDistance)
             {
                 Active = true;
                 Prio = prio;
@@ -46,6 +82,19 @@ namespace TenTides.Audio
                 Duration = Math.Max(0.001, duration);
                 End = start + Duration;
                 HasDelay = hasDelay;
+                IsPositional = isPositional;
+                WorldPosition = worldPos;
+                BaseVolume = baseVolume;
+                HearingRange = hearingRange;
+                UseGunshotCurve = useGunshotCurve;
+                UseDistantCutoff = useDistantCutoff;
+                RefDistance = refDistance;
+                OcclusionWalls = 0;
+                TargetGain = (float)level;
+                TargetPan = 0f;
+                TargetCutoff = AudioMath.UnfilteredCutoffHz;
+                TargetResonanceQ = 1f;
+                TargetItdSeconds = 0f;
             }
 
             public double Score(double now)
@@ -63,6 +112,16 @@ namespace TenTides.Audio
             {
                 Active = false;
                 HasDelay = false;
+                IsPositional = false;
+                UseGunshotCurve = false;
+                UseDistantCutoff = false;
+                OcclusionWalls = 0;
+                TargetGain = 0f;
+                TargetPan = 0f;
+                TargetCutoff = AudioMath.UnfilteredCutoffHz;
+                TargetResonanceQ = 1f;
+                TargetItdSeconds = 0f;
+
                 if (Source != null)
                 {
                     Source.Stop();
@@ -70,25 +129,65 @@ namespace TenTides.Audio
                     Source.volume = 1f;
                     Source.pitch = 1f;
                     Source.panStereo = 0f;
+                    Source.spatialBlend = 0f;
                     Source.loop = false;
+                    Source.transform.localPosition = Vector3.zero;
+                    Source.gameObject.SetActive(false);
                 }
 
                 if (LowPass != null)
                 {
                     LowPass.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
+                    LowPass.lowpassResonanceQ = 1f;
+                }
+
+                if (ItdFilter != null)
+                {
+                    ItdFilter.ResetFilter();
+                    ItdFilter.enabled = false;
                 }
             }
         }
+
+        private sealed class PooledLoopSlot
+        {
+            public readonly AudioSource Source;
+            public readonly AudioLowPassFilter LowPass;
+            public readonly AudioItdFilter ItdFilter;
+            public bool InUse;
+
+            public PooledLoopSlot(AudioSource source, AudioLowPassFilter lowPass, AudioItdFilter itdFilter)
+            {
+                Source = source;
+                LowPass = lowPass;
+                ItdFilter = itdFilter;
+            }
+        }
+
+        private static readonly int[] SmallDistantIds = { 201671 };
+        private static readonly int[] SniperDistantIds = { 815476 };
+        private static readonly int[] RifleDistantIds = { 201669, 541164 };
+        private static readonly int[] SmallSuppressedIds = { 828790, 827945 };
+        private static readonly int[] RifleSuppressedIds = { 737570 };
+        private static readonly int[] M416Ids = { 427596, 427598 };
+        private static readonly int[] ScarIds = { 702225 };
+        private static readonly int[] AkmIds = { 812210, 812211, 156073 };
+        private static readonly int[] SksIds = { 696023 };
+        private static readonly int[] Kar98Ids = { 802675 };
+        private static readonly int[] AwmIds = { 737570, 696023, 431838 };
 
         private static AudioEngine _instance;
 
         [Header("Assets")]
         [SerializeField] private SampleLibrary sampleLibrary;
         [SerializeField] private AudioMixer audioMixer;
+        [SerializeField] private AudioSpatialConfig spatialConfig;
 
         [Header("Volumes (0..1)")]
         [Range(0f, 1f)] [SerializeField] private float masterVolume = AudioDefaults.DefaultMasterVolume;
         [Range(0f, 1f)] [SerializeField] private float sfxVolume = AudioDefaults.DefaultSfxVolume;
+        [Range(0f, 1f)] [SerializeField] private float weaponsVolume = AudioDefaults.DefaultSfxVolume;
+        [Range(0f, 1f)] [SerializeField] private float voiceVolume = AudioDefaults.DefaultSfxVolume;
         [Range(0f, 1f)] [SerializeField] private float ambienceVolume = AudioDefaults.DefaultAmbienceVolume;
         [Range(0f, 1f)] [SerializeField] private float musicVolume = AudioDefaults.DefaultMusicVolume;
         [Range(0f, 1f)] [SerializeField] private float uiVolume = 1f;
@@ -96,18 +195,40 @@ namespace TenTides.Audio
         [SerializeField] private bool musicEnabled = true;
 
         private readonly List<PooledVoice> _pool = new List<PooledVoice>(VoiceLimiter.MAX_VOICES);
-        private readonly List<SampleLoop> _loops = new List<SampleLoop>();
+        private readonly List<PooledLoopSlot> _loopPool = new List<PooledLoopSlot>(DefaultLoopPoolSize);
+        private readonly List<SampleLoop> _loops = new List<SampleLoop>(DefaultLoopPoolSize);
         private readonly Dictionary<Bus, AudioMixerGroup> _busGroups = new Dictionary<Bus, AudioMixerGroup>();
+        private readonly Dictionary<AudioSnapshotKind, AudioMixerSnapshot> _snapshots = new Dictionary<AudioSnapshotKind, AudioMixerSnapshot>();
+        private readonly AudioMixerSnapshot[] _transitionSnapshots = new AudioMixerSnapshot[1];
+        private readonly float[] _transitionWeights = { 1f };
 
         private AudioSource _uiSource;
+        private AudioClip _proceduralTinnitusClip;
+        private AnimationCurve _flatRolloffCurve;
         private SampleBank _bank;
         private System.Random _rng = new System.Random();
+        private IAudioWorldProbe _worldProbe;
+
         private bool _initialized;
         private bool _isolatedTestMode;
         private bool _hasExplicitListener;
         private Vector3 _explicitListenerPos;
+        private Vector3 _explicitListenerFwd = Vector3.forward;
         private Vector3 _explicitListenerRight = Vector3.right;
+        private Vector3 _explicitListenerUp = Vector3.up;
         private Transform _cachedListenerTransform;
+
+        private int _maxRaycastsPerFrame = DefaultMaxRaycastsPerFrame;
+        private int _raycastsThisFrame;
+        private int _occlusionCursor;
+        private double _nextEnvProbeTime;
+        private AcousticEnvironment? _envOverride;
+        private AcousticEnvironment _currentEnvironment = AcousticEnvironment.Outdoor;
+        private AudioSnapshotKind _currentSnapshot = AudioSnapshotKind.Outdoor;
+        private bool _isAiming;
+        private bool _isUnderwater;
+        private double _stunUntilTime = -1e9;
+        private double _lastStunRingTime = -1e9;
 
         public static AudioEngine Instance
         {
@@ -133,11 +254,26 @@ namespace TenTides.Audio
 
         public VoiceLimiter Voices { get; } = new VoiceLimiter(VoiceLimiter.MAX_VOICES);
         public int PoolSize => _pool.Count;
+        public int LoopPoolSize => _loopPool.Count;
+        public int TotalPooledAudioSources => _pool.Count + _loopPool.Count + (_uiSource != null ? 1 : 0);
         public int ActiveLoopCount => _loops.Count;
         public AudioMixer Mixer => audioMixer;
         public SampleLibrary Library => sampleLibrary;
+        public AudioSpatialConfig SpatialConfig => spatialConfig;
         public bool IsMuted => muted;
         public bool IsMusicEnabled => musicEnabled;
+        public AcousticEnvironment CurrentEnvironment => _currentEnvironment;
+        public AudioSnapshotKind CurrentSnapshot => _currentSnapshot;
+        public bool IsAiming => _isAiming;
+        public bool IsUnderwater => _isUnderwater;
+        public bool IsStunned => Clock() < _stunUntilTime;
+        public int LastTickRaycastCount { get; private set; }
+
+        public int MaxRaycastsPerFrame
+        {
+            get => _maxRaycastsPerFrame;
+            set => _maxRaycastsPerFrame = Mathf.Clamp(value, 1, 64);
+        }
 
         /// <summary>Clock provider in seconds (defaults to Time.realtimeSinceStartupAsDouble).</summary>
         public Func<double> Clock { get; set; } = () => Time.realtimeSinceStartupAsDouble;
@@ -156,6 +292,20 @@ namespace TenTides.Audio
             }
         }
 
+        public Vector3 ListenerForward
+        {
+            get
+            {
+                if (_hasExplicitListener)
+                {
+                    return _explicitListenerFwd;
+                }
+
+                Transform t = ResolveListenerTransform();
+                return t != null ? t.forward : Vector3.forward;
+            }
+        }
+
         public Vector3 ListenerRight
         {
             get
@@ -167,6 +317,20 @@ namespace TenTides.Audio
 
                 Transform t = ResolveListenerTransform();
                 return t != null ? t.right : Vector3.right;
+            }
+        }
+
+        public Vector3 ListenerUp
+        {
+            get
+            {
+                if (_hasExplicitListener)
+                {
+                    return _explicitListenerUp;
+                }
+
+                Transform t = ResolveListenerTransform();
+                return t != null ? t.up : Vector3.up;
             }
         }
 
@@ -213,6 +377,20 @@ namespace TenTides.Audio
 
             _loops.Clear();
             Voices.Clear();
+
+            if (_proceduralTinnitusClip != null)
+            {
+                if (Application.isPlaying)
+                {
+                    Destroy(_proceduralTinnitusClip);
+                }
+                else
+                {
+                    DestroyImmediate(_proceduralTinnitusClip);
+                }
+
+                _proceduralTinnitusClip = null;
+            }
         }
 
         private void Update()
@@ -222,7 +400,10 @@ namespace TenTides.Audio
             Tick(now, dt);
         }
 
-        /// <summary>Advances active voice pruning and SampleLoop smoothing (also callable directly from EditMode tests).</summary>
+        /// <summary>
+        /// Advances voice pruning, SampleLoop smoothing, budgeted occlusion raycasts,
+        /// environment probing, and mixer snapshot selection (also callable directly from EditMode tests).
+        /// </summary>
         public void Tick(double now, float dt)
         {
             for (int i = 0; i < _pool.Count; i++)
@@ -241,6 +422,44 @@ namespace TenTides.Audio
                 }
             }
 
+            _raycastsThisFrame = 0;
+
+            if (_envOverride.HasValue)
+            {
+                _currentEnvironment = _envOverride.Value;
+            }
+            else if (_worldProbe != null && now >= _nextEnvProbeTime)
+            {
+                const int envProbeCost = 5;
+                if (_raycastsThisFrame + envProbeCost <= _maxRaycastsPerFrame)
+                {
+                    float roofDist = spatialConfig != null ? spatialConfig.roofProbeDistance : 14f;
+                    float wallDist = spatialConfig != null ? spatialConfig.wallProbeDistance : 12f;
+                    float interval = spatialConfig != null ? spatialConfig.environmentProbeInterval : 0.15f;
+                    _currentEnvironment = _worldProbe.ProbeEnvironment(ListenerPosition, roofDist, wallDist);
+                    _raycastsThisFrame += envProbeCost;
+                    _nextEnvProbeTime = now + interval;
+                }
+            }
+
+            UpdateOcclusionRoundRobin();
+
+            Vector3 listenerPos = ListenerPosition;
+            Vector3 listenerFwd = ListenerForward;
+            Vector3 listenerRight = ListenerRight;
+            Vector3 listenerUp = ListenerUp;
+
+            for (int i = 0; i < _pool.Count; i++)
+            {
+                PooledVoice v = _pool[i];
+                if (!v.Active || !v.IsPositional)
+                {
+                    continue;
+                }
+
+                UpdateVoiceSpatial(v, listenerPos, listenerFwd, listenerRight, listenerUp, dt);
+            }
+
             for (int i = _loops.Count - 1; i >= 0; i--)
             {
                 if (i >= _loops.Count)
@@ -254,6 +473,9 @@ namespace TenTides.Audio
                     _loops.Remove(loop);
                 }
             }
+
+            UpdateMixerSnapshot(now);
+            LastTickRaycastCount = _raycastsThisFrame;
         }
 
         public void EnsureInitialized()
@@ -265,9 +487,19 @@ namespace TenTides.Audio
 
             _initialized = true;
 
+            if (spatialConfig == null)
+            {
+                spatialConfig = Resources.Load<AudioSpatialConfig>(AudioDefaults.SpatialConfigResourcePath);
+            }
+
             if (sampleLibrary == null)
             {
                 sampleLibrary = Resources.Load<SampleLibrary>(AudioDefaults.SampleLibraryResourcePath);
+            }
+
+            if (audioMixer == null && spatialConfig != null)
+            {
+                audioMixer = spatialConfig.mixer;
             }
 
             if (audioMixer == null && sampleLibrary != null)
@@ -280,6 +512,21 @@ namespace TenTides.Audio
                 audioMixer = Resources.Load<AudioMixer>(AudioDefaults.MixerResourcePath);
             }
 
+            if (spatialConfig != null)
+            {
+                _maxRaycastsPerFrame = Mathf.Clamp(spatialConfig.maxRaycastsPerFrame, 1, 64);
+            }
+
+            if (_flatRolloffCurve == null)
+            {
+                _flatRolloffCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 1f));
+            }
+
+            if (_worldProbe == null)
+            {
+                _worldProbe = new PhysicsAudioWorldProbe();
+            }
+
             _bank = new SampleBank(_rng);
             if (sampleLibrary != null)
             {
@@ -287,6 +534,7 @@ namespace TenTides.Audio
             }
 
             CacheMixerGroups();
+            CacheMixerSnapshots();
             BuildVoicePool();
             if (!_isolatedTestMode)
             {
@@ -298,7 +546,7 @@ namespace TenTides.Audio
             }
         }
 
-        public void InitializeForTesting(SampleLibrary library, AudioMixer mixer = null, System.Random rng = null)
+        public void InitializeForTesting(SampleLibrary library, AudioMixer mixer = null, System.Random rng = null, AudioSpatialConfig config = null)
         {
             _isolatedTestMode = true;
             GameSettings.Changed -= OnGameSettingsChanged;
@@ -317,51 +565,129 @@ namespace TenTides.Audio
                 audioMixer = mixer;
             }
 
+            if (config != null)
+            {
+                spatialConfig = config;
+            }
+
             _initialized = false;
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                if (_pool[i].Source != null)
-                {
-                    if (Application.isPlaying)
-                    {
-                        Destroy(_pool[i].Source.gameObject);
-                    }
-                    else
-                    {
-                        DestroyImmediate(_pool[i].Source.gameObject);
-                    }
-                }
-            }
-
-            _pool.Clear();
-            if (_uiSource != null)
-            {
-                if (Application.isPlaying)
-                {
-                    Destroy(_uiSource.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(_uiSource.gameObject);
-                }
-
-                _uiSource = null;
-            }
-
+            DestroyPooledObjects();
             Voices.Clear();
+            _loops.Clear();
+            _raycastsThisFrame = 0;
+            _occlusionCursor = 0;
+            _nextEnvProbeTime = 0;
+            _envOverride = null;
+            _currentEnvironment = AcousticEnvironment.Outdoor;
+            _currentSnapshot = AudioSnapshotKind.Outdoor;
+            _isAiming = false;
+            _isUnderwater = false;
+            _stunUntilTime = -1e9;
+            LastTickRaycastCount = 0;
             EnsureInitialized();
+        }
+
+        public void SetWorldProbe(IAudioWorldProbe probe)
+        {
+            _worldProbe = probe;
+        }
+
+        public void SetEnvironmentOverride(AcousticEnvironment? environment)
+        {
+            _envOverride = environment;
+            if (environment.HasValue)
+            {
+                _currentEnvironment = environment.Value;
+                UpdateMixerSnapshot(Clock());
+            }
         }
 
         public void SetListener(Vector3 position, Vector3 right)
         {
+            Vector3 safeRight = right.sqrMagnitude > 1e-6f ? right.normalized : Vector3.right;
+            Vector3 safeFwd = Vector3.Cross(safeRight, Vector3.up);
+            if (safeFwd.sqrMagnitude < 1e-6f)
+            {
+                safeFwd = Vector3.forward;
+            }
+            else
+            {
+                safeFwd.Normalize();
+            }
+
+            SetListener(position, safeFwd, safeRight, Vector3.up);
+        }
+
+        public void SetListener(Vector3 position, Vector3 forward, Vector3 right, Vector3 up)
+        {
             _hasExplicitListener = true;
             _explicitListenerPos = position;
+            _explicitListenerFwd = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
             _explicitListenerRight = right.sqrMagnitude > 1e-6f ? right.normalized : Vector3.right;
+            _explicitListenerUp = up.sqrMagnitude > 1e-6f ? up.normalized : Vector3.up;
         }
 
         public void ClearExplicitListener()
         {
             _hasExplicitListener = false;
+        }
+
+        public void SetAiming(bool aiming)
+        {
+            if (_isAiming == aiming)
+            {
+                return;
+            }
+
+            _isAiming = aiming;
+            UpdateMixerSnapshot(Clock());
+        }
+
+        public void SetUnderwater(bool underwater)
+        {
+            if (_isUnderwater == underwater)
+            {
+                return;
+            }
+
+            _isUnderwater = underwater;
+            UpdateMixerSnapshot(Clock());
+        }
+
+        /// <summary>
+        /// Activates stunned lowpass snapshot and plays tinnitus ringing ("tinnitus" sample if present,
+        /// otherwise a cached procedural ringing clip on the UI bus so it cuts through world muffling).
+        /// </summary>
+        public void TriggerStun(float durationSeconds = 3f, float strength = 1f)
+        {
+            EnsureInitialized();
+            double now = Clock();
+            float dur = Mathf.Clamp(durationSeconds, 0.25f, 15f);
+            float str = Mathf.Clamp01(strength);
+            _stunUntilTime = Math.Max(_stunUntilTime, now + dur);
+            UpdateMixerSnapshot(now);
+
+            if (muted || str <= 0.02f)
+            {
+                return;
+            }
+
+            if (now - _lastStunRingTime < 0.35)
+            {
+                return;
+            }
+
+            _lastStunRingTime = now;
+            AudioClip clip = _bank != null ? _bank.Pick("tinnitus") : null;
+            if (clip == null)
+            {
+                clip = GetOrCreateProceduralTinnitusClip();
+            }
+
+            if (clip != null)
+            {
+                PlayUiClip(clip, 0.28f * str * Mathf.Clamp01(sfxVolume), 1f);
+            }
         }
 
         public void SetMasterVolume(float volume01)
@@ -381,6 +707,16 @@ namespace TenTides.Audio
             {
                 case Bus.Sfx:
                     sfxVolume = clamped;
+                    weaponsVolume = clamped;
+                    voiceVolume = clamped;
+                    ApplyBusVolume(Bus.Weapons);
+                    ApplyBusVolume(Bus.Voice);
+                    break;
+                case Bus.Weapons:
+                    weaponsVolume = clamped;
+                    break;
+                case Bus.Voice:
+                    voiceVolume = clamped;
                     break;
                 case Bus.Ambience:
                     ambienceVolume = clamped;
@@ -401,6 +737,8 @@ namespace TenTides.Audio
             switch (bus)
             {
                 case Bus.Sfx: return sfxVolume;
+                case Bus.Weapons: return weaponsVolume;
+                case Bus.Voice: return voiceVolume;
                 case Bus.Ambience: return ambienceVolume;
                 case Bus.Music: return musicVolume;
                 case Bus.Ui: return uiVolume;
@@ -441,6 +779,8 @@ namespace TenTides.Audio
         {
             masterVolume = Mathf.Clamp01(master);
             sfxVolume = Mathf.Clamp01(sfx);
+            weaponsVolume = sfxVolume;
+            voiceVolume = sfxVolume;
             ambienceVolume = Mathf.Clamp01(ambience);
             musicVolume = Mathf.Clamp01(music);
             uiVolume = Mathf.Clamp01(ui);
@@ -452,7 +792,17 @@ namespace TenTides.Audio
         public AudioMixerGroup GetMixerGroup(Bus bus)
         {
             EnsureInitialized();
-            return _busGroups.TryGetValue(bus, out AudioMixerGroup group) ? group : null;
+            if (_busGroups.TryGetValue(bus, out AudioMixerGroup group))
+            {
+                return group;
+            }
+
+            if ((bus == Bus.Weapons || bus == Bus.Voice) && _busGroups.TryGetValue(Bus.Sfx, out AudioMixerGroup fallbackSfx))
+            {
+                return fallbackSfx;
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -478,6 +828,301 @@ namespace TenTides.Audio
                 return false;
             }
 
+            return PlayClipInternal(
+                clip,
+                position,
+                volume,
+                bus,
+                rate,
+                priority,
+                hearing,
+                delay,
+                useGunshotCurve: false,
+                useDistantCutoff: false,
+                refDistance: 20f);
+        }
+
+        /// <summary>
+        /// Plays a gunshot with speed-of-sound delay (d / 343 m/s), distant sample variant (> 150 m),
+        /// directional &amp; occlusion filtering, and outdoor/distant echo tail on the Weapons bus.
+        /// </summary>
+        public bool PlayGunshot(
+            string weaponId,
+            Vector3? position,
+            bool isLocal,
+            bool suppressed = false,
+            string weaponClass = null,
+            float volume = 1f)
+        {
+            EnsureInitialized();
+
+            string wId = weaponId ?? string.Empty;
+            string cls = !string.IsNullOrEmpty(weaponClass) ? weaponClass : InferWeaponClass(wId);
+            float baseRange = GunshotRangeForClass(cls);
+            float hearing = suppressed ? baseRange * 0.25f : baseRange;
+            if (isLocal)
+            {
+                position = null;
+            }
+
+            float dist3D = position.HasValue ? AudioMath.Distance3D(position.Value, ListenerPosition) : 0f;
+            if (position.HasValue && dist3D >= hearing)
+            {
+                return true;
+            }
+
+            bool useDistant = !isLocal && !suppressed && dist3D > AudioDefaults.DistantGunshotThreshold;
+            float delay = (!isLocal && position.HasValue && UseSpeedOfSoundDelay())
+                ? AudioMath.SpeedOfSoundDelay(dist3D)
+                : 0f;
+
+            AudioClip clip = PickGunshotClip(wId, cls, suppressed, useDistant, out bool pickedDistantSample);
+            if (clip == null)
+            {
+                return false;
+            }
+
+            float shotVolume = volume * (suppressed ? 0.52f : 1f);
+            VoicePriority prio = isLocal
+                ? VoicePriority.Self
+                : (dist3D > VoiceLimiter.DISTANT_GUNFIRE ? VoicePriority.Distant : VoicePriority.Combat);
+
+            bool played = PlayClipInternal(
+                clip,
+                position,
+                shotVolume,
+                Bus.Weapons,
+                rate: null,
+                priority: prio,
+                hearing: hearing,
+                delay: delay,
+                useGunshotCurve: !isLocal,
+                useDistantCutoff: !isLocal && (!pickedDistantSample || useDistant),
+                refDistance: 32f);
+
+            // Add outdoor / distant echo tail when unsuppressed
+            if (played && !suppressed && (dist3D > 45f || (isLocal && _currentEnvironment == AcousticEnvironment.Outdoor)))
+            {
+                AudioClip tailClip = PickDistantGunshotClip(cls) ?? _bank.Pick("explosion_far");
+                if (tailClip != null)
+                {
+                    float tailVol = shotVolume * (isLocal ? 0.24f : (pickedDistantSample ? 0.28f : 0.42f));
+                    float tailDelay = delay + (isLocal ? 0.16f : 0.22f + Mathf.Min(0.25f, dist3D * 0.0008f));
+                    PlayClipInternal(
+                        tailClip,
+                        position,
+                        tailVol,
+                        Bus.Weapons,
+                        rate: AudioMath.RandomPitch(_rng) * 0.92f,
+                        priority: VoicePriority.Distant,
+                        hearing: hearing,
+                        delay: tailDelay,
+                        useGunshotCurve: position.HasValue,
+                        useDistantCutoff: true,
+                        refDistance: 40f,
+                        maxCutoffOverride: 1500f);
+                }
+            }
+
+            return played;
+        }
+
+        /// <summary>
+        /// Plays an explosion (frag, mine, shell, flash, smoke) with speed-of-sound delay,
+        /// distant variant (> 120 m), echo tail, debris, and close stun/tinnitus.
+        /// </summary>
+        public bool PlayExplosion(Vector3 position, string kind = "frag", float volume = 1f)
+        {
+            EnsureInitialized();
+
+            float dist3D = AudioMath.Distance3D(position, ListenerPosition);
+            float hearing = AudioDefaults.DefaultExplosionHearing;
+            if (dist3D >= hearing)
+            {
+                return true;
+            }
+
+            float delay = UseSpeedOfSoundDelay() ? AudioMath.SpeedOfSoundDelay(dist3D) : 0f;
+            string k = string.IsNullOrEmpty(kind) ? "frag" : kind;
+
+            if (string.Equals(k, "flash", StringComparison.OrdinalIgnoreCase))
+            {
+                AudioClip flashClip = _bank.Pick("flashbang");
+                if (flashClip == null)
+                {
+                    return false;
+                }
+
+                bool ok = PlayClipInternal(flashClip, position, volume, Bus.Sfx, null, VoicePriority.Vital, 450f, delay, useGunshotCurve: true, useDistantCutoff: true, refDistance: 25f);
+                if (dist3D < 18f)
+                {
+                    float str = Mathf.Clamp01(1f - dist3D / 20f);
+                    TriggerStun(3.0f * str + 0.8f, str);
+                }
+                return ok;
+            }
+
+            if (string.Equals(k, "smoke", StringComparison.OrdinalIgnoreCase))
+            {
+                return PlaySample("smoke_hiss", position, volume * 0.7f, Bus.Sfx, null, null, VoicePriority.Combat, 80f, delay);
+            }
+
+            bool isFar = dist3D > AudioDefaults.DistantExplosionThreshold;
+            AudioClip blastClip = _bank.Pick(isFar ? "explosion_far" : "explosion_frag")
+                ?? _bank.Pick("explosion_frag")
+                ?? _bank.Pick("explosion_far");
+            if (blastClip == null)
+            {
+                return false;
+            }
+
+            bool played = PlayClipInternal(
+                blastClip,
+                position,
+                volume,
+                Bus.Sfx,
+                rate: AudioMath.RandomPitch(_rng) * 0.97f,
+                priority: dist3D < 40f ? VoicePriority.Vital : VoicePriority.Combat,
+                hearing: hearing,
+                delay: delay,
+                useGunshotCurve: true,
+                useDistantCutoff: true,
+                refDistance: 28f);
+
+            // Echo tail for explosion
+            AudioClip echoClip = _bank.Pick("explosion_far") ?? blastClip;
+            if (played && echoClip != null)
+            {
+                float tailDelay = delay + 0.18f + Mathf.Min(0.35f, dist3D * 0.0012f);
+                PlayClipInternal(
+                    echoClip,
+                    position,
+                    volume * 0.48f,
+                    Bus.Sfx,
+                    rate: 0.86f,
+                    priority: VoicePriority.Distant,
+                    hearing: hearing,
+                    delay: tailDelay,
+                    useGunshotCurve: true,
+                    useDistantCutoff: true,
+                    refDistance: 40f,
+                    maxCutoffOverride: 1350f);
+            }
+
+            // Close debris & ear ringing
+            if (played && dist3D < 40f)
+            {
+                PlaySample("explosion_debris", position, volume * 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 55f, delay + 0.15f);
+            }
+
+            if (dist3D < 8f)
+            {
+                float str = Mathf.Clamp01(1f - dist3D / 9f);
+                TriggerStun(2.8f * str + 0.6f, str);
+            }
+
+            return played;
+        }
+
+        public bool PlayBulletWhiz(Vector3 closestPoint, float missDistance, float delaySeconds, bool supersonic)
+        {
+            if (!supersonic || missDistance > 12f)
+            {
+                return false;
+            }
+
+            float vol = Mathf.Clamp01(1f - missDistance / 12f) * 0.75f;
+            return PlaySample("bullet_crack", closestPoint, vol, Bus.Weapons, null, null, VoicePriority.Vital, 30f, Mathf.Max(0f, delaySeconds));
+        }
+
+        public bool PlayImpact(Vector3 position, string surfaceGroup)
+        {
+            string group = string.IsNullOrEmpty(surfaceGroup) ? "impact_concrete" : surfaceGroup;
+            return PlaySample(group, position, 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 60f, 0f);
+        }
+
+        /// <summary>Creates a looping sample player from the preallocated loop pool (zero Instantiate).</summary>
+        public SampleLoop CreateLoop(string group, Bus bus = Bus.Sfx, IReadOnlyList<int> ids = null)
+        {
+            EnsureInitialized();
+            AudioClip clip = _bank.Pick(group, ids);
+            if (clip == null)
+            {
+                return null;
+            }
+
+            PooledLoopSlot slot = AcquireLoopSlot();
+            if (slot == null)
+            {
+                return null;
+            }
+
+            slot.InUse = true;
+            var loop = new SampleLoop(
+                this,
+                slot.Source,
+                slot.LowPass,
+                slot.ItdFilter,
+                clip,
+                bus,
+                GetMixerGroup(bus),
+                (float)_rng.NextDouble(),
+                l =>
+                {
+                    slot.InUse = false;
+                    _loops.Remove(l);
+                });
+            _loops.Add(loop);
+            return loop;
+        }
+
+        /// <summary>Returns the pooled one-shot AudioSources for diagnostics and tests.</summary>
+        public IReadOnlyList<AudioSource> GetPoolSources()
+        {
+            var list = new AudioSource[_pool.Count];
+            for (int i = 0; i < _pool.Count; i++)
+            {
+                list[i] = _pool[i].Source;
+            }
+
+            return list;
+        }
+
+        internal bool ShouldApplyItd(float distance, float rightDot)
+        {
+            if (spatialConfig != null && !spatialConfig.enableDirectionalItd)
+            {
+                return false;
+            }
+
+            float maxDist = spatialConfig != null ? spatialConfig.itdMaxDistance : 55f;
+            return distance > 0.25f && distance < maxDist && Mathf.Abs(rightDot) > 0.05f;
+        }
+
+        private bool UseSpeedOfSoundDelay()
+        {
+            return spatialConfig == null || spatialConfig.enableDistantSpeedOfSound;
+        }
+
+        private bool PlayClipInternal(
+            AudioClip clip,
+            Vector3? position,
+            float volume,
+            Bus bus,
+            float? rate,
+            VoicePriority? priority,
+            float hearing,
+            float delay,
+            bool useGunshotCurve,
+            bool useDistantCutoff,
+            float refDistance,
+            float maxCutoffOverride = AudioMath.UnfilteredCutoffHz)
+        {
+            if (clip == null)
+            {
+                return false;
+            }
+
             if (muted)
             {
                 return true;
@@ -487,22 +1132,48 @@ namespace TenTides.Audio
             float gain = volume;
             float pan = 0f;
             float cutoff = AudioMath.UnfilteredCutoffHz;
+            float resQ = 1f;
+            float itdSec = 0f;
+            int occlusionWalls = 0;
             float? dist = null;
 
             if (position.HasValue)
             {
                 Vector3 listenerPos = ListenerPosition;
+                Vector3 listenerFwd = ListenerForward;
                 Vector3 listenerRight = ListenerRight;
-                float d = AudioMath.Distance(position.Value, listenerPos);
+                Vector3 listenerUp = ListenerUp;
+
+                float d = useGunshotCurve
+                    ? AudioMath.Distance3D(position.Value, listenerPos)
+                    : AudioMath.Distance(position.Value, listenerPos);
                 if (d > hearing)
                 {
                     return true;
                 }
 
                 dist = d;
-                gain *= AudioMath.DistanceGain(d, hearing);
+                float distGain = useGunshotCurve
+                    ? AudioMath.GunshotDistanceGain(d, hearing, refDistance)
+                    : AudioMath.DistanceGain(d, hearing);
+
                 pan = AudioMath.StereoPan(position.Value, listenerPos, listenerRight);
-                cutoff = AudioMath.LowpassCutoff(d);
+                AudioMath.ComputeDirectionalDots(position.Value, listenerPos, listenerFwd, listenerRight, listenerUp, out float frontDot, out float rightDot, out float upDot);
+
+                float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
+                if (_worldProbe != null && d > 1.5f && _raycastsThisFrame < _maxRaycastsPerFrame)
+                {
+                    occlusionWalls = _worldProbe.CountWallBlockers(listenerPos, position.Value);
+                    _raycastsThisFrame++;
+                }
+
+                float occGain = AudioMath.OcclusionGain(occlusionWalls);
+                gain *= distGain * dirGain * occGain;
+                cutoff = Mathf.Min(
+                    maxCutoffOverride,
+                    AudioMath.CombinedCutoffHz(d, frontDot, upDot, occlusionWalls, useDistantCutoff));
+                resQ = AudioMath.DirectionalResonanceQ(upDot);
+                itdSec = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
             }
 
             if (bus == Bus.Ui)
@@ -533,9 +1204,39 @@ namespace TenTides.Audio
 
             double duration = clip.length / Math.Max(0.1, Math.Abs(pitch));
             double safeDelay = Math.Max(0f, delay);
-            slot.Activate(prio, gain, now + safeDelay, duration, safeDelay > 0.0);
+            slot.Activate(
+                prio,
+                gain,
+                now + safeDelay,
+                duration,
+                safeDelay > 0.0,
+                position.HasValue,
+                position ?? Vector3.zero,
+                volume,
+                hearing,
+                useGunshotCurve,
+                useDistantCutoff,
+                refDistance);
+            slot.OcclusionWalls = occlusionWalls;
+            slot.TargetGain = gain;
+            slot.TargetPan = pan;
+            slot.TargetCutoff = cutoff;
+            slot.TargetResonanceQ = resQ;
+            slot.TargetItdSeconds = itdSec;
 
             AudioSource src = slot.Source;
+            src.gameObject.SetActive(true);
+            if (position.HasValue)
+            {
+                src.transform.position = position.Value;
+                src.spatialBlend = 1f;
+            }
+            else
+            {
+                src.transform.localPosition = Vector3.zero;
+                src.spatialBlend = 0f;
+            }
+
             src.clip = clip;
             src.volume = gain;
             src.pitch = pitch;
@@ -546,6 +1247,17 @@ namespace TenTides.Audio
             if (slot.LowPass != null)
             {
                 slot.LowPass.cutoffFrequency = cutoff;
+                slot.LowPass.lowpassResonanceQ = resQ;
+            }
+
+            if (slot.ItdFilter != null)
+            {
+                bool wantItd = position.HasValue && Mathf.Abs(itdSec) > 1e-5f;
+                slot.ItdFilter.enabled = wantItd;
+                if (wantItd)
+                {
+                    slot.ItdFilter.SetItdSeconds(itdSec);
+                }
             }
 
             if (safeDelay > 0.0)
@@ -561,42 +1273,287 @@ namespace TenTides.Audio
             return true;
         }
 
-        /// <summary>Creates a looping sample player (engines, ambience) matching sampleLoop in samples.ts.</summary>
-        public SampleLoop CreateLoop(string group, Bus bus = Bus.Sfx, IReadOnlyList<int> ids = null)
+        private void UpdateOcclusionRoundRobin()
         {
-            EnsureInitialized();
-            AudioClip clip = _bank.Pick(group, ids);
-            if (clip == null)
+            if (_worldProbe == null || _raycastsThisFrame >= _maxRaycastsPerFrame)
             {
-                return null;
+                return;
             }
 
-            var loop = new SampleLoop(
-                this,
-                clip,
-                bus,
-                GetMixerGroup(bus),
-                (float)_rng.NextDouble(),
-                l => _loops.Remove(l));
-            _loops.Add(loop);
-            return loop;
+            int oneShotCount = _pool.Count;
+            int loopCount = _loops.Count;
+            int total = oneShotCount + loopCount;
+            if (total <= 0)
+            {
+                return;
+            }
+
+            Vector3 listenerPos = ListenerPosition;
+            int checkedCount = 0;
+            while (checkedCount < total && _raycastsThisFrame < _maxRaycastsPerFrame)
+            {
+                int idx = (_occlusionCursor + checkedCount) % total;
+                checkedCount++;
+
+                if (idx < oneShotCount)
+                {
+                    PooledVoice v = _pool[idx];
+                    if (v.Active && v.IsPositional)
+                    {
+                        v.OcclusionWalls = _worldProbe.CountWallBlockers(listenerPos, v.WorldPosition);
+                        _raycastsThisFrame++;
+                    }
+                }
+                else
+                {
+                    SampleLoop loop = _loops[idx - oneShotCount];
+                    if (loop != null && loop.IsPositional)
+                    {
+                        int walls = _worldProbe.CountWallBlockers(listenerPos, loop.WorldPosition);
+                        loop.SetOcclusionWalls(walls);
+                        _raycastsThisFrame++;
+                    }
+                }
+            }
+
+            _occlusionCursor = (_occlusionCursor + checkedCount) % total;
         }
 
-        /// <summary>Returns the pooled AudioSources for diagnostics and tests.</summary>
-        public IReadOnlyList<AudioSource> GetPoolSources()
+        private void UpdateVoiceSpatial(
+            PooledVoice v,
+            Vector3 listenerPos,
+            Vector3 listenerFwd,
+            Vector3 listenerRight,
+            Vector3 listenerUp,
+            float dt)
         {
-            var list = new AudioSource[_pool.Count];
-            for (int i = 0; i < _pool.Count; i++)
+            float d = v.UseGunshotCurve
+                ? AudioMath.Distance3D(v.WorldPosition, listenerPos)
+                : AudioMath.Distance(v.WorldPosition, listenerPos);
+
+            float distGain = v.UseGunshotCurve
+                ? AudioMath.GunshotDistanceGain(d, v.HearingRange, v.RefDistance)
+                : AudioMath.DistanceGain(d, v.HearingRange);
+
+            AudioMath.ComputeDirectionalDots(v.WorldPosition, listenerPos, listenerFwd, listenerRight, listenerUp, out float frontDot, out float rightDot, out float upDot);
+            float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
+            float occGain = AudioMath.OcclusionGain(v.OcclusionWalls);
+
+            v.TargetGain = v.BaseVolume * distGain * dirGain * occGain;
+            v.TargetPan = AudioMath.StereoPan(v.WorldPosition, listenerPos, listenerRight);
+            v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, v.OcclusionWalls, v.UseDistantCutoff);
+            v.TargetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
+            v.TargetItdSeconds = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
+
+            float smooth = dt > 0f ? 1f - Mathf.Exp(-dt / 0.08f) : 1f;
+            AudioSource src = v.Source;
+            if (src != null)
             {
-                list[i] = _pool[i].Source;
+                src.volume = Mathf.Lerp(src.volume, v.TargetGain, smooth);
+                src.panStereo = Mathf.Lerp(src.panStereo, v.TargetPan, smooth);
             }
 
-            return list;
+            if (v.LowPass != null)
+            {
+                v.LowPass.cutoffFrequency = Mathf.Lerp(v.LowPass.cutoffFrequency, v.TargetCutoff, smooth);
+                v.LowPass.lowpassResonanceQ = Mathf.Lerp(v.LowPass.lowpassResonanceQ, v.TargetResonanceQ, smooth);
+            }
+
+            if (v.ItdFilter != null)
+            {
+                bool wantItd = Mathf.Abs(v.TargetItdSeconds) > 1e-5f;
+                if (v.ItdFilter.enabled != wantItd)
+                {
+                    v.ItdFilter.enabled = wantItd;
+                }
+
+                if (wantItd)
+                {
+                    v.ItdFilter.SetItdSeconds(v.TargetItdSeconds);
+                }
+            }
+        }
+
+        private void UpdateMixerSnapshot(double now)
+        {
+            bool stunned = now < _stunUntilTime;
+            AudioSnapshotKind want = AudioMath.SelectMixerSnapshot(_currentEnvironment, _isAiming, stunned, _isUnderwater);
+            if (want == _currentSnapshot)
+            {
+                return;
+            }
+
+            AudioSnapshotKind prev = _currentSnapshot;
+            _currentSnapshot = want;
+
+            if (audioMixer == null || !_snapshots.TryGetValue(want, out AudioMixerSnapshot snap) || snap == null)
+            {
+                return;
+            }
+
+            float blend = GetBlendTimeForTransition(prev, want);
+            _transitionSnapshots[0] = snap;
+            _transitionWeights[0] = 1f;
+            if (Application.isPlaying)
+            {
+                audioMixer.TransitionToSnapshots(_transitionSnapshots, _transitionWeights, blend);
+            }
+        }
+
+        private float GetBlendTimeForTransition(AudioSnapshotKind from, AudioSnapshotKind to)
+        {
+            if (to == AudioSnapshotKind.Underwater || from == AudioSnapshotKind.Underwater)
+            {
+                return spatialConfig != null ? spatialConfig.underwaterBlendSeconds : 0.10f;
+            }
+
+            if (to == AudioSnapshotKind.Stunned)
+            {
+                return spatialConfig != null ? spatialConfig.stunEnterBlendSeconds : 0.06f;
+            }
+
+            if (from == AudioSnapshotKind.Stunned)
+            {
+                return spatialConfig != null ? spatialConfig.stunExitBlendSeconds : 0.80f;
+            }
+
+            bool adsToggle = (to == AudioSnapshotKind.OutdoorAds || to == AudioSnapshotKind.IndoorAds || to == AudioSnapshotKind.TunnelAds)
+                || (from == AudioSnapshotKind.OutdoorAds || from == AudioSnapshotKind.IndoorAds || from == AudioSnapshotKind.TunnelAds);
+            if (adsToggle)
+            {
+                return spatialConfig != null ? spatialConfig.adsBlendSeconds : 0.10f;
+            }
+
+            return spatialConfig != null ? spatialConfig.environmentBlendSeconds : 0.30f;
+        }
+
+        private AudioClip PickGunshotClip(string weaponId, string cls, bool suppressed, bool useDistant, out bool pickedDistantSample)
+        {
+            pickedDistantSample = false;
+            bool small = cls == "pistol" || cls == "smg";
+
+            if (suppressed)
+            {
+                return _bank.Pick("gun_suppressed", small ? SmallSuppressedIds : RifleSuppressedIds)
+                    ?? _bank.Pick("gun_suppressed");
+            }
+
+            if (useDistant)
+            {
+                AudioClip distClip = PickDistantGunshotClip(cls);
+                if (distClip != null)
+                {
+                    pickedDistantSample = true;
+                    return distClip;
+                }
+            }
+
+            switch (weaponId)
+            {
+                case "p92":
+                case "vector":
+                    return _bank.Pick("gun_9mm");
+                case "deagle":
+                    return _bank.Pick("gun_magnum");
+                case "ump45":
+                    return _bank.Pick("gun_45");
+                case "m416":
+                    return _bank.Pick("gun_556", M416Ids) ?? _bank.Pick("gun_556");
+                case "scar":
+                    return _bank.Pick("gun_556", ScarIds) ?? _bank.Pick("gun_556");
+                case "m249":
+                    return _bank.Pick("gun_lmg") ?? _bank.Pick("gun_556");
+                case "minigun":
+                    return _bank.Pick("gun_minigun") ?? _bank.Pick("gun_556");
+                case "akm":
+                case "dp28":
+                    return _bank.Pick("gun_762", AkmIds) ?? _bank.Pick("gun_762");
+                case "sks":
+                    return _bank.Pick("gun_762", SksIds) ?? _bank.Pick("gun_762");
+                case "s686":
+                case "s1897":
+                    return _bank.Pick("gun_12g");
+                case "kar98k":
+                    return _bank.Pick("gun_bolt", Kar98Ids) ?? _bank.Pick("gun_bolt");
+                case "awm":
+                    return _bank.Pick("gun_bolt", AwmIds) ?? _bank.Pick("gun_bolt");
+            }
+
+            switch (cls)
+            {
+                case "pistol": return _bank.Pick("gun_9mm");
+                case "smg": return _bank.Pick("gun_45") ?? _bank.Pick("gun_9mm");
+                case "shotgun": return _bank.Pick("gun_12g");
+                case "lmg": return _bank.Pick("gun_lmg") ?? _bank.Pick("gun_762");
+                case "dmr": return _bank.Pick("gun_762");
+                case "sniper": return _bank.Pick("gun_bolt");
+                case "launcher": return _bank.Pick("gun_cannon");
+                default: return _bank.Pick("gun_556") ?? _bank.Pick("gun_762");
+            }
+        }
+
+        private AudioClip PickDistantGunshotClip(string cls)
+        {
+            bool small = cls == "pistol" || cls == "smg";
+            int[] ids = small ? SmallDistantIds : (cls == "sniper" || cls == "dmr" ? SniperDistantIds : RifleDistantIds);
+            return _bank.Pick("gun_distant", ids) ?? _bank.Pick("gun_distant");
+        }
+
+        private static string InferWeaponClass(string weaponId)
+        {
+            switch (weaponId)
+            {
+                case "p92":
+                case "deagle":
+                    return "pistol";
+                case "vector":
+                case "ump45":
+                    return "smg";
+                case "s686":
+                case "s1897":
+                    return "shotgun";
+                case "m249":
+                case "dp28":
+                case "minigun":
+                    return "lmg";
+                case "sks":
+                    return "dmr";
+                case "kar98k":
+                case "awm":
+                    return "sniper";
+                case "rpg":
+                case "launcher":
+                    return "launcher";
+                default:
+                    return "ar";
+            }
+        }
+
+        private static float GunshotRangeForClass(string cls)
+        {
+            switch (cls)
+            {
+                case "pistol":
+                case "smg":
+                    return 320f;
+                case "shotgun":
+                    return 340f;
+                case "lmg":
+                    return 420f;
+                case "dmr":
+                    return 480f;
+                case "sniper":
+                    return 540f;
+                case "launcher":
+                    return 450f;
+                default:
+                    return 380f;
+            }
         }
 
         private void PlayUiClip(AudioClip clip, float gain, float pitch)
         {
-            if (_uiSource == null)
+            if (_uiSource == null || clip == null)
             {
                 return;
             }
@@ -604,6 +1561,36 @@ namespace TenTides.Audio
             _uiSource.outputAudioMixerGroup = GetMixerGroup(Bus.Ui);
             _uiSource.pitch = pitch;
             _uiSource.PlayOneShot(clip, gain);
+        }
+
+        private AudioClip GetOrCreateProceduralTinnitusClip()
+        {
+            if (_proceduralTinnitusClip != null)
+            {
+                return _proceduralTinnitusClip;
+            }
+
+            const int sampleRate = 22050;
+            const float duration = 3.2f;
+            int count = Mathf.FloorToInt(sampleRate * duration);
+            var samples = new float[count];
+            float f1 = 3850f;
+            float f2 = 3856f;
+            float twoPi = Mathf.PI * 2f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)sampleRate;
+                float attack = Mathf.Clamp01(t / 0.08f);
+                float decay = Mathf.Exp(-t / 1.15f);
+                float fadeEnd = t > duration - 0.25f ? Mathf.Clamp01((duration - t) / 0.25f) : 1f;
+                float wave = Mathf.Sin(twoPi * f1 * t) + 0.45f * Mathf.Sin(twoPi * f2 * t) + 0.08f * Mathf.Sin(twoPi * f1 * 1.5f * t);
+                samples[i] = wave * 0.22f * attack * decay * fadeEnd;
+            }
+
+            _proceduralTinnitusClip = AudioClip.Create("ProceduralTinnitus", count, 1, sampleRate, false);
+            _proceduralTinnitusClip.SetData(samples, 0);
+            return _proceduralTinnitusClip;
         }
 
         private PooledVoice AcquireSlot(PooledVoice victim)
@@ -618,6 +1605,19 @@ namespace TenTides.Audio
                 if (!_pool[i].Active)
                 {
                     return _pool[i];
+                }
+            }
+
+            return null;
+        }
+
+        private PooledLoopSlot AcquireLoopSlot()
+        {
+            for (int i = 0; i < _loopPool.Count; i++)
+            {
+                if (!_loopPool[i].InUse)
+                {
+                    return _loopPool[i];
                 }
             }
 
@@ -644,17 +1644,17 @@ namespace TenTides.Audio
 
             for (int i = 0; i < VoiceLimiter.MAX_VOICES; i++)
             {
-                var go = new GameObject($"Voice_{i:00}");
-                go.transform.SetParent(transform, false);
-                var src = go.AddComponent<AudioSource>();
-                src.playOnAwake = false;
-                src.spatialBlend = 0f;
-                src.loop = false;
+                CreatePooledVoiceObject($"Voice_{i:00}", out AudioSource src, out AudioLowPassFilter lp, out AudioItdFilter itd);
+                src.gameObject.SetActive(false);
+                _pool.Add(new PooledVoice(src, lp, itd, ReleaseVoice));
+            }
 
-                var lp = go.AddComponent<AudioLowPassFilter>();
-                lp.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
-
-                _pool.Add(new PooledVoice(src, lp, ReleaseVoice));
+            for (int i = 0; i < DefaultLoopPoolSize; i++)
+            {
+                CreatePooledVoiceObject($"Loop_{i:00}", out AudioSource src, out AudioLowPassFilter lp, out AudioItdFilter itd);
+                src.loop = true;
+                src.gameObject.SetActive(false);
+                _loopPool.Add(new PooledLoopSlot(src, lp, itd));
             }
 
             var uiGo = new GameObject("Voice_UI");
@@ -664,6 +1664,66 @@ namespace TenTides.Audio
             _uiSource.spatialBlend = 0f;
             _uiSource.loop = false;
             _uiSource.outputAudioMixerGroup = GetMixerGroup(Bus.Ui);
+        }
+
+        private void CreatePooledVoiceObject(
+            string goName,
+            out AudioSource src,
+            out AudioLowPassFilter lp,
+            out AudioItdFilter itd)
+        {
+            var go = new GameObject(goName);
+            go.transform.SetParent(transform, false);
+            src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            src.loop = false;
+            src.dopplerLevel = 0f;
+            src.minDistance = 1f;
+            src.maxDistance = 1000f;
+            src.rolloffMode = AudioRolloffMode.Custom;
+            src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, _flatRolloffCurve);
+
+            lp = go.AddComponent<AudioLowPassFilter>();
+            lp.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
+            lp.lowpassResonanceQ = 1f;
+
+            itd = go.AddComponent<AudioItdFilter>();
+            itd.enabled = false;
+        }
+
+        private void DestroyPooledObjects()
+        {
+            for (int i = 0; i < _pool.Count; i++)
+            {
+                if (_pool[i].Source != null)
+                {
+                    DestroySafe(_pool[i].Source.gameObject);
+                }
+            }
+            _pool.Clear();
+
+            for (int i = 0; i < _loopPool.Count; i++)
+            {
+                if (_loopPool[i].Source != null)
+                {
+                    DestroySafe(_loopPool[i].Source.gameObject);
+                }
+            }
+            _loopPool.Clear();
+
+            if (_uiSource != null)
+            {
+                DestroySafe(_uiSource.gameObject);
+                _uiSource = null;
+            }
+        }
+
+        private static void DestroySafe(GameObject go)
+        {
+            if (go == null) return;
+            if (Application.isPlaying) Destroy(go);
+            else DestroyImmediate(go);
         }
 
         private void CacheMixerGroups()
@@ -680,7 +1740,40 @@ namespace TenTides.Audio
                 AudioMixerGroup[] matches = audioMixer.FindMatchingGroups(groupName);
                 if (matches != null && matches.Length > 0)
                 {
-                    _busGroups[bus] = matches[0];
+                    AudioMixerGroup exact = null;
+                    for (int i = 0; i < matches.Length; i++)
+                    {
+                        if (string.Equals(matches[i].name, groupName, StringComparison.Ordinal))
+                        {
+                            exact = matches[i];
+                            break;
+                        }
+                    }
+
+                    _busGroups[bus] = exact ?? matches[0];
+                }
+            }
+        }
+
+        private void CacheMixerSnapshots()
+        {
+            _snapshots.Clear();
+            if (audioMixer == null && spatialConfig == null)
+            {
+                return;
+            }
+
+            foreach (AudioSnapshotKind kind in Enum.GetValues(typeof(AudioSnapshotKind)))
+            {
+                AudioMixerSnapshot snap = spatialConfig != null ? spatialConfig.FindSnapshot(kind) : null;
+                if (snap == null && audioMixer != null)
+                {
+                    snap = audioMixer.FindSnapshot(AudioDefaults.GetSnapshotName(kind));
+                }
+
+                if (snap != null)
+                {
+                    _snapshots[kind] = snap;
                 }
             }
         }
@@ -702,6 +1795,10 @@ namespace TenTides.Audio
             {
                 case Bus.Sfx:
                     return AudioDefaults.BaseSfx * sfxVolume;
+                case Bus.Weapons:
+                    return AudioDefaults.BaseWeapons * weaponsVolume;
+                case Bus.Voice:
+                    return AudioDefaults.BaseVoice * voiceVolume;
                 case Bus.Ambience:
                     return AudioDefaults.BaseAmbience * ambienceVolume;
                 case Bus.Music:
@@ -717,6 +1814,8 @@ namespace TenTides.Audio
         {
             ApplyMasterVolume();
             ApplyBusVolume(Bus.Sfx);
+            ApplyBusVolume(Bus.Weapons);
+            ApplyBusVolume(Bus.Voice);
             ApplyBusVolume(Bus.Ambience);
             ApplyBusVolume(Bus.Music);
             ApplyBusVolume(Bus.Ui);

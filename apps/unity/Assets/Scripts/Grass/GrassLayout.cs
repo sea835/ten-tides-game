@@ -109,6 +109,33 @@ namespace TenTides.GrassView
             }
         }
 
+        /// <summary>Màu sRGB trung bình của từng lớp vân đất Poly Haven (khớp TerrainBiomeSets), dùng khi trộn màu gốc cỏ.</summary>
+        public static Color LayerMeanColor(string layerName)
+        {
+            switch (layerName ?? "")
+            {
+                case "terrain_sand": return new Color(0.423f, 0.377f, 0.309f);
+                case "terrain_grass": return new Color(0.311f, 0.241f, 0.083f);
+                case "terrain_rock": return new Color(0.513f, 0.412f, 0.315f);
+                case "terrain_dirt": return new Color(0.388f, 0.322f, 0.244f);
+                case "terrain_sandstone": return new Color(0.820f, 0.631f, 0.453f);
+                case "terrain_snow": return new Color(0.648f, 0.647f, 0.655f);
+                case "terrain_mud": return new Color(0.325f, 0.288f, 0.232f);
+                case "terrain_mud_leaves": return new Color(0.395f, 0.329f, 0.201f);
+                case "terrain_forest_ground": return new Color(0.416f, 0.352f, 0.265f);
+                case "terrain_forest_leaves": return new Color(0.556f, 0.440f, 0.229f);
+                case "terrain_mud_rocks": return new Color(0.319f, 0.276f, 0.210f);
+                case "terrain_burned": return new Color(0.385f, 0.335f, 0.286f);
+                case "terrain_dry_rocks": return new Color(0.583f, 0.452f, 0.307f);
+                case "terrain_forest_floor": return new Color(0.631f, 0.501f, 0.343f);
+                case "terrain_leaf_litter": return new Color(0.448f, 0.303f, 0.204f);
+                case "terrain_path": return new Color(0.554f, 0.505f, 0.388f);
+                case "terrain_meadow": return new Color(0.446f, 0.381f, 0.143f);
+                case "terrain_gravel": return new Color(0.314f, 0.244f, 0.172f);
+                default: return new Color(0.45f, 0.45f, 0.35f);
+            }
+        }
+
         private static Color Hex(string hex)
         {
             ColorUtility.TryParseHtmlString(hex, out Color c);

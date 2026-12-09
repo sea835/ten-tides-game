@@ -5,8 +5,8 @@ using UnityEngine.Audio;
 namespace TenTides.Audio
 {
     /// <summary>
-    /// Looping sample controller (engines, ambience, sirens) matching sampleLoop in samples.ts.
-    /// Smoothly updates gain, pitch, stereo pan, and distance-based lowpass cutoff.
+    /// Looping sample controller (engines, ambience, sirens) backed by a pooled AudioSource slot.
+    /// Zero Instantiate/Destroy during match; smoothly tracks gain, pitch, directional cues, and wall occlusion.
     /// </summary>
     public sealed class SampleLoop
     {
@@ -17,21 +17,32 @@ namespace TenTides.Audio
         private const float StopFadeOutSeconds = 0.5f;
 
         private readonly AudioEngine _engine;
-        private readonly GameObject _host;
         private readonly AudioSource _source;
         private readonly AudioLowPassFilter _lowPass;
+        private readonly AudioItdFilter _itdFilter;
         private readonly Action<SampleLoop> _onDisposed;
+
+        private float _baseLevel;
+        private float _hearing = AudioDefaults.DefaultLoopHearing;
+        private bool _hasPosition;
+        private Vector3 _worldPos;
 
         private float _targetGain;
         private float _targetPitch = 1f;
         private float _targetPan;
         private float _targetCutoff = AudioMath.UnfilteredCutoffHz;
+        private float _targetResonanceQ = 1f;
+        private float _targetItdSeconds;
+        private int _occlusionWalls;
         private bool _stopped;
         private float _stopElapsed;
 
         public Bus Bus { get; }
         public bool IsStopped => _stopped;
         public bool IsDisposed { get; private set; }
+        public bool IsPositional => _hasPosition && !_stopped && !IsDisposed;
+        public Vector3 WorldPosition => _worldPos;
+        public int OcclusionWalls => _occlusionWalls;
         public AudioSource Source => _source;
         public AudioLowPassFilter LowPass => _lowPass;
         public float TargetGain => _targetGain;
@@ -41,6 +52,9 @@ namespace TenTides.Audio
 
         internal SampleLoop(
             AudioEngine engine,
+            AudioSource source,
+            AudioLowPassFilter lowPass,
+            AudioItdFilter itdFilter,
             AudioClip clip,
             Bus bus,
             AudioMixerGroup mixerGroup,
@@ -48,26 +62,37 @@ namespace TenTides.Audio
             Action<SampleLoop> onDisposed)
         {
             _engine = engine;
+            _source = source;
+            _lowPass = lowPass;
+            _itdFilter = itdFilter;
             Bus = bus;
             _onDisposed = onDisposed;
 
-            _host = new GameObject($"SampleLoop_{clip.name}");
-            _host.transform.SetParent(engine.transform, false);
-
-            _source = _host.AddComponent<AudioSource>();
+            _source.gameObject.SetActive(true);
+            _source.transform.localPosition = Vector3.zero;
             _source.clip = clip;
             _source.loop = true;
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
+            _source.dopplerLevel = 0f;
             _source.volume = 0f;
             _source.pitch = 1f;
             _source.panStereo = 0f;
             _source.outputAudioMixerGroup = mixerGroup;
 
-            _lowPass = _host.AddComponent<AudioLowPassFilter>();
-            _lowPass.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
+            if (_lowPass != null)
+            {
+                _lowPass.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
+                _lowPass.lowpassResonanceQ = 1f;
+            }
 
-            if (clip.length > 0.01f)
+            if (_itdFilter != null)
+            {
+                _itdFilter.ResetFilter();
+                _itdFilter.enabled = false;
+            }
+
+            if (clip != null && clip.length > 0.01f)
             {
                 _source.time = Mathf.Clamp(startOffsetRatio, 0f, 0.99f) * clip.length;
             }
@@ -77,7 +102,7 @@ namespace TenTides.Audio
 
         /// <summary>
         /// Updates loop volume, playback rate (pitch), and optional 3D world position.
-        /// Passing position = null resets pan to 0 and lowpass cutoff to 20 kHz.
+        /// Passing position = null resets pan to 0, spatialBlend to 0, and lowpass cutoff to 20 kHz.
         /// </summary>
         public void Set(float level, float? rate = null, Vector3? at = null, float hearing = AudioDefaults.DefaultLoopHearing)
         {
@@ -86,30 +111,84 @@ namespace TenTides.Audio
                 return;
             }
 
-            float g = Mathf.Max(0f, level);
+            _baseLevel = Mathf.Max(0f, level);
+            _hearing = hearing;
+            _hasPosition = at.HasValue;
             if (at.HasValue)
             {
-                Vector3 listenerPos = _engine.ListenerPosition;
-                Vector3 listenerRight = _engine.ListenerRight;
-                float d = AudioMath.Distance(at.Value, listenerPos);
-                g *= AudioMath.DistanceGain(d, hearing);
-                _targetPan = AudioMath.StereoPan(at.Value, listenerPos, listenerRight);
-                _targetCutoff = AudioMath.LowpassCutoff(d);
+                _worldPos = at.Value;
+                if (_source != null)
+                {
+                    _source.transform.position = _worldPos;
+                    _source.spatialBlend = 1f;
+                }
             }
             else
             {
-                _targetPan = 0f;
-                _targetCutoff = AudioMath.UnfilteredCutoffHz;
+                _worldPos = Vector3.zero;
+                _occlusionWalls = 0;
+                if (_source != null)
+                {
+                    _source.transform.localPosition = Vector3.zero;
+                    _source.spatialBlend = 0f;
+                }
             }
 
-            _targetGain = g;
+            RecomputeSpatialTargets();
+
             if (rate.HasValue)
             {
                 _targetPitch = Mathf.Clamp(rate.Value, AudioMath.MinLoopRate, AudioMath.MaxLoopRate);
             }
         }
 
-        /// <summary>Immediately snaps AudioSource and AudioLowPassFilter to the latest target values.</summary>
+        internal void SetOcclusionWalls(int walls)
+        {
+            if (_occlusionWalls == walls)
+            {
+                return;
+            }
+
+            _occlusionWalls = walls;
+            RecomputeSpatialTargets();
+        }
+
+        internal void RecomputeSpatialTargets()
+        {
+            if (!_hasPosition)
+            {
+                _targetGain = _baseLevel;
+                _targetPan = 0f;
+                _targetCutoff = AudioMath.UnfilteredCutoffHz;
+                _targetResonanceQ = 1f;
+                _targetItdSeconds = 0f;
+                return;
+            }
+
+            Vector3 listenerPos = _engine.ListenerPosition;
+            Vector3 listenerFwd = _engine.ListenerForward;
+            Vector3 listenerRight = _engine.ListenerRight;
+            Vector3 listenerUp = _engine.ListenerUp;
+
+            float d = AudioMath.Distance(_worldPos, listenerPos);
+            float distGain = AudioMath.DistanceGain(d, _hearing);
+            _targetPan = AudioMath.StereoPan(_worldPos, listenerPos, listenerRight);
+
+            float frontDot = 0f;
+            float rightDot = 0f;
+            float upDot = 0f;
+            AudioMath.ComputeDirectionalDots(_worldPos, listenerPos, listenerFwd, listenerRight, listenerUp, out frontDot, out rightDot, out upDot);
+
+            float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
+            float occGain = AudioMath.OcclusionGain(_occlusionWalls);
+
+            _targetGain = _baseLevel * distGain * dirGain * occGain;
+            _targetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, _occlusionWalls);
+            _targetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
+            _targetItdSeconds = _engine.ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
+        }
+
+        /// <summary>Immediately snaps AudioSource, AudioLowPassFilter, and ITD filter to the latest target values.</summary>
         public void Snap()
         {
             if (IsDisposed || _source == null)
@@ -123,7 +202,10 @@ namespace TenTides.Audio
             if (_lowPass != null)
             {
                 _lowPass.cutoffFrequency = _targetCutoff;
+                _lowPass.lowpassResonanceQ = _targetResonanceQ;
             }
+
+            ApplyItd();
         }
 
         internal bool Tick(float dt)
@@ -131,6 +213,11 @@ namespace TenTides.Audio
             if (IsDisposed || _source == null)
             {
                 return false;
+            }
+
+            if (_hasPosition && !_stopped)
+            {
+                RecomputeSpatialTargets();
             }
 
             if (dt > 0f)
@@ -141,7 +228,10 @@ namespace TenTides.Audio
                 if (_lowPass != null)
                 {
                     _lowPass.cutoffFrequency = ExpApproach(_lowPass.cutoffFrequency, _targetCutoff, dt, CutoffTimeConstant);
+                    _lowPass.lowpassResonanceQ = ExpApproach(_lowPass.lowpassResonanceQ, _targetResonanceQ, dt, CutoffTimeConstant);
                 }
+
+                ApplyItd();
             }
 
             if (_stopped)
@@ -178,25 +268,52 @@ namespace TenTides.Audio
 
             IsDisposed = true;
             _stopped = true;
+            _hasPosition = false;
 
             if (_source != null)
             {
                 _source.Stop();
+                _source.clip = null;
+                _source.volume = 0f;
+                _source.pitch = 1f;
+                _source.panStereo = 0f;
+                _source.spatialBlend = 0f;
+                _source.transform.localPosition = Vector3.zero;
+                _source.gameObject.SetActive(false);
             }
 
-            if (_host != null)
+            if (_lowPass != null)
             {
-                if (Application.isPlaying)
-                {
-                    UnityEngine.Object.Destroy(_host);
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(_host);
-                }
+                _lowPass.cutoffFrequency = AudioMath.UnfilteredCutoffHz;
+                _lowPass.lowpassResonanceQ = 1f;
+            }
+
+            if (_itdFilter != null)
+            {
+                _itdFilter.ResetFilter();
+                _itdFilter.enabled = false;
             }
 
             _onDisposed?.Invoke(this);
+        }
+
+        private void ApplyItd()
+        {
+            if (_itdFilter == null)
+            {
+                return;
+            }
+
+            bool wantItd = _hasPosition && Mathf.Abs(_targetItdSeconds) > 1e-5f;
+            if (_itdFilter.enabled != wantItd)
+            {
+                _itdFilter.enabled = wantItd;
+            }
+
+            if (wantItd)
+            {
+                _itdFilter.SetItdSeconds(_targetItdSeconds);
+            }
         }
 
         private static float ExpApproach(float current, float target, float dt, float tau)

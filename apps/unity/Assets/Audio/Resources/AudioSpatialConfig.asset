@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03243d26159a7460bb15bde480bb101f, type: 3}
+  m_Name: AudioSpatialConfig
+  m_EditorClassIdentifier: TenTides.Audio::TenTides.Audio.AudioSpatialConfig
+  mixer: {fileID: 24100000, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  snapshots:
+  - kind: 0
+    snapshot: {fileID: 24500006, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 1
+    snapshot: {fileID: 2597109393817382876, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 2
+    snapshot: {fileID: 4006024935987525741, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 3
+    snapshot: {fileID: 93604505756863159, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 4
+    snapshot: {fileID: -7950047425966840655, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 5
+    snapshot: {fileID: 5359024771161095757, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 6
+    snapshot: {fileID: -6231936335405426310, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  - kind: 7
+    snapshot: {fileID: 5654839503012530683, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+  maxRaycastsPerFrame: 16
+  environmentProbeInterval: 0.15
+  roofProbeDistance: 14
+  wallProbeDistance: 12
+  environmentBlendSeconds: 0.3
+  adsBlendSeconds: 0.1
+  stunEnterBlendSeconds: 0.06
+  stunExitBlendSeconds: 0.8
+  underwaterBlendSeconds: 0.1
+  enableDirectionalItd: 1
+  itdMaxDistance: 55
+  enableDistantSpeedOfSound: 1

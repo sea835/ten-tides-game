@@ -8,6 +8,7 @@
         "TenTides.Input",
         "TenTides.Map",
         "TenTides.Settings",
+        "TenTides.Audio",
         "ColyseusSDK",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime"

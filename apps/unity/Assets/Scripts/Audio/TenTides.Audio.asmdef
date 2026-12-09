@@ -2,7 +2,12 @@
     "name": "TenTides.Audio",
     "rootNamespace": "TenTides.Audio",
     "references": [
-        "TenTides.Settings"
+        "TenTides.Core",
+        "TenTides.Settings",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Player",
+        "ColyseusSDK"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

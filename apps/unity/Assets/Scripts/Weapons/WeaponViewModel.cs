@@ -45,6 +45,10 @@ namespace TenTides.Weapons
         private Transform _flashGroup;
         private Transform _magTransform;
         private Transform _actionTransform;
+        private Vector3 _magBasePos;
+        private Quaternion _magBaseRot = Quaternion.identity;
+        private Vector3 _magBaseScale = Vector3.one;
+        private Vector3 _actionBasePos;
 
         private WeaponDatabase _db;
         private WeaponTables _tables;
@@ -335,11 +339,11 @@ namespace TenTides.Weapons
                 bool launcherEmpty = _weaponClass == "launcher" && magCount <= 0 && !(reloadingNow && rProg >= 0.62f);
                 _magTransform.gameObject.SetActive(!gone && !launcherEmpty);
                 float drop = rProg < 0.5f ? outK : 1f - backK;
-                _magTransform.localPosition = new Vector3(
+                _magTransform.localPosition = _magBasePos + new Vector3(
                     topMag ? -0.06f * drop : 0f,
                     (topMag ? 0.2f : -0.22f) * drop,
                     -0.03f * drop);
-                _magTransform.localRotation = Quaternion.Euler(
+                _magTransform.localRotation = _magBaseRot * Quaternion.Euler(
                     (topMag ? -0.25f : 0.35f) * drop * Mathf.Rad2Deg,
                     0f,
                     (topMag ? 0.4f : 0f) * drop * Mathf.Rad2Deg);
@@ -396,7 +400,7 @@ namespace TenTides.Weapons
                 if (reloadingNow && !isPistol && def.Shell <= 0) k = Mathf.Max(k, Bump(rProg, 0.80f, 0.94f));
                 if (reloadingNow && isPistol) k = Mathf.Max(k, 1f - Ramp(rProg, 0.78f, 0.86f));
 
-                _actionTransform.localPosition = new Vector3(0f, 0f, -_actionTravel * k);
+                _actionTransform.localPosition = _actionBasePos + new Vector3(0f, 0f, -_actionTravel * k);
                 if (def.Pump && _leftG != null)
                 {
                     Vector3 lp = _leftG.localPosition;
@@ -479,6 +483,10 @@ namespace TenTides.Weapons
 
             _magTransform = null;
             _actionTransform = null;
+            _magBasePos = Vector3.zero;
+            _magBaseRot = Quaternion.identity;
+            _magBaseScale = Vector3.one;
+            _actionBasePos = Vector3.zero;
             _weaponId = def != null ? def.Id : "";
             _weaponClass = def != null ? def.Class : "";
             _sightId = sightId ?? "";
@@ -510,13 +518,24 @@ namespace TenTides.Weapons
             }
             else
             {
-                GunSpecs.BuildProceduralGun(_gunVisualRoot, _weaponId, _weaponClass, _procGunMat, out _magTransform, out _actionTransform);
+                GunSpecs.BuildProceduralGun(_gunVisualRoot, _weaponId, _weaponClass, _procGunMat, out _magTransform, out _actionTransform, key => ResolveGearMaterial("gear:" + key));
+            }
+
+            if (_magTransform != null)
+            {
+                _magBasePos = _magTransform.localPosition;
+                _magBaseRot = _magTransform.localRotation;
+                _magBaseScale = _magTransform.localScale;
+            }
+            if (_actionTransform != null)
+            {
+                _actionBasePos = _actionTransform.localPosition;
             }
 
             bool extMag = HasAttachment(_atts, "extmag") || HasAttachment(_atts, "extquick");
             if (_magTransform != null && extMag)
             {
-                _magTransform.localScale = new Vector3(1f, 1.35f, 1f);
+                _magTransform.localScale = Vector3.Scale(_magBaseScale, new Vector3(1f, 1.35f, 1f));
             }
 
             // Đọc anchor từ manifest.json khi dùng mô hình thật, nếu thiếu thì dùng số đo GunSpecs.
@@ -563,7 +582,7 @@ namespace TenTides.Weapons
                 }
                 else
                 {
-                    GunSpecs.BuildProceduralSight(sightParent, _sightId, _procGunMat);
+                    GunSpecs.BuildProceduralSight(sightParent, _sightId, _procGunMat, key => ResolveGearMaterial("gear:" + key));
                 }
 
                 float lensY = GunSpecs.OpticHeight(_sightId);
@@ -604,7 +623,8 @@ namespace TenTides.Weapons
                 spareBox.transform.localScale = _weaponClass == "pistol" ? new Vector3(0.024f, 0.09f, 0.035f) : new Vector3(0.028f, 0.14f, 0.06f);
                 DestroyObj(spareBox.GetComponent<Collider>());
                 var sr = spareBox.GetComponent<Renderer>();
-                if (sr != null && _procGunMat != null) sr.sharedMaterial = _procGunMat;
+                Material spareMat = ResolveGearMaterial(_weaponId == "akm" ? "gear:bakelite" : "gear:poly") ?? _procGunMat;
+                if (sr != null && spareMat != null) sr.sharedMaterial = spareMat;
             }
 
             // Hai cánh tay soldier_arms.glb.
@@ -637,7 +657,7 @@ namespace TenTides.Weapons
                 }
                 else
                 {
-                    GunSpecs.BuildProceduralMuzzleAttachment(node, id, isPistol, _procGunMat);
+                    GunSpecs.BuildProceduralMuzzleAttachment(node, id, isPistol, _procGunMat, key => ResolveGearMaterial("gear:" + key));
                 }
                 break;
             }
@@ -816,7 +836,20 @@ namespace TenTides.Weapons
                 Renderer rend = renderers[i];
                 rend.gameObject.layer = viewLayer;
                 rend.shadowCastingMode = ShadowCastingMode.Off;
+                EnsureMeshUvs(rend);
                 ReplacePlaceholderGearMaterials(rend);
+            }
+        }
+
+        private static void EnsureMeshUvs(Renderer rend)
+        {
+            if (rend is MeshRenderer)
+            {
+                MeshFilter mf = rend.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    mf.sharedMesh = GunMeshUvCache.GetOrBuildBoxUvMesh(mf.sharedMesh);
+                }
             }
         }
 
@@ -848,6 +881,12 @@ namespace TenTides.Weapons
 
         private Material ResolveGearMaterial(string gearKey)
         {
+            if (_db != null)
+            {
+                Material dbMat = _db.GetGearMaterial(gearKey);
+                if (dbMat != null) return dbMat;
+            }
+
             if (_gearMats.TryGetValue(gearKey, out Material cached) && cached != null)
             {
                 return cached;
@@ -863,37 +902,63 @@ namespace TenTides.Weapons
                 case "reflex":
                 case "glass":
                 case "lens":
-                    mat.SetColor("_BaseColor", new Color(0.10f, 0.45f, 0.65f, 0.16f));
+                    mat.SetColor("_BaseColor", sub == "reflex" ? new Color(0.65f, 0.52f, 0.28f, 0.16f) : new Color(0.22f, 0.45f, 0.65f, 0.22f));
                     mat.SetFloat("_Surface", 1f);
                     mat.SetFloat("_Blend", 0f);
                     mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
                     mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
                     mat.SetInt("_ZWrite", 0);
-                    mat.SetFloat("_Smoothness", 0.92f);
-                    mat.SetFloat("_Metallic", 0.1f);
+                    mat.SetFloat("_Smoothness", 0.94f);
+                    mat.SetFloat("_Metallic", 0.25f);
                     mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                     mat.renderQueue = (int)RenderQueue.Transparent;
                     break;
                 case "poly":
                 case "polymer":
-                    mat.SetColor("_BaseColor", new Color(0.08f, 0.085f, 0.095f, 1f));
+                    mat.SetColor("_BaseColor", new Color(0.10f, 0.105f, 0.115f, 1f));
+                    mat.SetFloat("_Metallic", 0.04f);
+                    mat.SetFloat("_Smoothness", 0.32f);
+                    break;
+                case "tan":
+                    mat.SetColor("_BaseColor", new Color(0.62f, 0.54f, 0.39f, 1f));
                     mat.SetFloat("_Metallic", 0.10f);
+                    mat.SetFloat("_Smoothness", 0.38f);
+                    break;
+                case "olive":
+                    mat.SetColor("_BaseColor", new Color(0.28f, 0.34f, 0.21f, 1f));
+                    mat.SetFloat("_Metallic", 0.05f);
                     mat.SetFloat("_Smoothness", 0.34f);
                     break;
                 case "wood":
-                    mat.SetColor("_BaseColor", new Color(0.32f, 0.17f, 0.08f, 1f));
+                case "darkwood":
+                    mat.SetColor("_BaseColor", sub == "darkwood" ? new Color(0.24f, 0.12f, 0.06f, 1f) : new Color(0.38f, 0.21f, 0.10f, 1f));
                     mat.SetFloat("_Metallic", 0.0f);
-                    mat.SetFloat("_Smoothness", 0.36f);
+                    mat.SetFloat("_Smoothness", 0.42f);
+                    break;
+                case "bakelite":
+                    mat.SetColor("_BaseColor", new Color(0.32f, 0.14f, 0.09f, 1f));
+                    mat.SetFloat("_Metallic", 0.02f);
+                    mat.SetFloat("_Smoothness", 0.44f);
                     break;
                 case "rubber":
-                    mat.SetColor("_BaseColor", new Color(0.045f, 0.045f, 0.05f, 1f));
+                    mat.SetColor("_BaseColor", new Color(0.05f, 0.05f, 0.055f, 1f));
                     mat.SetFloat("_Metallic", 0.0f);
                     mat.SetFloat("_Smoothness", 0.18f);
                     break;
-                default: // metal / brass / misc
-                    mat.SetColor("_BaseColor", new Color(0.14f, 0.15f, 0.17f, 1f));
-                    mat.SetFloat("_Metallic", 0.78f);
-                    mat.SetFloat("_Smoothness", 0.56f);
+                case "steel":
+                    mat.SetColor("_BaseColor", new Color(0.55f, 0.57f, 0.60f, 1f));
+                    mat.SetFloat("_Metallic", 0.90f);
+                    mat.SetFloat("_Smoothness", 0.66f);
+                    break;
+                case "brass":
+                    mat.SetColor("_BaseColor", new Color(0.75f, 0.58f, 0.25f, 1f));
+                    mat.SetFloat("_Metallic", 0.88f);
+                    mat.SetFloat("_Smoothness", 0.64f);
+                    break;
+                default: // metal / misc
+                    mat.SetColor("_BaseColor", new Color(0.17f, 0.18f, 0.20f, 1f));
+                    mat.SetFloat("_Metallic", 0.82f);
+                    mat.SetFloat("_Smoothness", 0.54f);
                     break;
             }
 

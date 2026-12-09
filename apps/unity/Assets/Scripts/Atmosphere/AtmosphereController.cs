@@ -22,13 +22,24 @@ namespace TenTides.AtmosphereView
         [SerializeField] private VolumeProfile gradeProfile;
         [SerializeField] private AtmosphereWeather weather;
         [SerializeField] private Camera viewCamera;
+        [SerializeField] private Material skyTemplate;
+        [SerializeField] private Shader skyShader;
+        [SerializeField] private ReflectionProbe reflectionProbe;
 
-        /// <summary>Lớp hậu kỳ được chỉnh theo phơi sáng và đêm (cùng bản profile, không ghi đè asset).</summary>
         /// <summary>
-        /// Nhân độ sáng mặt trời/trăng của web khi đưa vào URP: tone map Neutral (không có AgX ở URP này) cháy cát sớm hơn
-        /// AgX, nên hạ để cát ra màu như bản web. Chỉnh bằng ảnh.
+        /// Nhân độ sáng mặt trời/trăng của web khi đưa vào URP: AgX LUT nắn vùng sáng cao (cát/nắng) mềm hơn
+        /// Neutral nên giữ được cường độ nắng tự nhiên gần 1.0 mà không bị cháy.
         /// </summary>
-        public const float SunGain = 0.6f;
+        public const float SunGain = 0.95f;
+        public const float VignetteIntensity = 0.15f;
+
+        private const float AmbientUpdateInterval = 0.25f;
+        private const double AmbientClockThreshold = 0.0015;
+        private const float AmbientWeatherThreshold = 0.008f;
+
+        private const float ProbeUpdateInterval = 2.0f;
+        private const double ProbeClockThreshold = 0.006;
+        private const float ProbeWeatherThreshold = 0.03f;
 
         private VolumeProfile _runtimeProfile;
         private Material _sky;
@@ -36,12 +47,18 @@ namespace TenTides.AtmosphereView
         private Vignette _vignette;
         private WeatherLevels _levels;
         private float _exposure = 1f;
+        private float _cloudDrift;
         private bool _started;
         private double _clock = 0.35;
         private string _weatherName = "sunny";
         private string _biome = "temperate";
         private bool _manual;
         private bool _wired;
+        private bool _ownsProbe;
+        private ProbeUpdateGate _ambientGate;
+        private ProbeUpdateGate _probeGate;
+        private int _ambientUpdateCount;
+        private int _probeUpdateCount;
 
         /// <summary>Khí quyển đang áp (mức thời tiết đã làm mượt).</summary>
         public AtmosphereSnapshot Current { get; private set; }
@@ -50,6 +67,10 @@ namespace TenTides.AtmosphereView
         public double Clock => _clock;
         public string WeatherName => _weatherName;
         public string Biome => _biome;
+        public Material SkyMaterial => _sky;
+        public ReflectionProbe SkyProbe => reflectionProbe;
+        public int AmbientUpdateCount => _ambientUpdateCount;
+        public int ProbeUpdateCount => _probeUpdateCount;
 
         private void OnEnable()
         {
@@ -75,13 +96,21 @@ namespace TenTides.AtmosphereView
             }
             if (viewCamera == null) viewCamera = Camera.main;
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
-            // Vòm trời: Procedural skybox, đỉnh ăn theo màu trời, chân trời theo màu sương (như web).
-            Shader sky = Shader.Find("Skybox/Procedural");
-            if (sky != null && _sky == null)
+            // Vòm trời: shader TenTides/Sky 1-pass (gradient, mặt trời, mây 2D cuộn, trăng/sao).
+            if (_sky == null)
             {
-                _sky = new Material(sky) { name = "Atmo_Sky" };
-                RenderSettings.skybox = _sky;
+                if (skyTemplate != null)
+                {
+                    _sky = new Material(skyTemplate) { name = "Atmo_Sky" };
+                }
+                else
+                {
+                    Shader sky = skyShader != null ? skyShader : (Shader.Find("TenTides/Sky") ?? Shader.Find("Skybox/Procedural"));
+                    if (sky != null) _sky = new Material(sky) { name = "Atmo_Sky" };
+                }
+                if (_sky != null) RenderSettings.skybox = _sky;
             }
+            EnsureReflectionProbe();
             if (grade != null && gradeProfile != null)
             {
                 // Bản sao riêng của profile: chỉnh phơi sáng/đêm khung hình không ghi vào asset.
@@ -94,8 +123,47 @@ namespace TenTides.AtmosphereView
             }
         }
 
+        private void EnsureReflectionProbe()
+        {
+            if (Application.isPlaying && !QualitySettings.realtimeReflectionProbes)
+            {
+                QualitySettings.realtimeReflectionProbes = true;
+            }
+
+            if (reflectionProbe == null)
+            {
+                var go = new GameObject("Atmo_ReflectionProbe");
+                go.transform.SetParent(transform, false);
+                reflectionProbe = go.AddComponent<ReflectionProbe>();
+                _ownsProbe = true;
+            }
+
+            reflectionProbe.mode = ReflectionProbeMode.Realtime;
+            reflectionProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            reflectionProbe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            reflectionProbe.cullingMask = 0;
+            reflectionProbe.resolution = 128;
+            reflectionProbe.hdr = true;
+            reflectionProbe.boxProjection = false;
+            reflectionProbe.size = new Vector3(4000f, 4000f, 4000f);
+            reflectionProbe.intensity = 0.85f;
+            reflectionProbe.importance = 1;
+        }
+
         private void OnDestroy()
         {
+            if (_ownsProbe && reflectionProbe != null)
+            {
+                if (RenderSettings.defaultReflectionMode == DefaultReflectionMode.Custom &&
+                    (RenderSettings.customReflectionTexture == reflectionProbe.texture ||
+                     RenderSettings.customReflectionTexture == reflectionProbe.realtimeTexture))
+                {
+                    RenderSettings.customReflectionTexture = null;
+                }
+                Kill(reflectionProbe.gameObject);
+                reflectionProbe = null;
+                _ownsProbe = false;
+            }
             if (_sky != null) Kill(_sky);
             _sky = null;
             if (_runtimeProfile == null) return;
@@ -130,7 +198,7 @@ namespace TenTides.AtmosphereView
             _levels = AtmosphereMath.LevelsFor(weatherName, biome);
             _exposure = AtmosphereMath.ComputeWith(clock, _levels).ExposureTarget;
             Current = AtmosphereMath.ComputeWith(clock, _levels);
-            Apply(Current, _levels, _exposure);
+            ApplyInternal(Current, _levels, _exposure, forceProbes: true);
         }
 
         /// <summary>Bỏ chế độ thủ công, quay lại đọc state phòng.</summary>
@@ -139,8 +207,13 @@ namespace TenTides.AtmosphereView
             _manual = false;
         }
 
-        /// <summary>Đẩy khí quyển ra cảnh: mặt trời, sương, ambient, mặt phẳng xa, hậu kỳ và mưa/bụi.</summary>
+        /// <summary>Đẩy khí quyển ra cảnh: mặt trời, sương, ambient SH L2, reflection probe, trời và mưa/bụi.</summary>
         public void Apply(in AtmosphereSnapshot s, in WeatherLevels w, float exposure)
+        {
+            ApplyInternal(in s, in w, exposure, forceProbes: false);
+        }
+
+        private void ApplyInternal(in AtmosphereSnapshot s, in WeatherLevels w, float exposure, bool forceProbes)
         {
             if (sun != null)
             {
@@ -157,31 +230,72 @@ namespace TenTides.AtmosphereView
             RenderSettings.fogColor = s.FogColor;
             RenderSettings.fogStartDistance = s.FogNear;
             RenderSettings.fogEndDistance = s.FogFar;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            float hemi = s.HemiIntensity * AtmosphereMath.AmbientGain;
-            RenderSettings.ambientSkyColor = AtmosphereMath.Scale(s.HemiColor, hemi);
-            RenderSettings.ambientEquatorColor = AtmosphereMath.Scale(s.Horizon, hemi * 0.5f);
-            RenderSettings.ambientGroundColor = AtmosphereMath.Scale(s.GroundColor, hemi);
 
             if (viewCamera != null) viewCamera.farClipPlane = s.CameraFar;
             if (_sky != null)
             {
-                _sky.SetColor("_SkyTint", s.Top);
-                _sky.SetColor("_GroundColor", s.Horizon);
-                _sky.SetFloat("_Exposure", 1f);
-                _sky.SetFloat("_SunSize", 0.02f);
-                _sky.SetFloat("_SunSizeConvergence", 5f);
+                Vector3 sunDir = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z).normalized;
+                if (_sky.HasProperty("_TopColor"))
+                {
+                    _sky.SetColor("_TopColor", s.Top);
+                    _sky.SetColor("_HorizonColor", s.Horizon);
+                    _sky.SetColor("_GroundColor", s.GroundColor);
+                    _sky.SetColor("_SunColor", s.SunColor);
+                    _sky.SetVector("_SunDir", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
+                    _sky.SetVector("_MoonDir", new Vector4(AtmosphereMath.UnityMoonDir.x, AtmosphereMath.UnityMoonDir.y, AtmosphereMath.UnityMoonDir.z, 0f));
+                    _sky.SetFloat("_Night", s.Night);
+                    _sky.SetFloat("_Cloud", w.Cloud);
+                    _sky.SetFloat("_Storm", Mathf.Max(w.Storm, w.Rain * 0.6f));
+                    _sky.SetFloat("_CloudDrift", _cloudDrift);
+                }
+                else
+                {
+                    _sky.SetColor("_SkyTint", s.Top);
+                    _sky.SetColor("_GroundColor", s.Horizon);
+                    _sky.SetFloat("_Exposure", 1f);
+                }
+            }
+
+            RenderSettings.ambientMode = AmbientMode.Custom;
+            float now = Time.realtimeSinceStartup;
+            if (_ambientGate.ShouldUpdate(now, _clock, in w, AmbientUpdateInterval, AmbientClockThreshold, AmbientWeatherThreshold, forceProbes))
+            {
+                RenderSettings.ambientProbe = AtmosphereProbe.BuildAmbientProbe(in s, AtmosphereMath.AmbientGain);
+                _ambientUpdateCount++;
+            }
+
+            if (reflectionProbe != null)
+            {
+                if (Application.isPlaying && !QualitySettings.realtimeReflectionProbes)
+                {
+                    QualitySettings.realtimeReflectionProbes = true;
+                }
+                if (_probeGate.ShouldUpdate(now, _clock, in w, ProbeUpdateInterval, ProbeClockThreshold, ProbeWeatherThreshold, forceProbes))
+                {
+                    reflectionProbe.timeSlicingMode = forceProbes
+                        ? ReflectionProbeTimeSlicingMode.NoTimeSlicing
+                        : ReflectionProbeTimeSlicingMode.IndividualFaces;
+                    reflectionProbe.RenderProbe();
+                    _probeUpdateCount++;
+                }
+
+                Texture probeTex = reflectionProbe.realtimeTexture != null ? reflectionProbe.realtimeTexture : reflectionProbe.texture;
+                if (probeTex != null && RenderSettings.customReflectionTexture != probeTex)
+                {
+                    RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                    RenderSettings.customReflectionTexture = probeTex;
+                }
             }
 
             if (_colorAdjust != null)
             {
                 _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(exposure, 0.01f), 2f);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
-                Color day = new Color(0.97f, 0.99f, 1.02f);
+                Color day = new Color(0.98f, 0.99f, 1.01f);
                 Color night = new Color(0.86f, 0.95f, 1.2f);
                 _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.6f);
             }
-            if (_vignette != null) _vignette.intensity.value = 0.3f;
+            if (_vignette != null) _vignette.intensity.value = VignetteIntensity;
 
             if (weather != null)
             {
@@ -222,6 +336,7 @@ namespace TenTides.AtmosphereView
             _levels.Dust = AtmosphereMath.Approach(_levels.Dust, goal.Dust, k);
 
             Current = AtmosphereMath.ComputeWith(_clock, _levels);
+            _cloudDrift += dt * (0.012f + 0.05f * _levels.Storm);
             float target = Current.ExposureTarget;
             float rate = target > _exposure ? 0.9f : 2.5f;
             _exposure += (target - _exposure) * (1f - Mathf.Exp(-rate * dt));

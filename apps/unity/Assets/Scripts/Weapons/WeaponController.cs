@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Audio;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Fire;
@@ -246,6 +247,7 @@ namespace TenTides.Weapons
                 _swapAtMs = nowMs;
                 _swapDurSec = FireConst.SwapDuration(slot, def);
                 _stance.Zero = def != null ? Fitting.ZeroRange(def, sightId, _tables.Catalog).Base : 100.0;
+                if (Application.isPlaying && !string.IsNullOrEmpty(weaponId)) AudioEngine.Instance?.PlaySample("mech_swap", bus: Bus.Weapons, volume: 0.55f, priority: VoicePriority.Self);
             }
 
             // Cập nhật FireStance từ PlayerMotor.
@@ -299,6 +301,7 @@ namespace TenTides.Weapons
                 bool ok = FireTrigger.TryReload(_fireState, slot, def, eff, serverMag, reserve, nowMs);
                 if (ok)
                 {
+                    if (Application.isPlaying) AudioEngine.Instance?.PlaySample(def.Class == "shotgun" ? "shell_brass" : "mech_mag", bus: Bus.Weapons, volume: 0.7f, priority: VoicePriority.Self);
                     if (connected)
                     {
                         netClient.Room?.Send(MessageNames.Reload);
@@ -321,6 +324,10 @@ namespace TenTides.Weapons
             if (action == FireAction.Fired && def != null && eff != null)
             {
                 ExecuteFire(nowMs, def, eff, me, connected);
+            }
+            else if (action == FireAction.DryFire && Application.isPlaying)
+            {
+                AudioEngine.Instance?.PlaySample("mech_dryfire", bus: Bus.Weapons, volume: 0.5f, priority: VoicePriority.Self);
             }
         }
 
@@ -622,6 +629,7 @@ namespace TenTides.Weapons
 
             // Hiệu ứng bắn (tracer, decal, máu, chớp nòng, vỏ đạn).
             SpawnShotEffects(nowMs, def, eff, res);
+            if (Application.isPlaying) AudioEngine.Instance?.PlayGunshot(def.Id, null, isLocal: true, suppressed: eff.Suppressed, weaponClass: def.Class);
 
             // Dựng gói FireMessage chuẩn Core.Protocol, Validate rồi Send.
             if (connected && netClient.Room != null)
@@ -776,11 +784,14 @@ namespace TenTides.Weapons
 
             float speed = 900f;
             Boost? boost = null;
-            if (!string.IsNullOrEmpty(m.w) && _tables != null && _tables.Catalog.Weapons.TryGetValue(m.w, out WeaponDef wd))
+            WeaponDef wd = null;
+            if (!string.IsNullOrEmpty(m.w) && _tables != null && _tables.Catalog.Weapons.TryGetValue(m.w, out wd))
             {
                 speed = (float)wd.Velocity;
                 boost = wd.Boost;
             }
+
+            if (Application.isPlaying) AudioEngine.Instance?.PlayGunshot(m.w, origin, isLocal: false, suppressed: m.s != 0, weaponClass: wd != null ? wd.Class : null);
 
             for (int i = 0; i < m.e.Length; i++)
             {

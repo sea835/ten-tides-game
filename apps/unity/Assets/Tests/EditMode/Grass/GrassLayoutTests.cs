@@ -65,5 +65,16 @@ namespace TenTides.Tests.EditMode.Grass
             Assert.Less(GrassLayout.DefaultDensityFor("snow"), GrassLayout.DefaultDensityFor("temperate"));
             Assert.Greater(GrassLayout.DrynessFor("desert"), GrassLayout.DrynessFor("temperate"));
         }
+
+        [Test]
+        public void LayerMeanColor_CoversKnownTerrainLayersAndFallsBack()
+        {
+            Color sand = GrassLayout.LayerMeanColor("terrain_sand");
+            Color meadow = GrassLayout.LayerMeanColor("terrain_meadow");
+            Color unknown = GrassLayout.LayerMeanColor("nonexistent");
+            Assert.Greater(sand.r, 0.3f);
+            Assert.Greater(meadow.g, 0.3f);
+            Assert.Greater(unknown.grayscale, 0.2f);
+        }
     }
 }

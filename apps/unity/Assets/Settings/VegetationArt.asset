@@ -17,3 +17,6 @@ MonoBehaviour:
   barkNormal: {fileID: 2800000, guid: 3ae3fceaa121d4f3093c24e4b5029387, type: 3}
   barkArm: {fileID: 2800000, guid: 2641d21f6c6d2496bb991cfa6717bd37, type: 3}
   leafAtlas: {fileID: 2800000, guid: 5870965664b9a4dbdb1b8b464e69d8b8, type: 3}
+  leafNormal: {fileID: 2800000, guid: ee32c12e1a2b447cfa770930f5aed438, type: 3}
+  palmFrond: {fileID: 2800000, guid: e3b7116a63d554107899e7629c304265, type: 3}
+  tallGrassAtlas: {fileID: 2800000, guid: e865cb8509a484f4186024c9ce148592, type: 3}

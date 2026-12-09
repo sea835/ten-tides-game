@@ -25,6 +25,7 @@ namespace TenTides.GrassView
 
         private static readonly int HeightId = Shader.PropertyToID("_GrassHeight");
         private static readonly int MaskId = Shader.PropertyToID("_GrassMask");
+        private static readonly int GroundColorId = Shader.PropertyToID("_GrassGroundColor");
         private static readonly int OriginId = Shader.PropertyToID("_GrassOrigin");
         private static readonly int TileId = Shader.PropertyToID("_RingTile");
         private static readonly int GridId = Shader.PropertyToID("_RingGrid");
@@ -47,6 +48,7 @@ namespace TenTides.GrassView
         private int _trampleCount;
         private Texture2D _heightTex;
         private Texture2D _maskTex;
+        private Texture2D _groundTex;
         private LoadedMap _pending;
         private LoadedMap _built;
         private bool _subscribed;
@@ -170,6 +172,8 @@ namespace TenTides.GrassView
                 matProps = mpb,
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
+                // Bật BlendProbes để SampleSH đọc ánh sáng môi trường/trời (không thì cỏ khuất bóng tối đen).
+                lightProbeUsage = LightProbeUsage.BlendProbes,
                 layer = gameObject.layer,
             };
             Graphics.RenderMeshIndirect(rp, _blade, args, 1);
@@ -213,6 +217,8 @@ namespace TenTides.GrassView
             string[] channels = TerrainBiomeSets.For(biome);
             float[] grass = null;
             float[] path = null;
+            Color[] layerColors = null;
+            float[][] layerWeights = null;
             TerrainLayer[] layers = td.terrainLayers;
             if (layers != null && layers.Length > 0)
             {
@@ -222,13 +228,27 @@ namespace TenTides.GrassView
                 {
                     if (channels[k] != null && channels[k].EndsWith("path", StringComparison.Ordinal)) pathLayer = IndexOfLayer(layers, channels[k]);
                 }
-                if (grassLayer >= 0 || pathLayer >= 0)
+                int aw = td.alphamapWidth;
+                int ah = td.alphamapHeight;
+                float[,,] alpha = td.GetAlphamaps(0, 0, aw, ah);
+                if (grassLayer >= 0) grass = SampleLayer(alpha, grassLayer, res, aw, ah);
+                if (pathLayer >= 0) path = SampleLayer(alpha, pathLayer, res, aw, ah);
+
+                layerColors = new Color[layers.Length];
+                layerWeights = new float[layers.Length][];
+                for (int l = 0; l < layers.Length; l++)
                 {
-                    int aw = td.alphamapWidth;
-                    int ah = td.alphamapHeight;
-                    float[,,] alpha = td.GetAlphamaps(0, 0, aw, ah);
-                    if (grassLayer >= 0) grass = SampleLayer(alpha, grassLayer, res, aw, ah);
-                    if (pathLayer >= 0) path = SampleLayer(alpha, pathLayer, res, aw, ah);
+                    TerrainLayer tl = layers[l];
+                    if (tl == null) continue;
+                    Color mean = GrassLayout.LayerMeanColor(tl.name);
+                    Vector4 tint = tl.diffuseRemapMax;
+                    if (tint.x <= 0.001f && tint.y <= 0.001f && tint.z <= 0.001f) tint = Vector4.one;
+                    layerColors[l] = new Color(
+                        Mathf.Clamp01(mean.r * tint.x),
+                        Mathf.Clamp01(mean.g * tint.y),
+                        Mathf.Clamp01(mean.b * tint.z),
+                        1f);
+                    layerWeights[l] = l == grassLayer ? grass : (l == pathLayer ? path : SampleLayer(alpha, l, res, aw, ah));
                 }
             }
 
@@ -258,6 +278,9 @@ namespace TenTides.GrassView
                 SeaLevel = map.Meta != null ? map.Meta.seaLevel : 0f,
                 DefaultDensity = GrassLayout.DefaultDensityFor(biome),
                 Dryness = GrassLayout.DrynessFor(biome),
+                Biome = biome,
+                LayerColors = layerColors,
+                LayerWeights = layerWeights,
             });
 
             _heightTex = new Texture2D(res, res, TextureFormat.RFloat, false, true) { name = "GrassHeight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -266,6 +289,9 @@ namespace TenTides.GrassView
             _maskTex = new Texture2D(res, res, TextureFormat.RGBA32, false, true) { name = "GrassMask", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             _maskTex.SetPixels32(data.Mask);
             _maskTex.Apply(false, false);
+            _groundTex = new Texture2D(res, res, TextureFormat.RGBA32, false, false) { name = "GrassGroundColor", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _groundTex.SetPixels32(data.GroundColor);
+            _groundTex.Apply(false, false);
 
             GrassLayout.PaletteFor(biome, out Color lush, out Color dry);
             Vector4 origin = new Vector4(tp.x, tp.z, td.size.x, td.size.z);
@@ -273,6 +299,7 @@ namespace TenTides.GrassView
             {
                 m.SetTexture(HeightId, _heightTex);
                 m.SetTexture(MaskId, _maskTex);
+                m.SetTexture(GroundColorId, _groundTex);
                 m.SetVector(OriginId, origin);
                 m.SetColor(LushId, Linear(lush));
                 m.SetColor(DryId, Linear(dry));
@@ -287,6 +314,7 @@ namespace TenTides.GrassView
             _built = null;
             DestroyTexture(ref _heightTex);
             DestroyTexture(ref _maskTex);
+            DestroyTexture(ref _groundTex);
         }
 
         private static Vector3 Corner(Vector3 centre, Quaternion q, float lx, float lz)

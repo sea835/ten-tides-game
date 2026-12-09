@@ -41,6 +41,9 @@ namespace TenTides.Tests.Atmosphere
         private AmbientMode _ambientMode;
         private Color _skyColor, _equatorColor, _groundColor;
         private Material _skybox;
+        private SphericalHarmonicsL2 _ambientProbe;
+        private DefaultReflectionMode _defaultReflectionMode;
+        private Texture _customReflectionTexture;
 
         [SetUp]
         public void SetUp()
@@ -55,6 +58,9 @@ namespace TenTides.Tests.Atmosphere
             _equatorColor = RenderSettings.ambientEquatorColor;
             _groundColor = RenderSettings.ambientGroundColor;
             _skybox = RenderSettings.skybox;
+            _ambientProbe = RenderSettings.ambientProbe;
+            _defaultReflectionMode = RenderSettings.defaultReflectionMode;
+            _customReflectionTexture = RenderSettings.customReflectionTexture;
         }
 
         [TearDown]
@@ -70,6 +76,9 @@ namespace TenTides.Tests.Atmosphere
             RenderSettings.ambientEquatorColor = _equatorColor;
             RenderSettings.ambientGroundColor = _groundColor;
             RenderSettings.skybox = _skybox;
+            RenderSettings.ambientProbe = _ambientProbe;
+            RenderSettings.defaultReflectionMode = _defaultReflectionMode;
+            RenderSettings.customReflectionTexture = _customReflectionTexture;
 
             for (int i = _created.Count - 1; i >= 0; i--)
             {
@@ -204,6 +213,7 @@ namespace TenTides.Tests.Atmosphere
             so.FindProperty("viewCamera").objectReferenceValue = cam;
             so.FindProperty("grade").objectReferenceValue = volume;
             so.FindProperty("gradeProfile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/Atmosphere/AtmosphereGrade.asset");
+            so.FindProperty("skyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/Sky/TenTidesSky.shader");
             so.FindProperty("weather").objectReferenceValue = fx;
             so.ApplyModifiedProperties();
             root.SetActive(true);
@@ -224,11 +234,15 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(RenderSettings.fogEndDistance, Is.EqualTo(s.FogFar).Within(0.5f));
             Assert.That(RenderSettings.fogColor.r, Is.EqualTo(s.FogColor.r).Within(Tol));
             Assert.That(RenderSettings.fogColor.b, Is.EqualTo(s.FogColor.b).Within(Tol));
-            Assert.That(RenderSettings.ambientMode, Is.EqualTo(AmbientMode.Trilight));
+            Assert.That(RenderSettings.ambientMode, Is.EqualTo(AmbientMode.Custom));
             Assert.That(cam.farClipPlane, Is.EqualTo(AtmosphereMath.FarForFog(s.FogFar)).Within(0.01f));
             Assert.That(RenderSettings.skybox, Is.Not.Null, "vòm trời được dựng");
-            Assert.That(RenderSettings.skybox.GetColor("_SkyTint").b, Is.EqualTo(s.Top.b).Within(Tol), "đỉnh trời ăn theo giờ");
-            Assert.That(RenderSettings.skybox.GetColor("_GroundColor").r, Is.EqualTo(s.Horizon.r).Within(Tol), "chân trời ăn theo sương");
+            Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.b).Within(Tol), "đỉnh trời ăn theo giờ");
+            Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.r).Within(Tol), "chân trời ăn theo sương");
+            Assert.That(RenderSettings.skybox.GetFloat("_Cloud"), Is.EqualTo(s.Weather.Cloud).Within(Tol), "mây ăn theo thời tiết");
+            Assert.That(c.SkyProbe, Is.Not.Null, "probe phản chiếu bầu trời được tạo");
+            Assert.That(c.SkyProbe.cullingMask, Is.EqualTo(0), "probe chỉ chụp skybox");
+            Assert.That(c.SkyProbe.clearFlags, Is.EqualTo(ReflectionProbeClearFlags.Skybox));
 
             // Mặt trời: x web bị đổi dấu, đèn đi theo −(hướng tới đèn).
             Vector3 toLight = new Vector3(-s.LightDir.x, s.LightDir.y, s.LightDir.z).normalized;
@@ -246,10 +260,15 @@ namespace TenTides.Tests.Atmosphere
             VolumeProfile p = volume.profile;
             Assert.That(p, Is.Not.Null, "Volume có profile war-drab");
             Assert.That(p.TryGet(out ColorAdjustments ca), Is.True);
-            Assert.That(ca.saturation.value, Is.EqualTo(-10f).Within(0.01f));
+            Assert.That(ca.saturation.value, Is.EqualTo(4f).Within(0.01f));
             Assert.That(ca.postExposure.value, Is.EqualTo(Mathf.Log(c.Exposure, 2f)).Within(1e-3f));
             Assert.That(p.TryGet(out Tonemapping tm), Is.True);
             Assert.That(tm.mode.value, Is.EqualTo(TonemappingMode.Neutral));
+            Assert.That(p.TryGet(out ColorLookup cl), Is.True);
+            Assert.That(cl.contribution.value, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(cl.ValidateLUT(), Is.True, "LUT AgX phải hợp lệ với URP ColorLookup");
+            Assert.That(p.TryGet(out Vignette vig), Is.True);
+            Assert.That(vig.intensity.value, Is.EqualTo(AtmosphereController.VignetteIntensity).Within(1e-3f));
         }
 
         [Test]
@@ -278,6 +297,87 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(fx.Rain.emission.rateOverTime.constant, Is.GreaterThan(0f));
             fx.Dispose();
             Assert.That(go.transform.childCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AmbientProbe_SeparatesSkyAndGround_AndDarkensAtNight()
+        {
+            AtmosphereSnapshot day = AtmosphereMath.Compute(0.45, "sunny", "temperate");
+            AtmosphereSnapshot night = AtmosphereMath.Compute(0.92, "sunny", "temperate");
+
+            SphericalHarmonicsL2 daySh = AtmosphereProbe.BuildAmbientProbe(in day, AtmosphereMath.AmbientGain);
+            SphericalHarmonicsL2 nightSh = AtmosphereProbe.BuildAmbientProbe(in night, AtmosphereMath.AmbientGain);
+
+            var dirs = new[] { Vector3.up, Vector3.down };
+            var dayCols = new Color[2];
+            var nightCols = new Color[2];
+            daySh.Evaluate(dirs, dayCols);
+            nightSh.Evaluate(dirs, nightCols);
+
+            // Ban ngày: trời trên xanh/xám lạnh hơn mặt đất vàng cát (b > r ở trên, r > b ở dưới).
+            Assert.That(dayCols[0].b, Is.GreaterThan(dayCols[0].r * 0.9f));
+            Assert.That(dayCols[1].r, Is.GreaterThan(dayCols[1].b));
+            Assert.That(dayCols[0].grayscale, Is.GreaterThan(nightCols[0].grayscale), "ngày sáng hơn đêm");
+        }
+
+        [Test]
+        public void ProbeUpdateGate_ThrottlesFrequentUpdates_AndHandlesClockWrap()
+        {
+            var gate = new ProbeUpdateGate();
+            var sunny = new WeatherLevels { Cloud = 0.15f };
+            var cloudy = new WeatherLevels { Cloud = 0.6f };
+
+            Assert.IsTrue(gate.ShouldUpdate(0f, 0.4, in sunny, 2f, 0.01, 0.05f), "lần đầu luôn cập nhật");
+            Assert.IsFalse(gate.ShouldUpdate(1.0f, 0.5, in cloudy, 2f, 0.01, 0.05f), "chưa đủ chu kỳ tối thiểu");
+            Assert.IsFalse(gate.ShouldUpdate(2.5f, 0.402, in sunny, 2f, 0.01, 0.05f), "đổi quá nhỏ, bỏ qua");
+            Assert.IsTrue(gate.ShouldUpdate(2.5f, 0.402, in cloudy, 2f, 0.01, 0.05f), "mây đổi mạnh -> cập nhật");
+            Assert.IsTrue(gate.ShouldUpdate(5.0f, 0.995, in cloudy, 2f, 0.01, 0.05f), "giờ nhảy sang tối -> cập nhật");
+            Assert.IsFalse(gate.ShouldUpdate(7.5f, 0.001, in cloudy, 2f, 0.01, 0.05f), "vòng qua 1.0 -> 0.001 (delta 0.006 < 0.01) phải bỏ qua");
+            Assert.IsTrue(gate.ShouldUpdate(7.6f, 0.001, in cloudy, 2f, 0.01, 0.05f, force: true), "force luôn cập nhật");
+        }
+
+        [Test]
+        public void AgxLut_AssetValidForColorLookup_AndSoftensBrightSand()
+        {
+            var lut = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Sky/AgxColorLut.asset");
+            Assert.NotNull(lut, "AgxColorLut.asset phải tồn tại");
+            Assert.AreEqual(AgxLutMath.LutSize * AgxLutMath.LutSize, lut.width);
+            Assert.AreEqual(AgxLutMath.LutSize, lut.height);
+
+            // Kiểm tra nghịch đảo NeutralTonemap trên toàn miền [0, NeutralMaxInput].
+            foreach (float x in new[] { 0f, 0.05f, 0.18f, 0.8f, 2.2f, 3.8f })
+            {
+                float y = AgxLutMath.NeutralTonemapScalar(x);
+                float back = AgxLutMath.InverseNeutralTonemapScalar(y);
+                Assert.That(back, Is.EqualTo(x).Within(1e-4f), "roundtrip Neutral x=" + x);
+            }
+
+            // Cát nắng gắt không cháy bệt trắng/vàng gắt, vẫn giữ thứ tự R > G > B và < 1.0.
+            Vector3 sandAgx = AgxLutMath.EvaluateAgx(new Vector3(3.0f, 2.5f, 1.5f));
+            Assert.That(sandAgx.x, Is.LessThan(0.98f));
+            Assert.That(sandAgx.x, Is.GreaterThan(sandAgx.y));
+            Assert.That(sandAgx.y, Is.GreaterThan(sandAgx.z));
+
+            // Trung tính giữ cân bằng R ≈ G ≈ B.
+            Vector3 greyAgx = AgxLutMath.EvaluateAgx(new Vector3(0.5f, 0.5f, 0.5f));
+            Assert.That(greyAgx.x, Is.EqualTo(greyAgx.y).Within(1e-3f));
+            Assert.That(greyAgx.y, Is.EqualTo(greyAgx.z).Within(1e-3f));
+        }
+
+        [Test]
+        public void RpAssets_HaveConfiguredShadowsAndCascades()
+        {
+            var pc = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+            var med = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Medium_RPAsset.asset");
+            Assert.NotNull(pc);
+            Assert.NotNull(med);
+
+            Assert.That(pc.shadowCascadeCount, Is.EqualTo(4));
+            Assert.That(pc.shadowDistance, Is.GreaterThanOrEqualTo(100f));
+            Assert.That(pc.supportsSoftShadows, Is.True);
+
+            Assert.That(med.shadowCascadeCount, Is.EqualTo(3));
+            Assert.That(med.shadowDistance, Is.GreaterThanOrEqualTo(80f));
         }
     }
 }

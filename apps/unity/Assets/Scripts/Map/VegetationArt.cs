@@ -14,7 +14,13 @@ namespace TenTides.Map
         public Texture2D barkAlbedo;
         public Texture2D barkNormal;
         public Texture2D barkArm;
-        [Tooltip("Atlas lá 4×3 ô, alpha = hình lá (xem make_art.py: 10 lá trong ô, thứ tự hàng từ trên)")]
+        [Tooltip("Atlas chùm lá 4×3 ô, alpha = hình lá (10 ô có dùng)")]
         public Texture2D leafAtlas;
+        [Tooltip("Normal map tiếp tuyến của atlas lá (OpenGL +Y up)")]
+        public Texture2D leafNormal;
+        [Tooltip("Tàu lá dừa cắt alpha (u dọc sống lá, v ngang lá)")]
+        public Texture2D palmFrond;
+        [Tooltip("Atlas 4 khóm cỏ cao cắt alpha (cùng bố cục 4 ô ngang)")]
+        public Texture2D tallGrassAtlas;
     }
 }
