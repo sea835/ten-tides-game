@@ -40,6 +40,7 @@ namespace TenTides.Map
         public GameObject WaterObject { get; internal set; }
         public int BoxCount { get; internal set; }
         public int BoxRendererCount { get; internal set; }
+        public int BuildingDetailRendererCount { get; internal set; }
         public int BoxColliderCount { get; internal set; }
         public int FlagCount { get; internal set; }
         public int TreeCount => Vegetation != null ? Vegetation.TreeCount : 0;
@@ -197,7 +198,7 @@ namespace TenTides.Map
             { "roof",      new MatStyle("#8C4A3A", 0.20f, 0.00f) },
         };
 
-        private static readonly Vector3[] CubeFaceNormals =
+        internal static readonly Vector3[] CubeFaceNormals =
         {
             Vector3.up,
             Vector3.down,
@@ -207,7 +208,7 @@ namespace TenTides.Map
             Vector3.left,
         };
 
-        private static readonly Vector3[,] CubeFaceCorners =
+        internal static readonly Vector3[,] CubeFaceCorners =
         {
             // +Y (top)
             { new Vector3(-0.5f,  0.5f, -0.5f), new Vector3(-0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f, -0.5f) },
@@ -290,6 +291,7 @@ namespace TenTides.Map
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
                 bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
+                loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
                 Transform collidersRoot = new GameObject("Colliders").transform;
                 collidersRoot.SetParent(root.transform, false);
@@ -546,8 +548,8 @@ namespace TenTides.Map
         public const float SurfaceTileMeters = 2f;
 
         // Trục (u, v) của từng mặt trong hệ chưa quay của khối (thứ tự như CubeFaceNormals): ±Y theo x/z, ±Z theo x/y, ±X theo z/y.
-        private static readonly Vector3[] FaceAxisU = { Vector3.right, Vector3.right, Vector3.right, Vector3.right, Vector3.forward, Vector3.forward };
-        private static readonly Vector3[] FaceAxisV = { Vector3.forward, Vector3.forward, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+        internal static readonly Vector3[] FaceAxisU = { Vector3.right, Vector3.right, Vector3.right, Vector3.right, Vector3.forward, Vector3.forward };
+        internal static readonly Vector3[] FaceAxisV = { Vector3.forward, Vector3.forward, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
 
         private static string BoxMatKey(BoxPlacement b) => string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
 
@@ -735,7 +737,7 @@ namespace TenTides.Map
         /// Vật liệu của từng khối: vật liệu gốc theo chất liệu (vân PBR), và bản sao có màu tint riêng của web nhân lên vân
         /// (cùng texture, khác _BaseColor). Màu trùng màu gốc thì dùng chung vật liệu gốc.
         /// </summary>
-        private sealed class BoxMaterialCache
+        internal sealed class BoxMaterialCache
         {
             private readonly Shader _shader;
             private readonly MapVisualOptions _options;

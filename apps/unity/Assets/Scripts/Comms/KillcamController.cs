@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using TenTides.CameraSystem;
 using TenTides.Core;
 using TenTides.Core.Comms;
 using TenTides.Core.Protocol;
 using TenTides.Net;
 using TenTides.Net.Schema;
+using TenTides.Settings;
 using TenTides.Weapons;
 using UnityEngine;
 
@@ -23,6 +25,7 @@ namespace TenTides.CommsView
         [SerializeField] private WeaponDatabase weaponDatabase;
         [SerializeField] private Camera mainCamera;
         [SerializeField] private GameObject victimGhostPrefab;
+        [SerializeField] private CameraDirector cameraDirector;
 
         private readonly KillcamBuffer _buffer = new KillcamBuffer();
         private readonly List<ReplayPlayer> _replayBufferPlayers = new List<ReplayPlayer>(64);
@@ -60,6 +63,7 @@ namespace TenTides.CommsView
         {
             if (netClient == null) netClient = FindFirstObjectByType<NetClient>();
             if (mainCamera == null) mainCamera = Camera.main;
+            if (cameraDirector == null) cameraDirector = CameraDirector.ResolveInstance();
         }
 
         public void SetReferences(NetClient net, WeaponDatabase db = null, Camera cam = null)
@@ -132,6 +136,21 @@ namespace TenTides.CommsView
         private void LateUpdate()
         {
             if (!_buffer.Active || !_hasLastCamera) return;
+            CameraDirector dir = cameraDirector ?? CameraDirector.ResolveInstance();
+            if (dir != null)
+            {
+                dir.SetRig(CameraMode.Killcam, new CameraRigPose
+                {
+                    Position = _lastCameraUnityPos,
+                    LookAt = _lastLookUnityPos,
+                    FollowPivot = _lastLookUnityPos,
+                    FovDeg = GameSettings.Current.fov,
+                    ZoomFactor = 1f,
+                    Deocclude = false,
+                });
+                return;
+            }
+
             Camera cam = mainCamera != null ? mainCamera : Camera.main;
             if (cam != null)
             {
@@ -227,7 +246,7 @@ namespace TenTides.CommsView
                 _lastLookUnityPos = NetClient.WebToUnityPosition(_lookWeb.X, _lookWeb.Y, _lookWeb.Z);
                 _hasLastCamera = true;
 
-                if (cam != null)
+                if (cam != null && (cameraDirector ?? CameraDirector.ResolveInstance()) == null)
                 {
                     cam.transform.position = _lastCameraUnityPos;
                     cam.transform.LookAt(_lastLookUnityPos);
@@ -247,6 +266,7 @@ namespace TenTides.CommsView
             _camInit = false;
             _hasLastCamera = false;
             _hudSnapshot = default;
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Killcam);
             if (_victimGhost != null && _victimGhost.activeSelf)
             {
                 _victimGhost.SetActive(false);

@@ -8,6 +8,7 @@
         "TenTides.Map",
         "TenTides.Input",
         "TenTides.Settings",
+        "TenTides.Camera",
         "ColyseusSDK",
         "Unity.InputSystem"
     ],

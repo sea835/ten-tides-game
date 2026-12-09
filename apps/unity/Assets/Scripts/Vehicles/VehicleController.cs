@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.CameraSystem;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Fire;
@@ -49,6 +50,7 @@ namespace TenTides.VehiclesView
         [SerializeField] private VehicleWorld vehicleWorld;
         [SerializeField] private VehicleHudController hudController;
         [SerializeField] private Camera mainCamera;
+        [SerializeField] private CameraDirector cameraDirector;
 
         private TenTidesInput _input;
         private bool _ownsInput;
@@ -101,6 +103,7 @@ namespace TenTides.VehiclesView
             if (vehicleWorld == null) vehicleWorld = FindFirstObjectByType<VehicleWorld>();
             if (hudController == null) hudController = FindFirstObjectByType<VehicleHudController>();
             if (mainCamera == null) mainCamera = Camera.main;
+            if (cameraDirector == null) cameraDirector = CameraDirector.ResolveInstance();
 
             int worldLayer = LayerMask.NameToLayer("World");
             _worldMask = (1 << 0) | (worldLayer >= 0 ? (1 << worldLayer) : 0);
@@ -374,7 +377,9 @@ namespace TenTides.VehiclesView
                     {
                         entry.RecoilKick = 1f;
                         Muzzle m = VehicleGeometry.CannonMuzzle(_pose, _turret, _pitch);
-                        vehicleWorld.FxPool?.SpawnFlash(NetClient.WebToUnityPosition(m.O.X, m.O.Y, m.O.Z), (float)(nowMs / 1000.0), 0.75f, 0.1f);
+                        Vector3 muzzleU = NetClient.WebToUnityPosition(m.O.X, m.O.Y, m.O.Z);
+                        vehicleWorld.FxPool?.SpawnFlash(muzzleU, (float)(nowMs / 1000.0), 0.75f, 0.1f);
+                        (cameraDirector ?? CameraDirector.ResolveInstance())?.EmitTankCannon(muzzleU, isLocalShooter: true);
                     }
                     if (lookController != null)
                     {
@@ -412,6 +417,7 @@ namespace TenTides.VehiclesView
                 {
                     _readyAtMs = VehicleRules.NextReady(nowMs, MortarSpec.Reload);
                     TrySendMortarFire(_turret, _pitch);
+                    (cameraDirector ?? CameraDirector.ResolveInstance())?.EmitMortarFire(NetClient.WebToUnityPosition(mz.O.X, mz.O.Y, mz.O.Z), isLocalShooter: true);
                 }
 
                 SendAimAtRate(dt, _turret, _pitch);
@@ -608,10 +614,15 @@ namespace TenTides.VehiclesView
             Quaternion orbit = Quaternion.Euler(pitchDeg, yawDeg, 0f);
             Vector3 lookDir = orbit * Vector3.forward;
 
+            CameraDirector dir = cameraDirector ?? CameraDirector.ResolveInstance();
+            bool hasDirector = dir != null;
             bool zoomed = ResolveZoom(_activeKind, _isGunner, ReadControlInput());
             Vector3 vehUnity = NetClient.WebToUnityPosition(_pose.X, _pose.Y, _pose.Z);
             Vector3 camPos;
             Vector3 target;
+            Vector3 followPivot = vehUnity + Vector3.up * 2.4f;
+            bool useDeoccluder = false;
+            float deoccludeMinDist = 0.5f;
 
             if (_activeKind == "tank")
             {
@@ -619,11 +630,15 @@ namespace TenTides.VehiclesView
                 {
                     camPos = vehUnity + Vector3.up * ((float)TankSpec.GunY + 0.55f);
                     target = camPos + lookDir * 10f;
+                    followPivot = camPos;
                 }
                 else
                 {
                     target = vehUnity + Vector3.up * TankCamHeight;
                     camPos = target - lookDir * TankCamDist;
+                    followPivot = target;
+                    useDeoccluder = true;
+                    deoccludeMinDist = 0.6f;
                 }
             }
             else if (_activeKind == "mortar")
@@ -634,6 +649,7 @@ namespace TenTides.VehiclesView
                     target = impactU;
                     float rad = yawDeg * Mathf.Deg2Rad;
                     camPos = impactU + new Vector3(-Mathf.Sin(rad) * 22f, 48f, Mathf.Cos(rad) * 22f);
+                    followPivot = impactU;
                 }
                 else
                 {
@@ -642,8 +658,11 @@ namespace TenTides.VehiclesView
                     float clampedPitch = Mathf.Clamp(pitchDeg, 14f, 72f);
                     Quaternion mortarOrbit = Quaternion.Euler(clampedPitch, yawDeg, 0f);
                     Vector3 mDir = mortarOrbit * Vector3.forward;
-                    camPos = ClampCameraWall(target, -mDir, 7.5f);
+                    followPivot = target;
+                    camPos = !hasDirector ? ClampCameraWall(target, -mDir, 7.5f) : target - mDir * 7.5f;
                     target = camPos + new Vector3(mDir.x, mDir.y * 0.6f, mDir.z) * 5f;
+                    useDeoccluder = true;
+                    deoccludeMinDist = 0.4f;
                 }
             }
             else if (_isGunner)
@@ -651,16 +670,24 @@ namespace TenTides.VehiclesView
                 V3 pivotW = VehicleGeometry.MountMuzzle(_activeKind, _pose, 0.0, 0.0).Pivot;
                 float upOffset = _activeKind == "hmg_nest" ? 0.75f : 0.85f;
                 target = NetClient.WebToUnityPosition(pivotW.X, pivotW.Y + upOffset, pivotW.Z);
+                followPivot = target;
                 float dist = zoomed ? 0.01f : (_activeKind == "hmg_nest" ? 3.2f : 3.6f);
-                camPos = dist > 0.5f ? ClampCameraWall(target, -lookDir, dist) : target;
+                camPos = dist > 0.5f
+                    ? (hasDirector ? target - lookDir * dist : ClampCameraWall(target, -lookDir, dist))
+                    : target;
                 target = camPos + lookDir * 10f;
+                useDeoccluder = !zoomed && dist > 0.5f;
+                deoccludeMinDist = 0.4f;
             }
             else
             {
                 float targetH = VehicleUtils.IsBoat(_activeKind) ? 2.2f : 2.4f;
                 float dist = _activeKind == "boat" ? 10.5f : _activeKind == "rhib" ? 9f : 8.5f;
                 target = vehUnity + Vector3.up * targetH;
-                camPos = ClampCameraWall(target, -lookDir, dist);
+                followPivot = target;
+                camPos = hasDirector ? target - lookDir * dist : ClampCameraWall(target, -lookDir, dist);
+                useDeoccluder = true;
+                deoccludeMinDist = 0.5f;
             }
 
             // Không cho camera chui dưới mặt đất/nước.
@@ -671,9 +698,6 @@ namespace TenTides.VehiclesView
             {
                 camPos.y = (float)floor;
             }
-
-            mainCamera.transform.position = camPos;
-            mainCamera.transform.LookAt(target);
 
             float zoomFactor = zoomed ? (_activeKind == "tank" ? 4f : _isGunner && _activeKind != "mortar" ? 2.2f : 1f) : 1f;
             if (lookController != null)
@@ -689,9 +713,29 @@ namespace TenTides.VehiclesView
                     : baseFov;
 
             _currentFov += (wantFov - _currentFov) * Mathf.Min(1f, dt * 14f);
-            if (Mathf.Abs(mainCamera.fieldOfView - _currentFov) > 0.01f)
+
+            if (hasDirector)
             {
-                mainCamera.fieldOfView = _currentFov;
+                dir.SetRig(CameraMode.Vehicle, new CameraRigPose
+                {
+                    Position = camPos,
+                    LookAt = target,
+                    FollowPivot = followPivot,
+                    FovDeg = _currentFov,
+                    ZoomFactor = zoomFactor,
+                    Deocclude = useDeoccluder,
+                    DeoccludeMinDistance = deoccludeMinDist,
+                    DeoccludeLayerMask = _worldMask,
+                });
+            }
+            else
+            {
+                mainCamera.transform.position = camPos;
+                mainCamera.transform.LookAt(target);
+                if (Mathf.Abs(mainCamera.fieldOfView - _currentFov) > 0.01f)
+                {
+                    mainCamera.fieldOfView = _currentFov;
+                }
             }
         }
 
@@ -1070,6 +1114,8 @@ namespace TenTides.VehiclesView
                 playerMotor.InVehicle = false;
             }
 
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Vehicle);
+
             if (wasInVehicle)
             {
                 vehicleWorld?.ClearLocalOverride();
@@ -1078,7 +1124,7 @@ namespace TenTides.VehiclesView
                 {
                     lookController.SetAimZoom(1f);
                 }
-                if (mainCamera != null)
+                if (cameraDirector == null && mainCamera != null)
                 {
                     mainCamera.fieldOfView = GameSettings.Current.fov;
                 }

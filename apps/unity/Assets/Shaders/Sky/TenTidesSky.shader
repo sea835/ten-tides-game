@@ -11,6 +11,7 @@ Shader "TenTides/Sky"
         _Night ("Night Factor", Range(0, 1)) = 0
         _Cloud ("Cloud Coverage", Range(0, 1)) = 0.15
         _Storm ("Storm Factor", Range(0, 1)) = 0
+        _Flash ("Lightning Flash", Range(0, 1)) = 0
         _CloudDrift ("Cloud Drift", Float) = 0
         _SunDiskIntensity ("Sun Disk Intensity", Float) = 5.0
     }
@@ -47,6 +48,7 @@ Shader "TenTides/Sky"
                 half _Night;
                 half _Cloud;
                 half _Storm;
+                half _Flash;
                 float _CloudDrift;
                 half _SunDiskIntensity;
             CBUFFER_END
@@ -162,8 +164,8 @@ Shader "TenTides/Sky"
                     float nStar = Hash31(id);
                     float starPoint = 1.0 - smoothstep(0.0, 0.32, length(frac(cell) - 0.5));
                     float twinkle = sin(_Time.y * 2.5 + nStar * 60.0) * 0.35 + 0.65;
-                    float starVis = step(0.994, nStar) * starPoint * twinkle * smoothstep(0.02, 0.30, h);
-                    moonAndStars += (half)(starVis * _Night);
+                    float starVis = step(0.992, nStar) * starPoint * twinkle * smoothstep(0.02, 0.28, h);
+                    moonAndStars += (half)(starVis * 1.35 * _Night);
                 }
 
                 // Mây 2D cuộn theo gió (bỏ qua nửa dưới chân trời).
@@ -193,11 +195,13 @@ Shader "TenTides/Sky"
                     cloudCol *= lerp(half3(1.0h, 1.0h, 1.0h), horizonCol * 1.2h + 0.2h, 0.35h);
                     cloudCol += _SunColor.rgb * (half)pow(s, 6.0) * (1.0h - density) * 1.15h * day;
                     cloudCol *= 0.08h + day * 0.92h;
+                    cloudCol = lerp(cloudCol, half3(0.76h, 0.82h, 0.94h), _Flash * 0.52h);
 
                     density *= (half)smoothstep(0.0, 0.16, h) * 0.97h;
                 }
 
                 col += (_SunColor.rgb * disk * _SunDiskIntensity * day + moonAndStars) * (1.0h - density);
+                col += half3(0.45h, 0.55h, 0.78h) * _Flash * 0.18h * saturate((half)h * 2.0h + 0.2h);
                 col = lerp(col, cloudCol, density);
 
                 return half4(col, 1.0h);

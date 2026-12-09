@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.CameraSystem;
 using TenTides.Core;
 using TenTides.Core.MapGen;
 using TenTides.Core.Naval;
@@ -59,6 +60,7 @@ namespace TenTides.NavalView
         [SerializeField] private NavalWorld navalWorld;
         [SerializeField] private NavalHudController hudController;
         [SerializeField] private Camera mainCamera;
+        [SerializeField] private CameraDirector cameraDirector;
 
         private NavalInputWrapper _input;
         private bool _ownsInput;
@@ -124,6 +126,7 @@ namespace TenTides.NavalView
             if (navalWorld == null) navalWorld = FindFirstObjectByType<NavalWorld>();
             if (hudController == null) hudController = FindFirstObjectByType<NavalHudController>();
             if (mainCamera == null) mainCamera = Camera.main;
+            if (cameraDirector == null) cameraDirector = CameraDirector.ResolveInstance();
             _currentFov = GameSettings.Current.fov;
         }
 
@@ -754,6 +757,11 @@ namespace TenTides.NavalView
             double cp = Math.Cos(aimPitch);
             Vector3 lookDir = new Vector3((float)(-Math.Sin(aimYaw) * cp), (float)Math.Sin(aimPitch), (float)(Math.Cos(aimYaw) * cp)).normalized;
 
+            Vector3 camPos;
+            Vector3 lookTarget;
+            Vector3 followPivot = NavalUtils.WebToUnityPos(pose.X, pose.Y + cls.Deck + 6.0, pose.Z);
+            float rollDeg = 0f;
+
             if (!string.IsNullOrEmpty(_myUnitId))
             {
                 Vector3 uPos = NavalUtils.WebToUnityPos(_unitPose.X, _unitPose.Y, _unitPose.Z);
@@ -765,14 +773,14 @@ namespace TenTides.NavalView
                 float wantLen = Mathf.Sqrt(back * back + up * up);
                 if (_unitCamOffset.sqrMagnitude > 1e-4f) _unitCamOffset = _unitCamOffset.normalized * wantLen;
 
-                Vector3 camPos = uPos + _unitCamOffset;
+                camPos = uPos + _unitCamOffset;
                 camPos.y = Mathf.Max(_myUnitKind == "gtorpedo" ? 3f : 0.8f, camPos.y);
-                mainCamera.transform.position = camPos;
-                mainCamera.transform.LookAt(uPos + lookDir * 60f + Vector3.up * (_myUnitKind == "gtorpedo" ? 0f : up * 0.5f));
+                lookTarget = uPos + lookDir * 60f + Vector3.up * (_myUnitKind == "gtorpedo" ? 0f : up * 0.5f);
+                followPivot = uPos;
                 if (_myUnitKind == "plane")
                 {
                     _unitCamRoll += ((float)_unitPose.Roll * 0.35f - _unitCamRoll) * (1f - Mathf.Exp(-dt * 5f));
-                    mainCamera.transform.Rotate(0f, 0f, _unitCamRoll * Mathf.Rad2Deg);
+                    rollDeg = _unitCamRoll * Mathf.Rad2Deg;
                 }
             }
             else if (_activeRole == "aa")
@@ -780,8 +788,9 @@ namespace TenTides.NavalView
                 ShipRole role = cls.Roles[_activeStation];
                 V3 st = NavalGeometry.ShipToWorld(pose, role.Station.X, role.Station.Y, role.Station.Z);
                 Vector3 stPos = NavalUtils.WebToUnityPos(st) + Vector3.up * 2.3f;
-                mainCamera.transform.position = stPos - lookDir * 3f;
-                mainCamera.transform.LookAt(mainCamera.transform.position + lookDir * 20f);
+                camPos = stPos - lookDir * 3f;
+                lookTarget = camPos + lookDir * 20f;
+                followPivot = stPos;
             }
             else if (cls.Id == "submarine" && pose.Y < -2.0 && !(_activeStation == 0 && _lastZoom > 1f))
             {
@@ -789,23 +798,26 @@ namespace TenTides.NavalView
                 Vector3 shipPos = NavalUtils.WebToUnityPos(pose.X, pose.Y, pose.Z);
                 float y = Mathf.Clamp((float)(pose.Y + cls.Deck + 4.0 + Math.Sin(-aimPitch) * 14.0), (float)pose.Y - 16f, -1.6f);
                 Vector3 horiz = new Vector3(-lookDir.x, 0f, -lookDir.z).normalized;
-                mainCamera.transform.position = new Vector3(shipPos.x + horiz.x * dist, y, shipPos.z + horiz.z * dist);
-                mainCamera.transform.LookAt(mainCamera.transform.position + lookDir * 20f);
+                camPos = new Vector3(shipPos.x + horiz.x * dist, y, shipPos.z + horiz.z * dist);
+                lookTarget = camPos + lookDir * 20f;
+                followPivot = shipPos;
             }
             else if (cls.Id == "submarine" && _activeStation == 0 && _lastZoom > 1f)
             {
                 V3 eye = NavalGeometry.ShipToWorld(pose, 0.0, cls.Deck + 8.6, 9.5);
                 Vector3 eyeU = NavalUtils.WebToUnityPos(eye);
                 eyeU.y = Mathf.Max(eyeU.y, 1.2f);
-                mainCamera.transform.position = eyeU;
-                mainCamera.transform.LookAt(eyeU + lookDir * 30f);
+                camPos = eyeU;
+                lookTarget = eyeU + lookDir * 30f;
+                followPivot = eyeU;
             }
             else if (_activeRole == "gunner" && _lastZoom > 1f)
             {
                 V3 eye = NavalGeometry.ShipToWorld(pose, 0.0, DirectorHeight(cls), 0.0);
                 Vector3 eyeU = NavalUtils.WebToUnityPos(eye);
-                mainCamera.transform.position = eyeU;
-                mainCamera.transform.LookAt(eyeU + lookDir * 30f);
+                camPos = eyeU;
+                lookTarget = eyeU + lookDir * 30f;
+                followPivot = eyeU;
             }
             else
             {
@@ -814,8 +826,9 @@ namespace TenTides.NavalView
                 Vector3 target = NavalUtils.WebToUnityPos(pose.X, pose.Y + cls.Deck + 6.0, pose.Z);
                 Vector3 horiz = new Vector3(-lookDir.x, 0f, -lookDir.z).normalized;
                 float camY = Mathf.Max(4f, (float)(pose.Y + h + Math.Sin(-aimPitch) * 12.0));
-                mainCamera.transform.position = new Vector3(target.x + horiz.x * dist, camY, target.z + horiz.z * dist);
-                mainCamera.transform.LookAt(mainCamera.transform.position + lookDir * 30f);
+                camPos = new Vector3(target.x + horiz.x * dist, camY, target.z + horiz.z * dist);
+                lookTarget = camPos + lookDir * 30f;
+                followPivot = target;
             }
 
             float baseFov = GameSettings.Current.fov;
@@ -823,7 +836,31 @@ namespace TenTides.NavalView
                 ? (2f * Mathf.Atan(Mathf.Tan(baseFov * Mathf.Deg2Rad * 0.5f) / _lastZoom) * Mathf.Rad2Deg)
                 : baseFov + _lastPlaneFov;
             _currentFov += (wantFov - _currentFov) * Mathf.Min(1f, dt * 12f);
-            mainCamera.fieldOfView = _currentFov;
+
+            CameraDirector dir = cameraDirector ?? CameraDirector.ResolveInstance();
+            if (dir != null)
+            {
+                dir.SetRig(CameraMode.Naval, new CameraRigPose
+                {
+                    Position = camPos,
+                    LookAt = lookTarget,
+                    FollowPivot = followPivot,
+                    RollDeg = rollDeg,
+                    FovDeg = _currentFov,
+                    ZoomFactor = _lastZoom,
+                    Deocclude = false,
+                });
+            }
+            else
+            {
+                mainCamera.transform.position = camPos;
+                mainCamera.transform.LookAt(lookTarget);
+                if (Mathf.Abs(rollDeg) > 0.001f)
+                {
+                    mainCamera.transform.Rotate(0f, 0f, rollDeg);
+                }
+                mainCamera.fieldOfView = _currentFov;
+            }
         }
 
         private static double DirectorHeight(ShipClass cls)
@@ -1060,11 +1097,12 @@ namespace TenTides.NavalView
             _predShip = null;
 
             if (playerMotor != null) playerMotor.InVehicle = false;
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Naval);
             if (wasActive)
             {
                 navalWorld?.ClearLocalShipOverride();
                 navalWorld?.ClearLocalUnitOverride();
-                if (mainCamera != null) mainCamera.fieldOfView = GameSettings.Current.fov;
+                if (cameraDirector == null && mainCamera != null) mainCamera.fieldOfView = GameSettings.Current.fov;
             }
         }
 

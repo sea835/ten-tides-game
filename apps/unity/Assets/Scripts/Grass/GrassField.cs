@@ -252,19 +252,9 @@ namespace TenTides.GrassView
                 }
             }
 
-            var boxes = new List<Footprint>();
-            if (map.Placements?.boxes != null)
-            {
-                foreach (BoxPlacement b in map.Placements.boxes)
-                {
-                    Vector3 c = new Vector3(-b.x, b.y, b.z);
-                    Quaternion q = MapLoader.BoxRotation(b);
-                    float hx = b.w * 0.5f;
-                    float hz = b.d * 0.5f;
-                    boxes.Add(new Footprint(
-                        Corner(c, q, -hx, -hz), Corner(c, q, hx, -hz), Corner(c, q, hx, hz), Corner(c, q, -hx, hz)));
-                }
-            }
+            float cellMeters = Mathf.Max(td.size.x, td.size.z) / res;
+            float boxPad = Mathf.Max(0.35f, cellMeters * 0.65f);
+            List<Footprint> boxes = GrassBake.BuildFootprints(map.Placements?.boxes, boxPad);
 
             GrassMapData data = GrassBake.Compute(new GrassBakeInput
             {
@@ -315,11 +305,6 @@ namespace TenTides.GrassView
             DestroyTexture(ref _heightTex);
             DestroyTexture(ref _maskTex);
             DestroyTexture(ref _groundTex);
-        }
-
-        private static Vector3 Corner(Vector3 centre, Quaternion q, float lx, float lz)
-        {
-            return centre + q * new Vector3(lx, 0f, lz);
         }
 
         private static int IndexOfLayer(TerrainLayer[] layers, string name)

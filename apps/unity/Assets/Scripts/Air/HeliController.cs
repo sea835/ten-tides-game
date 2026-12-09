@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.CameraSystem;
 using TenTides.Core;
 using TenTides.Core.Air;
 using TenTides.Core.Combat;
@@ -48,6 +49,7 @@ namespace TenTides.AirView
         [SerializeField] private AirWorld airWorld;
         [SerializeField] private AirHudController hudController;
         [SerializeField] private Camera mainCamera;
+        [SerializeField] private CameraDirector cameraDirector;
 
         private AirInput _input;
         private bool _ownsInput;
@@ -98,6 +100,7 @@ namespace TenTides.AirView
             if (airWorld == null) airWorld = FindFirstObjectByType<AirWorld>();
             if (hudController == null) hudController = FindFirstObjectByType<AirHudController>();
             if (mainCamera == null) mainCamera = Camera.main;
+            if (cameraDirector == null) cameraDirector = CameraDirector.ResolveInstance();
 
             int worldLayer = LayerMask.NameToLayer("World");
             _worldMask = (1 << 0) | (worldLayer >= 0 ? (1 << worldLayer) : 0);
@@ -297,6 +300,12 @@ namespace TenTides.AirView
                 _pose = step.Pose;
                 _motion = step.Motion;
                 _impactAccum = Math.Max(_impactAccum, step.Impact);
+                if (step.Impact > 2.0)
+                {
+                    (cameraDirector ?? CameraDirector.ResolveInstance())?.EmitHeliImpact(
+                        NetClient.WebToUnityPosition(_pose.X, _pose.Y, _pose.Z),
+                        step.Impact);
+                }
             }
             else
             {
@@ -504,6 +513,8 @@ namespace TenTides.AirView
             bool zoom = _isGunner && ReadControlInput().ZoomHeld;
             Vector3 camPos;
             Vector3 target;
+            Vector3 followPivot = NetClient.WebToUnityPosition(_pose.X, _pose.Y + 2.6, _pose.Z);
+            bool useDeoccluder = false;
 
             if (_activeSeat == 0 && _cockpit)
             {
@@ -514,28 +525,30 @@ namespace TenTides.AirView
                 camPos = uRoot + uRot * localEye;
                 Quaternion lookRot = Quaternion.Euler(pitchDeg, yawDeg, 0f);
                 target = camPos + (lookRot * Vector3.forward) * 10f;
+                followPivot = camPos;
             }
             else if (_isGunner)
             {
                 V3 pivot = AirGeometry.HeliMountMuzzle(in _pose, 0.0, 0.0, _activeSeat).Pivot;
                 V3 camTargetW = new V3(pivot.X, pivot.Y + 0.7, pivot.Z);
+                followPivot = NetClient.WebToUnityPosition(camTargetW.X, camTargetW.Y, camTargetW.Z);
                 float dist = zoom ? 0.01f : 3.2f;
                 V3 camW = AirClient.ChaseCamera(map, camTargetW, viewYaw, viewPitch, dist);
                 camPos = NetClient.WebToUnityPosition(camW.X, camW.Y, camW.Z);
                 Quaternion lookRot = Quaternion.Euler(pitchDeg, yawDeg, 0f);
                 target = camPos + (lookRot * Vector3.forward) * 10f;
+                useDeoccluder = !zoom;
             }
             else
             {
                 V3 camTargetW = new V3(_pose.X, _pose.Y + 2.4, _pose.Z);
+                followPivot = NetClient.WebToUnityPosition(_pose.X, _pose.Y + 2.6, _pose.Z);
                 V3 camW = AirClient.ChaseCamera(map, camTargetW, viewYaw, viewPitch, ChaseCamDist);
                 camPos = NetClient.WebToUnityPosition(camW.X, camW.Y, camW.Z);
                 Quaternion lookRot = Quaternion.Euler(pitchDeg, yawDeg, 0f);
                 target = camPos + (lookRot * Vector3.forward) * 10f;
+                useDeoccluder = true;
             }
-
-            mainCamera.transform.position = camPos;
-            mainCamera.transform.LookAt(target);
 
             float zoomFactor = zoom ? 2.2f : 1f;
             if (lookController != null) lookController.SetAimZoom(zoomFactor);
@@ -545,9 +558,30 @@ namespace TenTides.AirView
                 ? 2f * Mathf.Atan(Mathf.Tan(baseFov * Mathf.Deg2Rad * 0.5f) / zoomFactor) * Mathf.Rad2Deg
                 : baseFov;
             _currentFov += (wantFov - _currentFov) * Mathf.Min(1f, dt * 14f);
-            if (Mathf.Abs(mainCamera.fieldOfView - _currentFov) > 0.01f)
+
+            CameraDirector dir = cameraDirector ?? CameraDirector.ResolveInstance();
+            if (dir != null)
             {
-                mainCamera.fieldOfView = _currentFov;
+                dir.SetRig(CameraMode.Heli, new CameraRigPose
+                {
+                    Position = camPos,
+                    LookAt = target,
+                    FollowPivot = followPivot,
+                    FovDeg = _currentFov,
+                    ZoomFactor = zoomFactor,
+                    Deocclude = useDeoccluder,
+                    DeoccludeMinDistance = 0.6f,
+                    DeoccludeLayerMask = _worldMask,
+                });
+            }
+            else
+            {
+                mainCamera.transform.position = camPos;
+                mainCamera.transform.LookAt(target);
+                if (Mathf.Abs(mainCamera.fieldOfView - _currentFov) > 0.01f)
+                {
+                    mainCamera.fieldOfView = _currentFov;
+                }
             }
         }
 
@@ -846,12 +880,14 @@ namespace TenTides.AirView
             _cockpit = false;
             _motion = default;
 
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Heli);
+
             if (wasInHeli)
             {
                 if (playerMotor != null) playerMotor.InVehicle = false;
                 airWorld?.ClearLocalOverride();
                 if (lookController != null) lookController.SetAimZoom(1f);
-                if (mainCamera != null) mainCamera.fieldOfView = GameSettings.Current.fov;
+                if (cameraDirector == null && mainCamera != null) mainCamera.fieldOfView = GameSettings.Current.fov;
             }
 
             hudController?.SetHeliSnapshot(default);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TenTides.Map;
 using UnityEngine;
 
 namespace TenTides.GrassView
@@ -160,6 +161,39 @@ namespace TenTides.GrassView
                     if (InsideConvex(p, f)) blocked[iz * res + ix] = true;
                 }
             }
+        }
+
+        /// <summary>
+        /// Đổi danh sách khối của bản đồ sang các đa giác mặt bằng (x, z) trong hệ toạ độ Unity để loại cỏ.
+        /// Nở thêm `padding` (m) quanh khối để lọc song tuyến của ảnh mặt nạ không làm rò cỏ vào mép sàn bê tông.
+        /// </summary>
+        public static List<Footprint> BuildFootprints(IList<BoxPlacement> boxes, float padding = 0f)
+        {
+            var list = new List<Footprint>(boxes != null ? boxes.Count : 0);
+            if (boxes == null) return list;
+
+            float pad = Mathf.Max(0f, padding);
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                BoxPlacement b = boxes[i];
+                if (b == null) continue;
+                Vector3 c = new Vector3(-b.x, b.y, b.z);
+                Quaternion q = MapLoader.BoxRotation(b);
+                float hx = b.w * 0.5f + pad;
+                float hz = b.d * 0.5f + pad;
+                list.Add(new Footprint(
+                    CornerXZ(c, q, -hx, -hz),
+                    CornerXZ(c, q, hx, -hz),
+                    CornerXZ(c, q, hx, hz),
+                    CornerXZ(c, q, -hx, hz)));
+            }
+            return list;
+        }
+
+        private static Vector2 CornerXZ(Vector3 centre, Quaternion q, float lx, float lz)
+        {
+            Vector3 p = centre + q * new Vector3(lx, 0f, lz);
+            return new Vector2(p.x, p.z);
         }
 
         /// <summary>Điểm nằm trong tứ giác lồi (mọi cạnh cùng chiều với tâm).</summary>

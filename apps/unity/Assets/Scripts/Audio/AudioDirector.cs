@@ -1,3 +1,4 @@
+using TenTides.AtmosphereView;
 using TenTides.Core.Protocol;
 using TenTides.Map;
 using TenTides.Net;
@@ -20,6 +21,7 @@ namespace TenTides.Audio
         [SerializeField] private PlayerMotor playerMotor;
         [SerializeField] private RoomMapLoader roomMapLoader;
         [SerializeField] private Camera listenerCamera;
+        [SerializeField] private AtmosphereController atmosphereController;
 
         private PhysicsAudioWorldProbe _probe;
         private double _lastServerStun;
@@ -31,6 +33,7 @@ namespace TenTides.Audio
             if (playerMotor == null) playerMotor = FindFirstObjectByType<PlayerMotor>();
             if (roomMapLoader == null) roomMapLoader = FindFirstObjectByType<RoomMapLoader>();
             if (listenerCamera == null) listenerCamera = Camera.main;
+            if (atmosphereController == null) atmosphereController = FindFirstObjectByType<AtmosphereController>();
 
             if (audioEngine != null)
             {
@@ -46,6 +49,10 @@ namespace TenTides.Audio
                 netClient.OnBoomReceived += HandleBoom;
                 netClient.OnHurtReceived += HandleHurt;
             }
+            if (atmosphereController != null)
+            {
+                atmosphereController.OnLightningStrike += HandleLightningStrike;
+            }
         }
 
         private void OnDisable()
@@ -54,6 +61,10 @@ namespace TenTides.Audio
             {
                 netClient.OnBoomReceived -= HandleBoom;
                 netClient.OnHurtReceived -= HandleHurt;
+            }
+            if (atmosphereController != null)
+            {
+                atmosphereController.OnLightningStrike -= HandleLightningStrike;
             }
         }
 
@@ -114,6 +125,17 @@ namespace TenTides.Audio
             }
 
             audioEngine.PlaySample("impact_flesh", bus: Bus.Sfx, volume: 0.65f, priority: VoicePriority.Self);
+        }
+
+        private void HandleLightningStrike(Vector3 worldPos, float distanceMeters, float strength)
+        {
+            if (audioEngine == null || !Application.isPlaying)
+            {
+                return;
+            }
+
+            float vol = Mathf.Clamp(0.95f + 0.35f * strength, 0.6f, 1.35f);
+            audioEngine.PlayThunder(worldPos, distanceMeters, vol);
         }
     }
 }

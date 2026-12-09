@@ -73,7 +73,8 @@ namespace TenTides.AirView
     }
 
     /// <summary>
-    /// Xây dựng mô hình thủ tục cho trực thăng (HeliSpec), ụ AA (AaEmplacementSpec), UAV, thùng chi viện và tên lửa TOW.
+    /// Xây dựng mô hình thủ tục chi tiết (mesh gộp theo vật liệu, vật liệu PBR atlas có cạnh mòn &amp; decal)
+    /// cho trực thăng (HeliSpec), ụ AA (AaEmplacementSpec), UAV, thùng chi viện và tên lửa TOW.
     /// Mọi collider phụ trên primitive đều bị xoá, chỉ giữ một BoxCollider đúng kích thước trên layer World.
     /// </summary>
     public sealed class AirModelBuilder : IDisposable
@@ -88,12 +89,11 @@ namespace TenTides.AirView
         private Shader _litShader;
         private Shader _unlitShader;
         private Material _bodyMat;
-        private Material _bodyDarkMat;
         private Material _steelMat;
         private Material _glassMat;
-        private Material _sandbagMat;
         private Material _skinMat;
         private Material _wreckMat;
+        private Texture2D _rotorDiscTex;
         private Material _uavGreyMat;
         private Material _uavBlinkMat;
         private Material _woodMat;
@@ -108,8 +108,13 @@ namespace TenTides.AirView
         private Material _flameMat;
         private Material _flameCoreMat;
         private Mesh _coneMesh;
+        private Mesh _riderTorsoMesh;
+        private Mesh _riderHeadHelmetMesh;
         private bool _materialsReady;
         private bool _disposed;
+
+        private AirVehicleMeshes.HeliSet _heliMeshes;
+        private AirVehicleMeshes.AaSet _aaMeshes;
 
         public AirModelBuilder()
         {
@@ -119,6 +124,7 @@ namespace TenTides.AirView
         public AirVisualRefs BuildHeli(string id, string team, bool wreck)
         {
             EnsureMaterials();
+            _heliMeshes ??= AirVehicleMeshes.CreateHeli(_ownedAssets);
 
             var root = new GameObject($"Air_heli_{id}");
             if (_worldLayer >= 0) root.layer = _worldLayer;
@@ -134,65 +140,30 @@ namespace TenTides.AirView
             hull.transform.SetParent(root.transform, false);
             refs.HullRoot = hull.transform;
 
-            // Càng đáp hai bên (skids + 4 thanh chống).
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddCylinder("Skid", hull.transform, new Vector3(side * 0.95f, 0.06f, 0.3f), 0.05f, 3.4f, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-                AddBox("StrutFront", hull.transform, new Vector3(side * 0.8f, 0.42f, 1.0f), new Vector3(0.07f, 0.75f, 0.07f), Quaternion.Euler(0f, 0f, -side * 0.35f * Mathf.Rad2Deg), _steelMat, refs.SteelRenderers);
-                AddBox("StrutRear", hull.transform, new Vector3(side * 0.8f, 0.42f, -0.6f), new Vector3(0.07f, 0.75f, 0.07f), Quaternion.Euler(0f, 0f, -side * 0.35f * Mathf.Rad2Deg), _steelMat, refs.SteelRenderers);
-            }
-
-            // Thân trứng (cabin), kính mũi, gù động cơ, đuôi.
-            AddSphere("Cabin", hull.transform, new Vector3(0f, 1.35f, 0.2f), new Vector3(2.10f, 1.84f, 3.50f), Quaternion.identity, _bodyMat, refs.BodyRenderers);
-            AddSphere("GlassNose", hull.transform, new Vector3(0f, 1.35f, 1.02f), new Vector3(1.94f, 1.70f, 1.95f), Quaternion.identity, _glassMat, refs.GlassRenderers);
-            AddBox("EngineHump", hull.transform, new Vector3(0f, 2.15f, -0.45f), new Vector3(1.10f, 0.55f, 1.90f), Quaternion.identity, _bodyDarkMat, refs.DarkRenderers);
-            AddCylinder("TailBoom", hull.transform, new Vector3(0f, 1.60f, -3.10f), 0.17f, 3.80f, Quaternion.Euler(90f, 0f, 0f), _bodyMat, refs.BodyRenderers);
-            AddBox("TailFin", hull.transform, new Vector3(0f, 2.05f, -4.95f), new Vector3(0.08f, 1.10f, 0.70f), Quaternion.Euler(-0.35f * Mathf.Rad2Deg, 0f, 0f), _bodyDarkMat, refs.DarkRenderers);
-            AddBox("TailStab", hull.transform, new Vector3(0f, 1.62f, -4.55f), new Vector3(1.50f, 0.06f, 0.40f), Quaternion.identity, _bodyDarkMat, refs.DarkRenderers);
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddBox("TeamStripe", hull.transform, new Vector3(side * 1.06f, 1.40f, -0.40f), new Vector3(0.03f, 0.30f, 1.10f), Quaternion.identity, _bodyMat, refs.TeamStripeRenderers);
-            }
-
-            // Hai ống rocket hai bên mũi theo HeliPods.Pods.
-            for (int i = 0; i < HeliPods.Pods.Length; i++)
-            {
-                double[] pod = HeliPods.Pods[i];
-                Vector3 uPod = AirUtils.WebToUnityLocal(pod[0], pod[1], pod[2]);
-                var podRoot = new GameObject($"RocketPod_{i}").transform;
-                podRoot.SetParent(hull.transform, false);
-                podRoot.localPosition = uPod;
-                AddCylinder("PodTube", podRoot, Vector3.zero, 0.17f, 1.20f, Quaternion.Euler(90f, 0f, 0f), _bodyDarkMat, refs.DarkRenderers);
-                AddCylinder("PodFront", podRoot, new Vector3(0f, 0f, 0.62f), 0.15f, 0.12f, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-                float armX = -Mathf.Sign(uPod.x) * 0.30f;
-                AddBox("PodArm", podRoot, new Vector3(armX, 0.12f, 0f), new Vector3(0.50f, 0.06f, 0.06f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            }
+            AddMeshPart("Hull", hull.transform, Vector3.zero, Quaternion.identity, _heliMeshes.Hull, _bodyMat, refs.BodyRenderers);
+            AddMeshPart("CanopyGlass", hull.transform, Vector3.zero, Quaternion.identity, _heliMeshes.Glass, _glassMat, refs.GlassRenderers);
+            AddMeshPart("TeamStripe", hull.transform, Vector3.zero, Quaternion.identity, _heliMeshes.Team, _bodyMat, refs.TeamStripeRenderers);
 
             // Hai súng máy cửa hông (ghế 1 trái, ghế 2 phải).
             BuildDoorGun(hull.transform, "DoorGunLeft", AirGeometry.DoorMountLeft, refs, isLeft: true);
             BuildDoorGun(hull.transform, "DoorGunRight", AirGeometry.DoorMountRight, refs, isLeft: false);
 
             // Trục & đĩa cánh quạt chính (bán kính HeliSpec.Rotor = 5.2 m, cao 2.85 m).
-            AddCylinder("RotorMast", hull.transform, new Vector3(0f, 2.60f, -0.15f), 0.09f, 0.50f, Quaternion.identity, _steelMat, refs.SteelRenderers);
             var rotorPivot = new GameObject("MainRotorPivot").transform;
             rotorPivot.SetParent(hull.transform, false);
             rotorPivot.localPosition = new Vector3(0f, 2.85f, -0.15f);
             refs.MainRotorPivot = rotorPivot;
 
-            AddCylinder("RotorHub", rotorPivot, Vector3.zero, 0.22f, 0.16f, Quaternion.identity, _steelMat, refs.SteelRenderers);
-            float bladeLen = (float)HeliSpec.Rotor;
-            for (int k = 0; k < 4; k++)
-            {
-                float yaw = k * 90f;
-                Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
-                Vector3 pos = rot * new Vector3(0f, 0f, bladeLen * 0.5f);
-                AddBox($"Blade_{k}", rotorPivot, pos, new Vector3(0.26f, 0.04f, bladeLen), rot, _steelMat, refs.SteelRenderers);
-            }
+            AddMeshPart("MainRotor", rotorPivot, Vector3.zero, Quaternion.identity, _heliMeshes.MainRotor, _bodyMat, refs.BodyRenderers);
 
             Material discMat = CreateUnlitTransparent("Heli_RotorDisc", new Color(0.11f, 0.12f, 0.11f, 0f));
+            if (_rotorDiscTex != null && discMat.HasProperty("_BaseMap")) discMat.SetTexture("_BaseMap", _rotorDiscTex);
+            if (_rotorDiscTex != null && discMat.HasProperty("_MainTex")) discMat.SetTexture("_MainTex", _rotorDiscTex);
             refs.RotorDiscMaterial = discMat;
-            Renderer discR = AddCylinder("RotorDisc", hull.transform, new Vector3(0f, 2.86f, -0.15f), bladeLen, 0.01f, Quaternion.identity, discMat, null);
+            Renderer discR = AddMeshPart("RotorDisc", hull.transform, new Vector3(0f, 2.86f, -0.15f), Quaternion.identity, _heliMeshes.RotorDisc, discMat, null);
+            discR.shadowCastingMode = ShadowCastingMode.Off;
+            discR.receiveShadows = false;
+            discR.enabled = false;
             refs.RotorDiscRenderer = discR;
 
             // Cánh quạt đuôi (bên trái đuôi: Web x=+0.2 -> Unity x=-0.2).
@@ -200,8 +171,7 @@ namespace TenTides.AirView
             tailPivot.SetParent(hull.transform, false);
             tailPivot.localPosition = AirUtils.WebToUnityLocal(0.2, 2.0, -4.9);
             refs.TailRotorPivot = tailPivot;
-            AddBox("TailBladeA", tailPivot, new Vector3(0f, 0.55f, 0f), new Vector3(0.08f, 1.10f, 0.12f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("TailBladeB", tailPivot, new Vector3(0f, -0.55f, 0f), new Vector3(0.08f, 1.10f, 0.12f), Quaternion.identity, _steelMat, refs.SteelRenderers);
+            AddMeshPart("TailRotor", tailPivot, Vector3.zero, Quaternion.identity, _heliMeshes.TailRotor, _bodyMat, refs.BodyRenderers);
 
             // 4 vị trí lính ngồi trên trực thăng.
             for (int i = 0; i < AirGeometry.HeliSeats.Length; i++)
@@ -218,6 +188,7 @@ namespace TenTides.AirView
         public AirVisualRefs BuildAaEmplacement(string id, string team, bool wreck)
         {
             EnsureMaterials();
+            _aaMeshes ??= AirVehicleMeshes.CreateAa(_ownedAssets);
 
             var root = new GameObject($"Air_aa_{id}");
             if (_worldLayer >= 0) root.layer = _worldLayer;
@@ -234,37 +205,23 @@ namespace TenTides.AirView
             hull.transform.SetParent(root.transform, false);
             refs.HullRoot = hull.transform;
 
-            // Vòng bao cát bảo vệ + bệ thép.
-            AddBox("BasePlate", hull.transform, new Vector3(0f, 0.06f, 0f), new Vector3(1.25f, 0.12f, 1.25f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("SandbagFront", hull.transform, new Vector3(0f, 0.42f, 1.15f), new Vector3(2.35f, 0.84f, 0.30f), Quaternion.identity, _sandbagMat, refs.SandbagRenderers);
-            AddBox("SandbagBack", hull.transform, new Vector3(0f, 0.36f, -1.15f), new Vector3(2.35f, 0.72f, 0.30f), Quaternion.identity, _sandbagMat, refs.SandbagRenderers);
-            AddBox("SandbagLeft", hull.transform, new Vector3(-1.15f, 0.40f, 0f), new Vector3(0.30f, 0.80f, 2.05f), Quaternion.identity, _sandbagMat, refs.SandbagRenderers);
-            AddBox("SandbagRight", hull.transform, new Vector3(1.15f, 0.40f, 0f), new Vector3(0.30f, 0.80f, 2.05f), Quaternion.identity, _sandbagMat, refs.SandbagRenderers);
+            AddMeshPart("Base", hull.transform, Vector3.zero, Quaternion.identity, _aaMeshes.Base, _bodyMat, refs.BodyRenderers);
 
-            // Trụ xoay pháo phòng không AA.
             var turret = new GameObject("TurretPivot").transform;
             turret.SetParent(hull.transform, false);
             turret.localPosition = new Vector3(0f, 0.12f, 0f);
             refs.TurretPivot = turret;
 
-            AddCylinder("Pedestal", turret, new Vector3(0f, 0.58f, 0f), 0.16f, 1.16f, Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("TurretYoke", turret, new Vector3(0f, 1.20f, 0f), new Vector3(0.56f, 0.22f, 0.38f), Quaternion.identity, _bodyDarkMat, refs.DarkRenderers);
-            AddBox("TeamStripe", turret, new Vector3(0f, 1.22f, 0.20f), new Vector3(0.42f, 0.12f, 0.04f), Quaternion.identity, _bodyMat, refs.TeamStripeRenderers);
+            AddMeshPart("Turret", turret, Vector3.zero, Quaternion.identity, _aaMeshes.Turret, _bodyMat, refs.BodyRenderers);
+            AddMeshPart("TeamStripe", turret, Vector3.zero, Quaternion.identity, _aaMeshes.Team, _bodyMat, refs.TeamStripeRenderers);
 
-            // Giá ngẩng ống phóng tên lửa IGLA đôi + kính ngắm.
             var gun = new GameObject("GunPivot").transform;
             gun.SetParent(turret, false);
             gun.localPosition = new Vector3(0f, 1.33f, 0f);
             refs.GunPivot = gun;
 
-            AddBox("LauncherCradle", gun, new Vector3(0f, 0f, 0.05f), new Vector3(0.62f, 0.16f, 0.55f), Quaternion.identity, _bodyDarkMat, refs.DarkRenderers);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddCylinder($"Tube_{side}", gun, new Vector3(side * 0.22f, 0.08f, 0.28f), 0.085f, 1.55f, Quaternion.Euler(90f, 0f, 0f), _bodyMat, refs.BodyRenderers);
-                AddCylinder($"TubeMuzzle_{side}", gun, new Vector3(side * 0.22f, 0.08f, 1.06f), 0.095f, 0.10f, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-            }
-            AddBox("SightBox", gun, new Vector3(0f, 0.24f, 0.12f), new Vector3(0.18f, 0.16f, 0.32f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("GlassOptic", gun, new Vector3(0f, 0.24f, 0.29f), new Vector3(0.12f, 0.10f, 0.03f), Quaternion.identity, _glassMat, refs.GlassRenderers);
+            AddMeshPart("Launcher", gun, Vector3.zero, Quaternion.identity, _aaMeshes.Launcher, _bodyMat, refs.BodyRenderers);
+            AddMeshPart("OpticGlass", gun, Vector3.zero, Quaternion.identity, _aaMeshes.OpticGlass, _glassMat, refs.GlassRenderers);
 
             V3 seat = AirGeometry.AaEmplacementSpec.Seat;
             AddRiderSlot(turret, "Rider_0", AirUtils.WebToUnityLocal(seat.X, seat.Y - 0.12, seat.Z), refs);
@@ -360,17 +317,14 @@ namespace TenTides.AirView
             refs.LastTeam = safeTeam;
 
             Material bodyMat = wreck ? _wreckMat : _bodyMat;
-            Material darkMat = wreck ? _wreckMat : _bodyDarkMat;
-            Material steelMat = wreck ? _wreckMat : _steelMat;
             Material glassMat = wreck ? _wreckMat : _glassMat;
-            Material sandMat = wreck ? _wreckMat : _sandbagMat;
             Material teamMat = GetTeamMaterial(safeTeam);
 
             SetMaterial(refs.BodyRenderers, bodyMat);
-            SetMaterial(refs.DarkRenderers, darkMat);
-            SetMaterial(refs.SteelRenderers, steelMat);
+            SetMaterial(refs.DarkRenderers, bodyMat);
+            SetMaterial(refs.SteelRenderers, bodyMat);
+            SetMaterial(refs.SandbagRenderers, bodyMat);
             SetMaterial(refs.GlassRenderers, glassMat);
-            SetMaterial(refs.SandbagRenderers, sandMat);
 
             for (int i = 0; i < refs.TeamStripeRenderers.Count; i++)
             {
@@ -474,9 +428,7 @@ namespace TenTides.AirView
             var pitchPivot = new GameObject("PitchPivot").transform;
             pitchPivot.SetParent(yawPivot, false);
 
-            AddBox("GunBody", pitchPivot, new Vector3(0f, 0f, 0.08f), new Vector3(0.18f, 0.20f, 0.55f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            float barrel = (float)MountSpec.Barrel;
-            AddCylinder("GunBarrel", pitchPivot, new Vector3(0f, 0f, barrel * 0.5f), 0.042f, barrel, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
+            AddMeshPart("DoorGunMesh", pitchPivot, Vector3.zero, Quaternion.identity, _heliMeshes.DoorGun, _bodyMat, refs.BodyRenderers);
 
             if (isLeft)
             {
@@ -492,13 +444,30 @@ namespace TenTides.AirView
 
         private void AddRiderSlot(Transform parent, string name, Vector3 localPos, AirVisualRefs refs)
         {
+            EnsureRiderMeshes();
             var riderRoot = new GameObject(name);
             riderRoot.transform.SetParent(parent, false);
             riderRoot.transform.localPosition = localPos;
-            Renderer torso = AddBox("Torso", riderRoot.transform, new Vector3(0f, 0.30f, 0f), new Vector3(0.46f, 0.62f, 0.30f), Quaternion.identity, _bodyMat, null);
-            AddSphere("Head", riderRoot.transform, new Vector3(0f, 0.76f, 0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, _skinMat, null);
+            Renderer torso = AddMeshPart("Torso", riderRoot.transform, Vector3.zero, Quaternion.identity, _riderTorsoMesh, _bodyMat, null);
+            AddMeshPart("Head", riderRoot.transform, Vector3.zero, Quaternion.identity, _riderHeadHelmetMesh, _skinMat, null);
             riderRoot.SetActive(false);
             refs.RiderSlots.Add(new AirVisualRefs.RiderSlot { Root = riderRoot, TorsoRenderer = torso });
+        }
+
+        private void EnsureRiderMeshes()
+        {
+            if (_riderTorsoMesh != null) return;
+            var b = new AirMeshBuilder();
+            b.AddBeveledBox(new Vector3(0f, 0.31f, 0f), new Vector3(0.46f, 0.58f, 0.28f), 0.04f, Quaternion.identity, AirAtlasRegions.Armor, AirAtlasRegions.Armor);
+            b.AddBeveledBox(new Vector3(0f, 0.34f, 0f), new Vector3(0.48f, 0.34f, 0.31f), 0.02f, Quaternion.identity, AirAtlasRegions.EdgeWear, AirAtlasRegions.EdgeWear);
+            _riderTorsoMesh = b.ToMesh("AirRider_Torso", recalculateTangents: false);
+            _ownedAssets.Add(_riderTorsoMesh);
+
+            b.Clear();
+            b.AddCylinder(new Vector3(0f, 0.72f, 0f), 0.13f, 0.12f, 0.20f, 10, Quaternion.identity, AirAtlasRegions.Armor, AirAtlasRegions.Armor);
+            b.AddCylinder(new Vector3(0f, 0.80f, 0f), 0.155f, 0.12f, 0.13f, 10, Quaternion.identity, AirAtlasRegions.EdgeWear, AirAtlasRegions.EdgeWear);
+            _riderHeadHelmetMesh = b.ToMesh("AirRider_Head", recalculateTangents: false);
+            _ownedAssets.Add(_riderHeadHelmetMesh);
         }
 
         private void BuildWreckFire(AirVisualRefs refs, float size, float top)
@@ -538,6 +507,27 @@ namespace TenTides.AirView
             }
 
             wf.SetActive(false);
+        }
+
+        private static Renderer AddMeshPart(
+            string name,
+            Transform parent,
+            Vector3 localPos,
+            Quaternion localRot,
+            Mesh mesh,
+            Material mat,
+            List<Renderer> list)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            list?.Add(mr);
+            return mr;
         }
 
         private Renderer AddBox(string name, Transform parent, Vector3 localPos, Vector3 size, Quaternion localRot, Material mat, List<Renderer> list)
@@ -589,7 +579,8 @@ namespace TenTides.AirView
         {
             string key = team ?? "";
             if (_teamMaterials.TryGetValue(key, out Material cached) && cached != null) return cached;
-            Material mat = CreateLitMaterial($"AirTeam_{key}", AirUtils.TeamColor(key), 0.4f, 0.1f);
+            Material mat = AirTextureAtlas.CreateLitMaterial(_litShader, $"AirTeam_{key}", AirUtils.TeamColor(key), 0.35f, 0.12f);
+            _ownedAssets.Add(mat);
             _teamMaterials[key] = mat;
             return mat;
         }
@@ -610,13 +601,14 @@ namespace TenTides.AirView
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
 
-            _bodyMat = CreateLitMaterial("Air_Body", "#4c5640", 0.40f, 0.35f);
-            _bodyDarkMat = CreateLitMaterial("Air_BodyDark", "#2f352a", 0.30f, 0.30f);
+            AirTextureAtlas.MaterialPack pack = AirTextureAtlas.CreateAll(_litShader, _ownedAssets);
+            _bodyMat = pack.BodyMat;
+            _glassMat = pack.GlassMat;
+            _wreckMat = pack.WreckMat;
+            _rotorDiscTex = pack.RotorDiscTex;
+
             _steelMat = CreateLitMaterial("Air_Steel", "#26282a", 0.50f, 0.70f);
-            _glassMat = CreateUnlitTransparent("Air_Glass", new Color(0.125f, 0.196f, 0.239f, 0.82f));
-            _sandbagMat = CreateLitMaterial("Air_Sandbag", "#a8996f", 0.05f, 0f);
             _skinMat = CreateLitMaterial("Air_Skin", "#c9a07a", 0.20f, 0f);
-            _wreckMat = CreateLitMaterial("Air_Wreck", "#1c1a18", 0f, 0f);
 
             _uavGreyMat = CreateLitMaterial("Air_UavGrey", "#4d555c", 0.40f, 0.30f);
             _uavBlinkMat = CreateUnlitOpaque("Air_UavBlink", new Color(1f, 0.16f, 0.10f, 1f));
@@ -637,16 +629,7 @@ namespace TenTides.AirView
         private Material CreateLitMaterial(string name, string hex, float smoothness, float metallic)
         {
             Color c = ColorUtility.TryParseHtmlString(hex, out Color parsed) ? parsed : Color.gray;
-            return CreateLitMaterial(name, c, smoothness, metallic);
-        }
-
-        private Material CreateLitMaterial(string name, Color color, float smoothness, float metallic)
-        {
-            var mat = new Material(_litShader) { name = name, enableInstancing = true };
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            else mat.color = color;
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            Material mat = AirTextureAtlas.CreateLitMaterial(_litShader, name, c, smoothness, metallic);
             _ownedAssets.Add(mat);
             return mat;
         }
@@ -737,6 +720,10 @@ namespace TenTides.AirView
             _ownedAssets.Clear();
             _teamMaterials.Clear();
             _coneMesh = null;
+            _riderTorsoMesh = null;
+            _riderHeadHelmetMesh = null;
+            _heliMeshes = null;
+            _aaMeshes = null;
         }
     }
 }

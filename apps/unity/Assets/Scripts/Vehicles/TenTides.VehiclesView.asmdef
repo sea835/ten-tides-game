@@ -10,6 +10,7 @@
         "TenTides.GrassView",
         "TenTides.Input",
         "TenTides.Settings",
+        "TenTides.Camera",
         "ColyseusSDK",
         "Unity.InputSystem"
     ],

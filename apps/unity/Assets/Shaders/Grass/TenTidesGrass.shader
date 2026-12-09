@@ -51,8 +51,9 @@ Shader "TenTides/Grass/Blades"
                 float4 _GrassCam;
             CBUFFER_END
 
-            // Gió (xy = hướng, z = sức mạnh, w không dùng) và điểm rạp cỏ (xyz = vị trí, w = bán kính), đặt toàn cục.
+            // Gió (xy = hướng, z = sức mạnh, w không dùng), điểm rạp cỏ và tuyết đọng toàn cục.
             float4 _GrassWind;
+            float _SnowCover;
             float4 _GrassTrample[64];
             int _GrassTrampleCount;
 
@@ -181,7 +182,13 @@ Shader "TenTides/Grass/Blades"
                 half3 bladeBase = lerp(groundCol, biomeCol, 0.42 - 0.18 * dry) * hueTint * shade;
                 half3 rootCol = lerp(groundCol * 0.94, bladeBase * 0.84, 0.35);
                 half3 tipCol = bladeBase * 1.24 + half3(0.02, 0.025, 0.004) * (1.0 - dry);
-                OUT.albedo = lerp(rootCol, tipCol, pow(t, 0.75));
+                half3 bladeCol = lerp(rootCol, tipCol, pow(t, 0.75));
+                if (_SnowCover > 0.001)
+                {
+                    half frost = saturate(_SnowCover * (0.72h + 0.28h * t));
+                    bladeCol = lerp(bladeCol, half3(0.84h, 0.89h, 0.95h), frost);
+                }
+                OUT.albedo = bladeCol;
                 OUT.fade = fade;
                 OUT.t = t;
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);

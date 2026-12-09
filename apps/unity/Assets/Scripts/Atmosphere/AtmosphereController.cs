@@ -1,3 +1,4 @@
+using System;
 using TenTides.Map;
 using TenTides.Net;
 using TenTides.Net.Schema;
@@ -24,6 +25,8 @@ namespace TenTides.AtmosphereView
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Material skyTemplate;
         [SerializeField] private Shader skyShader;
+        [SerializeField] private Shader terrainSnowShader;
+        [SerializeField] private Shader lightningShader;
         [SerializeField] private ReflectionProbe reflectionProbe;
 
         /// <summary>
@@ -41,12 +44,19 @@ namespace TenTides.AtmosphereView
         private const double ProbeClockThreshold = 0.006;
         private const float ProbeWeatherThreshold = 0.03f;
 
+        private static readonly int SnowCoverId = Shader.PropertyToID("_SnowCover");
+        private static readonly int GrassWindId = Shader.PropertyToID("_GrassWind");
+        private static readonly int SkyFlashId = Shader.PropertyToID("_Flash");
+
         private VolumeProfile _runtimeProfile;
         private Material _sky;
         private ColorAdjustments _colorAdjust;
         private Vignette _vignette;
+        private LensFlareComponentSRP _sunFlare;
+        private float _baseFlareIntensity = 1f;
         private WeatherLevels _levels;
         private float _exposure = 1f;
+        private float _snowCover;
         private float _cloudDrift;
         private bool _started;
         private double _clock = 0.35;
@@ -60,10 +70,24 @@ namespace TenTides.AtmosphereView
         private int _ambientUpdateCount;
         private int _probeUpdateCount;
 
+        // Trạng thái sét: thời điểm đánh gần nhất, lần kế tiếp, độ mạnh, và tia gần có hiện lưới không.
+        private float _flashAt = -10f;
+        private float _nextStrikeAt = -1f;
+        private float _strikeStrength;
+        private bool _boltNear;
+        private int _boltVariant;
+        private int _strikeCount;
+
+        /// <summary>Bắn khi có tia sét (vị trí chân/mây Unity, khoảng cách m, độ mạnh 0,6–1); AudioDirector nối tiếng sấm trễ 343 m/s.</summary>
+        public event Action<Vector3, float, float> OnLightningStrike;
+
         /// <summary>Khí quyển đang áp (mức thời tiết đã làm mượt).</summary>
         public AtmosphereSnapshot Current { get; private set; }
         public WeatherLevels Levels => _levels;
         public float Exposure => _exposure;
+        public float SnowCover => _snowCover;
+        public float LightningFlash { get; private set; }
+        public int StrikeCount => _strikeCount;
         public double Clock => _clock;
         public string WeatherName => _weatherName;
         public string Biome => _biome;
@@ -94,8 +118,15 @@ namespace TenTides.AtmosphereView
                     if (l.type == LightType.Directional) { sun = l; break; }
                 }
             }
+            if (sun != null)
+            {
+                _sunFlare = sun.GetComponent<LensFlareComponentSRP>();
+                if (_sunFlare != null) _baseFlareIntensity = _sunFlare.intensity;
+            }
             if (viewCamera == null) viewCamera = Camera.main;
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
+            if (terrainSnowShader == null) terrainSnowShader = Shader.Find("TenTides/Terrain/SnowLit");
+            if (lightningShader == null) lightningShader = Shader.Find("TenTides/LightningBolt");
             // Vòm trời: shader TenTides/Sky 1-pass (gradient, mặt trời, mây 2D cuộn, trăng/sao).
             if (_sky == null)
             {
@@ -196,9 +227,65 @@ namespace TenTides.AtmosphereView
             _weatherName = weatherName;
             _biome = biome;
             _levels = AtmosphereMath.LevelsFor(weatherName, biome);
+            _snowCover = _levels.Snow > 0.5f ? 1f : 0f;
             _exposure = AtmosphereMath.ComputeWith(clock, _levels).ExposureTarget;
             Current = AtmosphereMath.ComputeWith(clock, _levels);
             ApplyInternal(Current, _levels, _exposure, forceProbes: true);
+        }
+
+        /// <summary>Đặt lượng tuyết phủ mặt đất (0–1) phục vụ test và dựng cảnh.</summary>
+        public void SetSnowCover(float cover)
+        {
+            _snowCover = Mathf.Clamp01(cover);
+            Shader.SetGlobalFloat(SnowCoverId, _snowCover);
+        }
+
+        /// <summary>Kích hoạt ngay một tia sét (dùng trong bão hoặc test).</summary>
+        public void TriggerLightning(bool near = true, float? angleRad = null, float? distanceUnit = null, int? seedVariant = null)
+        {
+            Wire();
+            float now = Application.isPlaying ? Time.time : Time.realtimeSinceStartup;
+            Vector3 focus = viewCamera != null ? viewCamera.transform.position : Vector3.zero;
+            float angle = angleRad ?? UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            float u = Mathf.Clamp01(distanceUnit ?? UnityEngine.Random.value);
+            Vector2 strikeXZ = LightningMath.StrikePoint(new Vector2(focus.x, focus.z), angle, u, near, out float distance);
+
+            float groundY = focus.y - 2f;
+            if (roomMapLoader != null && roomMapLoader.CurrentMap != null)
+            {
+                LoadedMap map = roomMapLoader.CurrentMap;
+                float sea = map.Meta != null ? map.Meta.seaLevel : 0f;
+                groundY = sea;
+                if (map.Terrain != null)
+                {
+                    float ty = map.Terrain.SampleHeight(new Vector3(strikeXZ.x, 0f, strikeXZ.y)) + map.Terrain.transform.position.y;
+                    if (ty > groundY) groundY = ty;
+                }
+            }
+
+            _flashAt = now;
+            _strikeStrength = 0.65f + UnityEngine.Random.value * 0.35f;
+            _boltNear = near;
+            _boltVariant = seedVariant ?? (_strikeCount + UnityEngine.Random.Range(0, 5));
+            _strikeCount++;
+
+            if (weather != null)
+            {
+                weather.EnsureLightningBuilt(lightningShader);
+                if (near)
+                {
+                    weather.ShowBolt(new Vector3(strikeXZ.x, groundY, strikeXZ.y), UnityEngine.Random.Range(0f, 360f), _boltVariant);
+                }
+                else
+                {
+                    weather.SetBoltVisual(false, 0f, 0f);
+                }
+            }
+
+            float since = 0f;
+            LightningFlash = AtmosphereMath.LightningFlicker(since) * _strikeStrength;
+            Apply(Current, _levels, _exposure);
+            OnLightningStrike?.Invoke(new Vector3(strikeXZ.x, groundY + 25f, strikeXZ.y), distance, _strikeStrength);
         }
 
         /// <summary>Bỏ chế độ thủ công, quay lại đọc state phòng.</summary>
@@ -215,14 +302,31 @@ namespace TenTides.AtmosphereView
 
         private void ApplyInternal(in AtmosphereSnapshot s, in WeatherLevels w, float exposure, bool forceProbes)
         {
+            float flash = LightningFlash;
+
             if (sun != null)
             {
                 // Toạ độ web x → Unity −x. Đèn chiếu từ hướng `dir` về tâm nên hướng đi là −dir.
                 Vector3 d = s.LightDir;
                 Vector3 toLight = new Vector3(-d.x, d.y, d.z);
-                sun.color = s.SunColor;
-                sun.intensity = s.SunIntensity * SunGain;
+                // Đêm: làm dịu bớt màu xanh gắt của ánh trăng để mặt đất không bị loá lơ, vẫn giữ tương phản với lửa nổ/đầu nòng.
+                Color baseCol = s.Night > 0.001f
+                    ? Color.Lerp(s.SunColor, new Color(0.76f, 0.84f, 0.96f), s.Night * 0.45f)
+                    : s.SunColor;
+                float nightAtten = s.Night > 0.001f ? Mathf.Lerp(1f, 0.68f, s.Night) : 1f;
+                float baseInt = s.SunIntensity * SunGain * nightAtten;
+
+                sun.color = flash > 0.001f
+                    ? Color.Lerp(baseCol, new Color(0.86f, 0.92f, 1f), flash * 0.85f)
+                    : baseCol;
+                sun.intensity = baseInt + flash * 2.8f;
                 sun.transform.rotation = Quaternion.LookRotation(-toLight);
+            }
+            if (_sunFlare != null)
+            {
+                float flareGain = Mathf.Clamp01(1f - s.Night * 2f) * Mathf.Clamp01(1f - w.Cloud * 0.85f);
+                _sunFlare.intensity = _baseFlareIntensity * flareGain;
+                _sunFlare.enabled = flareGain > 0.02f;
             }
 
             RenderSettings.fog = true;
@@ -246,6 +350,7 @@ namespace TenTides.AtmosphereView
                     _sky.SetFloat("_Night", s.Night);
                     _sky.SetFloat("_Cloud", w.Cloud);
                     _sky.SetFloat("_Storm", Mathf.Max(w.Storm, w.Rain * 0.6f));
+                    _sky.SetFloat(SkyFlashId, flash);
                     _sky.SetFloat("_CloudDrift", _cloudDrift);
                 }
                 else
@@ -253,6 +358,16 @@ namespace TenTides.AtmosphereView
                     _sky.SetColor("_SkyTint", s.Top);
                     _sky.SetColor("_GroundColor", s.Horizon);
                     _sky.SetFloat("_Exposure", 1f);
+                }
+            }
+
+            Shader.SetGlobalFloat(SnowCoverId, _snowCover);
+            if (terrainSnowShader != null && roomMapLoader != null && roomMapLoader.CurrentMap != null && roomMapLoader.CurrentMap.Terrain != null)
+            {
+                Material tMat = roomMapLoader.CurrentMap.Terrain.materialTemplate;
+                if (tMat != null && tMat.shader != terrainSnowShader)
+                {
+                    tMat.shader = terrainSnowShader;
                 }
             }
 
@@ -289,19 +404,23 @@ namespace TenTides.AtmosphereView
 
             if (_colorAdjust != null)
             {
-                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(exposure, 0.01f), 2f);
+                float effectiveExposure = exposure * (1f + flash * 0.65f);
+                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
-                Color night = new Color(0.86f, 0.95f, 1.2f);
-                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.6f);
+                Color night = new Color(0.90f, 0.95f, 1.08f);
+                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.5f);
             }
             if (_vignette != null) _vignette.intensity.value = VignetteIntensity;
 
+            float windStrength = 1f + 0.8f * w.Rain + 2.2f * w.Storm + 0.4f * w.Snow;
+            Shader.SetGlobalVector(GrassWindId, new Vector4(0.8f, 0.5f, 0.22f * windStrength, 0f));
+
             if (weather != null)
             {
-                float windStrength = 1f + 0.8f * w.Rain + 2.2f * w.Storm + 0.4f * w.Snow;
                 Vector3 focus = viewCamera != null ? viewCamera.transform.position : Vector3.zero;
-                weather.SetLevels(w, new Vector2(windStrength, 0.35f * windStrength), focus);
+                Vector3? camFwd = viewCamera != null ? viewCamera.transform.forward : (Vector3?)null;
+                weather.SetLevels(w, new Vector2(windStrength, 0.35f * windStrength), focus, camFwd);
             }
         }
 
@@ -337,6 +456,32 @@ namespace TenTides.AtmosphereView
 
             Current = AtmosphereMath.ComputeWith(_clock, _levels);
             _cloudDrift += dt * (0.012f + 0.05f * _levels.Storm);
+            _snowCover = AtmosphereMath.SnowCoverStep(_snowCover, _levels.Snow, dt);
+
+            float now = Application.isPlaying ? Time.time : Time.realtimeSinceStartup;
+            if (_levels.Storm > 0.3f)
+            {
+                if (_nextStrikeAt < 0f) _nextStrikeAt = now + 2.5f;
+                if (now >= _nextStrikeAt)
+                {
+                    _nextStrikeAt = now + LightningMath.NextInterval(_levels.Storm, UnityEngine.Random.value);
+                    TriggerLightning(near: UnityEngine.Random.value < 0.65f);
+                }
+            }
+            else
+            {
+                _nextStrikeAt = -1f;
+            }
+
+            float since = now - _flashAt;
+            float flicker = (since >= 0f && since < 0.5f) ? AtmosphereMath.LightningFlicker(since) : 0f;
+            LightningFlash = flicker * _strikeStrength;
+            if (weather != null && weather.IsBoltBuilt)
+            {
+                bool showBolt = _boltNear && since >= 0f && since < LightningMath.BoltLife;
+                weather.SetBoltVisual(showBolt, flicker, _strikeStrength);
+            }
+
             float target = Current.ExposureTarget;
             float rate = target > _exposure ? 0.9f : 2.5f;
             _exposure += (target - _exposure) * (1f - Mathf.Exp(-rate * dt));

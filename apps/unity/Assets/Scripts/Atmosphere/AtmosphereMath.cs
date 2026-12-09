@@ -207,5 +207,38 @@ namespace TenTides.AtmosphereView
         {
             return current + (goal - current) * Mathf.Clamp01(k);
         }
+
+        /// <summary>Tốc độ âm thanh trong không khí (m/s) để trễ tiếng sấm sau tia chớp.</summary>
+        public const float SpeedOfSound = 343f;
+
+        /// <summary>
+        /// Tuyết đọng trên mặt đất (0–1) sau dt giây: phủ dần khi đang tuyết (mức tuyết &gt; 0,5), tan chậm hơn khi hết.
+        /// </summary>
+        // TS: apps/client/src/game/Weather.tsx dòng 53–55
+        public static float SnowCoverStep(float cover, float snowLevel, float dt)
+        {
+            float goal = snowLevel > 0.5f ? 1f : 0f;
+            float rate = goal > 0f ? 0.08f : 0.03f;
+            return Mathf.Clamp01(cover + (goal - cover) * Mathf.Min(1f, Mathf.Max(0f, dt) * rate));
+        }
+
+        /// <summary>
+        /// Độ loé của tia chớp theo số giây kể từ lúc đánh: loé hai nhịp rồi tắt hẳn sau 0,46 s (như mắt thấy chớp).
+        /// </summary>
+        // TS: apps/client/src/game/Weather.tsx dòng 240–242
+        public static float LightningFlicker(float since)
+        {
+            if (since < 0f) return 0f;
+            if (since < 0.08f) return 1f;
+            if (since < 0.16f) return 0.25f;
+            if (since < 0.26f) return 0.8f;
+            return Mathf.Max(0f, 1f - (since - 0.26f) * 5f);
+        }
+
+        /// <summary>Trễ của tiếng sấm (s) theo khoảng cách tới chỗ sét đánh, âm thanh đi 343 m/s.</summary>
+        public static float ThunderDelay(float distance)
+        {
+            return Mathf.Max(0f, distance) / SpeedOfSound;
+        }
     }
 }

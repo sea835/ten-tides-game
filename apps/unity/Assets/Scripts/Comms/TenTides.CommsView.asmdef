@@ -12,6 +12,7 @@
         "TenTides.Settings",
         "TenTides.Weapons",
         "TenTides.Audio",
+        "TenTides.Camera",
         "ColyseusSDK",
         "Unity.InputSystem"
     ],

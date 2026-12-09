@@ -1,6 +1,7 @@
 using System;
 using Colyseus;
 using TenTides.Core;
+using TenTides.Core.Character;
 using TenTides.Core.Movement;
 using TenTides.Input;
 using TenTides.Map;
@@ -78,6 +79,10 @@ namespace TenTides.Player
         private bool _currentAiming;
         private bool _currentHoldFire;
         private bool _inVehicle;
+        private float _stepPhase;
+        private float _camDip;
+        private float _camDipVel;
+        private float _camRoll;
 
         public KinematicState State => _state;
         public bool InVehicle
@@ -386,8 +391,15 @@ namespace TenTides.Player
             }
 
             MoveInput input = BuildMoveInput();
+            bool wasGrounded = _state.Grounded;
+            double prevVy = _state.Vy;
             EnsureWorld().SetPosition(_state.Pos);
             StepResult res = MovementStep.Step(_state, input, _world);
+            if (!wasGrounded && _state.Grounded && prevVy < -2.0)
+            {
+                float bobK = GameSettings.GetEffectiveHeadBob(GameSettings.Current);
+                _camDipVel -= Mathf.Min(3.2f, (float)(-prevVy) * 0.25f) * bobK;
+            }
 
             ApplyBodyTransform(res.Next, _state.Facing);
             ApplyVisualVisibility();
@@ -551,6 +563,10 @@ namespace TenTides.Player
             double leanAbs = Math.Min(Math.Abs(_state.Lean), _state.LeanRoom);
             float leanNow = (float)(Math.Sign(_state.Lean) * leanAbs * leanAbs * (3.0 - 2.0 * leanAbs));
 
+            // Nhún camera khi đi bộ / đáp đất / nghiêng khi chạy ngang, tôn trọng GameSettings.GetEffectiveHeadBob.
+            // TS: apps/client/src/game/LocalPlayer.tsx dòng 1030–1057
+            StepHeadBob(dt, right, out float bobX, out float bobY);
+
             if (EffectiveFirstPerson)
             {
                 bool sliding = _state.Slide != null;
@@ -564,9 +580,9 @@ namespace TenTides.Player
                 _eyeHeight += (eyeWant - _eyeHeight) * Mathf.Min(1f, dt * eyeSpeed);
                 _eyeForward += ((_state.Prone ? EyeForwardProne : 0f) - _eyeForward) * Mathf.Min(1f, dt * 5f);
 
-                float eyeY = feet.y + _eyeHeight - Mathf.Abs(leanNow) * LeanDrop;
-                Vector3 camPos = new Vector3(feet.x, eyeY, feet.z) + right * (leanNow * LeanSide) + forward * _eyeForward;
-                Quaternion camRot = Quaternion.Euler(pitchDeg, yawDeg, -leanNow * LeanRollRad * Mathf.Rad2Deg);
+                float eyeY = feet.y + _eyeHeight - Mathf.Abs(leanNow) * LeanDrop + _camDip + bobY;
+                Vector3 camPos = new Vector3(feet.x, eyeY, feet.z) + right * (leanNow * LeanSide + bobX) + forward * _eyeForward;
+                Quaternion camRot = Quaternion.Euler(pitchDeg, yawDeg, (_camRoll - leanNow * LeanRollRad) * Mathf.Rad2Deg);
                 followCamera.SetPositionAndRotation(camPos, camRot);
             }
             else
@@ -582,7 +598,7 @@ namespace TenTides.Player
                 float wantDist = aiming ? ThirdPersonAimDist : ThirdPersonDist;
                 _camDist += (wantDist - _camDist) * Mathf.Min(1f, dt * 6f);
 
-                Vector3 target = feet + Vector3.up * _camHeight + right * ThirdPersonShoulder;
+                Vector3 target = feet + Vector3.up * (_camHeight + _camDip * 0.6f + bobY * 0.35f) + right * ThirdPersonShoulder;
                 Quaternion orbit = Quaternion.Euler(pitchDeg, yawDeg, 0f);
                 Vector3 camOffset = orbit * new Vector3(0f, 0f, -_camDist);
                 Vector3 camDir = camOffset.normalized;
@@ -601,8 +617,40 @@ namespace TenTides.Player
 
                 followCamera.position = target + camDir * clampedDist;
                 followCamera.LookAt(target);
-                followCamera.Rotate(0f, 0f, -leanNow * LeanRollRad * 0.5f * Mathf.Rad2Deg);
+                followCamera.Rotate(0f, 0f, (_camRoll * 0.4f - leanNow * LeanRollRad * 0.5f) * Mathf.Rad2Deg);
             }
+        }
+
+        private void StepHeadBob(float dt, Vector3 right, out float bobX, out float bobY)
+        {
+            _camDipVel += (-90f * _camDip - 14f * _camDipVel) * dt;
+            _camDip += _camDipVel * dt;
+
+            float bobK = GameSettings.GetEffectiveHeadBob(GameSettings.Current) * (IsAiming ? 0.25f : 1f);
+            float hSpeed = Mathf.Sqrt((float)(_state.Vx * _state.Vx + _state.Vz * _state.Vz));
+            if (_state.Grounded && !_state.Swimming && hSpeed > 0.5f)
+            {
+                GaitMode mode = _state.Prone ? GaitMode.Prone : _state.Crouching ? GaitMode.Crouch : GaitMode.Stand;
+                _stepPhase += dt * (float)Gait.PhaseRate(hSpeed, mode);
+            }
+
+            float stepAmt = _state.Grounded && !_state.Swimming ? Mathf.Min(1f, hSpeed / 7f) : 0f;
+            if (stepAmt < 0.05f)
+            {
+                float near = Mathf.Round(_stepPhase / Mathf.PI) * Mathf.PI;
+                _stepPhase += (near - _stepPhase) * Mathf.Min(1f, dt * 10f);
+                if (Mathf.Abs(near - _stepPhase) < 0.02f)
+                {
+                    _stepPhase = near + 0.001f;
+                }
+            }
+
+            bobY = (Mathf.Abs(Mathf.Sin(_stepPhase)) - 0.5f) * 0.045f * stepAmt * bobK;
+            bobX = Mathf.Cos(_stepPhase) * 0.025f * stepAmt * bobK;
+
+            Vector3 velUnity = new Vector3((float)-_state.Vx, 0f, (float)_state.Vz);
+            float side = Vector3.Dot(velUnity, right);
+            _camRoll += (-side * 0.0045f * bobK - _camRoll) * Mathf.Min(1f, dt * 6f);
         }
 
         private void ApplyVisualVisibility()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.CameraSystem;
 using TenTides.Core;
 using TenTides.Core.Comms;
 using TenTides.Input;
@@ -43,6 +44,7 @@ namespace TenTides.CommsView
         [SerializeField] private CommsController commsController;
         [SerializeField] private WeaponDatabase weaponDatabase;
         [SerializeField] private Camera mainCamera;
+        [SerializeField] private CameraDirector cameraDirector;
 
         private CommsInput _input;
         private bool _ownsInput;
@@ -83,6 +85,7 @@ namespace TenTides.CommsView
             if (killcamController == null) killcamController = GetComponent<KillcamController>() ?? FindFirstObjectByType<KillcamController>();
             if (commsController == null) commsController = GetComponent<CommsController>() ?? FindFirstObjectByType<CommsController>();
             if (mainCamera == null) mainCamera = Camera.main;
+            if (cameraDirector == null) cameraDirector = CameraDirector.ResolveInstance();
         }
 
         public void SetReferences(
@@ -127,6 +130,7 @@ namespace TenTides.CommsView
             _spectatingId = null;
             _hasLastCamera = false;
             _hudSnapshot = default;
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Spectator);
         }
 
         private void OnEnable()
@@ -177,6 +181,22 @@ namespace TenTides.CommsView
         private void LateUpdate()
         {
             if (!_isWatching || !_hasLastCamera) return;
+            CameraDirector dir = cameraDirector ?? CameraDirector.ResolveInstance();
+            if (dir != null)
+            {
+                dir.SetRig(CameraMode.Spectator, new CameraRigPose
+                {
+                    Position = _lastCameraUnityPos,
+                    LookAt = _lastLookUnityPos,
+                    FollowPivot = _lastLookUnityPos,
+                    FovDeg = GameSettings.Current.fov,
+                    ZoomFactor = 1f,
+                    Deocclude = !_freeCam,
+                    DeoccludeMinDistance = 0.5f,
+                });
+                return;
+            }
+
             Camera cam = mainCamera != null ? mainCamera : Camera.main;
             if (cam != null)
             {
@@ -325,7 +345,7 @@ namespace TenTides.CommsView
             _lastCameraUnityPos = NetClient.WebToUnityPosition(_camWeb.X, _camWeb.Y, _camWeb.Z);
             _lastLookUnityPos = NetClient.WebToUnityPosition(_camLookWeb.X, _camLookWeb.Y, _camLookWeb.Z);
             _hasLastCamera = true;
-            if (cam != null)
+            if (cam != null && (cameraDirector ?? CameraDirector.ResolveInstance()) == null)
             {
                 cam.transform.position = _lastCameraUnityPos;
                 cam.transform.LookAt(_lastLookUnityPos);
@@ -361,6 +381,7 @@ namespace TenTides.CommsView
             _isWatching = false;
             _hasLastCamera = false;
             _hudSnapshot = default;
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.ClearMode(CameraMode.Spectator);
         }
 
         private void BuildCommsPlayers(IslandState state)

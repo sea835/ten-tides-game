@@ -34,15 +34,24 @@ namespace TenTides.AtmosphereView
             if (hemi <= 0f) return sh;
 
             Color skyTop = AtmosphereMath.Scale(AtmosphereMath.Mix(s.HemiColor, s.Top, 0.45f), hemi);
-            Color horizon = AtmosphereMath.Scale(s.Horizon, hemi * 0.85f);
-            Color ground = AtmosphereMath.Scale(s.GroundColor, hemi * 0.72f);
+            // Ban đêm trời tối + ánh trăng xanh dễ làm tường gỗ/đất khuất nắng mất hết kênh đỏ và đen kịt;
+            // nâng nhẹ ánh sáng nền cân bằng màu ở chân trời và mặt đất để vẫn nhìn rõ khi chiến đấu.
+            Color nightHorizon = AtmosphereMath.Mix(s.Horizon, s.HemiColor, 0.4f * s.Night);
+            Color horizonFill = AtmosphereMath.Scale(nightHorizon, hemi * 0.85f);
+            Color groundFill = AtmosphereMath.Scale(s.GroundColor, hemi * 0.72f);
+            if (s.Night > 0.001f)
+            {
+                Color nightFloor = AtmosphereMath.Scale(new Color(0.055f, 0.068f, 0.095f, 1f), s.Night * hemi);
+                horizonFill += nightFloor;
+                groundFill += nightFloor * 0.85f;
+            }
 
             sh.AddDirectionalLight(Vector3.up, skyTop, TopWeight);
             for (int i = 0; i < HorizonDirs.Length; i++)
             {
-                sh.AddDirectionalLight(HorizonDirs[i], horizon, HorizonWeight);
+                sh.AddDirectionalLight(HorizonDirs[i], horizonFill, HorizonWeight);
             }
-            sh.AddDirectionalLight(Vector3.down, ground, GroundWeight);
+            sh.AddDirectionalLight(Vector3.down, groundFill, GroundWeight);
 
             // Tán xạ bầu trời phía mặt trời (ban ngày, giảm khi mây dày): mặt khuất nắng nhìn về phía trời sáng đỡ xỉn.
             float scatter = hemi * SunScatterWeight * s.Day * (1f - s.Overcast * 0.7f);

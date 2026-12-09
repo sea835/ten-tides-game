@@ -25,6 +25,7 @@ namespace TenTides.VehiclesView
         public readonly List<Renderer> BodyRenderers = new List<Renderer>();
         public readonly List<Renderer> DarkRenderers = new List<Renderer>();
         public readonly List<Renderer> SteelRenderers = new List<Renderer>();
+        public readonly List<Renderer> GlassRenderers = new List<Renderer>();
         public readonly List<Renderer> SandbagRenderers = new List<Renderer>();
         public readonly List<Renderer> SandbagDarkRenderers = new List<Renderer>();
         public readonly List<Renderer> TeamStripeRenderers = new List<Renderer>();
@@ -48,8 +49,8 @@ namespace TenTides.VehiclesView
     }
 
     /// <summary>
-    /// Xây dựng mô hình thủ tục cho xe tăng, jeep, thuyền, xuồng RHIB, ổ đại liên và cối 82mm
-    /// theo kích thước từ VehicleConst/VehicleGeometry và tạo BoxCollider đúng footprint trên layer World.
+    /// Xây dựng mô hình thủ tục chi tiết (mesh gộp theo vật liệu, vật liệu PBR atlas có bùn, cạnh mòn &amp; decal)
+    /// cho xe tăng, jeep, thuyền, xuồng RHIB, ổ đại liên và cối 82mm; giữ đúng điểm gắn và BoxCollider trên layer World.
     /// </summary>
     public sealed class VehicleModelBuilder : IDisposable
     {
@@ -62,19 +63,9 @@ namespace TenTides.VehiclesView
 
         private Shader _litShader;
         private Shader _unlitShader;
-        private Material _oliveMat;
-        private Material _oliveDarkMat;
-        private Material _trackMat;
-        private Material _wheelMat;
-        private Material _tireMat;
-        private Material _steelMat;
+        private Material _groundMat;
+        private Material _navalMat;
         private Material _glassMat;
-        private Material _greyMat;
-        private Material _greyDarkMat;
-        private Material _deckMat;
-        private Material _tubeMat;
-        private Material _sandbagMat;
-        private Material _sandbagDarkMat;
         private Material _skinMat;
         private Material _wreckMat;
         private Material _smokeMat;
@@ -82,8 +73,17 @@ namespace TenTides.VehiclesView
         private Material _flameMat;
         private Material _flameCoreMat;
         private Mesh _coneMesh;
+        private Mesh _riderTorsoMesh;
+        private Mesh _riderHeadHelmetMesh;
         private bool _materialsReady;
         private bool _disposed;
+
+        private GroundVehicleMeshes.TankSet _tankMeshes;
+        private GroundVehicleMeshes.JeepSet _jeepMeshes;
+        private GroundVehicleMeshes.BoatSet _boatMeshes;
+        private GroundVehicleMeshes.BoatSet _rhibMeshes;
+        private GroundVehicleMeshes.NestSet _nestMeshes;
+        private GroundVehicleMeshes.MortarSet _mortarMeshes;
 
         public VehicleModelBuilder()
         {
@@ -169,17 +169,15 @@ namespace TenTides.VehiclesView
             refs.LastTeam = safeTeam;
 
             Material bodyMat = wreck ? _wreckMat : GetBodyMaterial(refs.Kind);
-            Material darkMat = wreck ? _wreckMat : GetDarkMaterial(refs.Kind);
-            Material steelMat = wreck ? _wreckMat : _steelMat;
-            Material sandMat = wreck ? _wreckMat : _sandbagMat;
-            Material sandDarkMat = wreck ? _wreckMat : _sandbagDarkMat;
+            Material glassMat = wreck ? _wreckMat : _glassMat;
             Material teamMat = GetTeamMaterial(safeTeam);
 
             SetMaterial(refs.BodyRenderers, bodyMat);
-            SetMaterial(refs.DarkRenderers, darkMat);
-            SetMaterial(refs.SteelRenderers, steelMat);
-            SetMaterial(refs.SandbagRenderers, sandMat);
-            SetMaterial(refs.SandbagDarkRenderers, sandDarkMat);
+            SetMaterial(refs.DarkRenderers, bodyMat);
+            SetMaterial(refs.SteelRenderers, bodyMat);
+            SetMaterial(refs.SandbagRenderers, bodyMat);
+            SetMaterial(refs.SandbagDarkRenderers, bodyMat);
+            SetMaterial(refs.GlassRenderers, glassMat);
 
             for (int i = 0; i < refs.TeamStripeRenderers.Count; i++)
             {
@@ -278,50 +276,38 @@ namespace TenTides.VehiclesView
 
         private void BuildTank(VehicleVisualRefs refs)
         {
+            _tankMeshes ??= GroundVehicleMeshes.CreateTank(_ownedAssets);
             Transform parent = refs.HullRoot;
-            float[] wheelZs = { -2.4f, -1.45f, -0.5f, 0.5f, 1.45f, 2.4f };
 
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddBox("Track", parent, new Vector3(side * 1.35f, 0.48f, 0f), new Vector3(0.72f, 0.95f, 6.2f), Quaternion.identity, _trackMat, null);
-                for (int i = 0; i < wheelZs.Length; i++)
-                {
-                    AddCylinder("Wheel", parent, new Vector3(side * 1.37f, 0.42f, wheelZs[i]), 0.36f, 0.76f, Quaternion.Euler(0f, 0f, 90f), _wheelMat, null);
-                }
-            }
-
-            AddBox("Hull", parent, new Vector3(0f, 1.1f, -0.1f), new Vector3(2.9f, 0.9f, 5.8f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("Glacis", parent, new Vector3(0f, 1.0f, 2.9f), new Vector3(2.9f, 0.7f, 1.4f), Quaternion.Euler(0.5f * Mathf.Rad2Deg, 0f, 0f), _oliveDarkMat, refs.DarkRenderers);
+            AddMeshPart("Hull", parent, Vector3.zero, Quaternion.identity, _tankMeshes.Hull, _groundMat, refs.BodyRenderers);
 
             var turret = new GameObject("TurretPivot").transform;
             turret.SetParent(parent, false);
             turret.localPosition = new Vector3(0f, 1.55f, -0.3f);
             refs.TurretPivot = turret;
 
-            AddBox("TurretBody", turret, new Vector3(0f, 0.36f, 0f), new Vector3(2.1f, 0.72f, 2.7f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("TurretTop", turret, new Vector3(0f, 0.8f, -0.15f), new Vector3(1.7f, 0.2f, 2.1f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-            AddCylinder("Hatch", turret, VehicleUtils.WebToUnityLocal(0.45, 0.93, -0.5), 0.34f, 0.14f, Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-            AddBox("TeamStripe", turret, new Vector3(0f, 0.3f, -0.4f), new Vector3(2.14f, 0.14f, 1.2f), Quaternion.identity, _oliveMat, refs.TeamStripeRenderers);
+            AddMeshPart("TurretBody", turret, Vector3.zero, Quaternion.identity, _tankMeshes.Turret, _groundMat, refs.BodyRenderers);
+            AddMeshPart("TeamStripe", turret, Vector3.zero, Quaternion.identity, _tankMeshes.TurretTeam, _groundMat, refs.TeamStripeRenderers);
 
             var gun = new GameObject("GunPivot").transform;
             gun.SetParent(turret, false);
             gun.localPosition = new Vector3(0f, (float)TankSpec.GunY - 1.55f, 1.2f);
             refs.GunPivot = gun;
 
-            AddBox("Mantlet", gun, Vector3.zero, new Vector3(0.8f, 0.5f, 0.5f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
+            AddMeshPart("Mantlet", gun, Vector3.zero, Quaternion.identity, _tankMeshes.Mantlet, _groundMat, refs.BodyRenderers);
 
             var recoil = new GameObject("RecoilGroup").transform;
             recoil.SetParent(gun, false);
             refs.RecoilGroup = recoil;
 
-            float barrelLen = (float)TankSpec.Barrel;
-            AddCylinder("Barrel", recoil, new Vector3(0f, 0f, barrelLen * 0.5f), 0.11f, barrelLen, Quaternion.Euler(90f, 0f, 0f), _oliveDarkMat, refs.DarkRenderers);
-            AddCylinder("MuzzleBrake", recoil, new Vector3(0f, 0f, barrelLen - 0.15f), 0.16f, 0.35f, Quaternion.Euler(90f, 0f, 0f), _oliveDarkMat, refs.DarkRenderers);
+            AddMeshPart("Barrel", recoil, Vector3.zero, Quaternion.identity, _tankMeshes.Barrel, _groundMat, refs.BodyRenderers);
         }
 
         private void BuildJeep(VehicleVisualRefs refs)
         {
+            _jeepMeshes ??= GroundVehicleMeshes.CreateJeep(_ownedAssets);
             Transform parent = refs.HullRoot;
+
             Vector3[] wheelCoords =
             {
                 VehicleUtils.WebToUnityLocal(0.95, 0.45, 1.5),
@@ -336,80 +322,46 @@ namespace TenTides.VehiclesView
                 wp.SetParent(parent, false);
                 wp.localPosition = wheelCoords[i];
                 refs.WheelPivots.Add(wp);
-                AddCylinder("Tire", wp, Vector3.zero, 0.45f, 0.34f, Quaternion.Euler(0f, 0f, 90f), _tireMat, null);
-                AddCylinder("Hub", wp, Vector3.zero, 0.2f, 0.36f, Quaternion.Euler(0f, 0f, 90f), _oliveDarkMat, refs.DarkRenderers);
+                AddMeshPart("WheelMesh", wp, Vector3.zero, Quaternion.identity, _jeepMeshes.Wheel, _groundMat, refs.BodyRenderers);
             }
 
-            AddBox("Chassis", parent, new Vector3(0f, 0.8f, 0f), new Vector3(2.0f, 0.5f, 4.5f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("Hood", parent, new Vector3(0f, 1.24f, 1.45f), new Vector3(1.9f, 0.38f, 1.45f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("WindshieldFrame", parent, new Vector3(0f, 1.36f, 0.72f), new Vector3(1.9f, 0.62f, 0.12f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-            AddBox("WindshieldGlass", parent, new Vector3(0f, 1.42f, 0.73f), new Vector3(1.5f, 0.16f, 0.13f), Quaternion.identity, _glassMat, null);
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddBox("Door", parent, new Vector3(side * 0.98f, 1.28f, 0.05f), new Vector3(0.08f, 0.55f, 1.35f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-                AddBox("BedSide", parent, new Vector3(side * 0.98f, 1.3f, -1.3f), new Vector3(0.08f, 0.5f, 1.95f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-                AddBox("RollPost", parent, new Vector3(side * 0.9f, 1.75f, -0.35f), new Vector3(0.08f, 0.7f, 0.08f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            }
-
-            AddBox("RollBar", parent, new Vector3(0f, 2.08f, -0.35f), new Vector3(1.9f, 0.08f, 0.08f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("Tailgate", parent, new Vector3(0f, 1.3f, -2.25f), new Vector3(1.9f, 0.5f, 0.08f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
-            AddBox("Bumper", parent, new Vector3(0f, 0.72f, 2.3f), new Vector3(2.05f, 0.22f, 0.22f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddBox("TeamStripe", parent, new Vector3(0f, 1.44f, 1.45f), new Vector3(1.0f, 0.02f, 0.4f), Quaternion.identity, _oliveMat, refs.TeamStripeRenderers);
+            AddMeshPart("Hull", parent, Vector3.zero, Quaternion.identity, _jeepMeshes.Hull, _groundMat, refs.BodyRenderers);
+            AddMeshPart("WindshieldGlass", parent, Vector3.zero, Quaternion.identity, _jeepMeshes.Glass, _glassMat, refs.GlassRenderers);
+            AddMeshPart("TeamStripe", parent, Vector3.zero, Quaternion.identity, _jeepMeshes.Team, _groundMat, refs.TeamStripeRenderers);
 
             V3 mount = VehicleGeometry.SeatsOf("jeep").Mount;
-            BuildMountedGun(refs, parent, mount, (float)mount.Y - 1.05f);
+            BuildMountedGun(refs, parent, mount, _jeepMeshes.Gun, _groundMat);
         }
 
         private void BuildBoat(VehicleVisualRefs refs)
         {
+            _boatMeshes ??= GroundVehicleMeshes.CreateBoat(_ownedAssets);
             Transform parent = refs.HullRoot;
-            AddBox("Hull", parent, new Vector3(0f, 0.15f, -0.4f), new Vector3(2.6f, 0.95f, 6.6f), Quaternion.identity, _greyMat, refs.BodyRenderers);
-            AddBox("Bow", parent, new Vector3(0f, 0.15f, 2.9f), new Vector3(1.76f, 0.95f, 2.51f), Quaternion.Euler(0f, 45f, 0f), _greyMat, refs.BodyRenderers);
-            AddBox("Deck", parent, new Vector3(0f, 0.65f, -0.3f), new Vector3(2.42f, 0.08f, 6.4f), Quaternion.identity, _deckMat, null);
 
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddBox("Rail", parent, new Vector3(side * 1.26f, 0.82f, -0.6f), new Vector3(0.1f, 0.32f, 6.0f), Quaternion.identity, _greyDarkMat, refs.DarkRenderers);
-                AddBox("Motor", parent, new Vector3(side * 0.5f, 0.25f, -3.85f), new Vector3(0.36f, 1.0f, 0.42f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-                AddBox("TeamStripe", parent, new Vector3(side * 0.64f, 1.15f, -1.8f), new Vector3(0.02f, 0.28f, 0.9f), Quaternion.identity, _greyMat, refs.TeamStripeRenderers);
-            }
-
-            AddBox("Cabin", parent, new Vector3(0f, 1.15f, -1.8f), new Vector3(1.25f, 0.95f, 1.05f), Quaternion.identity, _greyDarkMat, refs.DarkRenderers);
-            AddBox("Windshield", parent, new Vector3(0f, 1.78f, -1.32f), new Vector3(1.3f, 0.42f, 0.06f), Quaternion.Euler(-0.5f * Mathf.Rad2Deg, 0f, 0f), _glassMat, null);
+            AddMeshPart("Hull", parent, Vector3.zero, Quaternion.identity, _boatMeshes.Hull, _navalMat, refs.BodyRenderers);
+            AddMeshPart("Windshield", parent, Vector3.zero, Quaternion.identity, _boatMeshes.Glass, _glassMat, refs.GlassRenderers);
+            AddMeshPart("TeamStripe", parent, Vector3.zero, Quaternion.identity, _boatMeshes.Team, _navalMat, refs.TeamStripeRenderers);
 
             V3 mount = VehicleGeometry.SeatsOf("boat").Mount;
-            BuildMountedGun(refs, parent, mount, (float)mount.Y - 0.7f);
+            BuildMountedGun(refs, parent, mount, _boatMeshes.Gun, _navalMat);
         }
 
         private void BuildRhib(VehicleVisualRefs refs)
         {
+            _rhibMeshes ??= GroundVehicleMeshes.CreateRhib(_ownedAssets);
             Transform parent = refs.HullRoot;
-            AddBox("Hull", parent, new Vector3(0f, 0.05f, -0.1f), new Vector3(1.7f, 0.5f, 6.2f), Quaternion.identity, _greyDarkMat, refs.DarkRenderers);
-            AddBox("Deck", parent, new Vector3(0f, 0.36f, -0.3f), new Vector3(1.6f, 0.06f, 5.4f), Quaternion.identity, _deckMat, null);
 
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddCylinder("SideTube", parent, new Vector3(side * 0.95f, 0.42f, -0.4f), 0.36f, 5.6f, Quaternion.Euler(90f, 0f, 0f), _tubeMat, refs.BodyRenderers);
-                AddSphere("BowTube", parent, new Vector3(side * 0.62f, 0.48f, 2.55f), new Vector3(0.72f, 0.72f, 1.15f), _tubeMat, refs.BodyRenderers);
-                AddBox("TeamStripe", parent, new Vector3(side * 1.32f, 0.5f, 0.4f), new Vector3(0.02f, 0.18f, 1.2f), Quaternion.identity, _tubeMat, refs.TeamStripeRenderers);
-            }
-
-            AddBox("Console", parent, new Vector3(0f, 0.8f, -1.05f), new Vector3(0.8f, 0.85f, 0.65f), Quaternion.identity, _greyDarkMat, refs.DarkRenderers);
-            AddBox("Windshield", parent, new Vector3(0f, 1.36f, -0.78f), new Vector3(0.85f, 0.32f, 0.05f), Quaternion.Euler(-0.45f * Mathf.Rad2Deg, 0f, 0f), _glassMat, null);
-            AddBox("Motor", parent, new Vector3(0f, 0.35f, -3.35f), new Vector3(0.42f, 1.0f, 0.5f), Quaternion.identity, _steelMat, refs.SteelRenderers);
+            AddMeshPart("Hull", parent, Vector3.zero, Quaternion.identity, _rhibMeshes.Hull, _navalMat, refs.BodyRenderers);
+            AddMeshPart("Windshield", parent, Vector3.zero, Quaternion.identity, _rhibMeshes.Glass, _glassMat, refs.GlassRenderers);
+            AddMeshPart("TeamStripe", parent, Vector3.zero, Quaternion.identity, _rhibMeshes.Team, _navalMat, refs.TeamStripeRenderers);
 
             V3 mount = VehicleGeometry.SeatsOf("rhib").Mount;
-            BuildMountedGun(refs, parent, mount, (float)mount.Y - 0.4f);
+            BuildMountedGun(refs, parent, mount, _rhibMeshes.Gun, _navalMat);
         }
 
-        private void BuildMountedGun(VehicleVisualRefs refs, Transform parent, V3 mount, float pedestalHeight)
+        private void BuildMountedGun(VehicleVisualRefs refs, Transform parent, V3 mount, Mesh gunMesh, Material mat)
         {
             Vector3 mPos = VehicleUtils.WebToUnityLocal(mount.X, mount.Y, mount.Z);
-            if (pedestalHeight > 0.05f)
-            {
-                AddCylinder("Pedestal", parent, new Vector3(mPos.x, mPos.y - pedestalHeight * 0.5f, mPos.z), 0.085f, pedestalHeight, Quaternion.identity, _steelMat, refs.SteelRenderers);
-            }
 
             var yaw = new GameObject("TurretPivot").transform;
             yaw.SetParent(parent, false);
@@ -424,29 +376,18 @@ namespace TenTides.VehiclesView
             recoil.SetParent(pitch, false);
             refs.RecoilGroup = recoil;
 
-            float barrelLen = (float)MountSpec.Barrel;
-            AddBox("GunBody", recoil, new Vector3(0f, 0f, 0.1f), new Vector3(0.2f, 0.22f, 0.62f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddCylinder("GunBarrel", recoil, new Vector3(0f, 0f, barrelLen * 0.5f), 0.048f, barrelLen, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-            AddBox("GunShield", recoil, new Vector3(0f, 0.05f, 0.42f), new Vector3(0.8f, 0.5f, 0.04f), Quaternion.identity, _oliveDarkMat, refs.DarkRenderers);
+            AddMeshPart("Gun", recoil, Vector3.zero, Quaternion.identity, gunMesh, mat, refs.BodyRenderers);
         }
 
         private void BuildHmgNest(VehicleVisualRefs refs)
         {
+            _nestMeshes ??= GroundVehicleMeshes.CreateHmgNest(_ownedAssets);
             Transform parent = refs.HullRoot;
-            BuildSandbags(refs, parent, 1.2f, 3, 1.1f, front: 1);
+
+            AddMeshPart("Base", parent, Vector3.zero, Quaternion.identity, _nestMeshes.Base, _groundMat, refs.BodyRenderers);
 
             V3 m = NestSpec.Mount;
             Vector3 mPos = VehicleUtils.WebToUnityLocal(m.X, m.Y, m.Z);
-            float legLen = (float)m.Y - 0.05f;
-            for (int i = 0; i < 3; i++)
-            {
-                float a = i * (Mathf.PI * 2f / 3f);
-                var legPivot = new GameObject($"TripodLeg_{i}").transform;
-                legPivot.SetParent(parent, false);
-                legPivot.localPosition = new Vector3(mPos.x, mPos.y - 0.1f, mPos.z);
-                legPivot.localRotation = Quaternion.Euler(Mathf.Cos(a) * 0.45f * Mathf.Rad2Deg, 0f, Mathf.Sin(a) * 0.45f * Mathf.Rad2Deg);
-                AddCylinder("Leg", legPivot, new Vector3(0f, -legLen * 0.5f, 0f), 0.028f, legLen, Quaternion.identity, _steelMat, refs.SteelRenderers);
-            }
 
             var yaw = new GameObject("TurretPivot").transform;
             yaw.SetParent(parent, false);
@@ -461,22 +402,15 @@ namespace TenTides.VehiclesView
             recoil.SetParent(pitch, false);
             refs.RecoilGroup = recoil;
 
-            float barrelLen = (float)MountSpec.Barrel;
-            AddBox("Receiver", recoil, new Vector3(0f, 0.02f, 0.05f), new Vector3(0.18f, 0.2f, 0.55f), Quaternion.identity, _steelMat, refs.SteelRenderers);
-            AddCylinder("Jacket", recoil, new Vector3(0f, 0f, 0.45f), 0.065f, 0.5f, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-            AddCylinder("Barrel", recoil, new Vector3(0f, 0f, barrelLen * 0.5f), 0.045f, barrelLen, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-            AddBox("AmmoBox", recoil, VehicleUtils.WebToUnityLocal(-0.17, -0.02, 0.05), new Vector3(0.16f, 0.16f, 0.26f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("Shield", recoil, new Vector3(0f, 0.06f, 0.42f), new Vector3(0.62f, 0.42f, 0.03f), Quaternion.identity, _oliveMat, refs.BodyRenderers);
-            AddBox("Grip", recoil, new Vector3(0f, -0.05f, -0.28f), new Vector3(0.05f, 0.14f, 0.05f), Quaternion.identity, _steelMat, refs.SteelRenderers);
+            AddMeshPart("Gun", recoil, Vector3.zero, Quaternion.identity, _nestMeshes.Gun, _groundMat, refs.BodyRenderers);
         }
 
         private void BuildMortar(VehicleVisualRefs refs)
         {
+            _mortarMeshes ??= GroundVehicleMeshes.CreateMortar(_ownedAssets);
             Transform parent = refs.HullRoot;
-            BuildSandbags(refs, parent, 1.05f, 2, 2.2f, front: 0);
 
-            AddBox("AmmoCrate", parent, VehicleUtils.WebToUnityLocal(0.75, 0.13, -0.55), new Vector3(0.5f, 0.26f, 0.34f), Quaternion.Euler(0f, -0.4f * Mathf.Rad2Deg, 0f), _oliveMat, refs.BodyRenderers);
-            AddCylinder("BasePlate", parent, new Vector3(0f, 0.03f, 0f), 0.36f, 0.06f, Quaternion.identity, _steelMat, refs.SteelRenderers);
+            AddMeshPart("Base", parent, Vector3.zero, Quaternion.identity, _mortarMeshes.Base, _groundMat, refs.BodyRenderers);
 
             var yaw = new GameObject("TurretPivot").transform;
             yaw.SetParent(parent, false);
@@ -491,62 +425,19 @@ namespace TenTides.VehiclesView
             recoil.SetParent(pitch, false);
             refs.RecoilGroup = recoil;
 
-            float tubeLen = (float)MortarSpec.Tube;
-            AddCylinder("Tube", recoil, new Vector3(0f, 0f, tubeLen * 0.5f), 0.052f, tubeLen, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
-            AddCylinder("Muzzle", recoil, new Vector3(0f, 0f, tubeLen), 0.063f, 0.08f, Quaternion.Euler(90f, 0f, 0f), _steelMat, refs.SteelRenderers);
+            AddMeshPart("Tube", recoil, Vector3.zero, Quaternion.identity, _mortarMeshes.Tube, _groundMat, refs.BodyRenderers);
 
             var bipod = new GameObject("BipodPivot").transform;
             bipod.SetParent(pitch, false);
-            bipod.localPosition = new Vector3(0f, 0f, tubeLen * 0.62f);
+            bipod.localPosition = new Vector3(0f, 0f, (float)MortarSpec.Tube * 0.62f);
             refs.BipodPivot = bipod;
 
-            var legL = new GameObject("BipodL").transform;
-            legL.SetParent(bipod, false);
-            legL.localPosition = new Vector3(0.02f, 0f, 0f);
-            legL.localRotation = Quaternion.Euler(0f, 0f, 0.32f * Mathf.Rad2Deg);
-            AddCylinder("LegMesh", legL, new Vector3(0f, -0.5f, 0f), 0.021f, 1f, Quaternion.identity, _steelMat, refs.SteelRenderers);
-
-            var legR = new GameObject("BipodR").transform;
-            legR.SetParent(bipod, false);
-            legR.localPosition = new Vector3(-0.02f, 0f, 0f);
-            legR.localRotation = Quaternion.Euler(0f, 0f, -0.32f * Mathf.Rad2Deg);
-            AddCylinder("LegMesh", legR, new Vector3(0f, -0.5f, 0f), 0.021f, 1f, Quaternion.identity, _steelMat, refs.SteelRenderers);
-        }
-
-        private void BuildSandbags(VehicleVisualRefs refs, Transform parent, float r, int rows, float gap, int front)
-        {
-            for (int row = 0; row < rows; row++)
-            {
-                int n = Mathf.Max(6, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.74f));
-                for (int k = 0; k < n; k++)
-                {
-                    float a = ((k + (row % 2) * 0.5f) / n) * Mathf.PI * 2f;
-                    if (Mathf.Abs(Mathf.Atan2(Mathf.Sin(a - Mathf.PI), Mathf.Cos(a - Mathf.PI))) < gap * 0.5f)
-                    {
-                        continue;
-                    }
-                    if (row >= rows - front && Mathf.Cos(a) < 0.3f)
-                    {
-                        continue;
-                    }
-
-                    bool dark = (k + row) % 3 == 0;
-                    Vector3 pos = VehicleUtils.WebToUnityLocal(Mathf.Sin(a) * r, 0.18f + row * 0.33f, Mathf.Cos(a) * r);
-                    Quaternion rot = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
-                    AddBox(
-                        $"Sandbag_{row}_{k}",
-                        parent,
-                        pos,
-                        new Vector3(0.78f, 0.36f, 0.44f),
-                        rot,
-                        dark ? _sandbagDarkMat : _sandbagMat,
-                        dark ? refs.SandbagDarkRenderers : refs.SandbagRenderers);
-                }
-            }
+            AddMeshPart("BipodLegs", bipod, Vector3.zero, Quaternion.identity, _mortarMeshes.Bipod, _groundMat, refs.BodyRenderers);
         }
 
         private void BuildRiders(VehicleVisualRefs refs, string kind)
         {
+            EnsureRiderMeshes();
             V3[] seats = VehicleGeometry.SeatsOf(kind).Seats;
             for (int i = 0; i < seats.Length; i++)
             {
@@ -555,8 +446,8 @@ namespace TenTides.VehiclesView
                 slotGo.transform.localPosition = VehicleUtils.WebToUnityLocal(seats[i].X, seats[i].Y - 0.35, seats[i].Z);
                 slotGo.SetActive(false);
 
-                Renderer torso = AddBox("Torso", slotGo.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.46f, 0.62f, 0.3f), Quaternion.identity, _oliveMat, null);
-                AddSphere("Head", slotGo.transform, new Vector3(0f, 0.76f, 0f), new Vector3(0.28f, 0.28f, 0.28f), _skinMat, null);
+                Renderer torso = AddMeshPart("Torso", slotGo.transform, Vector3.zero, Quaternion.identity, _riderTorsoMesh, _groundMat, null);
+                AddMeshPart("Head", slotGo.transform, Vector3.zero, Quaternion.identity, _riderHeadHelmetMesh, _skinMat, null);
 
                 refs.RiderSlots.Add(new VehicleVisualRefs.RiderSlot
                 {
@@ -564,6 +455,22 @@ namespace TenTides.VehiclesView
                     TorsoRenderer = torso,
                 });
             }
+        }
+
+        private void EnsureRiderMeshes()
+        {
+            if (_riderTorsoMesh != null) return;
+            var b = new VehicleMeshBuilder();
+            b.AddBeveledBox(new Vector3(0f, 0.31f, 0f), new Vector3(0.46f, 0.58f, 0.28f), 0.04f, Quaternion.identity, VehicleAtlasRegions.Armor, VehicleAtlasRegions.Armor);
+            b.AddBeveledBox(new Vector3(0f, 0.34f, 0f), new Vector3(0.48f, 0.34f, 0.31f), 0.02f, Quaternion.identity, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.EdgeWear);
+            _riderTorsoMesh = b.ToMesh("Rider_Torso", recalculateTangents: false);
+            _ownedAssets.Add(_riderTorsoMesh);
+
+            b.Clear();
+            b.AddCylinder(new Vector3(0f, 0.72f, 0f), 0.13f, 0.12f, 0.20f, 10, Quaternion.identity, VehicleAtlasRegions.Armor, VehicleAtlasRegions.Armor);
+            b.AddCylinder(new Vector3(0f, 0.80f, 0f), 0.155f, 0.12f, 0.13f, 10, Quaternion.identity, VehicleAtlasRegions.EdgeWear, VehicleAtlasRegions.EdgeWear);
+            _riderHeadHelmetMesh = b.ToMesh("Rider_Head", recalculateTangents: false);
+            _ownedAssets.Add(_riderHeadHelmetMesh);
         }
 
         private void BuildWreckFire(VehicleVisualRefs refs, float size, float top)
@@ -617,46 +524,22 @@ namespace TenTides.VehiclesView
             }
         }
 
-        private Renderer AddBox(string name, Transform parent, Vector3 localPos, Vector3 size, Quaternion localRot, Material mat, List<Renderer> bucket)
+        private static Renderer AddMeshPart(
+            string name,
+            Transform parent,
+            Vector3 localPos,
+            Quaternion localRot,
+            Mesh mesh,
+            Material mat,
+            List<Renderer> bucket)
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            DestroyCollider(go.GetComponent<Collider>());
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localRotation = localRot;
-            go.transform.localScale = size;
-            MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            bucket?.Add(mr);
-            return mr;
-        }
-
-        private Renderer AddCylinder(string name, Transform parent, Vector3 localPos, float radius, float length, Quaternion localRot, Material mat, List<Renderer> bucket)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = name;
-            DestroyCollider(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = localRot;
-            // Unity primitive cylinder height = 2, radius = 0.5.
-            go.transform.localScale = new Vector3(radius * 2f, length * 0.5f, radius * 2f);
-            MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            bucket?.Add(mr);
-            return mr;
-        }
-
-        private Renderer AddSphere(string name, Transform parent, Vector3 localPos, Vector3 diameterScale, Material mat, List<Renderer> bucket)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = name;
-            DestroyCollider(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = diameterScale;
-            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             bucket?.Add(mr);
             return mr;
@@ -666,21 +549,11 @@ namespace TenTides.VehiclesView
         {
             switch (kind)
             {
-                case "boat": return _greyMat;
-                case "rhib": return _tubeMat;
-                case "hmg_nest":
-                case "mortar": return _oliveMat;
-                default: return _oliveMat;
-            }
-        }
-
-        private Material GetDarkMaterial(string kind)
-        {
-            switch (kind)
-            {
                 case "boat":
-                case "rhib": return _greyDarkMat;
-                default: return _oliveDarkMat;
+                case "rhib":
+                    return _navalMat;
+                default:
+                    return _groundMat;
             }
         }
 
@@ -693,7 +566,8 @@ namespace TenTides.VehiclesView
             }
 
             Color c = VehicleUtils.TeamColor(key);
-            Material mat = CreateLitMaterial($"Team_{key}", c, 0.4f, 0.1f);
+            Material mat = VehicleTextureAtlas.CreateLitMaterial(_litShader, $"Team_{key}", c, 0.35f, 0.12f);
+            _ownedAssets.Add(mat);
             _teamMaterials[key] = mat;
             return mat;
         }
@@ -717,43 +591,19 @@ namespace TenTides.VehiclesView
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? _litShader;
 
-            _oliveMat = CreateLitMaterial("Veh_Olive", "#56603f", 0.16f, 0.06f);
-            _oliveDarkMat = CreateLitMaterial("Veh_OliveDark", "#3f4730", 0.12f, 0.05f);
-            _trackMat = CreateLitMaterial("Veh_Track", "#1d1d1b", 0.05f, 0f);
-            _wheelMat = CreateLitMaterial("Veh_Wheel", "#2e3226", 0.14f, 0.1f);
-            _tireMat = CreateLitMaterial("Veh_Tire", "#191919", 0.05f, 0f);
-            _steelMat = CreateLitMaterial("Veh_Steel", "#2b2d2b", 0.45f, 0.6f);
-            _glassMat = CreateLitMaterial("Veh_Glass", "#1d2a33", 0.8f, 0.5f);
-            _greyMat = CreateLitMaterial("Veh_Grey", "#6f777b", 0.22f, 0.08f);
-            _greyDarkMat = CreateLitMaterial("Veh_GreyDark", "#454b4f", 0.20f, 0.08f);
-            _deckMat = CreateLitMaterial("Veh_Deck", "#8b8a7c", 0.10f, 0f);
-            _tubeMat = CreateLitMaterial("Veh_Tube", "#2c2f30", 0.15f, 0.05f);
-            _sandbagMat = CreateLitMaterial("Veh_Sandbag", "#a8996f", 0f, 0f);
-            _sandbagDarkMat = CreateLitMaterial("Veh_SandbagDark", "#8c7f5a", 0f, 0f);
-            _skinMat = CreateLitMaterial("Veh_Skin", "#c9a07a", 0.2f, 0f);
-            _wreckMat = CreateLitMaterial("Veh_Wreck", "#1c1a18", 0f, 0f);
+            VehicleTextureAtlas.MaterialPack pack = VehicleTextureAtlas.CreateAll(_litShader, _ownedAssets);
+            _groundMat = pack.GroundMat;
+            _navalMat = pack.NavalMat;
+            _glassMat = pack.GlassMat;
+            _wreckMat = pack.WreckMat;
+
+            _skinMat = VehicleTextureAtlas.CreateLitMaterial(_litShader, "Veh_Skin", new Color(0.788f, 0.627f, 0.478f, 1f), 0.2f, 0f);
+            _ownedAssets.Add(_skinMat);
 
             _smokeMat = CreateUnlitTransparent("Veh_Smoke", new Color(0.09f, 0.09f, 0.09f, 0.5f));
             _smokeLightMat = CreateUnlitTransparent("Veh_SmokeLight", new Color(0.23f, 0.22f, 0.20f, 0.32f));
             _flameMat = CreateUnlitTransparent("Veh_Flame", new Color(1f, 0.48f, 0.10f, 0.85f));
             _flameCoreMat = CreateUnlitTransparent("Veh_FlameCore", new Color(1f, 0.83f, 0.42f, 0.90f));
-        }
-
-        private Material CreateLitMaterial(string name, string hex, float smoothness, float metallic)
-        {
-            Color c = ColorUtility.TryParseHtmlString(hex, out Color parsed) ? parsed : Color.gray;
-            return CreateLitMaterial(name, c, smoothness, metallic);
-        }
-
-        private Material CreateLitMaterial(string name, Color color, float smoothness, float metallic)
-        {
-            var mat = new Material(_litShader) { name = name, enableInstancing = true };
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            else mat.color = color;
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
-            _ownedAssets.Add(mat);
-            return mat;
         }
 
         private Material CreateUnlitTransparent(string name, Color color)
@@ -780,8 +630,8 @@ namespace TenTides.VehiclesView
             const float radius = 0.35f;
             const float height = 1.3f;
             var verts = new Vector3[segs + 2];
-            verts[0] = new Vector3(0f, height, 0f); // tip
-            verts[1] = Vector3.zero;                // base center
+            verts[0] = new Vector3(0f, height, 0f);
+            verts[1] = Vector3.zero;
             for (int i = 0; i < segs; i++)
             {
                 float a = (float)i / segs * Mathf.PI * 2f;
@@ -833,6 +683,14 @@ namespace TenTides.VehiclesView
             _ownedAssets.Clear();
             _teamMaterials.Clear();
             _coneMesh = null;
+            _riderTorsoMesh = null;
+            _riderHeadHelmetMesh = null;
+            _tankMeshes = null;
+            _jeepMeshes = null;
+            _boatMeshes = null;
+            _rhibMeshes = null;
+            _nestMeshes = null;
+            _mortarMeshes = null;
         }
     }
 }

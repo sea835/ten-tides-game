@@ -1041,6 +1041,39 @@ namespace TenTides.Audio
             return PlaySample(group, position, 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 60f, 0f);
         }
 
+        /// <summary>
+        /// Phát tiếng sấm trễ theo khoảng cách (tốc độ âm thanh 343 m/s) từ nhóm âm thanh one_thunder.
+        /// </summary>
+        public bool PlayThunder(Vector3 position, float distanceMeters, float volume = 1f)
+        {
+            EnsureInitialized();
+
+            AudioClip clip = _bank.Pick("one_thunder") ?? _bank.Pick("explosion_far");
+            if (clip == null)
+            {
+                return false;
+            }
+
+            float dist = Mathf.Max(0f, distanceMeters);
+            float delay = dist / AudioMath.SpeedOfSound;
+            float rate = AudioMath.RandomPitch(_rng) * (dist > 300f ? 0.90f : 0.97f);
+            float maxCutoff = dist > 300f ? 1400f : AudioMath.UnfilteredCutoffHz;
+
+            return PlayClipInternal(
+                clip,
+                position,
+                volume,
+                Bus.Sfx,
+                rate: rate,
+                priority: VoicePriority.Vital,
+                hearing: 2000f,
+                delay: delay,
+                useGunshotCurve: true,
+                useDistantCutoff: true,
+                refDistance: 220f,
+                maxCutoffOverride: maxCutoff);
+        }
+
         /// <summary>Creates a looping sample player from the preallocated loop pool (zero Instantiate).</summary>
         public SampleLoop CreateLoop(string group, Bus bus = Bus.Sfx, IReadOnlyList<int> ids = null)
         {

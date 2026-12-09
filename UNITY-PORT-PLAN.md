@@ -107,8 +107,10 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
 - [~] P3.4 Phá huỷ công trình, mảnh vỡ, airdrop, killstreak, cối (Assets/Scripts/Destruction, đã gắn cảnh).
 - [~] P3.5 Comms (ping, radio), killcam, spectator, replay, bảng điểm Tab (Assets/Scripts/Comms, đã gắn cảnh).
 - [x] P3.6 Đủ map (nạp được cả 9 map): Normandy, Stalingrad, Verdun, Alamein, Điện Biên, Phả Đin.
-- [~] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (Assets/Scripts/Atmosphere, đã gắn cảnh; đọc clock/weather từ state). Thiếu: mây,
-      chớp, tuyết; vòm trời Procedural xanh đậm hơn web; chưa đo ngân sách mưa bằng Profiler (60 FPS vsync vẫn giữ).
+- [~] P3.7 Thời tiết, ngày đêm, sương, ánh sáng (Assets/Scripts/Atmosphere, đã gắn cảnh; đọc clock/weather từ state). ĐÃ LÀM (09/12, G1): shader
+      bầu trời có mây/mặt trời/sao, ánh môi trường SH theo trời + reflection probe realtime, chỉnh màu AgX (LUT), 4 tầng bóng 120 m.
+      ĐÃ LÀM (09/12, G6): chớp/bão (tia sét, loé trời, sấm trễ theo khoảng cách), tuyết phủ đất, hơi thở lạnh, đêm sáng hơn,
+      chi tiết nhà (BuildingDetails). CÒN: đo ngân sách mưa bằng Profiler; người thật nghe tiếng sấm.
 
 - [ ] P3.8 Tài nguyên đồ hoạ bản Unity (chủ dự án yêu cầu 08/12/2026: "chỉ có tốt hơn, không nhất thiết giống cái cũ"; tính năng
       Unity hay hơn thì dùng). Nguồn: ảnh gốc CC0 Poly Haven trong `assets/cache/<tên>/2k` (diff .jpg, arm .jpg = AO/nhám/kim loại,
@@ -138,13 +140,25 @@ Mỗi giai đoạn có tiêu chí xong đo được. Ước lượng thời gian
         streaming Medium/High; STP + renderScale trong GameSettings. GPU Resident Drawer ĐÃ THỬ: +0.8 ms CPU, không giảm GPU → TẮT.
         Ánh môi trường AmbientGain 0.6 → 1.2 (web có IBL cộng thêm; 0.6 làm mặt khuất nắng gần đen). Màu xanh lơ ở mức High trong
         Editor là shader đang biên dịch bất đồng bộ (dựng lại với biên dịch đồng bộ thì đúng), bản build không bị.
-        CÒN: các loại vết đạn đang dùng chung một texture (cần vân riêng), vết bánh xích, UI chọn STP/render scale, đo STP.
-- [ ] P3.9 Âm thanh 3D chất lượng cao (265 tệp của web đã có): HRTF (nghe hướng trên/dưới/sau qua tai nghe), che tiếng sau tường
+        CÒN: các loại vết đạn đang dùng chung một texture (cần vân riêng), vết bánh xích, đo STP. (UI chọn STP/render scale: có
+        trong màn Cài đặt G5.)
+  - [~] P3.8e Súng và hiệu ứng (09/12): G3 — súng thật GLB + PBR (Materials/Guns, WeaponDatabase/GunSpecs), lá cây sáng hơn có normal,
+        cỏ nhuộm theo màu đất; G4 — hiệu ứng bằng ParticleSystem: lửa đầu nòng, vết trúng theo vật liệu, nổ có loé sáng, khói, mảnh vỡ,
+        pháo sáng (Assets/VFX, Textures/Fx, Materials/Fx). CÒN: 8 súng chưa có GLB (m249, dp28, s686, s1897, kar98k, rpg7, igla, tow),
+        tay trái hở trên súng lục, ảnh xác xe cháy chưa chụp. Cỏ xuyên sàn bê tông đã sửa (G6).
+  - [~] P3.8f Xe và trực thăng (09/12, G7): dựng lại bằng mesh code có vát/xích/kính + atlas PBR (Vehicles/Models, Air/Models),
+        2–5 draw call mỗi xe (trước 15–33). CÒN: UAV, thùng thả dù, TOW vẫn đơn giản.
+- [~] P3.9 Âm thanh 3D chất lượng cao (265 tệp của web đã có): HRTF (nghe hướng trên/dưới/sau qua tai nghe), che tiếng sau tường
       (raycast tới nguồn → lọc thấp + giảm âm), vang theo không gian (trong nhà / ngoài trời / hầm), tiếng súng xa có độ trễ theo
       khoảng cách (âm thanh đi 343 m/s) và tiếng vọng đuôi, mixer snapshot khi ngắm / bị choáng / dưới nước. Chủ dự án quyết
       (08/12/2026): TỰ LÀM bằng AudioMixer + raycast + bộ lọc của Unity, không dùng Steam Audio (HRTF tự làm bằng lọc theo hướng).
-- [ ] P3.10 Camera: Cinemachine 3 (gói Unity, miễn phí) cho camera xe/trực thăng/tàu, killcam, spectator — bám mượt, tránh xuyên
-      tường, rung theo nổ (Impulse); góc nhìn thứ nhất của lính giữ code hiện tại.
+      ĐÃ LÀM (09/12, G2): lọc theo hướng + lệch thời gian hai tai, che tiếng bằng raycast có ngân sách (PhysicsAudioWorldProbe),
+      AudioDirector, TenTides.mixer 8 snapshot, tiếng súng xa trễ 343 m/s; tiếng trúng đạn và đạn sượt (G4). CÒN: người thật nghe
+      thử bằng tai nghe, vang theo phòng (trong nhà/hầm).
+- [~] P3.10 Camera: Cinemachine 3 (gói Unity, miễn phí) cho camera xe/trực thăng/tàu, killcam, spectator — bám mượt, tránh xuyên
+      tường, rung theo nổ (Impulse); góc nhìn thứ nhất của lính giữ code hiện tại. ĐÃ LÀM (09/12, G8): CameraDirector + Impulse theo
+      khoảng cách, tôn trọng tắt rung/nhún camera; thử trong trận: jeep, killcam, spectator. CÒN: killcam bị xe tăng giết camera nằm
+      trong thân xe; chưa thử tay camera xe tăng/trực thăng/tàu.
 - [ ] P3.11 Hoàn thiện P3.1–P3.5: thử tay lái xe/bay/tàu, mây/chớp/tuyết. (Đã xong 09/12: gộp chi viện; hải chiến ẩn thanh trên của BattleHud như web
       nên không còn đè thẻ tàu.)
 
@@ -157,9 +171,13 @@ liên quan chế độ Island.
 - [~] P5.1 Tài khoản qua API server hiện có (token lưu an toàn trên máy), sảnh, mã phòng, chat. Đã có: màn vào game, tạo/vào phòng
       bằng mã, sảnh trong phòng (chủ phòng chỉnh chế độ/bản đồ/bot/thời tiết/giờ/vé/xe, phe, lớp lính, Bắt đầu) — Assets/Scripts/Lobby.
       Thiếu: tài khoản, chat; chưa thử vào phòng bằng mã với client thứ hai.
-- [ ] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận.
-- [ ] P5.3 Cài đặt đầy đủ: đổi phím trong game (Input System rebinding), tay cầm, độ nhạy ngắm riêng từng ống, chế độ mù màu,
+- [~] P5.2 Tạo nhân vật, gacha, skin, cấp bậc, phần thưởng sau trận. Luật thuần (XP, 30 quân hàm, thẻ tên/huy hiệu, skin, gacha có
+      bảo hiểm) đã port sang Core/Meta trên nhánh oc/meta (09/12, vector meta.json, Unity biên dịch sạch; chờ gộp). CÒN: UI, nối API.
+- [~] P5.3 Cài đặt đầy đủ: đổi phím trong game (Input System rebinding), tay cầm, độ nhạy ngắm riêng từng ống, chế độ mù màu,
       phụ đề/chỉ báo âm thanh trên HUD, tiếng Việt + tiếng Anh (Unity Localization).
+      ĐÃ LÀM (09/12, G5): màn Cài đặt 5 tab (Điều khiển, Đồ hoạ, Âm thanh, Phím, Trợ năng) mở từ sảnh và menu tạm dừng, đổi phím có
+      báo trùng (InputRebindStore), âm lượng nối mixer, chế độ mù màu (lớp USS), lưu PlayerPrefs; "tắt rung"/"nhún camera" đã nối (G8).
+      CÒN: mù màu chưa áp lên minimap/hitmarker vẽ bằng code, phụ đề/chỉ báo âm thanh, song ngữ, thử tay cầm thật.
 
 ### P6 — Phát hành (3–4 tuần)
 - [ ] P6.1 Build Mac và Windows bằng **IL2CPP** (nhanh hơn Mono), Build Profiles của Unity 6. Giai đoạn test: build không cần tài
