@@ -80,7 +80,7 @@ Hiện trạng:
 | B-GUN-4 | Nhiệt nòng: dùng `Core/Weapons/BarrelHeat.cs` cho khí nóng méo hình (shader dùng `_CameraOpaqueTexture`, chỉ lớp view model) + vệt khói mỏng ở đầu nòng và cửa thoát vỏ | Bắn liên thanh có cảm giác súng nóng | `Weapons/WeaponViewModel.cs`, shader mới `Shaders/Weapons/` | M | P2 | — | Có | opus | **[XONG]** wave B (GUN-FEEL): Weapons/BarrelHeatSim.cs bọc Core BarrelHeat; Weapons/BarrelHeatFx.cs:37–44 (shader TenTidesBarrelHeat). Chưa đo GPU, chưa có ảnh 15 viên — Cách kiểm: Ảnh sau 15 viên M249; đo GPU < 0,2 ms |
 | B-GUN-5 | Rung camera nhỏ khi tự bắn (Impulse riêng, theo lớp súng: sniper/shotgun/launcher mạnh, SMG gần như không), tắt theo cài đặt "tắt rung" như các Impulse khác | Súng nặng có lực đẩy vai | `Camera/CameraDirector.cs`, `Camera/CameraImpulseLogic.cs` | S | P1 | — | Có | sonnet | **[XONG]** wave B (GUN-FEEL): Settings/FeelMath.cs:77 (ComputeFireStrength); Weapons/WeaponController.Feel.cs:123; Camera/CameraDirector.Feel.cs:84 — Cách kiểm: EditMode: `ComputeFireStrength` = 0 khi tắt rung; quay video AWM |
 | B-GUN-6 | Ống ngắm (ngoài phần U3a): bóng mép ống, thị sai khi lắc/đi, lệch tâm theo nín thở, chớp kính địch (glint) khi ống địch hướng về mình | Ngắm ống ra dáng súng thật; glint giúp chống bắn tỉa | `UI/HudView.cs`, `Weapons/WeaponViewModel.cs`, `Character/SoldierAnimator.cs` (glint) | M | P1 | U3a | Có | opus | **[MỘT PHẦN]** có parallax và lắc ống (UI/ScopeMath.cs:146–205); glint địch (UI/HudOverlayElements.cs:211–227, UI/HudEffects.cs:379 theo tuổi 0,7 s, chưa theo góc dưới 10°). Thiếu bóng mép ống và lệch tâm theo nín thở — Cách kiểm: Ảnh ống 4x/8x; kiểm glint chỉ hiện khi góc < 10° |
-| B-GUN-7 | Áp chế: khi đạn sượt (`TryComputeWhiz` báo miss < 4 m), tối mép + mờ nhẹ + giảm âm thế giới ~0,3 s (port `battle/Suppression.tsx`) | Biết mình đang bị bắn trúng chỗ ẩn nấp | `UI/HudView.cs`, `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs` | S | P1 | — | Có | sonnet | **[MỘT PHẦN]** HUD áp chế có (UI/HudEffects.cs:12–112, giảm theo exp(-3,2t)). Thiếu giảm âm thế giới khoảng 0,3 s: không có nơi gọi nào trong Audio/ theo áp chế của người chơi — Cách kiểm: EditMode: amount giảm theo `exp(-3.2t)` như web |
+| B-GUN-7 | Áp chế: khi đạn sượt (`TryComputeWhiz` báo miss < 4 m), tối mép + mờ nhẹ + giảm âm thế giới ~0,3 s (port `battle/Suppression.tsx`) | Biết mình đang bị bắn trúng chỗ ẩn nấp | `UI/HudView.cs`, `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs` | S | P1 | — | Có | sonnet | **[MỘT PHẦN]** HUD áp chế có (UI/HudEffects.cs:12–112, giảm theo exp(-3,2t)). Giảm âm thế giới: wave I (sup-duck) Audio/AudioEngine.Suppression.cs (duck 0,36/0,7 s như web `playSuppressed`); còn thiếu loop SampleLoop — Cách kiểm: EditMode: amount giảm theo `exp(-3.2t)` như web |
 
 ### B-MOV. Di chuyển và nhân vật
 
@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~05:45 (Claude tạm dừng, Kiro làm orchestrator; wave H gộp xong, chờ commit)
+## E. Trạng thái bàn giao — 2026-12-10 ~06:15 (Claude tạm dừng, Kiro làm orchestrator; wave I gộp xong, chờ commit; credit Kiro 55,0%)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -397,7 +397,7 @@ Patch + log: `~/tt-work/orch/wave-g/rain-near.patch|.out.txt`. Báo cáo: `~/tt-
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 33 lính, 899 hạt mưa, vạch mưa mảnh, không còn vệt trắng to sát camera, console 0 lỗi.
   Ảnh `~/tt-work/orch/wave-g/live_storm_night.png`.
 
-### E-2f. Wave H — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~05:25–05:45)
+### E-2f. Wave H — đã commit `d4b6165` (Kiro orchestrator, 10/12 ~05:25–05:45)
 Base `b5ee473` (= HEAD `46634f2`, cây sạch). 1 agent claude-haiku-5.5 (credit 54,5% lúc chạy), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
 Patch + log: `~/tt-work/orch/wave-h/wreck-smoke.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-h.md`.
 - **wreck-smoke:** `Scripts/Fx/WreckSmoke/WreckSmokeParticles.cs` (asmdef mới `TenTides.WreckSmoke`, không tham chiếu gì; VehiclesView, AirView và
@@ -407,6 +407,22 @@ Patch + log: `~/tt-work/orch/wave-h/wreck-smoke.patch|.out.txt`. Báo cáo: `~/t
 - Cổng sau gộp: EditMode 1359/1359 (trước 1352), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1121 khoá.
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa 900 hạt, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-h/live_storm_night.png`.
   Chưa xem khói xác xe/máy bay trong trận (không có xác trong khung chụp).
+
+### E-2g. Wave I — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~05:35–06:15)
+Base `1d9c96c` (= HEAD `d4b6165`, cây sạch). 1 agent claude-haiku-5.5, 2 lượt (credit 54,8–54,9% lúc chạy), gộp bằng `merge_wt.sh` không xung đột;
+worktree + nhánh đã gỡ. Patch + log: `~/tt-work/orch/wave-i/sup-duck.patch|.out.txt` (lượt 1: `sup-duck/out-1.txt`, `sup-duck-1.md`).
+Báo cáo: `~/tt-work/orch/REPORT-wave-i.md`.
+- **sup-duck (B-GUN-7 phần âm thanh):** lượt 1 làm theo số trong §B (4 m, exp(−3,2t), −6 dB, chỉ tiếng mới) → orchestrator so với web thấy lệch,
+  trả lượt 2 theo web: chỉ khi `FlybyZone.Snap` (< 1 m) và người chơi còn sống (`Effects.tsx:929–937`), mỗi lần thêm duck
+  `{trễ crackDelay + 0,04 s, dài 0,7 s, sâu 0,36, attack 0,03 s}` (`guns.ts:1727–1729`), độ sâu = MAX `Acoustics.DuckAt` (Core sẵn có),
+  gain `1 − depth·0,985`, làm mượt 0,03 s / 0,2 s (`engine.ts:198–230`). Áp live: voice định vị nhân vào `TargetGain` trong `UpdateVoiceSpatial`,
+  voice không định vị đặt `volume` khi gain đổi. Bus bị giảm: Sfx, Weapons, Ambience (cả súng mình, như web); UI/Music/Voice không.
+  Tệp mới `Audio/AudioEngine.Suppression.cs` (lớp `SuppressionDuck`, 8 khe cố định), 3 dòng hook `AudioEngine.cs`, 1 dòng `WeaponController.Audio.cs`.
+  Test mới `Tests/EditMode/Audio/SuppressionDuckTests.cs` (13). Gain mô phỏng sau một lần sượt: 0,1 s 0,715; 0,3 s 0,667; 0,5 s 0,808; 1,0 s 0,993.
+- Giới hạn: loop (`SampleLoop`: còi xe, lửa xác, động cơ) tự ghi `volume` mỗi khung nên KHÔNG bị giảm; HUD `SuppressionBus.NotifyWhiz` vẫn
+  không kiểm còn sống. Chưa NGHE trong trận.
+- Cổng sau gộp: EditMode 1372/1372 (trước 1359), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1121 khoá.
+  Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa 900 hạt, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-i/live_storm_night.png`.
 
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
 - Chuỗi còn tiếng Việt khi en (sau wave F): chỉ `IslandRoom.ts` (chế độ bỏ). Lỗi vào phòng có mã từ wave F nhưng CHƯA thử qua trận thật
@@ -422,10 +438,10 @@ Patch + log: `~/tt-work/orch/wave-h/wreck-smoke.patch|.out.txt`. Báo cáo: `~/t
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi — wave I (chỉ bắt đầu khi wave H đã commit; credit Kiro 54,6% lúc gộp wave H xong, ≥55% thì KHÔNG chạy agent mới)
+### E-4. Hàng đợi — wave J (chỉ bắt đầu khi wave I đã commit; credit Kiro 55,0% lúc gộp wave I xong → theo luật KHÔNG chạy agent mới cho tới khi chủ dự án cho phép hoặc sang tháng)
 Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
 1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
-2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
+2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7 (còn: loop SampleLoop chưa giảm), B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
 3. ~~Nhỏ: gom helper khói xác~~ → xong ở wave H.
 4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
 

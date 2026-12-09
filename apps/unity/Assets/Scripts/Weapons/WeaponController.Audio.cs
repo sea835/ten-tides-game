@@ -114,6 +114,7 @@ namespace TenTides.Weapons
             var closest = new Vector3((float)a.X, (float)a.Y, (float)a.Z);
             AudioEngine.Instance?.PlayBulletFlyby(closest, (float)a.Miss, (float)plan.CrackDelay, (float)plan.SpeedAt, plan.Supersonic);
             TenTides.UI.SuppressionBus.NotifyWhiz((float)a.Miss, (float)plan.CrackDelay);
+            if (plan.Zone == FlybyZone.Snap && (netClient == null || !netClient.IsConnected || (netClient.TryGetMyServerPlayer(out PlayerState me) && me != null && me.alive))) AudioEngine.Instance?.NotifySuppressed((float)a.Miss, (float)plan.CrackDelay); // B-GUN-7: chỉ sượt và còn sống (TS: Effects.tsx dòng 929–937)
             return true;
         }
 

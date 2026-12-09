@@ -445,6 +445,7 @@ namespace TenTides.Audio
             }
 
             MixTick(now, dt); // AUD-MIX (AudioEngine.Mix.cs): dò ô K6 trước khi che khuất lấy hết ngân sách tia
+            SuppressionTick(now, dt); // B-GUN-7 (AudioEngine.Suppression.cs): hệ số giảm âm thế giới khi bị áp chế
             UpdateOcclusionRoundRobin();
 
             Vector3 listenerPos = ListenerPosition;
@@ -1362,6 +1363,7 @@ namespace TenTides.Audio
             src.panStereo = pan;
             src.loop = false;
             src.outputAudioMixerGroup = GetMixerGroup(bus);
+            SuppressionMark(slot, bus); // B-GUN-7 (AudioEngine.Suppression.cs)
 
             if (slot.LowPass != null)
             {
@@ -1459,7 +1461,7 @@ namespace TenTides.Audio
             float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
             float occGain = AudioMath.OcclusionGain(v.OcclusionLoss);
 
-            v.TargetGain = v.BaseVolume * distGain * dirGain * occGain;
+            v.TargetGain = v.BaseVolume * distGain * dirGain * occGain * SuppressionFactor(v); // B-GUN-7 (AudioEngine.Suppression.cs)
             v.TargetPan = AudioMath.StereoPan(v.WorldPosition, listenerPos, listenerRight);
             v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, v.OcclusionLoss, v.UseDistantCutoff);
             v.TargetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);

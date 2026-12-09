@@ -170,7 +170,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Đầu lâu hạ dưới tâm (viền vàng khi trúng đầu) | `game/battle/KillSkulls.tsx` (29), `game/battle/BattleHud.tsx` (1207) | UI/HudEffects.cs:259–274 (KillSkullTracker); UI/HudOverlayElements.cs:353–381 | done | `KillSkulls`, `skull` | A14. |
 | Hướng bị bắn (hurtBox, b-hurt) | `battle/BattleHud.tsx` (hurts) | UI/HudOverlayElements.cs:131 (HurtArrowsElement); UI/HudEffects.cs:176 (HurtTracker) | done | `hurts`, `hurtBox`, `b-hurt` | Mũi tên hướng bị bắn trên HUD (A-HUD). |
 | Máu thấp (b-lowhp) | `battle/BattleHud.tsx` | `UI/HudView.cs` (lowhp-vignette) | done | `lowHp`, `b-lowhp` | Vignette hiện khi HP < 30 (HudView.cs:1325–1335), cùng ngưỡng web (BattleHud.tsx:308). |
-| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | UI/HudEffects.cs:12–112 (SuppressionState, SuppressionBus, giảm theo exp(-3,2t)) | partial | `suppression`, `suppressed` | HUD áp chế có. Thiếu giảm âm thế giới khoảng 0,3 s (B-GUN-7). |
+| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | UI/HudEffects.cs:12–112 (SuppressionState, SuppressionBus, giảm theo exp(-3,2t)) | partial | `suppression`, `suppressed` | HUD áp chế có. Giảm âm thế giới: wave I, Audio/AudioEngine.Suppression.cs (loop SampleLoop chưa giảm). |
 | La bàn (Compass) | `battle/BattleHud.tsx` (Compass) | `UI/HudView.cs` | done | `compass`, `Compass` | Unity có la bàn B/Đ/N/T. |
 | Bản đồ nhỏ (BattleMinimap) | `battle/BattleHud.tsx` (BattleMinimap) | `UI/MinimapElement.cs` | done | `BattleMinimap`, `b-map`, `minimap` | Unity có bản đồ nhỏ, cờ, đồng đội, xe, airdrop. |
 | Bản đồ lớn (M) | `battle/BattleHud.tsx` (bigMap) | `UI/MinimapElement.cs` | done | `bigMap`, `M` | Unity có bản đồ lớn. |
@@ -291,7 +291,7 @@ khi có. Mục khác là ước lượng, ghi "(ước lượng)".
 | B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA) | M (ước lượng) |
 | B-REL-1 | Build Windows, IL2CPP cần máy Windows (CHƯA) | M |
 | B-GUN-6 | Bóng mép ống, lệch tâm theo nín thở, glint theo góc dưới 10° (MỘT PHẦN) | M |
-| B-GUN-7 | Giảm âm thế giới khoảng 0,3 s khi bị áp chế (MỘT PHẦN) | S |
+| B-GUN-7 | Giảm âm thế giới khi bị áp chế: xong ở wave I trừ loop SampleLoop (còi, lửa xác, động cơ) (MỘT PHẦN) | S |
 | B-AUD-0 | Số đo Profiler (0 voice bị ảo hoá với 40 bot) và độ trễ loopback trước và sau (MỘT PHẦN) | S |
 | B-PERF-3 | Đo AudioEngine.Tick ≤ 0,3 ms và raycast ≤ 16 mỗi khung trong 50v50 (MỘT PHẦN) | S |
 | U3a: hitStop | Khựng súng trên tay khi hạ bằng súng khoá nòng, web ViewModel.tsx:284–285 (CHƯA) | S (ước lượng) |
