@@ -2,6 +2,7 @@ using TenTides.Bench;
 using TenTides.Map;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.UI.Battle
 {
@@ -186,7 +187,7 @@ namespace TenTides.UI.Battle
             row.style.flexDirection = FlexDirection.Row;
             row.style.justifyContent = Justify.SpaceBetween;
             row.style.marginTop = 10f;
-            var stage = new Label("Đang chuẩn bị trận…") { name = "load-stage" };
+            var stage = new Label(Loc.Tr("Đang chuẩn bị trận…")) { name = "load-stage" };
             stage.pickingMode = PickingMode.Ignore;
             stage.style.fontSize = 16f;
             stage.style.color = new Color(0.953f, 0.945f, 0.918f, 0.9f);
@@ -199,7 +200,7 @@ namespace TenTides.UI.Battle
             row.Add(pct);
             root.Add(row);
 
-            var hint = new Label("Lần đầu vào bản đồ có thể mất vài giây để dựng địa hình và nạp shader.");
+            var hint = new Label(Loc.Tr("Lần đầu vào bản đồ có thể mất vài giây để dựng địa hình và nạp shader."));
             hint.pickingMode = PickingMode.Ignore;
             hint.style.marginTop = 26f;
             hint.style.fontSize = 13f;
@@ -219,7 +220,7 @@ namespace TenTides.UI.Battle
             if (_mapLabel != null && mapId != _lastMap)
             {
                 _lastMap = mapId;
-                _mapLabel.text = string.IsNullOrEmpty(mapId) ? string.Empty : "Bản đồ: " + mapId;
+                _mapLabel.text = string.IsNullOrEmpty(mapId) ? string.Empty : Loc.Tr("Bản đồ: {0}", mapId);
             }
 
             string pct = LoadProgressMath.PercentText(progress);

@@ -1,4 +1,5 @@
 using System;
+using TenTides.Localization;
 using UnityEngine.InputSystem;
 
 namespace TenTides.Voice
@@ -74,8 +75,8 @@ namespace TenTides.Voice
             {
                 case "Backquote": return "`";
                 case "CapsLock": return "Caps Lock";
-                case "AltLeft": return "Alt trái";
-                case "AltRight": return "Alt phải";
+                case "AltLeft": return Loc.Tr("Alt trái");
+                case "AltRight": return Loc.Tr("Alt phải");
                 case "Backslash": return "\\";
                 case "Semicolon": return ";";
                 case "Quote": return "'";

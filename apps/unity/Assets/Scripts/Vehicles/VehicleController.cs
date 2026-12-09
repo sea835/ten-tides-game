@@ -13,6 +13,7 @@ using TenTides.Player;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TenTides.Localization;
 
 namespace TenTides.VehiclesView
 {
@@ -934,19 +935,19 @@ namespace TenTides.VehiclesView
             switch (kind)
             {
                 case "tank":
-                    return "W/S tiến lùi · A/D bẻ lái · Chuột xoay tháp · Chuột trái bắn · Chuột phải/Q ngắm · E/F xuống xe";
+                    return Loc.Tr("W/S tiến lùi · A/D bẻ lái · Chuột xoay tháp · Chuột trái bắn · Chuột phải/Q ngắm · E/F xuống xe");
                 case "mortar":
-                    return "Chuột xoay hướng · W/S hoặc cuộn chuột chỉnh góc ngẩng · Chuột trái bắn · Chuột phải nhìn điểm rơi · E/F rời vị trí";
+                    return Loc.Tr("Chuột xoay hướng · W/S hoặc cuộn chuột chỉnh góc ngẩng · Chuột trái bắn · Chuột phải nhìn điểm rơi · E/F rời vị trí");
                 case "hmg_nest":
-                    return "Chuột xoay súng (120°) · Chuột trái bắn · Chuột phải ngắm · E/F rời vị trí";
+                    return Loc.Tr("Chuột xoay súng (120°) · Chuột trái bắn · Chuột phải ngắm · E/F rời vị trí");
                 default:
                     if (seat == 0)
                     {
-                        return "W/S ga phanh · A/D bẻ lái · 1-5 đổi ghế · E/F xuống xe";
+                        return Loc.Tr("W/S ga phanh · A/D bẻ lái · 1-5 đổi ghế · E/F xuống xe");
                     }
                     return isGunner
-                        ? "Chuột xoay đại liên · Chuột trái bắn · Chuột phải ngắm · 1-5 đổi ghế · E/F xuống xe"
-                        : "1-5 đổi ghế · E/F xuống xe";
+                        ? Loc.Tr("Chuột xoay đại liên · Chuột trái bắn · Chuột phải ngắm · 1-5 đổi ghế · E/F xuống xe")
+                        : Loc.Tr("1-5 đổi ghế · E/F xuống xe");
             }
         }
 

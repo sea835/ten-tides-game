@@ -2,6 +2,7 @@
     "name": "TenTides.VehiclesView",
     "rootNamespace": "TenTides.VehiclesView",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Player",

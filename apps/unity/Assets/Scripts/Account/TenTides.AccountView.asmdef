@@ -2,6 +2,7 @@
     "name": "TenTides.AccountView",
     "rootNamespace": "TenTides.Account",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Audio"
     ],

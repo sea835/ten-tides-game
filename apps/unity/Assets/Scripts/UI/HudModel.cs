@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.UI
 {
@@ -367,11 +368,11 @@ namespace TenTides.UI
             switch (mode)
             {
                 case FireMode.Auto:
-                    return "LIÊN THANH";
+                    return Loc.Tr("LIÊN THANH");
                 case FireMode.SingleShot:
-                    return "PHÓNG TỪNG QUẢ";
+                    return Loc.Tr("PHÓNG TỪNG QUẢ");
                 default:
-                    return "BÁN TỰ ĐỘNG";
+                    return Loc.Tr("BÁN TỰ ĐỘNG");
             }
         }
     }

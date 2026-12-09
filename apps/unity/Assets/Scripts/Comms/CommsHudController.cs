@@ -4,6 +4,7 @@ using TenTides.Core.Comms;
 using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.CommsView
 {
@@ -278,7 +279,7 @@ namespace TenTides.CommsView
                 _panel.Q<VisualElement>("cm-radio-slices"),
                 CommsRules.RadioWheel,
                 key => RadioIcons.TryGetValue(key, out string ic) ? ic : "📻",
-                key => CommsRules.RadioText.TryGetValue(key, out string txt) ? txt : key,
+                key => CommsRules.RadioText.TryGetValue(key, out string txt) ? Loc.Tr(txt) : key,
                 156f,
                 _radioSlices);
 
@@ -288,7 +289,7 @@ namespace TenTides.CommsView
                 _panel.Q<VisualElement>("cm-ping-slices"),
                 CommsRules.PingWheel,
                 key => PingIcons.TryGetValue(key, out string ic) ? ic : "◆",
-                key => CommsRules.PingLabel.TryGetValue(key, out string txt) ? txt : key,
+                key => CommsRules.PingLabel.TryGetValue(key, out string txt) ? Loc.Tr(txt) : key,
                 148f,
                 _pingSlices);
 
@@ -443,7 +444,7 @@ namespace TenTides.CommsView
                 if (r?.Root == null) continue;
                 if (!r.LastVis) { r.LastVis = true; r.Root.style.display = DisplayStyle.Flex; }
                 if (r.LastMine != item.Mine) { r.LastMine = item.Mine; r.Root.EnableInClassList("mine", item.Mine); }
-                string ch = item.Channel == "ghost" ? "[Hồn ma]" : item.Channel == "camp" ? "[Trại]" : "[Đội]";
+                string ch = item.Channel == "ghost" ? Loc.Tr("[Hồn ma]") : item.Channel == "camp" ? Loc.Tr("[Trại]") : Loc.Tr("[Đội]");
                 string txt = $"{ch} {item.Name}: {item.Text}";
                 if (!string.Equals(r.LastText, txt, StringComparison.Ordinal))
                 {
@@ -465,7 +466,7 @@ namespace TenTides.CommsView
             if (_chatChannelLabel != null && !string.Equals(_lastChatChannel, _snapshot.ChatChannelLabel, StringComparison.Ordinal))
             {
                 _lastChatChannel = _snapshot.ChatChannelLabel;
-                _chatChannelLabel.text = _snapshot.ChatChannelLabel ?? "Đội";
+                _chatChannelLabel.text = Loc.Tr(_snapshot.ChatChannelLabel ?? "Đội");
             }
         }
 
@@ -489,8 +490,8 @@ namespace TenTides.CommsView
                 {
                     int p = _snapshot.RadioWheelPick;
                     _radioWheelHub.text = (p >= 0 && p < CommsRules.RadioWheel.Length)
-                        ? CommsRules.RadioText[CommsRules.RadioWheel[p]]
-                        : "Bộ đàm · thả ~ để nói";
+                        ? Loc.Tr(CommsRules.RadioText[CommsRules.RadioWheel[p]])
+                        : Loc.Tr("Bộ đàm · thả ~ để nói");
                 }
             }
 
@@ -512,8 +513,8 @@ namespace TenTides.CommsView
                 {
                     int p = _snapshot.PingWheelPick;
                     _pingWheelHub.text = (p >= 0 && p < CommsRules.PingWheel.Length)
-                        ? CommsRules.PingLabel[CommsRules.PingWheel[p]]
-                        : "Đánh dấu · thả chuột giữa";
+                        ? Loc.Tr(CommsRules.PingLabel[CommsRules.PingWheel[p]])
+                        : Loc.Tr("Đánh dấu · thả chuột giữa");
                 }
             }
         }
@@ -528,7 +529,7 @@ namespace TenTides.CommsView
             }
             if (!kc.Active) return;
 
-            string who = $"{kc.KillerName} · {kc.WeaponLabel}{(kc.Headshot ? " · vào đầu" : "")} · {kc.DistanceMeters} m";
+            string who = Loc.Tr("{0} · {1}{2} · {3} m", kc.KillerName, kc.WeaponLabel, kc.Headshot ? Loc.Tr(" · vào đầu") : "", kc.DistanceMeters);
             if (_killcamWho != null && !string.Equals(_lastKcWho, who, StringComparison.Ordinal))
             {
                 _lastKcWho = who;
@@ -561,8 +562,8 @@ namespace TenTides.CommsView
                 if (_spectateGun != null) _spectateGun.style.display = sp.FreeCam ? DisplayStyle.None : DisplayStyle.Flex;
             }
 
-            string kicker = sp.FreeCam ? "" : (string.IsNullOrEmpty(sp.TargetName) ? "" : (sp.EverAlive ? "Đang xem" : "Đang xem trận"));
-            string name = sp.FreeCam ? "Camera tự do" : (string.IsNullOrEmpty(sp.TargetName) ? "Không còn ai để xem" : sp.TargetName);
+            string kicker = sp.FreeCam ? "" : (string.IsNullOrEmpty(sp.TargetName) ? "" : (sp.EverAlive ? Loc.Tr("Đang xem") : Loc.Tr("Đang xem trận")));
+            string name = sp.FreeCam ? Loc.Tr("Camera tự do") : (string.IsNullOrEmpty(sp.TargetName) ? Loc.Tr("Không còn ai để xem") : sp.TargetName);
             if (_spectateKicker != null && !string.Equals(_lastSpKicker, kicker, StringComparison.Ordinal))
             {
                 _lastSpKicker = kicker;
@@ -586,8 +587,8 @@ namespace TenTides.CommsView
                     if (_spectateHpFill != null) _spectateHpFill.style.width = Length.Percent(ratio * 100f);
                 }
                 string gun = sp.WeaponLabel ?? "";
-                if (sp.ArmorLevel > 0) gun += $" · giáp {sp.ArmorLevel}";
-                if (sp.HelmetLevel > 0) gun += $" · mũ {sp.HelmetLevel}";
+                if (sp.ArmorLevel > 0) gun += Loc.Tr(" · giáp {0}", sp.ArmorLevel);
+                if (sp.HelmetLevel > 0) gun += Loc.Tr(" · mũ {0}", sp.HelmetLevel);
                 if (_spectateGun != null && !string.Equals(_lastSpGun, gun, StringComparison.Ordinal))
                 {
                     _lastSpGun = gun;
@@ -596,8 +597,8 @@ namespace TenTides.CommsView
             }
 
             string keys = sp.FreeCam
-                ? "Q/E hoặc chuột trái/phải: đổi người · Space thôi bay · WASD bay, Shift nhanh"
-                : $"Q/E hoặc chuột trái/phải: đổi người{(sp.SquadMode ? " (đội mình)" : "")} · Space camera tự do";
+                ? Loc.Tr("Q/E hoặc chuột trái/phải: đổi người · Space thôi bay · WASD bay, Shift nhanh")
+                : Loc.Tr("Q/E hoặc chuột trái/phải: đổi người{0} · Space camera tự do", sp.SquadMode ? Loc.Tr(" (đội mình)") : "");
             if (_spectateKeys != null && !string.Equals(_lastSpKeys, keys, StringComparison.Ordinal))
             {
                 _lastSpKeys = keys;
@@ -617,7 +618,7 @@ namespace TenTides.CommsView
 
             if (_scoreboardMeta != null)
             {
-                _scoreboardMeta.text = $"{sb.ModeLabel} · {HudModel.FormatTimeMmSs(sb.TimeLeftSeconds)}";
+                _scoreboardMeta.text = $"{Loc.Tr(sb.ModeLabel)} · {HudModel.FormatTimeMmSs(sb.TimeLeftSeconds)}";
             }
 
             if (_sbRedCol != null)
@@ -627,19 +628,19 @@ namespace TenTides.CommsView
 
             if (_sbBlueTitle != null)
             {
-                _sbBlueTitle.text = sb.IsTeamMode ? "PHE XANH" : "NGƯỜI CHƠI";
+                _sbBlueTitle.text = Loc.Tr(sb.IsTeamMode ? "PHE XANH" : "NGƯỜI CHƠI");
             }
 
             if (_sbBlueInfo != null)
             {
                 _sbBlueInfo.text = sb.IsTeamMode
-                    ? $"Vé: {sb.BlueTickets} · Sống: {sb.BlueAlive}"
-                    : $"Sống: {sb.BlueAlive}";
+                    ? Loc.Tr("Vé: {0} · Sống: {1}", sb.BlueTickets, sb.BlueAlive)
+                    : Loc.Tr("Sống: {0}", sb.BlueAlive);
             }
 
             if (_sbRedInfo != null && sb.IsTeamMode)
             {
-                _sbRedInfo.text = $"Vé: {sb.RedTickets} · Sống: {sb.RedAlive}";
+                _sbRedInfo.text = Loc.Tr("Vé: {0} · Sống: {1}", sb.RedTickets, sb.RedAlive);
             }
 
             ApplyScoreRows(_sbBlueBody, _blueRows, sb.BlueRows);
@@ -664,7 +665,7 @@ namespace TenTides.CommsView
                 if (r.LastDead != dead) { r.LastDead = dead; r.Root.EnableInClassList("dead", dead); }
 
                 string displayName = string.IsNullOrEmpty(d.RoleTag) ? d.Name : $"[{d.RoleTag}] {d.Name}";
-                if (d.IsMe) displayName += " (bạn)";
+                if (d.IsMe) displayName += Loc.Tr(" (bạn)");
                 if (!string.Equals(r.LastName, displayName, StringComparison.Ordinal))
                 {
                     r.LastName = displayName;

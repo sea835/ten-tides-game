@@ -14,6 +14,7 @@ using TenTides.Net.Schema;
 using TenTides.Player;
 using TenTides.Settings;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.GadgetsView
 {
@@ -723,7 +724,7 @@ namespace TenTides.GadgetsView
             {
                 Enabled = true,
                 ClassId = cls,
-                ClassName = cdef.Name,
+                ClassName = Loc.Tr(cdef.Name),
                 ClassIcon = cdef.Icon,
                 KeyLabel = GadgetUtils.GadgetKeyLabel,
                 ActiveSlot = me.kit != null ? (me.kit.active ?? "") : "",
@@ -761,8 +762,8 @@ namespace TenTides.GadgetsView
             }
 
             snap.HintText = string.IsNullOrEmpty(held)
-                ? $"Phím {GadgetUtils.GadgetKeyLabel}: rút khí tài"
-                : GadgetCatalog.Get(held)?.Info ?? $"Chuột trái: dùng {held}";
+                ? Loc.Tr("Phím {0}: rút khí tài", GadgetUtils.GadgetKeyLabel)
+                : Loc.Tr(GadgetCatalog.Get(held)?.Info) ?? Loc.Tr("Chuột trái: dùng {0}", held);
 
             hudController.SetSnapshot(in snap);
         }
@@ -778,7 +779,7 @@ namespace TenTides.GadgetsView
             out float cdSec)
         {
             present = true;
-            name = info.Def.Name;
+            name = Loc.Tr(info.Def.Name);
             icon = info.Def.Icon;
             left = info.Left;
             double waitSec = _readyAtMs.TryGetValue(info.Id, out double readyAt) ? Math.Max(0.0, (readyAt - nowMs) / 1000.0) : 0.0;

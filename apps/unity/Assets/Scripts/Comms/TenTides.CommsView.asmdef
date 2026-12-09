@@ -2,6 +2,7 @@
     "name": "TenTides.CommsView",
     "rootNamespace": "TenTides.CommsView",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Player",

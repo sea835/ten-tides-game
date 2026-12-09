@@ -2,6 +2,7 @@
     "name": "TenTides.Tests.Gadgets",
     "rootNamespace": "TenTides.Tests.Gadgets",
     "references": [
+        "TenTides.Localization",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Core",

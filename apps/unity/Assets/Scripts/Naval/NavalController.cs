@@ -12,6 +12,7 @@ using TenTides.Player;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TenTides.Localization;
 
 namespace TenTides.NavalView
 {
@@ -603,7 +604,7 @@ namespace TenTides.NavalView
             {
                 ShipPart part = cls.Parts.Find(p => p.Id == firePart);
                 kind = "fire";
-                prompt = $"[Giữ F]: dập lửa ({part?.Name ?? firePart})";
+                prompt = Loc.Tr("[Giữ F]: dập lửa ({0})", part != null ? NavalUtils.PartName(part) : firePart);
                 if (input.StationInteractHeld && state.phase == "battle" && !input.Typing && nowSec - _douseAtSec > ExtinguishInterval)
                 {
                     _douseAtSec = nowSec;
@@ -632,13 +633,13 @@ namespace TenTides.NavalView
                 PlayerState occ = (!string.IsNullOrEmpty(who) && state.players != null && state.players.TryGetValue(who, out PlayerState p)) ? p : null;
                 if (occ != null && !occ.bot && occ.alive)
                 {
-                    prompt = $"{r.Name}: {occ.name} đang giữ";
+                    prompt = Loc.Tr("{0}: {1} đang giữ", Loc.Tr(r.Name), occ.name);
                 }
                 else
                 {
                     kind = "station";
                     station = pick;
-                    prompt = occ != null && occ.alive ? $"[F]: vào vị trí {r.Name} (máy nhường chỗ)" : $"[F]: vào vị trí {r.Name}";
+                    prompt = occ != null && occ.alive ? Loc.Tr("[F]: vào vị trí {0} (máy nhường chỗ)", Loc.Tr(r.Name)) : Loc.Tr("[F]: vào vị trí {0}", Loc.Tr(r.Name));
                 }
                 return;
             }
@@ -647,7 +648,7 @@ namespace TenTides.NavalView
             if (me.y < 1.0 && !own.dive && Math.Abs(local.X) < cls.Beam * 0.5 + 10.0 && Math.Abs(local.Z) < cls.Length * 0.5 + 10.0)
             {
                 kind = "board";
-                prompt = "[F]: leo lưới lên tàu";
+                prompt = Loc.Tr("[F]: leo lưới lên tàu");
             }
         }
 
@@ -907,7 +908,7 @@ namespace TenTides.NavalView
             {
                 ShipClass ownCls = NavalShips.Get(own.cls);
                 snap.ShowOwnPanel = true;
-                snap.OwnHeader = $"{ownCls.Name} · {NavalDeck.Knots(own.speed)} · máy {JsMath.Round(own.throttle * 100.0)}%";
+                snap.OwnHeader = Loc.Tr("{0} · {1} · máy {2}%", Loc.Tr(ownCls.Name), NavalUtils.Knots(own.speed), JsMath.Round(own.throttle * 100.0));
                 snap.ShowFireWarning = own.fires != null && own.fires.Count > 0;
 
                 _sb.Clear();
@@ -917,8 +918,8 @@ namespace TenTides.NavalView
                     byte php = own.parts != null && own.parts.TryGetValue(p.Id, out byte v) ? v : (byte)100;
                     bool burning = own.fires != null && own.fires.ContainsKey(p.Id);
                     if (_sb.Length > 0) _sb.Append('\n');
-                    _sb.Append(p.Name).Append(": ").Append(php <= 0 ? "HỎNG" : $"{php}%");
-                    if (burning) _sb.Append(" [CHÁY]");
+                    _sb.Append(NavalUtils.PartName(p)).Append(": ").Append(php <= 0 ? Loc.Tr("HỎNG") : $"{php}%");
+                    if (burning) _sb.Append(Loc.Tr(" [CHÁY]"));
                 }
                 snap.OwnPartsText = _sb.ToString();
             }
@@ -926,42 +927,42 @@ namespace TenTides.NavalView
             if (seatShip != null && seatCls != null && _activeStation >= 0 && _activeStation < seatCls.Roles.Length)
             {
                 ShipRole role = seatCls.Roles[_activeStation];
-                snap.RoleName = role.Name;
-                snap.RoleBrief = role.Brief;
+                snap.RoleName = Loc.Tr(role.Name);
+                snap.RoleBrief = Loc.Tr(role.Brief);
                 snap.ShowHelm = role.Helm && unit == null;
                 snap.Throttle = (float)_throttle;
                 snap.Rudder = (float)_rudder;
-                snap.HelmSpeedText = $"{NavalDeck.Knots(seatShip.speed)} / tối đa {NavalDeck.Knots(seatCls.Speed)}";
+                snap.HelmSpeedText = Loc.Tr("{0} / tối đa {1}", NavalUtils.Knots(seatShip.speed), NavalUtils.Knots(seatCls.Speed));
                 snap.IsSubmarine = seatCls.Id == "submarine";
                 snap.SubAirPct = seatShip.air;
                 snap.SubDiveText = seatShip.dive
-                    ? $"Dưỡng khí {seatShip.air}% · lặn sâu {JsMath.Round(-seatShip.y)}/{JsMath.Round(-seatShip.depth)} m"
-                    : $"Dưỡng khí {seatShip.air}% · đang nổi (lặn tới {JsMath.Round(-seatShip.depth)} m)";
+                    ? Loc.Tr("Dưỡng khí {0}% · lặn sâu {1}/{2} m", seatShip.air, JsMath.Round(-seatShip.y), JsMath.Round(-seatShip.depth))
+                    : Loc.Tr("Dưỡng khí {0}% · đang nổi (lặn tới {1} m)", seatShip.air, JsMath.Round(-seatShip.depth));
 
                 if (unit != null && unit.kind == "plane")
                 {
                     snap.IsPlane = true;
                     snap.SelectedOrd = _selectedOrd;
-                    snap.OrdSummaryText = $"[1] Bom {unit.bombs} · [2] Chùm {unit.cluster} · [3] Ngư lôi {unit.torps} · [4] Rocket {unit.rockets} (đang chọn: {_selectedOrd})";
-                    snap.StationLinesText = $"Máy bay {JsMath.Round(_unitPose.Speed * 3.6)} km/h · cao {JsMath.Round(_unitPose.Y)} m · máu {unit.hp}/{NavalConst.UnitHp["plane"]}";
-                    snap.StationKeysText = "Chuột: hướng bay · W/S: ga · Chuột trái: pháo 20 ly · 1-4: vũ khí · Chuột phải: thả/bắn · F: bỏ máy bay";
+                    snap.OrdSummaryText = Loc.Tr("[1] Bom {0} · [2] Chùm {1} · [3] Ngư lôi {2} · [4] Rocket {3} (đang chọn: {4})", unit.bombs, unit.cluster, unit.torps, unit.rockets, _selectedOrd);
+                    snap.StationLinesText = Loc.Tr("Máy bay {0} km/h · cao {1} m · máu {2}/{3}", JsMath.Round(_unitPose.Speed * 3.6), JsMath.Round(_unitPose.Y), unit.hp, NavalConst.UnitHp["plane"]);
+                    snap.StationKeysText = Loc.Tr("Chuột: hướng bay · W/S: ga · Chuột trái: pháo 20 ly · 1-4: vũ khí · Chuột phải: thả/bắn · F: bỏ máy bay");
                 }
                 else if (unit != null)
                 {
-                    string uLabel = unit.kind == "missile" ? "Tên lửa" : "Ngư lôi dẫn đường";
-                    snap.StationLinesText = $"{uLabel} · {JsMath.Round(_unitPose.Speed * 3.6)} km/h" + (unit.kind == "missile" ? $" · cao {JsMath.Round(_unitPose.Y)} m" : "");
-                    snap.StationKeysText = "Chuột: lái vào tàu địch · Bấm chuột: thả cho tự dẫn";
+                    string uLabel = unit.kind == "missile" ? Loc.Tr("Tên lửa") : Loc.Tr("Ngư lôi dẫn đường");
+                    snap.StationLinesText = Loc.Tr("{0} · {1} km/h", uLabel, JsMath.Round(_unitPose.Speed * 3.6)) + (unit.kind == "missile" ? Loc.Tr(" · cao {0} m", JsMath.Round(_unitPose.Y)) : "");
+                    snap.StationKeysText = Loc.Tr("Chuột: lái vào tàu địch · Bấm chuột: thả cho tự dẫn");
                 }
                 else
                 {
                     _sb.Clear();
                     if (Array.IndexOf(role.Weapons, "bbGun") >= 0 || Array.IndexOf(role.Weapons, "ddGun") >= 0)
                     {
-                        _sb.Append($"Tầm ngắm {JsMath.Round(_aimRange)} m · đạn bay {_flightSec:F1}s");
-                        if (_gunOnTarget) _sb.Append(" · TRÚNG ĐIỂM ĐÓN");
+                        _sb.Append(Loc.Tr("Tầm ngắm {0} m · đạn bay {1}s", JsMath.Round(_aimRange), _flightSec.ToString("F1")));
+                        if (_gunOnTarget) _sb.Append(Loc.Tr(" · TRÚNG ĐIỂM ĐÓN"));
                     }
                     snap.StationLinesText = _sb.ToString();
-                    snap.StationKeysText = role.Helm ? "W/S: tay chuông · A/D: lái · X: dừng · Chuột trái: bắn · F: rời" : "Chuột: ngắm · Chuột trái: bắn · Chuột phải: phóng to · F: rời";
+                    snap.StationKeysText = role.Helm ? Loc.Tr("W/S: tay chuông · A/D: lái · X: dừng · Chuột trái: bắn · F: rời") : Loc.Tr("Chuột: ngắm · Chuột trái: bắn · Chuột phải: phóng to · F: rời");
                 }
             }
 
@@ -992,7 +993,7 @@ namespace TenTides.NavalView
                 Visible = true,
                 IsMine = !string.IsNullOrEmpty(myTeam) && s.team == myTeam,
                 Team = s.team ?? "",
-                ClassName = NavalShips.Get(s.cls).Name,
+                ClassName = Loc.Tr(NavalShips.Get(s.cls).Name),
                 Hp = s.hp,
                 MaxHp = s.maxHp,
                 Sunk = s.sunk,

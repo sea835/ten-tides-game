@@ -8,6 +8,7 @@ using TenTides.Map;
 using TenTides.Net.Schema;
 using TenTides.Settings;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.DestructionView
 {
@@ -87,13 +88,13 @@ namespace TenTides.DestructionView
         {
             switch (kind)
             {
-                case "kill": return "Hạ gục";
-                case "headshot": return "Hạ gục bằng phát vào đầu";
-                case "capture": return "Chiếm cứ điểm";
-                case "resupply": return "Tiếp tế đạn";
-                case "repair": return "Sửa xe";
-                case "revive": return "Hồi sinh đồng đội";
-                case "vehicle": return "Phá huỷ xe địch";
+                case "kill": return Loc.Tr("Hạ gục");
+                case "headshot": return Loc.Tr("Hạ gục bằng phát vào đầu");
+                case "capture": return Loc.Tr("Chiếm cứ điểm");
+                case "resupply": return Loc.Tr("Tiếp tế đạn");
+                case "repair": return Loc.Tr("Sửa xe");
+                case "revive": return Loc.Tr("Hồi sinh đồng đội");
+                case "vehicle": return Loc.Tr("Phá huỷ xe địch");
                 default: return kind ?? "";
             }
         }
@@ -102,9 +103,9 @@ namespace TenTides.DestructionView
         {
             switch (kind)
             {
-                case StreakKind.Uav: return "UAV Trinh Sát";
-                case StreakKind.Artillery: return "Mưa Pháo Kích";
-                default: return "Hòm Tiếp Tế Siêu Cấp";
+                case StreakKind.Uav: return Loc.Tr("UAV Trinh Sát");
+                case StreakKind.Artillery: return Loc.Tr("Mưa Pháo Kích");
+                default: return Loc.Tr("Hòm Tiếp Tế Siêu Cấp");
             }
         }
 
@@ -112,9 +113,9 @@ namespace TenTides.DestructionView
         {
             switch (kind)
             {
-                case StreakKind.Uav: return "Cả đội thấy mọi kẻ địch trên bản đồ nhỏ trong 20 giây.";
-                case StreakKind.Artillery: return "Chấm toạ độ: 5 loạt đạn pháo dội xuống quanh khói đỏ.";
-                default: return "Thả dù giáp Juggernaut + Minigun hoặc tên lửa TOW dẫn đường.";
+                case StreakKind.Uav: return Loc.Tr("Cả đội thấy mọi kẻ địch trên bản đồ nhỏ trong 20 giây.");
+                case StreakKind.Artillery: return Loc.Tr("Chấm toạ độ: 5 loạt đạn pháo dội xuống quanh khói đỏ.");
+                default: return Loc.Tr("Thả dù giáp Juggernaut + Minigun hoặc tên lửa TOW dẫn đường.");
             }
         }
 

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.VehiclesView
 {
@@ -268,7 +269,7 @@ namespace TenTides.VehiclesView
                 if (showReload)
                 {
                     bool isCannonOrMortar = _snapshot.Kind == "tank" || _snapshot.Kind == "mortar";
-                    string rTitle = _snapshot.Kind == "tank" ? "Pháo 105mm" : _snapshot.Kind == "mortar" ? "Đạn cối" : "Đại liên M2";
+                    string rTitle = _snapshot.Kind == "tank" ? Loc.Tr("Pháo 105mm") : _snapshot.Kind == "mortar" ? Loc.Tr("Đạn cối") : Loc.Tr("Đại liên M2");
                     if (_reloadLabel != null && !string.Equals(_lastReloadTitle, rTitle, StringComparison.Ordinal))
                     {
                         _lastReloadTitle = rTitle;
@@ -282,7 +283,7 @@ namespace TenTides.VehiclesView
                         _reloadFill.style.width = Length.Percent(frac * 100f);
                     }
 
-                    string rText = !isCannonOrMortar ? "∞" : frac >= 0.999f ? "Sẵn sàng" : $"{Mathf.RoundToInt(frac * 100f)}%";
+                    string rText = !isCannonOrMortar ? "∞" : frac >= 0.999f ? Loc.Tr("Sẵn sàng") : $"{Mathf.RoundToInt(frac * 100f)}%";
                     if (_reloadText != null && !string.Equals(_lastReloadText, rText, StringComparison.Ordinal))
                     {
                         _lastReloadText = rText;
@@ -298,7 +299,7 @@ namespace TenTides.VehiclesView
                 _tracksWarn.style.display = broken ? DisplayStyle.Flex : DisplayStyle.None;
                 if (broken)
                 {
-                    _tracksWarn.text = $"⚠ Đứt xích — chỉ quay tại chỗ ({_snapshot.TracksSeconds}s)";
+                    _tracksWarn.text = Loc.Tr("⚠ Đứt xích — chỉ quay tại chỗ ({0}s)", _snapshot.TracksSeconds);
                 }
             }
 
@@ -316,7 +317,7 @@ namespace TenTides.VehiclesView
             if (_mortarInfoLabel != null)
             {
                 string info = _snapshot.Kind == "mortar"
-                    ? $"Góc ngẩng {_snapshot.MortarElevDeg:F1}° · Hướng {Mathf.RoundToInt(_snapshot.MortarBearingDeg)}° · Tầm {Mathf.RoundToInt(_snapshot.MortarRangeMeters)} m · Bay {_snapshot.MortarFlightSec:F1} s"
+                    ? Loc.Tr("Góc ngẩng {0}° · Hướng {1}° · Tầm {2} m · Bay {3} s", _snapshot.MortarElevDeg.ToString("F1"), Mathf.RoundToInt(_snapshot.MortarBearingDeg), Mathf.RoundToInt(_snapshot.MortarRangeMeters), _snapshot.MortarFlightSec.ToString("F1"))
                     : "";
                 if (!string.Equals(_lastMortarInfo, info, StringComparison.Ordinal))
                 {

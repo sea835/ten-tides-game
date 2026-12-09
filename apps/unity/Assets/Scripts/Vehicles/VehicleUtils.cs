@@ -6,6 +6,7 @@ using TenTides.Core.Vehicles;
 using TenTides.Map;
 using TenTides.Net.Schema;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.VehiclesView
 {
@@ -92,12 +93,12 @@ namespace TenTides.VehiclesView
         {
             switch (NormalizeKind(kind))
             {
-                case "jeep": return "Xe trinh sát";
-                case "boat": return "Thuyền tuần tra";
-                case "rhib": return "Xuồng cao tốc";
-                case "hmg_nest": return "Ổ đại liên";
-                case "mortar": return "Cối 82mm";
-                default: return "Xe tăng";
+                case "jeep": return Loc.Tr("Xe trinh sát");
+                case "boat": return Loc.Tr("Thuyền tuần tra");
+                case "rhib": return Loc.Tr("Xuồng cao tốc");
+                case "hmg_nest": return Loc.Tr("Ổ đại liên");
+                case "mortar": return Loc.Tr("Cối 82mm");
+                default: return Loc.Tr("Xe tăng");
             }
         }
 
@@ -105,12 +106,12 @@ namespace TenTides.VehiclesView
         {
             switch (NormalizeKind(kind))
             {
-                case "jeep": return new[] { "Lái xe", "Phụ xe", "Xạ thủ", "Ghế sau" };
-                case "boat": return new[] { "Lái thuyền", "Xạ thủ mũi", "Mạn phải", "Mạn trái", "Khoang sau" };
-                case "rhib": return new[] { "Lái xuồng", "Xạ thủ mũi", "Mạn phải", "Mạn trái" };
-                case "hmg_nest": return new[] { "Xạ thủ đại liên" };
-                case "mortar": return new[] { "Pháo thủ cối" };
-                default: return new[] { "Chỉ huy & Pháo thủ" };
+                case "jeep": return new[] { Loc.Tr("Lái xe"), Loc.Tr("Phụ xe"), Loc.Tr("Xạ thủ"), Loc.Tr("Ghế sau") };
+                case "boat": return new[] { Loc.Tr("Lái thuyền"), Loc.Tr("Xạ thủ mũi"), Loc.Tr("Mạn phải"), Loc.Tr("Mạn trái"), Loc.Tr("Khoang sau") };
+                case "rhib": return new[] { Loc.Tr("Lái xuồng"), Loc.Tr("Xạ thủ mũi"), Loc.Tr("Mạn phải"), Loc.Tr("Mạn trái") };
+                case "hmg_nest": return new[] { Loc.Tr("Xạ thủ đại liên") };
+                case "mortar": return new[] { Loc.Tr("Pháo thủ cối") };
+                default: return new[] { Loc.Tr("Chỉ huy & Pháo thủ") };
             }
         }
 
@@ -118,13 +119,13 @@ namespace TenTides.VehiclesView
         {
             switch (NormalizeKind(kind))
             {
-                case "hmg_nest": return "Vào ổ đại liên";
-                case "mortar": return "Vào vị trí cối 82mm";
-                case "tank": return "Lên xe tăng";
+                case "hmg_nest": return Loc.Tr("Vào ổ đại liên");
+                case "mortar": return Loc.Tr("Vào vị trí cối 82mm");
+                case "tank": return Loc.Tr("Lên xe tăng");
                 default:
                     string[] names = SeatNames(kind);
                     string seatName = seatIndex >= 0 && seatIndex < names.Length ? names[seatIndex] : "";
-                    return string.IsNullOrEmpty(seatName) ? DisplayName(kind) : $"Lên {DisplayName(kind).ToLowerInvariant()} · {seatName}";
+                    return string.IsNullOrEmpty(seatName) ? DisplayName(kind) : Loc.Tr("Lên {0} · {1}", DisplayName(kind).ToLowerInvariant(), seatName);
             }
         }
 

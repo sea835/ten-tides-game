@@ -3580,3 +3580,1042 @@ MonoBehaviour:
       skin"
     en: Swap sights, muzzles, mags, skin paint
     source: apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:49
+  - key: hud.comms.lootHere0
+    vi: "\u1EDE \u0111\xE2y c\xF3 {0}!"
+    en: 'Loot here: {0}!'
+    source: apps/unity/Assets/Scripts/Comms/CommsUtils.cs:310
+  - key: core.comms.moveHere
+    vi: "Di chuy\u1EC3n t\u1EDBi \u0111\xE2y!"
+    en: Move here!
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:65
+  - key: core.comms.enemySpotted
+    vi: "Ph\xE1t hi\u1EC7n \u0111\u1ECBch!"
+    en: Enemy spotted!
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:66
+  - key: core.comms.danger
+    vi: "Nguy hi\u1EC3m!"
+    en: Danger!
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:67
+  - key: core.comms.scout
+    vi: "Trinh s\xE1t"
+    en: Scout
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:68
+  - key: core.comms.lootHere
+    vi: "\u1EDE \u0111\xE2y c\xF3 \u0111\u1ED3!"
+    en: Loot here!
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:69
+  - key: core.comms.attack
+    vi: "T\u1EA5n c\xF4ng"
+    en: Attack
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:70
+  - key: core.comms.defend
+    vi: "Ph\xF2ng th\u1EE7"
+    en: Defend
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:71
+  - key: core.comms.onMyWay
+    vi: "\u0110ang t\u1EDBi"
+    en: On my way
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:72
+  - key: core.comms.needArmor
+    vi: "C\u1EA7n gi\xE1p"
+    en: Need armor
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:73
+  - key: core.comms.enemyInSight
+    vi: "Nh\xECn th\u1EA5y \u0111\u1ECBch"
+    en: Enemy in sight
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:74
+  - key: core.comms.watchOut
+    vi: "C\u1EA9n th\u1EADn"
+    en: Watch out
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:75
+  - key: core.comms.needBackup
+    vi: "C\u1EA7n h\u1ED7 tr\u1EE3"
+    en: Need backup
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:81
+  - key: core.comms.needAmmo
+    vi: "C\u1EA7n \u0111\u1EA1n"
+    en: Need ammo
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:82
+  - key: core.comms.needMedic
+    vi: "C\u1EA7n y t\u1EBF"
+    en: Need medic
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:83
+  - key: core.comms.attackThePoint
+    vi: "T\u1EA5n c\xF4ng c\u1EE9 \u0111i\u1EC3m"
+    en: Attack the point
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:84
+  - key: core.comms.defendThePoint
+    vi: "Ph\xF2ng th\u1EE7 c\u1EE9 \u0111i\u1EC3m"
+    en: Defend the point
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:85
+  - key: core.comms.rogerUnderstood
+    vi: "R\xF5 / \u0110\xE3 hi\u1EC3u"
+    en: Roger / Understood
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:86
+  - key: core.comms.fallBack
+    vi: "R\xFAt lui"
+    en: Fall back
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:87
+  - key: core.comms.thanks
+    vi: "C\u1EA3m \u01A1n"
+    en: Thanks
+    source: apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:88
+  - key: core.streak.triple
+    vi: "H\u1EA1 ba"
+    en: Triple
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:36
+  - key: core.streak.chain
+    vi: "Li\xEAn ho\xE0n"
+    en: Chain
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:37
+  - key: core.streak.rampage0Kills
+    vi: "Cu\u1ED3ng s\xE1t \xB7 {0} m\u1EA1ng"
+    en: "Rampage \xB7 {0} kills"
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:38
+  - key: core.streak.unstoppable
+    vi: "KH\xD4NG TH\u1EC2 C\u1EA2N PH\xC1"
+    en: UNSTOPPABLE
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:45
+  - key: core.streak.unstoppableLife
+    vi: "Unstoppable \xB7 5 m\u1EA1ng kh\xF4ng ch\u1EBFt"
+    en: "Unstoppable \xB7 5 kills without dying"
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:45
+  - key: core.streak.godlike
+    vi: "B\u1EA4T KH\u1EA2 CHI\u1EBEN B\u1EA0I"
+    en: GODLIKE
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:46
+  - key: core.streak.godlikeLife
+    vi: "Godlike \xB7 10 m\u1EA1ng kh\xF4ng ch\u1EBFt"
+    en: "Godlike \xB7 10 kills without dying"
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:46
+  - key: core.streak.legendary
+    vi: "HUY\u1EC0N THO\u1EA0I"
+    en: LEGENDARY
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+  - key: core.streak.legendaryLife
+    vi: "Legendary \xB7 {0} m\u1EA1ng kh\xF4ng ch\u1EBFt"
+    en: "Legendary \xB7 {0} kills without dying"
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+  - key: core.streak.coordinatesAreOutsideThe
+    vi: "To\u1EA1 \u0111\u1ED9 n\u1EB1m ngo\xE0i b\u1EA3n \u0111\u1ED3."
+    en: Coordinates are outside the map.
+    source: apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:225
+  - key: core.streak.yourTeamSUav
+    vi: "UAV c\u1EE7a phe m\xECnh \u0111ang bay."
+    en: Your team's UAV is already flying.
+    source: apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:246
+  - key: core.streak.tooCloseToYour
+    vi: "Qu\xE1 g\u1EA7n v\u1ECB tr\xED c\u1EE7a m\xECnh (t\u1ED1i thi\u1EC3u {0}
+      m)."
+    en: Too close to your position (minimum {0} m).
+    source: apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:260
+  - key: core.streak.dropPointTooFar
+    vi: "Ch\u1ED7 th\u1EA3 qu\xE1 xa (t\u1ED1i \u0111a {0} m)."
+    en: Drop point too far (maximum {0} m).
+    source: apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:289
+  - key: core.streak.noFreeSpaceTo
+    vi: "Kh\xF4ng c\xF3 ch\u1ED7 tr\u1ED1ng \u0111\u1EC3 th\u1EA3 d\xF9 \u1EDF \u0111\xF3."
+    en: No free space to air-drop there.
+    source: apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:297
+  - key: core.gadget.leftClickSprint25
+    vi: "Chu\u1ED9t tr\xE1i: ch\u1EA1y nhanh +25% trong 10 gi\xE2y"
+    en: 'Left click: sprint +25% for 10 seconds'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:42
+  - key: core.gadget.leftClickFireA
+    vi: "Chu\u1ED9t tr\xE1i: b\u1EAFn l\u1EF1u \u0111\u1EA1n 40 mm theo \u0111\u01B0\u1EDDng
+      cong, ph\xE1 t\u01B0\u1EDDng ~50 m"
+    en: 'Left click: fire a 40 mm grenade in an arc, breaks walls up to ~50 m'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:43
+  - key: core.gadget.binoculars
+    vi: "\u1ED0ng nh\xF2m"
+    en: Binoculars
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:44
+  - key: core.gadget.rightClickLookFar
+    vi: "Chu\u1ED9t ph\u1EA3i: nh\xECn xa \xB7 chu\u1ED9t tr\xE1i: \u0111\xE1nh d\u1EA5u
+      \u0111\u1ECBch, xe cho c\u1EA3 \u0111\u1ED9i 15 gi\xE2y"
+    en: "Right click: look far \xB7 left click: mark enemies and vehicles for the
+      team for 15 seconds"
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:44
+  - key: core.gadget.ammoBox
+    vi: "H\u1ED9p ti\u1EBFp \u0111\u1EA1n"
+    en: Ammo box
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:45
+  - key: core.gadget.leftClickPlaceIt
+    vi: "Chu\u1ED9t tr\xE1i: \u0111\u1EB7t xu\u1ED1ng, \u0111\u1ED3ng \u0111\u1ED9i
+      \u0111\u1EE9ng g\u1EA7n \u0111\u01B0\u1EE3c n\u1EA1p \u0111\u1EA1n, l\u1EF1u
+      \u0111\u1EA1n d\u1EA7n; ai d\u01B0\u1EDBi 70 m\xE1u trong 4 m, ng\u1EEBng giao
+      tranh 2 s th\xEC \u0111\u01B0\u1EE3c h\u1ED3i +10 m\xE1u/gi\xE2y (t\u1EDBi
+      70)"
+    en: 'Left click: place it down. Nearby teammates slowly get ammo and grenades
+      back; anyone under 70 HP within 4 m who stays out of combat for 2 s heals +10
+      HP/s (up to 70)'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:45
+  - key: core.gadget.sandbagWall
+    vi: "B\u1EDD bao c\xE1t"
+    en: Sandbag wall
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:46
+  - key: core.gadget.leftClickBuildBulletproof
+    vi: "Chu\u1ED9t tr\xE1i: d\u1EF1ng c\xF4ng s\u1EF1 ch\u1EAFn \u0111\u1EA1n tr\u01B0\u1EDBc
+      m\u1EB7t (b\u1ECB b\u1EAFn, n\u1ED5 th\xEC v\u1EE1)"
+    en: 'Left click: build bulletproof cover in front of you (breaks when shot or
+      blown up)'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:46
+  - key: core.gadget.repairWrench
+    vi: "M\u1ECF l\u1EBFt s\u1EEDa xe"
+    en: Repair wrench
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:47
+  - key: core.gadget.holdLeftClickNext
+    vi: "Gi\u1EEF chu\u1ED9t tr\xE1i c\u1EA1nh xe phe m\xECnh b\u1ECB h\u01B0 \u0111\u1EC3
+      s\u1EEDa"
+    en: Hold left click next to a damaged friendly vehicle to repair it
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:47
+  - key: core.gadget.leftClickBuryA
+    vi: "Chu\u1ED9t tr\xE1i: ch\xF4n m\xECn, ch\u1EC9 n\u1ED5 khi xe \u0111\u1ECBch
+      c\xE1n qua"
+    en: 'Left click: bury a mine that only explodes when an enemy vehicle drives
+      over it'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:48
+  - key: core.gadget.m416AkmScarL
+    vi: "M416 / AKM / SCAR-L \xB7 Adrenaline, ph\xF3ng l\u1EF1u M203"
+    en: "M416 / AKM / SCAR-L \xB7 Adrenaline, M203 grenade launcher"
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:63
+  - key: core.gadget.kar98kSksAwmWith
+    vi: "Kar98k / SKS / AWM \u1ED1ng 4x\u201320x \xB7 Ghillie, \u1ED1ng nh\xF2m"
+    en: "Kar98k / SKS / AWM with 4x\u201320x scope \xB7 Ghillie, binoculars"
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:70
+  - key: core.gadget.m249Dp28Ammo
+    vi: "M249 / DP-28 \xB7 H\u1ED9p ti\u1EBFp \u0111\u1EA1n (ki\xEAm h\u1ED3i m\xE1u
+      \u0111\u1ED3ng \u0111\u1ED9i t\u1EDBi 70), b\u1EDD bao c\xE1t"
+    en: "M249 / DP-28 \xB7 Ammo box (also heals teammates up to 70), sandbag wall"
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:77
+  - key: core.gadget.vectorUmp45Rpg7
+    vi: "Vector / UMP45 + RPG-7 (ho\u1EB7c IGLA ph\xF2ng kh\xF4ng) \xB7 M\u1ECF l\u1EBFt
+      s\u1EEDa xe, m\xECn ch\u1ED1ng t\u0103ng"
+    en: "Vector / UMP45 + RPG-7 (or IGLA anti-air) \xB7 Repair wrench, anti-tank
+      mine"
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:84
+  - key: core.camp.theCampAlreadyHas
+    vi: "Tr\u1EA1i \u0111\xE3 qu\xE1 nhi\u1EC1u c\xF4ng tr\xECnh."
+    en: The camp already has too many structures.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:163
+  - key: core.camp.tooHigh
+    vi: "Cao qu\xE1 r\u1ED3i."
+    en: Too high.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:164
+  - key: core.camp.tooFarFromThe
+    vi: "Qu\xE1 xa l\u1EEDa tr\u1EA1i."
+    en: Too far from the campfire.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:168
+  - key: core.camp.tooCloseToThe
+    vi: "S\xE1t \u0111\u1ED1ng l\u1EEDa qu\xE1, ch\xE1y nh\xE0 m\u1EA5t."
+    en: Too close to the fire, it would burn down.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:173
+  - key: core.camp.thereIsAlreadyA
+    vi: "\u0110\xE3 c\xF3 s\xE0n \u1EDF \u0111\xE2y."
+    en: There is already a floor here.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:183
+  - key: core.camp.blockedByTheStairs
+    vi: "V\u01B0\u1EDBng c\u1EA7u thang b\xEAn d\u01B0\u1EDBi."
+    en: Blocked by the stairs below.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:186
+  - key: core.camp.nothingToSupportIt
+    vi: "Kh\xF4ng c\xF3 g\xEC \u0111\u1EE1: c\u1EA7n th\xE1p canh, hai v\xE1ch b\xEAn
+      d\u01B0\u1EDBi, hay s\xE0n k\u1EC1 b\xEAn."
+    en: 'Nothing to support it: needs a watchtower, two walls below, or an adjacent
+      floor.'
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:195
+  - key: core.camp.thereIsAlreadyA2
+    vi: "\u0110\xE3 c\xF3 v\xE1ch \u1EDF \u0111\xE2y."
+    en: There is already a wall here.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:200
+  - key: core.camp.blockedByATree
+    vi: "V\u01B0\u1EDBng c\xE2y, nh\xE0 hay n\u01B0\u1EDBc. D\u1ECDn ch\u1ED7 \u0111\xE3."
+    en: Blocked by a tree, building or water. Clear the spot first.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:205
+  - key: core.camp.wallsMustBeBuilt
+    vi: "V\xE1ch ph\u1EA3i d\u1EF1ng tr\xEAn s\xE0n."
+    en: Walls must be built on a floor.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:206
+  - key: core.camp.thereIsAlreadyA3
+    vi: "Ch\u1ED7 n\xE0y \u0111\xE3 c\xF3 c\u1EA7u thang hay th\xE1p."
+    en: There is already a staircase or tower here.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:211
+  - key: core.camp.thereIsAlreadyA4
+    vi: "\u0110\xE3 c\xF3 s\xE0n \u1EDF t\u1EA7ng tr\xEAn."
+    en: There is already a floor on the level above.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:212
+  - key: core.camp.mustBePlacedOn
+    vi: "Ph\u1EA3i \u0111\u1EB7t tr\xEAn s\xE0n."
+    en: Must be placed on a floor.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:214
+  - key: core.camp.theGroundIsToo
+    vi: "\u0110\u1EA5t d\u1ED1c qu\xE1."
+    en: The ground is too steep.
+    source: apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:223
+  - key: core.naval.x406MmMainGuns
+    vi: "Ph\xE1o ch\xEDnh 406 ly"
+    en: 406 mm main guns
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:25
+  - key: core.naval.x127MmGuns
+    vi: "Ph\xE1o 127 ly"
+    en: 127 mm guns
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:26
+  - key: core.naval.x40MmAntiAir
+    vi: "Ph\xE1o ph\xF2ng kh\xF4ng 40 ly"
+    en: 40 mm anti-air guns
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:27
+  - key: core.naval.torpedo
+    vi: "Ng\u01B0 l\xF4i"
+    en: Torpedo
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:77
+  - key: core.naval.guidedTorpedo
+    vi: "Ng\u01B0 l\xF4i d\u1EABn \u0111\u01B0\u1EDDng"
+    en: Guided torpedo
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:78
+  - key: core.naval.antiShipMissile
+    vi: "T\xEAn l\u1EEDa ch\u1ED1ng h\u1EA1m"
+    en: Anti-ship missile
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:30
+  - key: core.naval.depthCharge
+    vi: "Bom ch\xECm"
+    en: Depth charge
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:80
+  - key: core.naval.decoy
+    vi: "M\u1ED3i nh\u1EED"
+    en: Decoy
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:81
+  - key: core.naval.x20MmAircraftCannon
+    vi: "Ph\xE1o m\xE1y bay 20 ly"
+    en: 20 mm aircraft cannon
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:33
+  - key: core.naval.aircraftRocket
+    vi: "Rocket m\xE1y bay"
+    en: Aircraft rocket
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:35
+  - key: core.naval.bowCompartment
+    vi: "Khoang m\u0169i"
+    en: Bow compartment
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:245
+  - key: core.naval.midshipCompartment
+    vi: "Khoang gi\u1EEFa"
+    en: Midship compartment
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:246
+  - key: core.naval.sternCompartment
+    vi: "Khoang \u0111u\xF4i"
+    en: Stern compartment
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:247
+  - key: core.naval.bridge
+    vi: "C\u1EA7u ch\u1EC9 huy"
+    en: Bridge
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:396
+  - key: core.naval.engineRoom
+    vi: "Bu\u1ED3ng m\xE1y"
+    en: Engine room
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:397
+  - key: core.naval.radar
+    vi: "Ra-\u0111a"
+    en: Radar
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:398
+  - key: core.naval.turret0
+    vi: "Th\xE1p ph\xE1o {0}"
+    en: Turret {0}
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:399
+  - key: core.naval.portTorpedoTube
+    vi: "\u1ED0ng ph\xF3ng ng\u01B0 l\xF4i tr\xE1i"
+    en: Port torpedo tube
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:403
+  - key: core.naval.starboardTorpedoTube
+    vi: "\u1ED0ng ph\xF3ng ng\u01B0 l\xF4i ph\u1EA3i"
+    en: Starboard torpedo tube
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:404
+  - key: core.naval.battleship
+    vi: "Thi\u1EBFt gi\xE1p h\u1EA1m"
+    en: Battleship
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:409
+  - key: core.naval.x170MLongAnd
+    vi: "D\xE0i 170 m, m\xE1u tr\xE2u, ba th\xE1p ph\xE1o ch\xEDnh 406 ly (m\u1ED7i
+      th\xE1p ba n\xF2ng) b\u1EAFn xa nh\u1EA5t, s\xE1u \u1ED5 ph\xF2ng kh\xF4ng,
+      ng\u01B0 l\xF4i hai m\u1EA1n. Ch\u1EADm, quay ch\u1EADm."
+    en: 170 m long and very tough, with three 406 mm main turrets (three barrels
+      each) that shoot the farthest, six anti-air mounts and torpedoes on both sides.
+      Slow, and turns slowly.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:410
+  - key: core.naval.steerTheShipW
+    vi: "L\xE1i t\xE0u (W/S t\u1ED1c \u0111\u1ED9, A/D b\u1EBB l\xE1i), b\u1EAFn
+      ng\u01B0 l\xF4i hai m\u1EA1n (chu\u1ED9t tr\xE1i)."
+    en: Steer the ship (W/S speed, A/D rudder) and fire torpedoes from both sides
+      (left click).
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:422
+  - key: core.naval.chiefGunner
+    vi: "Ph\xE1o th\u1EE7 ch\xEDnh"
+    en: Chief gunner
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:423
+  - key: core.naval.threeMainTurretsAim
+    vi: "Ba th\xE1p ph\xE1o ch\xEDnh: ng\u1EAFm v\xE0o m\u1EB7t bi\u1EC3n, m\xE1y
+      t\u1EF1 t\xEDnh g\xF3c n\xE2ng; chu\u1ED9t tr\xE1i b\u1EAFn lo\u1EA1t."
+    en: 'Three main turrets: aim at the sea surface and the computer works out the
+      elevation; left click fires a salvo.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:423
+  - key: core.naval.antiAir
+    vi: "Ph\xF2ng kh\xF4ng"
+    en: Anti-air
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:76
+  - key: core.naval.sixAntiAirGuns
+    vi: "S\xE1u \u1ED5 ph\xE1o ph\xF2ng kh\xF4ng: b\u1EAFn m\xE1y bay, t\xEAn l\u1EEDa,
+      l\xEDnh tr\xEAn boong t\xE0u \u0111\u1ECBch."
+    en: 'Six anti-air guns: shoot aircraft, missiles and soldiers on enemy decks.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:424
+  - key: core.naval.bowTurret
+    vi: "Th\xE1p ph\xE1o m\u0169i"
+    en: Bow turret
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:495
+  - key: core.naval.sternTurret
+    vi: "Th\xE1p ph\xE1o \u0111u\xF4i"
+    en: Stern turret
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:496
+  - key: core.naval.aftTurret
+    vi: "Th\xE1p ph\xE1o sau"
+    en: Aft turret
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:497
+  - key: core.naval.torpedoTubes
+    vi: "\u1ED0ng ph\xF3ng ng\u01B0 l\xF4i"
+    en: Torpedo tubes
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:498
+  - key: core.naval.depthChargeRack
+    vi: "Gi\xE1 bom ch\xECm"
+    en: Depth charge rack
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:499
+  - key: core.naval.destroyer
+    vi: "T\xE0u khu tr\u1EE5c"
+    en: Destroyer
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:505
+  - key: core.naval.likeAScaledDown
+    vi: "Nh\u01B0 thi\u1EBFt gi\xE1p h\u1EA1m thu nh\u1ECF: ba th\xE1p ph\xE1o 127
+      ly b\u1EAFn nhanh (s\xE1t th\u01B0\u01A1ng th\u1EA5p h\u01A1n), ng\u01B0 l\xF4i
+      b\u1ED1n \u1ED1ng, bom ch\xECm di\u1EC7t t\xE0u ng\u1EA7m. Nhanh, quay g\u1EAFt,
+      m\xE1u m\u1ECFng."
+    en: 'Like a scaled-down battleship: three fast-firing 127 mm turrets (less damage),
+      four-tube torpedoes, and depth charges to kill submarines. Fast and agile,
+      but fragile.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:506
+  - key: core.naval.steerTheShipFire
+    vi: "L\xE1i t\xE0u, b\u1EAFn ng\u01B0 l\xF4i (chu\u1ED9t tr\xE1i), n\xE9m bom
+      ch\xECm v\xE0o t\xE0u ng\u1EA7m g\u1EA7n (chu\u1ED9t ph\u1EA3i)."
+    en: Steer the ship, fire torpedoes (left click) and drop depth charges on nearby
+      submarines (right click).
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:518
+  - key: core.naval.gunner
+    vi: "Ph\xE1o th\u1EE7"
+    en: Gunner
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:519
+  - key: core.naval.three127MmTurrets
+    vi: "Ba th\xE1p ph\xE1o 127 ly: ng\u1EAFm m\u1EB7t bi\u1EC3n, chu\u1ED9t tr\xE1i
+      b\u1EAFn."
+    en: 'Three 127 mm turrets: aim at the sea surface, left click to fire.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:519
+  - key: core.naval.threeAntiAirMounts
+    vi: "Ba \u1ED5 ph\xF2ng kh\xF4ng: m\xE1y bay, t\xEAn l\u1EEDa, l\xEDnh tr\xEAn
+      boong \u0111\u1ECBch."
+    en: 'Three anti-air mounts: aircraft, missiles and soldiers on enemy decks.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:520
+  - key: core.naval.bowLaunchCell
+    vi: "Gi\u1EBFng ph\xF3ng m\u0169i"
+    en: Bow launch cell
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:604
+  - key: core.naval.sternLaunchCell
+    vi: "Gi\u1EBFng ph\xF3ng \u0111u\xF4i"
+    en: Stern launch cell
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:605
+  - key: core.naval.decoyLauncher
+    vi: "\u1ED0ng ph\xF3ng m\u1ED3i nh\u1EED"
+    en: Decoy launcher
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:606
+  - key: core.naval.missileShip
+    vi: "T\xE0u t\xEAn l\u1EEDa"
+    en: Missile ship
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:612
+  - key: core.naval.twoClustersOfAnti
+    vi: "Hai c\u1EE5m gi\u1EBFng ph\xF3ng t\xEAn l\u1EEDa ch\u1ED1ng h\u1EA1m: ng\u01B0\u1EDDi
+      ph\xF3ng nh\xECn t\u1EEB \u0111\u1EA7u t\xEAn l\u1EEDa, t\u1EF1 l\xE1i v\xE0o
+      m\u1EE5c ti\xEAu (t\xEAn l\u1EEDa bay ch\u1EADm, ph\xF2ng kh\xF4ng b\u1EAFn
+      h\u1EA1 \u0111\u01B0\u1EE3c). Hoa ti\xEAu l\xE1i t\xE0u, ph\xF3ng m\u1ED3i
+      nh\u1EED, ra-\u0111a soi t\xE0u ng\u1EA7m."
+    en: 'Two clusters of anti-ship missile cells: the shooter watches from the missile''s
+      nose and steers it onto the target (missiles are slow and anti-air can shoot
+      them down). The navigator steers the ship, fires decoys and uses radar to spot
+      submarines.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:613
+  - key: core.naval.navigator
+    vi: "Hoa ti\xEAu"
+    en: Navigator
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:625
+  - key: core.naval.steerTheShipRight
+    vi: "L\xE1i t\xE0u; chu\u1ED9t ph\u1EA3i ph\xF3ng m\u1ED3i nh\u1EED (l\u1EEBa
+      t\xEAn l\u1EEDa, ng\u01B0 l\xF4i \u0111\u1ECBch); ra-\u0111a soi t\xE0u ng\u1EA7m
+      trong 450 m."
+    en: Steer the ship; right click fires a decoy (fools enemy missiles and torpedoes);
+      radar spots submarines within 450 m.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:625
+  - key: core.naval.missileOfficer
+    vi: "S\u0129 quan t\xEAn l\u1EEDa"
+    en: Missile officer
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:626
+  - key: core.naval.leftClickLaunchesA
+    vi: "Chu\u1ED9t tr\xE1i ph\xF3ng t\xEAn l\u1EEDa, nh\xECn t\u1EEB \u0111\u1EA7u
+      t\xEAn l\u1EEDa, r\xEA chu\u1ED9t l\xE1i v\xE0o t\xE0u \u0111\u1ECBch. Tr\xE1nh
+      l\u01B0\u1EDBi ph\xF2ng kh\xF4ng."
+    en: Left click launches a missile; you see from its nose, move the mouse to steer
+      it into an enemy ship. Avoid the anti-air net.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:626
+  - key: core.naval.threeRapidFireGuns
+    vi: "Ba \u1ED5 ph\xE1o b\u1EAFn nhanh: m\xE1y bay, t\xEAn l\u1EEDa, l\xEDnh tr\xEAn
+      boong \u0111\u1ECBch."
+    en: 'Three rapid-fire guns: aircraft, missiles and soldiers on enemy decks.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:627
+  - key: core.naval.commandIsland
+    vi: "\u0110\u1EA3o ch\u1EC9 huy"
+    en: Command island
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:742
+  - key: core.naval.catapult
+    vi: "M\xE1y ph\xF3ng"
+    en: Catapult
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:745
+  - key: core.naval.aircraftCarrier
+    vi: "T\xE0u s\xE2n bay"
+    en: Aircraft carrier
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:753
+  - key: core.naval.x220MLongThe
+    vi: "D\xE0i 220 m. Phi c\xF4ng c\u1EA5t c\xE1nh ti\xEAm k\xEDch bom t\u1EEB s\xE0n
+      bay (s\xFAng 20 ly, ba qu\u1EA3 bom 500 kg, bay s\xE1t t\xE0u m\u1EB9 \u0111\u1EC3
+      n\u1EA1p l\u1EA1i). S\xE1u \u1ED5 s\xFAng ph\xF2ng kh\xF4ng. Thuy\u1EC1n tr\u01B0\u1EDFng
+      l\xE1i t\xE0u, b\u1EAFn ng\u01B0 l\xF4i."
+    en: 220 m long. The pilot takes off in a fighter-bomber from the flight deck
+      (20 mm cannon, three 500 kg bombs, fly close to the carrier to rearm). Six
+      anti-air gun mounts. The captain steers the ship and fires torpedoes.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:754
+  - key: core.naval.pilot
+    vi: "Phi c\xF4ng"
+    en: Pilot
+    source: apps/unity/Assets/Scripts/Air/AirGeometry.cs:25
+  - key: core.naval.standAtTheCatapult
+    vi: "\u0110\u1EE9ng \u1EDF m\xE1y ph\xF3ng, chu\u1ED9t tr\xE1i c\u1EA5t c\xE1nh
+      c\u1EA3 phi \u0111\u1ED9i. Bay theo h\u01B0\u1EDBng chu\u1ED9t, W/S ga, chu\u1ED9t
+      tr\xE1i s\xFAng; 1\u20134 ch\u1ECDn bom, bom ch\xF9m, ng\u01B0 l\xF4i, rocket,
+      chu\u1ED9t ph\u1EA3i th\u1EA3 / b\u1EAFn; F b\u1ECF m\xE1y bay."
+    en: "Stand at the catapult and left click to launch the whole squadron. Fly toward
+      the mouse, W/S throttle, left click for the cannon; 1\u20134 select bomb, cluster
+      bomb, torpedo, rocket; right click drops / fires; F abandons the aircraft."
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:767
+  - key: core.naval.sixAntiAirMachine
+    vi: "S\xE1u \u1ED5 s\xFAng m\xE1y ph\xF2ng kh\xF4ng: b\u1EAFn m\xE1y bay, t\xEAn
+      l\u1EEDa, l\xEDnh tr\xEAn boong \u0111\u1ECBch."
+    en: 'Six anti-air machine gun mounts: shoot aircraft, missiles and soldiers on
+      enemy decks.'
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:768
+  - key: core.naval.conningTower
+    vi: "Th\xE1p ch\u1EC9 huy"
+    en: Conning tower
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:810
+  - key: core.naval.periscope
+    vi: "K\xEDnh ti\u1EC1m v\u1ECDng"
+    en: Periscope
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:812
+  - key: core.naval.bowTorpedoTube
+    vi: "\u1ED0ng ng\u01B0 l\xF4i m\u0169i"
+    en: Bow torpedo tube
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:813
+  - key: core.naval.bowGuidedTube
+    vi: "\u1ED0ng d\u1EABn \u0111\u01B0\u1EDDng m\u0169i"
+    en: Bow guided tube
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:814
+  - key: core.naval.sternGuidedTube
+    vi: "\u1ED0ng d\u1EABn \u0111\u01B0\u1EDDng \u0111u\xF4i"
+    en: Stern guided tube
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:815
+  - key: core.naval.submarine
+    vi: "T\xE0u ng\u1EA7m"
+    en: Submarine
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:820
+  - key: core.naval.diveCToHide
+    vi: "L\u1EB7n (C) \u0111\u1EC3 t\xE0ng h\xECnh, tr\xE1nh ph\xE1o v\xE0 t\xEAn
+      l\u1EEDa (ch\u1EC9 ng\u01B0 l\xF4i, bom ch\xECm, \u0111\u1EA1n n\u1ED5 s\xE1t
+      m\u1EDBi tr\xFAng); d\u01B0\u1EE1ng kh\xED c\xF3 h\u1EA1n. Hai s\u0129 quan
+      ng\u01B0 l\xF4i d\u1EABn \u0111\u01B0\u1EDDng l\xE1i ng\u01B0 l\xF4i b\u1EB1ng
+      chu\u1ED9t; thuy\u1EC1n tr\u01B0\u1EDFng ng\u1EAFm k\xEDnh ti\u1EC1m v\u1ECDng
+      b\u1EAFn ng\u01B0 l\xF4i th\u1EB3ng."
+    en: Dive (C) to hide and avoid guns and missiles (only torpedoes, depth charges
+      and close explosions can hit you); oxygen is limited. Two guided-torpedo officers
+      steer torpedoes with the mouse; the captain aims through the periscope and
+      fires straight torpedoes.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:821
+  - key: core.naval.steerTheShipC
+    vi: "L\xE1i t\xE0u, C l\u1EB7n / n\u1ED5i, ng\u1EAFm k\xEDnh ti\u1EC1m v\u1ECDng
+      b\u1EAFn hai ng\u01B0 l\xF4i m\u0169i (chu\u1ED9t tr\xE1i)."
+    en: Steer the ship, C to dive / surface, aim through the periscope and fire the
+      two bow torpedoes (left click).
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:833
+  - key: core.naval.bowTorpedoOfficer
+    vi: "S\u0129 quan ng\u01B0 l\xF4i m\u0169i"
+    en: Bow torpedo officer
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:834
+  - key: core.naval.leftClickLaunchesA2
+    vi: "Chu\u1ED9t tr\xE1i ph\xF3ng ng\u01B0 l\xF4i d\u1EABn \u0111\u01B0\u1EDDng,
+      r\xEA chu\u1ED9t l\xE1i theo m\u1EE5c ti\xEAu."
+    en: Left click launches a guided torpedo; move the mouse to steer it onto the
+      target.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:834
+  - key: core.naval.sternTorpedoOfficer
+    vi: "S\u0129 quan ng\u01B0 l\xF4i \u0111u\xF4i"
+    en: Stern torpedo officer
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:835
+  - key: core.naval.leftClickLaunchesA3
+    vi: "Chu\u1ED9t tr\xE1i ph\xF3ng ng\u01B0 l\xF4i d\u1EABn \u0111\u01B0\u1EDDng
+      t\u1EEB \u0111u\xF4i, r\xEA chu\u1ED9t l\xE1i theo m\u1EE5c ti\xEAu."
+    en: Left click launches a guided torpedo from the stern; move the mouse to steer
+      it onto the target.
+    source: apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:835
+  - key: core.loadout.youDonTHave
+    vi: "Kh\xF4ng c\xF3 kh\u1EA9u s\xFAng n\xE0y."
+    en: You don't have this gun.
+    source: apps/unity/Assets/Scripts/Core/Weapons/Loadout.cs:60
+  - key: core.loadout.x01CannotBe
+    vi: "{0}: \"{1}\" kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c l\xEAn kh\u1EA9u n\xE0y."
+    en: '{0}: "{1}" cannot be fitted to this gun.'
+    source: apps/unity/Assets/Scripts/Core/Weapons/Loadout.cs:71
+  - key: hud.gadget.key0DrawGadget
+    vi: "Ph\xEDm {0}: r\xFAt kh\xED t\xE0i"
+    en: 'Key {0}: draw gadget'
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetController.cs:765
+  - key: hud.gadget.leftClickUse0
+    vi: "Chu\u1ED9t tr\xE1i: d\xF9ng {0}"
+    en: 'Left click: use {0}'
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetController.cs:766
+  - key: hud.gadget.repairingVehicle0
+    vi: "\U0001F527 \u0110ang s\u1EEDa xe \xB7 {0}%"
+    en: "\U0001F527 Repairing vehicle \xB7 {0}%"
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:234
+  - key: hud.gadget.holdLeftClickTo
+    vi: "\U0001F527 Gi\u1EEF chu\u1ED9t tr\xE1i \u0111\u1EC3 s\u1EEDa xe \xB7 {0}%"
+    en: "\U0001F527 Hold left click to repair vehicle \xB7 {0}%"
+    source: apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:234
+  - key: hud.naval.holdFPutOut
+    vi: "[Gi\u1EEF F]: d\u1EADp l\u1EEDa ({0})"
+    en: '[Hold F]: put out fire ({0})'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:607
+  - key: hud.naval.x0HeldBy1
+    vi: "{0}: {1} \u0111ang gi\u1EEF"
+    en: '{0}: held by {1}'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:636
+  - key: hud.naval.fTakePosition0
+    vi: "[F]: v\xE0o v\u1ECB tr\xED {0} (m\xE1y nh\u01B0\u1EDDng ch\u1ED7)"
+    en: '[F]: take position {0} (the bot gives way)'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:642
+  - key: hud.naval.fTakePosition02
+    vi: "[F]: v\xE0o v\u1ECB tr\xED {0}"
+    en: '[F]: take position {0}'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:642
+  - key: hud.naval.fClimbTheNet
+    vi: "[F]: leo l\u01B0\u1EDBi l\xEAn t\xE0u"
+    en: '[F]: climb the net aboard'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:651
+  - key: hud.naval.x01Engine2
+    vi: "{0} \xB7 {1} \xB7 m\xE1y {2}%"
+    en: "{0} \xB7 {1} \xB7 engine {2}%"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:911
+  - key: hud.naval.disabled
+    vi: "H\u1ECENG"
+    en: DISABLED
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:921
+  - key: hud.naval.burning
+    vi: " [CH\xC1Y]"
+    en: ' [BURNING]'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:922
+  - key: hud.naval.x0Max1
+    vi: "{0} / t\u1ED1i \u0111a {1}"
+    en: '{0} / max {1}'
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:935
+  - key: hud.naval.oxygen0Diving1
+    vi: "D\u01B0\u1EE1ng kh\xED {0}% \xB7 l\u1EB7n s\xE2u {1}/{2} m"
+    en: "Oxygen {0}% \xB7 diving {1}/{2} m"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:939
+  - key: hud.naval.oxygen0SurfacingDiving
+    vi: "D\u01B0\u1EE1ng kh\xED {0}% \xB7 \u0111ang n\u1ED5i (l\u1EB7n t\u1EDBi {1}
+      m)"
+    en: "Oxygen {0}% \xB7 surfacing (diving to {1} m)"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:940
+  - key: hud.naval.x1Bomb02
+    vi: "[1] Bom {0} \xB7 [2] Ch\xF9m {1} \xB7 [3] Ng\u01B0 l\xF4i {2} \xB7 [4] Rocket
+      {3} (\u0111ang ch\u1ECDn: {4})"
+    en: "[1] Bomb {0} \xB7 [2] Cluster {1} \xB7 [3] Torpedo {2} \xB7 [4] Rocket {3}
+      (selected: {4})"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:946
+  - key: hud.naval.aircraft0KmH
+    vi: "M\xE1y bay {0} km/h \xB7 cao {1} m \xB7 m\xE1u {2}/{3}"
+    en: "Aircraft {0} km/h \xB7 alt {1} m \xB7 HP {2}/{3}"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:947
+  - key: hud.naval.mouseHeadingWS
+    vi: "Chu\u1ED9t: h\u01B0\u1EDBng bay \xB7 W/S: ga \xB7 Chu\u1ED9t tr\xE1i: ph\xE1o
+      20 ly \xB7 1-4: v\u0169 kh\xED \xB7 Chu\u1ED9t ph\u1EA3i: th\u1EA3/b\u1EAFn
+      \xB7 F: b\u1ECF m\xE1y bay"
+    en: "Mouse: heading \xB7 W/S: throttle \xB7 Left click: 20 mm cannon \xB7 1-4:
+      weapon \xB7 Right click: drop/fire \xB7 F: abandon aircraft"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:948
+  - key: hud.naval.missile
+    vi: "T\xEAn l\u1EEDa"
+    en: Missile
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:79
+  - key: hud.naval.mouseSteerIntoAn
+    vi: "Chu\u1ED9t: l\xE1i v\xE0o t\xE0u \u0111\u1ECBch \xB7 B\u1EA5m chu\u1ED9t:
+      th\u1EA3 cho t\u1EF1 d\u1EABn"
+    en: "Mouse: steer into an enemy ship \xB7 Click: release to self-guide"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:954
+  - key: hud.naval.range0MFlight
+    vi: "T\u1EA7m ng\u1EAFm {0} m \xB7 \u0111\u1EA1n bay {1}s"
+    en: "Range {0} m \xB7 flight time {1}s"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:961
+  - key: hud.naval.leadHit
+    vi: " \xB7 TR\xDANG \u0110I\u1EC2M \u0110\xD3N"
+    en: " \xB7 LEAD HIT"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:962
+  - key: hud.naval.wSTelegraphA
+    vi: "W/S: tay chu\xF4ng \xB7 A/D: l\xE1i \xB7 X: d\u1EEBng \xB7 Chu\u1ED9t tr\xE1i:
+      b\u1EAFn \xB7 F: r\u1EDDi"
+    en: "W/S: telegraph \xB7 A/D: steer \xB7 X: stop \xB7 Left click: fire \xB7 F:
+      leave"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:965
+  - key: hud.naval.mouseAimLeftClick
+    vi: "Chu\u1ED9t: ng\u1EAFm \xB7 Chu\u1ED9t tr\xE1i: b\u1EAFn \xB7 Chu\u1ED9t
+      ph\u1EA3i: ph\xF3ng to \xB7 F: r\u1EDDi"
+    en: "Mouse: aim \xB7 Left click: fire \xB7 Right click: zoom \xB7 F: leave"
+    source: apps/unity/Assets/Scripts/Naval/NavalController.cs:965
+  - key: hud.naval.x01YourShip
+    vi: "{0} \xB7 {1} (t\xE0u m\xECnh)"
+    en: "{0} \xB7 {1} (your ship)"
+    source: apps/unity/Assets/Scripts/Naval/NavalHudController.cs:330
+  - key: hud.naval.blueFleet2
+    vi: "H\u1EA1m \u0111\u1ED9i Xanh"
+    en: Blue Fleet
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:53
+  - key: hud.naval.redFleet2
+    vi: "H\u1EA1m \u0111\u1ED9i \u0110\u1ECF"
+    en: Red Fleet
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:54
+  - key: hud.naval.neutral
+    vi: "Trung l\u1EADp"
+    en: Neutral
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:55
+  - key: hud.naval.antiAir0
+    vi: "Ph\xF2ng kh\xF4ng {0}"
+    en: Anti-air {0}
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:63
+  - key: hud.naval.mainGuns
+    vi: "Ph\xE1o ch\xEDnh"
+    en: Main guns
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:74
+  - key: hud.naval.guns
+    vi: "Ph\xE1o"
+    en: Guns
+    source: apps/unity/Assets/Scripts/Naval/NavalUtils.cs:75
+  - key: hud.buy.x0Guns
+    vi: "{0} kh\u1EA9u"
+    en: '{0} guns'
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:314
+  - key: hud.buy.free
+    vi: "Mi\u1EC5n ph\xED"
+    en: Free
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:476
+  - key: hud.vehicle.wSForwardBack
+    vi: "W/S ti\u1EBFn l\xF9i \xB7 A/D b\u1EBB l\xE1i \xB7 Chu\u1ED9t xoay th\xE1p
+      \xB7 Chu\u1ED9t tr\xE1i b\u1EAFn \xB7 Chu\u1ED9t ph\u1EA3i/Q ng\u1EAFm \xB7
+      E/F xu\u1ED1ng xe"
+    en: "W/S forward/back \xB7 A/D steer \xB7 Mouse turns turret \xB7 Left click
+      fire \xB7 Right click/Q aim \xB7 E/F exit vehicle"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:938
+  - key: hud.vehicle.mouseTurnsHeadingW
+    vi: "Chu\u1ED9t xoay h\u01B0\u1EDBng \xB7 W/S ho\u1EB7c cu\u1ED9n chu\u1ED9t
+      ch\u1EC9nh g\xF3c ng\u1EA9ng \xB7 Chu\u1ED9t tr\xE1i b\u1EAFn \xB7 Chu\u1ED9t
+      ph\u1EA3i nh\xECn \u0111i\u1EC3m r\u01A1i \xB7 E/F r\u1EDDi v\u1ECB tr\xED"
+    en: "Mouse turns heading \xB7 W/S or scroll adjusts elevation \xB7 Left click
+      fire \xB7 Right click view impact point \xB7 E/F leave position"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:940
+  - key: hud.vehicle.mouseTurnsGun120
+    vi: "Chu\u1ED9t xoay s\xFAng (120\xB0) \xB7 Chu\u1ED9t tr\xE1i b\u1EAFn \xB7
+      Chu\u1ED9t ph\u1EA3i ng\u1EAFm \xB7 E/F r\u1EDDi v\u1ECB tr\xED"
+    en: "Mouse turns gun (120\xB0) \xB7 Left click fire \xB7 Right click aim \xB7
+      E/F leave position"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:942
+  - key: hud.vehicle.wSThrottleBrake
+    vi: "W/S ga phanh \xB7 A/D b\u1EBB l\xE1i \xB7 1-5 \u0111\u1ED5i gh\u1EBF \xB7
+      E/F xu\u1ED1ng xe"
+    en: "W/S throttle/brake \xB7 A/D steer \xB7 1-5 switch seat \xB7 E/F exit vehicle"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:946
+  - key: hud.vehicle.mouseTurnsMachineGun
+    vi: "Chu\u1ED9t xoay \u0111\u1EA1i li\xEAn \xB7 Chu\u1ED9t tr\xE1i b\u1EAFn \xB7
+      Chu\u1ED9t ph\u1EA3i ng\u1EAFm \xB7 1-5 \u0111\u1ED5i gh\u1EBF \xB7 E/F xu\u1ED1ng
+      xe"
+    en: "Mouse turns machine gun \xB7 Left click fire \xB7 Right click aim \xB7 1-5
+      switch seat \xB7 E/F exit vehicle"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:949
+  - key: hud.vehicle.x15SwitchSeat
+    vi: "1-5 \u0111\u1ED5i gh\u1EBF \xB7 E/F xu\u1ED1ng xe"
+    en: "1-5 switch seat \xB7 E/F exit vehicle"
+    source: apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:950
+  - key: core.streak.livesNoDeath
+    vi: "{0} m\u1EA1ng kh\xF4ng ch\u1EBFt"
+    en: '{0} kills without dying'
+    source: apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+  - key: core.weapons.angledGrip
+    vi: "Tay c\u1EA7m nghi\xEAng"
+    en: Angled grip
+    source: apps/unity/Assets/Data/Tables/attachments.json:5
+  - key: core.weapons.bipod
+    vi: "Ch\xE2n ch\u1ED1ng (Bipod)"
+    en: Bipod
+    source: apps/unity/Assets/Data/Tables/attachments.json:14
+  - key: core.weapons.cheekPad
+    vi: "\u0110\u1EC7m m\xE1"
+    en: Cheek pad
+    source: apps/unity/Assets/Data/Tables/attachments.json:22
+  - key: core.weapons.compensator
+    vi: "B\xF9 gi\u1EADt (Compensator)"
+    en: Compensator
+    source: apps/unity/Assets/Data/Tables/attachments.json:38
+  - key: core.weapons.dualMag
+    vi: "H\u1ED9p \u0111\u1EA1n k\xE9p"
+    en: Dual magazine
+    source: apps/unity/Assets/Data/Tables/attachments.json:48
+  - key: core.weapons.extendedMag
+    vi: "B\u0103ng \u0111\u1EA1n m\u1EDF r\u1ED9ng"
+    en: Extended magazine
+    source: apps/unity/Assets/Data/Tables/attachments.json:56
+  - key: core.weapons.extendedQuickMag
+    vi: "B\u0103ng m\u1EDF r\u1ED9ng thay nhanh"
+    en: Extended quick-swap magazine
+    source: apps/unity/Assets/Data/Tables/attachments.json:64
+  - key: core.weapons.flashHider
+    vi: "Che l\u1EEDa"
+    en: Flash hider
+    source: apps/unity/Assets/Data/Tables/attachments.json:73
+  - key: core.weapons.halfGrip
+    vi: "Tay c\u1EA7m n\u1EEDa"
+    en: Half grip
+    source: apps/unity/Assets/Data/Tables/attachments.json:82
+  - key: core.weapons.quickMag
+    vi: "B\u0103ng \u0111\u1EA1n thay nhanh"
+    en: Quick-swap magazine
+    source: apps/unity/Assets/Data/Tables/attachments.json:91
+  - key: core.weapons.tacticalStock
+    vi: "B\xE1ng chi\u1EBFn thu\u1EADt"
+    en: Tactical stock
+    source: apps/unity/Assets/Data/Tables/attachments.json:109
+  - key: core.weapons.verticalGrip
+    vi: "Tay c\u1EA7m d\u1ECDc"
+    en: Vertical grip
+    source: apps/unity/Assets/Data/Tables/attachments.json:118
+  - key: core.weapons.scope2x
+    vi: "\u1ED0ng 2x"
+    en: 2x scope
+    source: apps/unity/Assets/Data/Tables/sights.json:28
+  - key: core.weapons.scope4x
+    vi: "\u1ED0ng 4x"
+    en: 4x scope
+    source: apps/unity/Assets/Data/Tables/sights.json:44
+  - key: core.weapons.scope8x
+    vi: "\u1ED0ng 8x"
+    en: 8x scope
+    source: apps/unity/Assets/Data/Tables/sights.json:52
+  - key: core.weapons.scope15x
+    vi: "\u1ED0ng 15x"
+    en: 15x scope
+    source: apps/unity/Assets/Data/Tables/sights.json:20
+  - key: core.weapons.scope20x
+    vi: "\u1ED0ng 20x"
+    en: 20x scope
+    source: apps/unity/Assets/Data/Tables/sights.json:36
+  - key: core.weapons.x300MagnumAmmo
+    vi: "\u0110\u1EA1n .300 Magnum"
+    en: .300 Magnum ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:3
+  - key: core.weapons.x556mmAmmo
+    vi: "\u0110\u1EA1n 5.56mm"
+    en: 5.56mm ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:8
+  - key: core.weapons.x762mmAmmo
+    vi: "\u0110\u1EA1n 7.62mm"
+    en: 7.62mm ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:13
+  - key: core.weapons.x12GaugeAmmo
+    vi: "\u0110\u1EA1n 12 Gauge"
+    en: 12 Gauge ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:18
+  - key: core.weapons.x45AcpAmmo
+    vi: "\u0110\u1EA1n .45 ACP"
+    en: .45 ACP ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:23
+  - key: core.weapons.x9mmAmmo
+    vi: "\u0110\u1EA1n 9mm"
+    en: 9mm ammo
+    source: apps/unity/Assets/Data/Tables/ammo.json:28
+  - key: core.weapons.iglaMissile
+    vi: "T\xEAn l\u1EEDa IGLA"
+    en: IGLA missile
+    source: apps/unity/Assets/Data/Tables/ammo.json:33
+  - key: core.weapons.rpgRounds
+    vi: "\u0110\u1EA1n RPG"
+    en: RPG rounds
+    source: apps/unity/Assets/Data/Tables/ammo.json:38
+  - key: meta.rank.r1
+    vi: "Binh Nh\xEC"
+    en: Private
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:120
+  - key: meta.rank.r2
+    vi: "Binh Nh\u1EA5t"
+    en: Private First Class
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:121
+  - key: meta.rank.r3
+    vi: "H\u1EA1 S\u0129 I"
+    en: Corporal I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:122
+  - key: meta.rank.r4
+    vi: "H\u1EA1 S\u0129 II"
+    en: Corporal II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:123
+  - key: meta.rank.r5
+    vi: "Trung S\u0129 I"
+    en: Sergeant I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:124
+  - key: meta.rank.r6
+    vi: "Trung S\u0129 II"
+    en: Sergeant II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:125
+  - key: meta.rank.r7
+    vi: "Th\u01B0\u1EE3ng S\u0129 I"
+    en: Staff Sergeant I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:126
+  - key: meta.rank.r8
+    vi: "Th\u01B0\u1EE3ng S\u0129 II"
+    en: Staff Sergeant II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:127
+  - key: meta.rank.r9
+    vi: "Chu\u1EA9n U\xFD"
+    en: Warrant Officer
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:128
+  - key: meta.rank.r10
+    vi: "Thi\u1EBFu U\xFD I"
+    en: Second Lieutenant I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:129
+  - key: meta.rank.r11
+    vi: "Thi\u1EBFu U\xFD II"
+    en: Second Lieutenant II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:130
+  - key: meta.rank.r12
+    vi: "Trung U\xFD I"
+    en: First Lieutenant I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:131
+  - key: meta.rank.r13
+    vi: "Trung U\xFD II"
+    en: First Lieutenant II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:132
+  - key: meta.rank.r14
+    vi: "Th\u01B0\u1EE3ng U\xFD I"
+    en: Senior Lieutenant I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:133
+  - key: meta.rank.r15
+    vi: "Th\u01B0\u1EE3ng U\xFD II"
+    en: Senior Lieutenant II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:134
+  - key: meta.rank.r16
+    vi: "\u0110\u1EA1i U\xFD I"
+    en: Captain I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:135
+  - key: meta.rank.r17
+    vi: "\u0110\u1EA1i U\xFD II"
+    en: Captain II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:136
+  - key: meta.rank.r18
+    vi: "Thi\u1EBFu T\xE1 I"
+    en: Major I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:137
+  - key: meta.rank.r19
+    vi: "Thi\u1EBFu T\xE1 II"
+    en: Major II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:138
+  - key: meta.rank.r20
+    vi: "Trung T\xE1 I"
+    en: Lieutenant Colonel I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:139
+  - key: meta.rank.r21
+    vi: "Trung T\xE1 II"
+    en: Lieutenant Colonel II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:140
+  - key: meta.rank.r22
+    vi: "Th\u01B0\u1EE3ng T\xE1 I"
+    en: Senior Colonel I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:141
+  - key: meta.rank.r23
+    vi: "Th\u01B0\u1EE3ng T\xE1 II"
+    en: Senior Colonel II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:142
+  - key: meta.rank.r24
+    vi: "\u0110\u1EA1i T\xE1 I"
+    en: Colonel I
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:143
+  - key: meta.rank.r25
+    vi: "\u0110\u1EA1i T\xE1 II"
+    en: Colonel II
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:144
+  - key: meta.rank.r26
+    vi: "\u0110\u1EA1i T\xE1 III"
+    en: Colonel III
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:145
+  - key: meta.rank.r27
+    vi: "Thi\u1EBFu T\u01B0\u1EDBng"
+    en: Major General
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:146
+  - key: meta.rank.r28
+    vi: "Trung T\u01B0\u1EDBng"
+    en: Lieutenant General
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:147
+  - key: meta.rank.r29
+    vi: "Th\u01B0\u1EE3ng T\u01B0\u1EDBng"
+    en: Colonel General
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:148
+  - key: meta.rank.r30
+    vi: "\u0110\u1EA1i T\u01B0\u1EDBng"
+    en: General
+    source: apps/unity/Assets/Scripts/Core/Meta/Progression.cs:149
+  - key: account.coins.amount
+    vi: '{0} xu'
+    en: '{0} coins'
+    source: apps/unity/Assets/Scripts/Account/AccountFormat.cs:18
+  - key: account.err.enterPassword
+    vi: "Nh\u1EADp m\u1EADt kh\u1EA9u."
+    en: Enter your password.
+    source: apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:82
+  - key: account.err.coinsNeeded
+    vi: "Kh\xF4ng \u0111\u1EE7 xu (c\u1EA7n {0})."
+    en: Not enough coins ({0} needed).
+    source: apps/unity/Assets/Scripts/Account/Meta/MetaActions.cs:42
+  - key: account.err.serverCode
+    vi: "L\u1ED7i server (m\xE3 {0})."
+    en: Server error (code {0}).
+    source: apps/unity/Assets/Scripts/Account/AccountMessages.cs:34
+  - key: hud.loading.firstTimeHint
+    vi: "L\u1EA7n \u0111\u1EA7u v\xE0o b\u1EA3n \u0111\u1ED3 c\xF3 th\u1EC3 m\u1EA5t
+      v\xE0i gi\xE2y \u0111\u1EC3 d\u1EF1ng \u0111\u1ECBa h\xECnh v\xE0 n\u1EA1p
+      shader."
+    en: The first time on a map can take a few seconds to build the terrain and load
+      shaders.
+    source: apps/unity/Assets/Scripts/UI/Battle/MapLoadingScreen.cs:203
+  - key: hud.loading.mapName
+    vi: "B\u1EA3n \u0111\u1ED3: {0}"
+    en: 'Map: {0}'
+    source: apps/unity/Assets/Scripts/UI/Battle/MapLoadingScreen.cs:223
+  - key: voice.key.altLeft
+    vi: "Alt tr\xE1i"
+    en: Left Alt
+    source: apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:78
+  - key: voice.key.altRight
+    vi: "Alt ph\u1EA3i"
+    en: Right Alt
+    source: apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:79

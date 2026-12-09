@@ -11,6 +11,7 @@ using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.DestructionView
 {
@@ -269,11 +270,11 @@ namespace TenTides.DestructionView
 
                 if (_targetKind == StreakKind.Artillery && targetDist < ArtilleryFire.MinRange)
                 {
-                    targetProblem = $"Quá gần mình (tối thiểu {ArtilleryFire.MinRange} m).";
+                    targetProblem = Loc.Tr("Quá gần mình (tối thiểu {0} m).", ArtilleryFire.MinRange);
                 }
                 else if (_targetKind == StreakKind.Airdrop && targetDist > StreakDirector.SpecialDropRange)
                 {
-                    targetProblem = $"Quá xa (tối đa {StreakDirector.SpecialDropRange} m).";
+                    targetProblem = Loc.Tr("Quá xa (tối đa {0} m).", StreakDirector.SpecialDropRange);
                 }
                 else
                 {
@@ -361,7 +362,7 @@ namespace TenTides.DestructionView
                 if (before < cost && msg.total >= cost)
                 {
                     _alertBad = false;
-                    _alertText = $"{DestructionUtils.StreakName(k)} sẵn sàng · bấm K";
+                    _alertText = Loc.Tr("{0} sẵn sàng · bấm K", DestructionUtils.StreakName(k));
                     _alertUntilMs = nowMs + AlertDurationMs;
                     break;
                 }
@@ -386,8 +387,8 @@ namespace TenTides.DestructionView
             {
                 _alertBad = !mine;
                 _alertText = mine
-                    ? $"UAV của {msg.name}: thấy mọi kẻ địch trên bản đồ {UavSpec.Seconds:F0} giây"
-                    : "Địch đã phóng UAV — vị trí của bạn bị lộ!";
+                    ? Loc.Tr("UAV của {0}: thấy mọi kẻ địch trên bản đồ {1} giây", msg.name, UavSpec.Seconds.ToString("F0"))
+                    : Loc.Tr("Địch đã phóng UAV — vị trí của bạn bị lộ!");
                 _alertUntilMs = nowMs + AlertDurationMs;
             }
             else if (msg.kind == StreakFxMessage.KindValues.Artillery)
@@ -396,13 +397,13 @@ namespace TenTides.DestructionView
                 if (near)
                 {
                     _alertBad = true;
-                    _alertText = "PHÁO KÍCH! Chạy khỏi khói đỏ ngay!";
+                    _alertText = Loc.Tr("PHÁO KÍCH! Chạy khỏi khói đỏ ngay!");
                     _alertUntilMs = nowMs + AlertDurationMs;
                 }
                 else if (mine)
                 {
                     _alertBad = false;
-                    _alertText = $"Mưa pháo của {msg.name} sắp rơi (cách {dm} m)";
+                    _alertText = Loc.Tr("Mưa pháo của {0} sắp rơi (cách {1} m)", msg.name, dm);
                     _alertUntilMs = nowMs + AlertDurationMs;
                 }
             }
@@ -410,8 +411,8 @@ namespace TenTides.DestructionView
             {
                 _alertBad = !mine;
                 _alertText = mine
-                    ? $"Hòm tiếp tế siêu cấp của {msg.name} đang rơi (cách {dm} m)"
-                    : $"Địch thả hòm tiếp tế siêu cấp (cách {dm} m)!";
+                    ? Loc.Tr("Hòm tiếp tế siêu cấp của {0} đang rơi (cách {1} m)", msg.name, dm)
+                    : Loc.Tr("Địch thả hòm tiếp tế siêu cấp (cách {0} m)!", dm);
                 _alertUntilMs = nowMs + AlertDurationMs;
             }
         }
@@ -483,7 +484,7 @@ namespace TenTides.DestructionView
             if (tp < cost)
             {
                 _alertBad = true;
-                _alertText = $"Chưa đủ điểm chiến thuật (cần {cost:F0}).";
+                _alertText = Loc.Tr("Chưa đủ điểm chiến thuật (cần {0}).", cost.ToString("F0"));
                 _alertUntilMs = nowMs + 3000.0;
                 return;
             }
@@ -492,7 +493,7 @@ namespace TenTides.DestructionView
             if (cd > 0)
             {
                 _alertBad = true;
-                _alertText = $"{DestructionUtils.StreakName(kind)}: chờ thêm {cd} giây.";
+                _alertText = Loc.Tr("{0}: chờ thêm {1} giây.", DestructionUtils.StreakName(kind), cd);
                 _alertUntilMs = nowMs + 3000.0;
                 return;
             }
@@ -617,8 +618,8 @@ namespace TenTides.DestructionView
                 TargetProblem = targetProblem,
 
                 KillCalloutActive = _activeCallout != null && nowMs <= _calloutUntilMs,
-                KillCalloutTitle = _activeCallout != null ? _activeCallout.Title : "",
-                KillCalloutSub = _activeCallout != null ? _activeCallout.Sub : "",
+                KillCalloutTitle = _activeCallout != null ? Loc.Tr(_activeCallout.Title) : "",
+                KillCalloutSub = _activeCallout != null ? Loc.Tr(_activeCallout.Sub) : "",
                 KillCalloutTier = _activeCallout != null ? _activeCallout.Tier : 0,
                 ChainKills = _killStreak.Chain,
                 LifeKills = _killStreak.Life,
@@ -676,7 +677,7 @@ namespace TenTides.DestructionView
         {
             if (msg == null || string.IsNullOrEmpty(msg.reason)) return;
             _alertBad = true;
-            _alertText = msg.reason;
+            _alertText = Loc.Tr(msg.reason);
             _alertUntilMs = Time.realtimeSinceStartupAsDouble * 1000.0 + 3000.0;
         }
 

@@ -1,6 +1,7 @@
 using System;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
+using TenTides.Localization;
 
 namespace TenTides.Lobby
 {
@@ -78,10 +79,10 @@ namespace TenTides.Lobby
         {
             switch (mode)
             {
-                case ModeSolo: return "Sinh tồn sa trường";
-                case ModeSquad: return "Chỉ huy tiểu đội";
-                case ModeWar: return "Đại chiến 50v50";
-                case ModeNaval: return "Hải chiến 3v3";
+                case ModeSolo: return Loc.Tr("Sinh tồn sa trường");
+                case ModeSquad: return Loc.Tr("Chỉ huy tiểu đội");
+                case ModeWar: return Loc.Tr("Đại chiến 50v50");
+                case ModeNaval: return Loc.Tr("Hải chiến 3v3");
                 default: return mode ?? "";
             }
         }
@@ -90,13 +91,13 @@ namespace TenTides.Lobby
         {
             switch (weather)
             {
-                case "random": return "Ngẫu nhiên";
-                case "sunny": return "Nắng";
-                case "cloudy": return "Nhiều mây";
-                case "rain": return "Mưa";
-                case "fog": return "Sương mù";
-                case "storm": return "Bão";
-                case "snow": return "Tuyết";
+                case "random": return Loc.Tr("Ngẫu nhiên");
+                case "sunny": return Loc.Tr("Nắng");
+                case "cloudy": return Loc.Tr("Nhiều mây");
+                case "rain": return Loc.Tr("Mưa");
+                case "fog": return Loc.Tr("Sương mù");
+                case "storm": return Loc.Tr("Bão");
+                case "snow": return Loc.Tr("Tuyết");
                 default: return weather ?? "";
             }
         }
@@ -105,11 +106,11 @@ namespace TenTides.Lobby
         {
             switch (time)
             {
-                case "random": return "Ngẫu nhiên";
-                case "dawn": return "Bình minh";
-                case "day": return "Ban ngày";
-                case "dusk": return "Hoàng hôn";
-                case "night": return "Ban đêm";
+                case "random": return Loc.Tr("Ngẫu nhiên");
+                case "dawn": return Loc.Tr("Bình minh");
+                case "day": return Loc.Tr("Ban ngày");
+                case "dusk": return Loc.Tr("Hoàng hôn");
+                case "night": return Loc.Tr("Ban đêm");
                 default: return time ?? "";
             }
         }
@@ -118,34 +119,38 @@ namespace TenTides.Lobby
         {
             switch (id)
             {
-                case "frontier": return "Tiền Tuyến Sông Xanh";
-                case "dienbien": return "Lòng Chảo Điện Biên";
-                case "normandy": return "Bãi Omaha";
-                case "verdun": return "Địa Ngục Verdun";
-                case "stalingrad": return "Thành Phố Stalingrad";
-                case "alamein": return "Sa Mạc El Alamein";
-                case "phadin": return "Sống Núi Pha Đin";
+                case "frontier": return Loc.Tr("Tiền Tuyến Sông Xanh");
+                case "dienbien": return Loc.Tr("Lòng Chảo Điện Biên");
+                case "normandy": return Loc.Tr("Bãi Omaha");
+                case "verdun": return Loc.Tr("Địa Ngục Verdun");
+                case "stalingrad": return Loc.Tr("Thành Phố Stalingrad");
+                case "alamein": return Loc.Tr("Sa Mạc El Alamein");
+                case "phadin": return Loc.Tr("Sống Núi Pha Đin");
                 default: return id ?? "";
             }
         }
 
         public static string SideName(string team)
         {
-            if (team == "blue") return "Phe Xanh";
-            if (team == "red") return "Phe Đỏ";
+            if (team == "blue") return Loc.Tr("Phe Xanh");
+            if (team == "red") return Loc.Tr("Phe Đỏ");
             return "";
         }
 
-        public static string ClassName(string cls) => ClassCatalog.Get(cls)?.Name ?? cls ?? "";
+        public static string ClassName(string cls)
+        {
+            string name = ClassCatalog.Get(cls)?.Name;
+            return name != null ? Loc.Tr(name) : cls ?? "";
+        }
 
         /// <summary>Lỗi vào phòng thành câu dễ hiểu (như describeJoinError bên web).</summary>
         public static string ErrorText(string message)
         {
             string m = message ?? "";
-            if (Has(m, "not found", "invalid")) return "Không tìm thấy phòng với mã này.";
-            if (Has(m, "full", "locked")) return "Phòng đã đủ người hoặc ván đã bắt đầu.";
-            if (Has(m, "connect", "network", "refused", "timed out", "timeout")) return "Không kết nối được tới server. Server đã chạy chưa?";
-            return string.IsNullOrEmpty(m) ? "Có lỗi, thử lại sau." : m;
+            if (Has(m, "not found", "invalid")) return Loc.Tr("Không tìm thấy phòng với mã này.");
+            if (Has(m, "full", "locked")) return Loc.Tr("Phòng đã đủ người hoặc ván đã bắt đầu.");
+            if (Has(m, "connect", "network", "refused", "timed out", "timeout")) return Loc.Tr("Không kết nối được tới server. Server đã chạy chưa?");
+            return string.IsNullOrEmpty(m) ? Loc.Tr("Có lỗi, thử lại sau.") : m;
         }
 
         // Gói cấu hình: chỉ đặt đúng một trường, như CommandCenter bên web (server giữ các trường còn lại).

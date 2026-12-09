@@ -31,7 +31,7 @@ namespace TenTides.Account.Meta
         {
             _id = id ?? "";
             bool ok = Emblems.ById.TryGetValue(_id, out EmblemDef def);
-            tooltip = ok ? def.Name : "";
+            tooltip = ok ? MetaText.EmblemName(def) : "";
             style.display = ok ? DisplayStyle.Flex : DisplayStyle.None;
             MarkDirtyRepaint();
         }

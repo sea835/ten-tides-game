@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 #if UNITY_EDITOR
 using UnityEditor;
+using TenTides.Localization;
 #endif
 
 namespace TenTides.AirView
@@ -236,7 +237,7 @@ namespace TenTides.AirView
             if (_heliAltLabel != null && _lastAltInt != altInt)
             {
                 _lastAltInt = altInt;
-                _heliAltLabel.text = $"Độ cao {altInt} m";
+                _heliAltLabel.text = Loc.Tr("Độ cao {0} m", altInt);
             }
 
             bool isPilot = _heli.SeatIndex == 0;
@@ -289,8 +290,8 @@ namespace TenTides.AirView
             {
                 _lastFlares = _heli.Flares;
                 _lastFlareReady = _heli.FlareReady;
-                string wait = (isPilot && !_heli.FlareReady) ? " (chờ)" : "";
-                _heliFlaresLabel.text = $"Pháo sáng {_heli.Flares}/{maxFlares}{wait}";
+                string wait = (isPilot && !_heli.FlareReady) ? Loc.Tr(" (chờ)") : "";
+                _heliFlaresLabel.text = Loc.Tr("Pháo sáng {0}/{1}{2}", _heli.Flares, maxFlares, wait);
             }
 
             if (_heliSeatsLabel != null && !string.Equals(_lastSeats, _heli.SeatsSummary, StringComparison.Ordinal))
@@ -354,10 +355,10 @@ namespace TenTides.AirView
                 string txt = !string.IsNullOrEmpty(_aa.LabelText)
                     ? _aa.LabelText
                     : _aa.Locked
-                        ? "ĐÃ KHOÁ — BẮN!"
+                        ? Loc.Tr("ĐÃ KHOÁ — BẮN!")
                         : _aa.HasTarget
-                            ? $"Đang khoá… {Mathf.RoundToInt(Mathf.Clamp01(_aa.Progress) * 100f)}%"
-                            : "Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá";
+                            ? Loc.Tr("Đang khoá… {0}%", Mathf.RoundToInt(Mathf.Clamp01(_aa.Progress) * 100f))
+                            : Loc.Tr("Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá");
                 if (!string.Equals(_lastAaLabel, txt, StringComparison.Ordinal))
                 {
                     _lastAaLabel = txt;

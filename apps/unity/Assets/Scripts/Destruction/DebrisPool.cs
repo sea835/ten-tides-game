@@ -33,10 +33,10 @@ namespace TenTides.DestructionView
         private struct DustSlot
         {
             public bool Active;
-            public GameObject Go;
-            public MeshRenderer Renderer;
             public Vector3 OriginUnity;
             public float Age;
+            public float Rot;
+            public uint Seed;
             public float Life;
             public float BaseSize;
             public float RiseSpeed;
@@ -64,7 +64,8 @@ namespace TenTides.DestructionView
         private Transform _overlaysRoot;
 
         private Mesh _icoMesh;
-        private Mesh _dustMesh;
+        private ParticleSystem _dustPs;
+        private ParticleSystem.Particle[] _dustParticles;
         private Mesh _cubeMesh;
         private Material _debrisMat;
         private Material _dustMat;
@@ -81,6 +82,9 @@ namespace TenTides.DestructionView
         public int TotalPooledCount => MaxDebris + MaxDust + MaxDamagedOverlays;
         public int ActiveDebrisCount => CountActiveDebris();
         public int ActiveDustCount => CountActiveDust();
+        /// <summary>Vật liệu khói lit dùng cho bụi (cùng Mat_Fx_SmokeLit với SmokeFx); null khi chưa Prewarm.</summary>
+        public Material DustMaterial => _dustMat;
+        public ParticleSystem DustParticleSystem => _dustPs;
         public int ActiveOverlayCount => CountActiveOverlays();
 
         private void Awake()
@@ -121,6 +125,7 @@ namespace TenTides.DestructionView
 
             _debrisRoot = CreateGroup("Pool_DebrisChunks");
             _dustRoot = CreateGroup("Pool_DestructionDust");
+            BuildDustParticles();
             _overlaysRoot = CreateGroup("Pool_DamagedBoxOverlays");
 
             for (int i = 0; i < MaxDebris; i++)
@@ -136,21 +141,6 @@ namespace TenTides.DestructionView
                 go.SetActive(false);
                 _debris[i].Go = go;
                 _debris[i].Renderer = mr;
-            }
-
-            for (int i = 0; i < MaxDust; i++)
-            {
-                var go = new GameObject($"Dust_{i}");
-                go.transform.SetParent(_dustRoot, false);
-                var mf = go.AddComponent<MeshFilter>();
-                mf.sharedMesh = _dustMesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = _dustMat;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-                go.SetActive(false);
-                _dust[i].Go = go;
-                _dust[i].Renderer = mr;
             }
 
             for (int i = 0; i < MaxDamagedOverlays; i++)
@@ -282,10 +272,8 @@ namespace TenTides.DestructionView
             slot.BaseSize = Mathf.Max(0.1f, size);
             slot.RiseSpeed = riseSpeed;
             slot.BaseColor = color;
-            slot.Go.transform.position = slot.OriginUnity;
-            slot.Go.transform.localScale = Vector3.one * (slot.BaseSize * 0.5f);
-            ApplyColor(slot.Renderer, color);
-            if (!slot.Go.activeSelf) slot.Go.SetActive(true);
+            slot.Rot = (float)_rng.NextDouble() * 360f;
+            slot.Seed = (uint)_rng.Next(1, int.MaxValue);
         }
 
         public void SetDamagedOverlay(int boxIndex, BoxPlacement b, byte level)
@@ -351,8 +339,8 @@ namespace TenTides.DestructionView
             for (int i = 0; i < MaxDust; i++)
             {
                 _dust[i].Active = false;
-                if (_dust[i].Go != null) _dust[i].Go.SetActive(false);
             }
+            if (_dustPs != null) _dustPs.SetParticles(_dustParticles, 0);
             for (int i = 0; i < MaxDamagedOverlays; i++)
             {
                 _overlays[i].Active = false;
@@ -387,6 +375,7 @@ namespace TenTides.DestructionView
                 ApplyDebrisTransform(ref slot);
             }
 
+            int live = 0;
             for (int i = 0; i < MaxDust; i++)
             {
                 ref DustSlot slot = ref _dust[i];
@@ -397,22 +386,87 @@ namespace TenTides.DestructionView
                 if (norm >= 1f)
                 {
                     slot.Active = false;
-                    slot.Go.SetActive(false);
                     continue;
                 }
 
                 float grow = slot.BaseSize * (0.5f + Mathf.Sqrt(norm) * 1.3f);
                 float fade = norm < 0.15f ? norm / 0.15f : 1f - Mathf.Pow((norm - 0.15f) / 0.85f, 1.5f);
                 float scale = grow * (0.35f + 0.65f * fade);
-                slot.Go.transform.position = new Vector3(
-                    slot.OriginUnity.x,
-                    slot.OriginUnity.y + slot.RiseSpeed * slot.Age,
-                    slot.OriginUnity.z);
-                slot.Go.transform.localScale = new Vector3(scale, scale, scale);
                 Color c = slot.BaseColor;
                 c.a = slot.BaseColor.a * Mathf.Clamp01(fade);
-                ApplyColor(slot.Renderer, c);
+                // Hạt billboard của khói lit (mép mềm); tự dựng từng khung nên không để hệ hạt tự già đi (tuổi thọ 1000 s).
+                ref ParticleSystem.Particle p = ref _dustParticles[live++];
+                p.position = new Vector3(slot.OriginUnity.x, slot.OriginUnity.y + slot.RiseSpeed * slot.Age, slot.OriginUnity.z);
+                p.velocity = Vector3.zero;
+                p.startSize = scale * DustQuadScale;
+                p.startColor = c;
+                p.rotation = slot.Rot + slot.Age * 8f;
+                p.randomSeed = slot.Seed;
+                p.startLifetime = 1000f;
+                p.remainingLifetime = 1000f;
             }
+            if (_dustPs != null) _dustPs.SetParticles(_dustParticles, live);
+        }
+
+        /// <summary>Đường kính khối cầu cũ → cạnh quad billboard (hình khói chiếm khoảng 0,7 quad).</summary>
+        public const float DustQuadScale = 1.5f;
+
+        /// <summary>
+        /// Hệ hạt billboard một cái cho toàn bộ bụi: vật liệu Mat_Fx_SmokeLit (flipbook 4×4 mép mềm, soft particles, lit),
+        /// thay cho 160 khối cầu trong suốt cũ (đĩa mép cứng). Số hạt tối đa vẫn là <see cref="MaxDust"/>.
+        /// </summary>
+        private void BuildDustParticles()
+        {
+            var go = new GameObject("Dust_Billboards");
+            go.transform.SetParent(_dustRoot, false);
+            _dustPs = go.AddComponent<ParticleSystem>();
+            _dustPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _dustParticles = new ParticleSystem.Particle[MaxDust];
+
+            var main = _dustPs.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.maxParticles = MaxDust;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startSpeed = 0f;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            var em = _dustPs.emission;
+            em.enabled = false;
+            var shape = _dustPs.shape;
+            shape.enabled = false;
+
+            // Khung flipbook cố định theo randomSeed của hạt (frameOverTime = 0), nên mỗi đám bụi một hình.
+            var tsa = _dustPs.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Grid;
+            tsa.numTilesX = 4;
+            tsa.numTilesY = 4;
+            tsa.animation = ParticleSystemAnimationType.WholeSheet;
+            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);
+            tsa.cycleCount = 1;
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
+            psr.sharedMaterial = _dustMat;
+            psr.sortMode = ParticleSystemSortMode.Distance;
+            psr.shadowCastingMode = ShadowCastingMode.Off;
+            psr.receiveShadows = true;
+            psr.maxParticleSize = 4f;
+            psr.minParticleSize = 0f;
+            psr.alignment = ParticleSystemRenderSpace.View;
+            psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position,
+                ParticleSystemVertexStream.Normal,
+                ParticleSystemVertexStream.Tangent,
+                ParticleSystemVertexStream.Color,
+                ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.UV2,
+                ParticleSystemVertexStream.AnimBlend,
+            });
+            _dustPs.Play(true);
         }
 
         public bool TryGetActiveDebris(int poolIndex, out Vector3 unityPos, out DebrisChunk chunk, out double age)
@@ -513,14 +567,6 @@ namespace TenTides.DestructionView
                 _icoMesh = BuildIcosahedronMesh();
                 _ownedAssets.Add(_icoMesh);
             }
-            if (_dustMesh == null)
-            {
-                var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                _dustMesh = Instantiate(tmp.GetComponent<MeshFilter>().sharedMesh);
-                _dustMesh.name = "DestructionDustSphere";
-                DestroyImmediate(tmp);
-                _ownedAssets.Add(_dustMesh);
-            }
             if (_cubeMesh == null)
             {
                 var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -537,9 +583,15 @@ namespace TenTides.DestructionView
             }
             if (_dustMat == null)
             {
-                _dustMat = DestructionUtils.CreateUrpMaterial(new Color(0.68f, 0.62f, 0.54f, 0.35f), 0f, 0f, transparent: true);
-                _dustMat.name = "DestructionDustMat";
-                _ownedAssets.Add(_dustMat);
+                DestructionFxLibrary lib = DestructionFxLibrary.Load();
+                _dustMat = lib != null ? lib.SmokeLit : null; // tài sản dùng chung, không thuộc _ownedAssets
+                if (_dustMat == null)
+                {
+                    // Chưa sinh asset khói (Generate Smoke Lit): quay về vật liệu trong suốt đơn giản.
+                    _dustMat = DestructionUtils.CreateUrpMaterial(new Color(0.68f, 0.62f, 0.54f, 0.35f), 0f, 0f, transparent: true);
+                    _dustMat.name = "DestructionDustMat";
+                    _ownedAssets.Add(_dustMat);
+                }
             }
             if (_overlayMat == null)
             {

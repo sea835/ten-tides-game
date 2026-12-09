@@ -269,6 +269,7 @@ namespace TenTides.Weapons
             _muzzleSmokePs = CreateBillboardPs("Pool_MuzzleSmokePs", useSmoke, 128, 0.14f, 0.36f, -0.06f, drag: 2.8f, gridX: 4, gridY: 4, randomTile: false, fadeAlpha: true, growEndScale: 2.6f);
             _sparksPs = CreateStretchedPs("Pool_ImpactSparksPs", useSpark, 384, 0.03f, 0.06f, 1.45f, lengthScale: 0.4f, velocityScale: 0.045f);
             _dustPs = CreateBillboardPs("Pool_ImpactDustPs", useDust, 384, 0.22f, 0.55f, -0.04f, drag: 2.4f, gridX: 4, gridY: 4, randomTile: false, fadeAlpha: true, growEndScale: 2.3f);
+            SmokeSoftSetup(); // hook SMOKE (WeaponFxPool.Smoke.cs): khói đầu nòng + bụi trúng đạn thêm luồng Tangent cho normal map
             _debrisPs = CreateMeshPs("Pool_ImpactDebrisPs", useDebrisLit, _debrisMeshRuntime, 256, 0.04f, 0.11f, 2.2f);
             _splinterPs = CreateMeshPs("Pool_ImpactSplinterPs", useDebrisLit, _splinterMeshRuntime, 192, 0.06f, 0.14f, 1.9f);
             _splashPs = CreateBillboardPs("Pool_WaterSplashPs", useSplash, 256, 0.24f, 0.65f, 1.5f, drag: 1.4f, gridX: 4, gridY: 4, randomTile: false, fadeAlpha: true, growEndScale: 1.8f);

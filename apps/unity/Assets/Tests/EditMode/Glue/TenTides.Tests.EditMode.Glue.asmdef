@@ -4,6 +4,7 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "TenTides.Localization",
         "Unity.Cinemachine",
         "TenTides.Core",
         "TenTides.Net",

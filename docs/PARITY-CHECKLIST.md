@@ -15,20 +15,20 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Tính năng | File web | File Unity (lớp/phương thức) | Trạng thái | Rằng buộc / từ khóa tìm | Ghi chú |
 |---|---|---|---|---|---|
 | Tạo phòng / vào phòng / mã phòng | `Lobby.tsx` (joinRoom, createBattleRoom, createRoom) | `Lobby/LobbyView.cs`, `Lobby/LobbyRules.cs` | done | `Messages.createRoom`, `Messages.joinRoom`, `roomId` | Unity có sảnh Battleground, chọn chế độ, chủ phòng xuất kích. |
-| Thông báo phần cứng (WebGL2 / tăng tốc) | `Lobby.tsx` (hardwareNotice) | — | missing | `webgl2`, `tier === "software"`, `hardwareNotice` | Unity không chạy trong trình duyệt, không có kiểm tra WebGL2 tương đương. Có thể N/A cho bản native, chờ chủ dự án quyết định. |
+| Thông báo phần cứng (WebGL2 / tăng tốc) | `Lobby.tsx` (hardwareNotice) | — | N/A | `webgl2`, `tier === "software"`, `hardwareNotice` | Bản native không chạy trong trình duyệt nên không có WebGL2. Đề xuất N/A, chờ chủ dự án xác nhận (NEXT-PLAN D8). |
 | Lưu tên người chơi localStorage | `Lobby.tsx` (loadName/saveName) | `Lobby/LobbyView.cs` (NameKey, PlayerPrefs) | done | `NAME_KEY`, `localStorage` | Lưu và đọc tên bằng PlayerPrefs khoá `tentides.name` (LobbyView.cs:21, 144, 214), cùng khoá với web. |
-| Đăng nhập / đăng ký tài khoản | `account/AccountPanel.tsx`, `account/account.ts` (login, register) | — | missing | `login`, `register`, `/api/login`, `/api/register` | Không tìm thấy script C# tài khoản (chỉ có `gacha.json` dữ liệu). |
-| Chơi khách (guest) | `account/AccountPanel.tsx` (setGuest) | — | missing | `guest`, `setGuest`, `status === "guest"` | Không tìm thấy. |
-| Lưu phiên token localStorage | `account/account.ts` (SESSION_KEY) | — | missing | `SESSION_KEY`, `sessionToken`, `writeSession` | Không tìm thấy. |
-| Nạp hồ sơ (xu, skins, equipped, pity) | `account/account.ts` (refreshProfile, /api/me) | — | missing | `/api/me`, `Profile`, `coins`, `pity` | Không tìm thấy. |
-| Đăng xuất | `account/account.ts` (logout) | — | missing | `/api/logout`, `logout` | Không tìm thấy. |
-| Gacha quay 1 / 10 lượt | `gacha/GachaScreen.tsx` (rollGacha) | — | missing | `rollGacha`, `/api/gacha/roll`, `GACHA.cost1` | Có `gacha.json` dữ liệu, không có logic quay/giao diện Unity. |
-| Bảo hiểm pity (Sử thi / Huyền thoại) | `gacha/GachaScreen.tsx` (pity.sinceEpic, GACHA.epicPity) | — | missing | `sinceEpic`, `sinceLegendary`, `epicPity`, `legendaryPity` | Không tìm thấy. |
-| Lật thẻ reveals (kinh nghiệm gacha) | `gacha/GachaScreen.tsx` (Reveal) | — | missing | `Reveal`, `flip-card`, `gachaBuildUp` | Không tìm thấy. |
-| Kho skins / lắp skin cho khẩu | `gacha/GachaScreen.tsx` (InventoryTab, equipSkin) | — | missing | `equipSkin`, `/api/skins/equip`, `SkinSwatch` | Không tìm thấy. |
-| Xem trước skin (CSS gradient/swatch) | `gacha/swatch.ts` (swatchBackground) | — | missing | `swatchBackground`, `SkinFinish` | Không tìm thấy. |
-| Gunsmith lưu bộ phụ kiện / loadout | `account/account.ts` (saveLoadout) | — | missing | `saveLoadout`, `/api/gunsmith/save`, `WeaponLoadout` | Không tìm thấy. |
-| Lắp thẻ tên / huy hiệu | `account/account.ts` (equipCard) | — | missing | `equipCard`, `/api/profile/card`, `Progress` | Không tìm thấy. |
+| Đăng nhập / đăng ký tài khoản | `account/AccountPanel.tsx`, `account/account.ts` (login, register) | Account/AccountPanelController.cs; Core/Account/AccountClient.cs:39, 50 (/api/register, /api/login) | done | `login`, `register`, `/api/login`, `/api/register` | Có giao diện và gọi API. Chưa thử với server có DB (server local không có DB). |
+| Chơi khách (guest) | `account/AccountPanel.tsx` (setGuest) | Account/AccountSession.cs:19, 91, 108 (AccountStatus.Guest) | done | `guest`, `setGuest`, `status === "guest"` | Trạng thái khách trong phiên. |
+| Lưu phiên token localStorage | `account/account.ts` (SESSION_KEY) | Account/PlayerPrefsTokenStore.cs; Core/Account/TokenStore.cs | done | `SESSION_KEY`, `sessionToken`, `writeSession` | Token lưu bằng PlayerPrefs (bản native). |
+| Nạp hồ sơ (xu, skins, equipped, pity) | `account/account.ts` (refreshProfile, /api/me) | Core/Account/AccountClient.cs:65 (/api/me); Account/Meta/MetaActions.cs:47; Account/AccountPanelController.cs:251 | done | `/api/me`, `Profile`, `coins`, `pity` | Nạp /api/me, hiển thị pity và hồ sơ. Chưa thử với DB. |
+| Đăng xuất | `account/account.ts` (logout) | Core/Account/AccountClient.cs:58 (/api/logout) | done | `/api/logout`, `logout` | Có gọi API đăng xuất. |
+| Gacha quay 1 / 10 lượt | `gacha/GachaScreen.tsx` (rollGacha) | Core/Account/AccountClient.cs:71 (/api/gacha/roll); Account/Meta/GachaScreen.cs | done | `rollGacha`, `/api/gacha/roll`, `GACHA.cost1` | Chưa quay thật với DB. |
+| Bảo hiểm pity (Sử thi / Huyền thoại) | `gacha/GachaScreen.tsx` (pity.sinceEpic, GACHA.epicPity) | Account/AccountPanelController.cs:251–252 (Gacha.EpicPity, Gacha.LegendaryPity) | done | `sinceEpic`, `sinceLegendary`, `epicPity`, `legendaryPity` | Hiển thị tiến độ pity. |
+| Lật thẻ reveals (kinh nghiệm gacha) | `gacha/GachaScreen.tsx` (Reveal) | Account/Meta/GachaReveal.cs:106, 202 (âm nhịp dồn và lật) | done | `Reveal`, `flip-card`, `gachaBuildUp` | Có lật thẻ và âm build-up. |
+| Kho skins / lắp skin cho khẩu | `gacha/GachaScreen.tsx` (InventoryTab, equipSkin) | Core/Account/AccountClient.cs:77 (/api/skins/equip); Account/Meta/GachaScreen.cs | done | `equipSkin`, `/api/skins/equip`, `SkinSwatch` | Lắp skin lên khẩu trong trận chưa kiểm (cần DB, E-3). |
+| Xem trước skin (CSS gradient/swatch) | `gacha/swatch.ts` (swatchBackground) | Account/Meta/SkinArt.cs; Account/Meta/GachaScreen.cs | done | `swatchBackground`, `SkinFinish` | Xem trước bằng vector art, không phải CSS. |
+| Gunsmith lưu bộ phụ kiện / loadout | `account/account.ts` (saveLoadout) | Core/Account/AccountClient.cs:97 (/api/gunsmith/save); Account/Meta/Gunsmith/GunsmithScreen.cs | done | `saveLoadout`, `/api/gunsmith/save`, `WeaponLoadout` |  |
+| Lắp thẻ tên / huy hiệu | `account/account.ts` (equipCard) | Core/Account/AccountClient.cs:83 (/api/profile/card); Account/Meta/ServiceRecordScreen.cs; Account/Meta/CallingCardElement.cs; EmblemElement.cs | done | `equipCard`, `/api/profile/card`, `Progress` |  |
 | Cài đặt: độ nhạy chuột / ngắm / ống | `game/settings.ts` (Settings) | `Settings/GameSettings.cs` (sensitivity, adsSensitivity, scopeSensitivity) | done | `sensitivity`, `adsSensitivity`, `scopeSensitivity` | Unity có đầy đủ 3 độ nhạy. |
 | Cài đặt: đảo trục dọc | `game/settings.ts` (invertY) | `Settings/GameSettings.cs` (invertY), `Input/LookController.cs` | done | `invertY` | Unity có. |
 | Cài đặt: bấm 1 lần để ngắm (toggleAim) | `game/settings.ts` (toggleAim) | `Settings/GameSettings.cs` (toggleAim), `Player/PlayerMotor.cs` | done | `toggleAim` | Unity có. |
@@ -48,7 +48,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Thay đạn (R, buffer nếu bị khóa) | `battle/Shooter.tsx` (reload) | `Core/Weapons/Reload.cs` | done | `reload`, `Messages.reload`, `reloadUntil` | Unity có, giữ lần bấm R trong buffer. |
 | Đổi khẩu 1–3 / dao (X) | `battle/Shooter.tsx` (switchTo) | `Weapons/WeaponController.cs` | done | `switchTo`, `Messages.switchSlot`, `slot` | Unity có. |
 | Ném lattu / khói / choáng 4–6 | `battle/Shooter.tsx` (isThrown, battleThrow) | `Core/Gadgets/Throwing.cs` | done | `battleThrow`, `frag`, `smoke`, `flash` | Unity có. |
-| Băng bó / hộp cứu thương 8–9 | `battle/Shooter.tsx` (heal) | `Core/Fire/FireTrigger.cs` (StartHeal), `UI/HudView.cs` (item-bandage, item-medkit) | partial | `heal`, `Messages.heal`, `bandage`, `medkit` | Có thời gian hồi và khoá nòng khi hồi (FireTrigger.cs:73–88) và HUD đếm 8 BĂNG, 9 TÚI Y TẾ (HudView.cs:1425–1426); thiếu gửi message `heal` (không có caller, chỉ có hằng Messages.g.cs:60), nên không hồi được máu. |
+| Băng bó / hộp cứu thương 8–9 | `battle/Shooter.tsx` (heal) | UI/Battle/BattleShopController.cs:355–358 (gửi heal); Core/Fire/FireTrigger.cs (StartHeal) | done | `heal`, `Messages.heal`, `bandage`, `medkit` | Phím 8 và 9 gửi heal. Hồi máu trong trận thật chưa kiểm. |
 | Đâm dao (V) | `battle/Shooter.tsx` (melee) | `Core/Gadgets/Melee.cs`, `Gadgets/GadgetController.cs` | done | `melee`, `Messages.melee`, `Melee.Body` | Unity có, đâm từ sau lưng nhân đôi sát thương. |
 | Vứt khẩu (G) | `battle/Shooter.tsx` (Messages.drop) | `Weapons/WeaponController.cs` (Drop) | done | `Messages.drop`, `drop` | Phím G (`<Keyboard>/g`) gọi `netClient.Room?.Send(MessageNames.Drop)` (WeaponController.cs:440–446). |
 | Chuyển góc nhìn (T) | `battle/Shooter.tsx` (toggleCameraView) | `Player/PlayerMotor.cs` (CameraView, SetFirstPerson) | done | `toggleCameraView`, `KeyT` | Phím T (`<Keyboard>/t`) đổi `SetFirstPerson` (PlayerMotor.cs:375–377). |
@@ -67,14 +67,14 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Súng nã dẫn đường (tow) | `battle/Airdrops.tsx`? không; `StreakHud.tsx` (tow) | `Core/Destruction/Streaks.cs` | done | `tow`, `TOW`, `ngư lôi dẫn đường` | Unity có tên lửa dẫn đường (streak). |
 | Đạn xuyên tường (penetration,箭通过 gỗ/sắt) | `battle/Shooter.tsx` (penetration, pens) | `Core/Combat/WallScan.cs` | done | `penetration`, `pens`, `WallScan` | Unity có xuyên vách. |
 | Đạn nảy (ricochet) | `battle/Shooter.tsx` (ricochet) | `Core/Combat/BulletPhysics.cs` | done | `ricochet`, `RICOCHET` | Unity có. |
-| Va chạm theo thời gian bay: lỗ vào và lỗ ra khi xuyên, tia nảy phụ | `game/battle/Shooter.tsx` (918–921, 969–978) | `Weapons/WeaponController.cs` (669–694, 815–818) | partial | `wallScan`, `penetration`, `flight` | Decal, hạt và âm va chạm tạo ngay lúc bắn ở điểm cuối (WeaponController.cs:669–694), kể cả với bắn của người khác (:815–818). Không có lỗ ra khi xuyên và không có trễ theo thời gian bay. Xem A16 (B-GUN-1, B-GUN-2). |
+| Va chạm theo thời gian bay: lỗ vào và lỗ ra khi xuyên, tia nảy phụ | `game/battle/Shooter.tsx` (918–921, 969–978) | Weapons/Impacts/ImpactPlanner.cs:70–97; Weapons/Impacts/ImpactBallistics.cs:37–41 | done | `wallScan`, `penetration`, `flight` | Trễ theo thời gian bay, lỗ ra khi xuyên, tia nảy (A16). Chưa có ảnh vách gỗ. |
 | Vệt đạn (tracers) | `battle/Effects.tsx` (Tracers) | `Weapons/WeaponFxPool.cs` | done | `tracers`, `Tracer` | Unity có vệt đạn. |
 | Lửa đầu nòng (muzzle flash) | `battle/ViewModel.tsx` (MuzzleFlash) | `Weapons/WeaponFxPool.cs` | done | `muzzle`, `flash`, `MuzzleFlash` | Unity có. |
 | Đèn chớp đầu nòng soi sáng | `battle/Effects.tsx` (MuzzleLights) | `Weapons/WeaponFxPool.cs` (_flashLights, 4 đèn) | done | `MuzzleLights`, `muzzleLight` | Pool 4 `Light`, bật cường độ đỉnh khi bắn rồi tắt dần (WeaponFxPool.cs:31, 671–680, 596–608). |
 | Vỏ đạn văng (casings) | `battle/Effects.tsx` (Casings) | `Weapons/WeaponFxPool.cs` (SpawnCasing), `Weapons/WeaponController.cs` | done | `casings`, `Casing`, `eject` | WeaponController.cs:700–707 gọi SpawnCasing, pool tối đa 128 vỏ (WeaponFxPool.cs:29, 508). |
 | Máu / vết máu (blood, sprayBlood) | `battle/Effects.tsx` (Blood), `battle/Blood.tsx` | `Weapons/WeaponFxPool.cs` (SpawnBlood) | done | `blood`, `sprayBlood`, `Blood` | Khi đạn trúng người gọi SpawnBlood, có phân biệt headshot (WeaponController.cs:687; WeaponFxPool.cs:468). |
 | Lỗ đạn / decals (BulletHoles) | `battle/Effects.tsx` (BulletHoles) | `Settings/DecalLibrary.cs`, `Settings/DecalPool.cs` | done | `bulletHoles`, `DecalLibrary`, `DecalPool` | Unity có decals lỗ đạn. |
-| Nhiệt nòng: khí nóng méo hình, khói đầu nòng | `game/battle/BarrelFx.tsx` (158), `game/battle/barrelHeat.ts` | `Core/Weapons/BarrelHeat.cs` (đã port) | missing | `barrelHeat`, `BarrelFx`, `heat` | Lớp Core có nhưng không có nơi gọi (grep `BarrelHeat` ngoài file định nghĩa không ra kết quả). Xem A15 (B-GUN-4). |
+| Nhiệt nòng: khí nóng méo hình, khói đầu nòng | `game/battle/BarrelFx.tsx` (158), `game/battle/barrelHeat.ts` | Weapons/BarrelHeatSim.cs; Weapons/BarrelHeatFx.cs:37–44 (shader TenTidesBarrelHeat); Weapons/WeaponController.Feel.cs:129 | done | `barrelHeat`, `BarrelFx`, `heat` | Chưa đo GPU và chưa có ảnh 15 viên (B-GUN-4). |
 | Khí tài: tiêm (syringe) | `battle/gadgets.ts` (syringe) | `Gadgets/GadgetController.cs` (UseValues.Syringe), `Core/Movement/MovementStep.cs` | done | `syringe`, `inject`, `GadgetGate` | Gửi use `syringe` (GadgetController.cs:469); hiệu lực chạy nhanh qua gear.boost (PlayerMotor.cs:523; MovementStep.cs:301). |
 | Khí tài: nã M203 | `battle/gadgets.ts` (m203) | `Core/Gadgets/Throwing.cs` | done | `m203`, `M203`, `Messages.gadget` | Unity có. |
 | Khí tài: ống nhòm (binoculars, đánh dấu) | `battle/gadgets.ts` (binoculars, SPOT) | `Core/Gadgets/Spot.cs` | done | `binoculars`, `Spot`, `SPOT.zoom` | Unity có ống nhòm đánh dấu. |
@@ -82,7 +82,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Khí tài: bao cát (sandbag) | `battle/gadgets.ts` (sandbag) | `Core/Gadgets/Deploy.cs` | done | `sandbag`, `Sandbag`, `Deploy` | Unity có bao cát. |
 | Khí tài: mìn chống tăng (atmine) | `battle/gadgets.ts` (atmine) | `Core/Gadgets/Deploy.cs` | done | `atmine`, `mine`, `Messages.placeMine` | Unity có mìn. |
 | Khí tài: sửa xe (repair) | `battle/gadgets.ts` (repair) | `Core/Gadgets/Repair.cs` | done | `repair`, `repairTarget`, `GadgetGate` | Unity có sửa xe. |
-| Khí tài: Adrenaline | `battle/GadgetHud.tsx` (boost, ADRENALINE) | `Core/Movement/MovementStep.cs` (ADRENALINE_SPEED); HUD `Gadgets/GadgetHudController.cs` không có | partial | `adrenaline`, `ADRENALINE`, `boost` | Hiệu ứng chạy nhanh có (MovementStep.cs:301) nhưng thiếu thanh Adrenaline trên HUD khí tài (web GadgetHud.tsx:87 `boost > 0`); không có chuỗi `boost` trong Gadgets/. |
+| Khí tài: Adrenaline | `battle/GadgetHud.tsx` (boost, ADRENALINE) | Gadgets/GadgetHudController.cs (thanh Adrenaline); Core/Movement/MovementStep.cs (ADRENALINE_SPEED) | done | `adrenaline`, `ADRENALINE`, `boost` | Có thanh HUD và hiệu ứng chạy nhanh. |
 | Cooldown khí tài | `battle/gadgets.ts` (readyAt, GADGETS[id].cooldown) | `Core/Gadgets/GadgetGate.cs` | done | `readyAt`, `cooldown`, `GadgetGate` | Unity có cooldown. |
 
 ## Di chuyển / nhân vật
@@ -99,7 +99,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Làm mượt camera (smoothing) | `game/settings.ts` (smoothing) | `Settings/GameSettings.ComputeSmoothingTau` | done | `smoothing`, `tau` | Unity có. |
 | Quán tính súng / chin lắc (ViewModel) | `battle/ViewModel.tsx` (inertia, bob) | `Core/Weapons/ViewInertia.cs` | done | `inertia`, `bob`, `ViewInertia` | Unity có quán tính, lắc theo bước. |
 | Hít thở nín thở khi ngắm (Shift) | `battle/Shooter.tsx` (updateSteady) | `Core/Weapons/WeaponRules.cs` | done | `holding`, `breath`, `Shift` | Unity có nín thở. |
-| Giật màn hình khi bị bắn (hitStop) | `battle/runtime.ts` (hitStop) | — | missing | `hitStop`, `stopHit` | Không có mã tương đương: grep `hitStop`, `stopHit`, `hitstop`, `Time.timeScale` trong apps/unity/Assets/Scripts không có kết quả; web khựng súng trên tay khi hạ bằng súng khoá nòng (ViewModel.tsx:284–285). |
+| Giật màn hình khi bị bắn (hitStop) | `battle/runtime.ts` (hitStop) | — | missing | `hitStop`, `stopHit` | Vẫn thiếu. grep hitStop, hitstop, Time.timeScale trong Scripts không ra mã nào (U3a, A-HUD chưa làm). |
 
 ## Xe cłt (đất)
 
@@ -130,7 +130,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Trực thăng: phóng sáng (X, flare) | `battle/Heli.tsx` (heliFlare) | `Air/HeliController.cs` | done | `flare`, `heliFlare`, `FlareCooldown` | Unity có. |
 | Trực thăng: đổi ghế 1–4, nhảy ra (F) | `battle/Heli.tsx` (vehicleSeat) | `Air/HeliController.cs` | done | `vehicleSeat`, `seat`, `KeyF` | Unity có. |
 | Trực thăng: camera buồng lái / sau đuôi (C) | `battle/Heli.tsx` (cockpit) | `Air/HeliController.cs` | done | `cockpit`, `KeyC` | Unity có. |
-| Trực thăng: cảnh báo bị khoá (còi, HUD) | `battle/Heli.tsx` (alert, playCockpitWarning) | `Air/AirHudController.cs` (ô khoá AA, dòng 319–331), `Core/Air/AirSpec.cs` (IglaLock, dòng 100) | partial | `alert`, `IglaLock`, `playCockpitWarning` | HUD có cảnh báo khoá (AirHudController.cs:319–331), nhưng không có còi: thư mục Air/ không gọi AudioEngine, không có `playLockBeep` (air.ts:114) hay `playCockpitWarning` (air.ts:126). Xem A2 (B-AUD-5). |
+| Trực thăng: cảnh báo bị khoá (còi, HUD) | `battle/Heli.tsx` (alert, playCockpitWarning) | Air/AirAudioDriver.cs:191 (StepLockBeeps, còi khoá IGLA) | done | `alert`, `IglaLock`, `playCockpitWarning` | Còi khoá đã có (A2). |
 | Trực thăng: IGLA tên lửa khoá máy bay | `battle/Heli.tsx` (IGLA) | `Air/AirClient.cs` | done | `IGLA`, `igla`, `missile` | Unity có IGLA. |
 | Trực thăng: réarm tại tàu sân bay | `battle/Heli.tsx` (rearm, HeliSpec.RearmEvery) | `Core/Air/AirSim.cs` | done | `rearm`, `rockets`, `flares`, `RearmRadius` | Unity có réarm. |
 | Vệt tên lửa, pháo sáng (AirFx) | `battle/Heli.tsx` (useAirFx) | `Air/AirFxPool.cs` | done | `airFx`, `flare`, `missile`, `AirFxPool` | Unity có. |
@@ -153,7 +153,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Tau chìm (nổ dây chuyền, cột khói) | `battle/naval/NavalFx.tsx` (startSink) | `Naval/NavalFxPool.cs`, `Ships.tsx` | done | `sink`, `startSink`, `fireball` | Unity có chìm tàu. |
 | Đạn pháo bay cầu vồng, cột nước | `battle/naval/NavalFx.tsx` (shells, splash) | `Naval/NavalFxPool.cs` | done | `shell`, `splash`, `waterColumn` | Unity có. |
 | HUD tàu: thẻ máu hai phe, trạng thái bộ phận | `battle/naval/NavalHud.tsx` (ShipCard, OwnShip) | `Naval/NavalHudController.cs` | done | `ShipCard`, `OwnShip`, `nv-station` | Unity có HUD tàu. |
-| Âm thanh máy tàu / máy bay | `battle/naval/NavalSounds.tsx` | — | missing | `shipEngineSound`, `planeEngineSound`, `naval.ts` | Không có vòng âm thanh động cơ tàu hoặc máy bay: grep `ship`, `boat`, `naval`, `plane` trong Audio/ và Naval/ không khớp; web: naval.ts:56 (shipEngineSound), :134 (planeEngineSound). |
+| Âm thanh máy tàu / máy bay | `battle/naval/NavalSounds.tsx` | Naval/NavalAudioDriver.cs; Air/AirAudioDriver.cs; Audio/Vehicles/VehicleEngineVoices.cs | done | `shipEngineSound`, `planeEngineSound`, `naval.ts` | A1 (B-AUD-4). |
 
 ## HUD giao diện trận
 
@@ -163,14 +163,14 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Thanh máu máu / giáp theo cấp | `battle/BattleHud.tsx` (ARMOR, HELMETS) | `UI/HudView.cs` | done | `armor`, `helmet`, `lv` | Unity có. |
 | Súng và đạn (b-slot, b-ammo) | `battle/BattleHud.tsx` (Vitals) | `UI/HudView.cs` | done | `b-slot`, `b-ammo`, `mag` | Unity có. |
 | Tiền trong trận (b-money, cửa hàng B) | `battle/BattleHud.tsx` (k.money) | `UI/HudView.cs` (_moneyValue), `Game/HudBinder.cs` | done | `money`, `b-money`, `$` | Tiền lấy từ `k.money` (HudBinder.cs:197) và hiển thị khi đổi (HudView.cs:1508–1514). |
-| Cửa hàng trong trận (B, BuyMenu) | `battle/BattleHud.tsx` (BuyMenu) | — | missing | `BuyMenu`, `battleBuy`, `/api/buy` | Chỉ có hằng `Messages.Buy` (Core/Protocol/Messages.g.cs) và phím BuyMenu (TenTidesInput.cs, mục cài đặt "Mở cửa hàng"); không có mã mở menu hoặc gửi buy. Trạng thái cũ `partial` dựa trên protocol, không có tính năng. |
+| Cửa hàng trong trận (B, BuyMenu) | `battle/BattleHud.tsx` (BuyMenu) | UI/Battle/BattleShopController.cs:285–294 (gửi battleBuy); UI/BuyMenuElement.cs; UI/BuyCatalog.cs | done | `BuyMenu`, `battleBuy`, `/api/buy` | Mở bằng phím B. Server từ chối hiện ngay trong cửa hàng. Chưa kiểm trong trận thật. |
 | Bảng điểm (Tab, Scoreboard) | `battle/BattleHud.tsx` (Scoreboard) | `Comms/CommsScoreboard.cs` | done | `Scoreboard`, `b-score`, `Tab` | Unity có bảng điểm 2 phe K/D/Ping. |
 | Tâm ngưỡng (crosshair, khoảng hở theo độ tán) | `battle/BattleHud.tsx` (Reticle) | `UI/HudModel.cs` (ComputeCrosshairGapPx) | done | `crosshair`, `spread`, `ComputeCrosshairGapPx` | Unity có. |
 | Dấu trúng / sát thương (hit, dmg) | `battle/BattleHud.tsx` (Reticle) | `UI/HitmarkerElement.cs` | done | `hit`, `dmg`, `b-hitmark` | Unity có. |
-| Đầu lâu hạ dưới tâm (viền vàng khi trúng đầu) | `game/battle/KillSkulls.tsx` (29), `game/battle/BattleHud.tsx` (1207) | `Destruction/StreakController.cs` (callout chuỗi hạ, dòng 62–88) | missing | `KillSkulls`, `skull` | Chỉ có callout chuỗi hạ, không có dấu đầu lâu khi trúng đầu. Xem A14 (B-UI-1). |
-| Hướng bị bắn (hurtBox, b-hurt) | `battle/BattleHud.tsx` (hurts) | `Camera/CameraDirector.cs` (EmitHurt) | partial | `hurts`, `hurtBox`, `b-hurt` | Có xung camera từ điểm gốc đòn đánh (CameraDirector.cs:474–526); thiếu chỉ báo hướng bị bắn trên HUD, web vẽ bằng `hurtBox` quanh tâm (BattleHud.tsx:243–275). |
+| Đầu lâu hạ dưới tâm (viền vàng khi trúng đầu) | `game/battle/KillSkulls.tsx` (29), `game/battle/BattleHud.tsx` (1207) | UI/HudEffects.cs:259–274 (KillSkullTracker); UI/HudOverlayElements.cs:353–381 | done | `KillSkulls`, `skull` | A14. |
+| Hướng bị bắn (hurtBox, b-hurt) | `battle/BattleHud.tsx` (hurts) | UI/HudOverlayElements.cs:131 (HurtArrowsElement); UI/HudEffects.cs:176 (HurtTracker) | done | `hurts`, `hurtBox`, `b-hurt` | Mũi tên hướng bị bắn trên HUD (A-HUD). |
 | Máu thấp (b-lowhp) | `battle/BattleHud.tsx` | `UI/HudView.cs` (lowhp-vignette) | done | `lowHp`, `b-lowhp` | Vignette hiện khi HP < 30 (HudView.cs:1325–1335), cùng ngưỡng web (BattleHud.tsx:308). |
-| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | — | missing | `suppression`, `suppressed` | Không có: grep `suppress` trong UI/ không ra kết quả. Xem A13 (B-GUN-7). |
+| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | UI/HudEffects.cs:12–112 (SuppressionState, SuppressionBus, giảm theo exp(-3,2t)) | partial | `suppression`, `suppressed` | HUD áp chế có. Thiếu giảm âm thế giới khoảng 0,3 s (B-GUN-7). |
 | La bàn (Compass) | `battle/BattleHud.tsx` (Compass) | `UI/HudView.cs` | done | `compass`, `Compass` | Unity có la bàn B/Đ/N/T. |
 | Bản đồ nhỏ (BattleMinimap) | `battle/BattleHud.tsx` (BattleMinimap) | `UI/MinimapElement.cs` | done | `BattleMinimap`, `b-map`, `minimap` | Unity có bản đồ nhỏ, cờ, đồng đội, xe, airdrop. |
 | Bản đồ lớn (M) | `battle/BattleHud.tsx` (bigMap) | `UI/MinimapElement.cs` | done | `bigMap`, `M` | Unity có bản đồ lớn. |
@@ -183,7 +183,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Killcam (chiếu lại kẻ hạ) | `battle/battle/Killcam.tsx` | `Comms/KillcamController.cs`, `Core/Comms/ReplayBuffer.cs` | done | `Killcam`, `killcamSkip`, `ReplayBuffer` | Unity có killcam. |
 | Xem trận (spectator, free cam Q/E/Space) | `battle/battle/Spectator.tsx` | `Comms/SpectatorController.cs` | done | `Spectator`, `freeCam`, `cycleSpectate` | Unity có xem trận. |
 | Băng rôn kẻ hạ (KillerBanner) | `progress/BattleProgress.tsx` (KillerBanner) | `UI/HudView.cs` (_killerBanner) | done | `KillerBanner`, `b-killer` | Hiện khi đã chết, có tên kẻ hạ và cấp bậc (HudView.cs:1593–1623); dữ liệu từ HudBinder.cs:118. |
-| Dòng XP (+100 XP, lên quân hàm) | `progress/BattleProgress.tsx` (XpFeed) | — | missing | `XpFeed`, `b-xp`, `rankup` | Không tìm thấy `XpFeed`, `rankup`, `b-xp` hay mã cộng XP trong UI Unity; chỉ có RankName của băng rôn (HudModel.cs:100). |
+| Dòng XP (+100 XP, lên quân hàm) | `progress/BattleProgress.tsx` (XpFeed) | Account/Meta/ServiceRecordScreen.cs:21–23 (bậc quân hàm, XP theo loại) | partial | `XpFeed`, `b-xp`, `rankup` | Hồ sơ quân nhân có XP. Chưa có dòng cộng XP trong trận (không thấy XpFeed hay mã cộng XP trong UI). |
 | Squad HUD (máu đội, vai trò, lệnh Y/I/H) | `battle/SquadHud.tsx` | `UI/HudView.cs` (squad-panel) | done | `SquadHud`, `b-squad`, `ORDER_LABEL` | Unity có squad HUD. |
 | Nhập xác máy (1–5, F) | `battle/SquadHud.tsx` (possess) | `Core/Comms/Squad.cs` | done | `possess`, `Messages.possess` | Unity có. |
 | Tank HUD | `battle/SquadHud.tsx` (TankHud) | `Vehicles/VehicleHudController.cs` | done | `TankHud`, `tankHud` | Unity có. |
@@ -234,8 +234,8 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Sương mù / thời tiết | `game/Weather.tsx` | `Atmosphere/AtmosphereWeather.cs` | done | `weather`, `fog`, `storm` | Unity có. |
 | Nước / biển | `game/Water.tsx` | `Naval/NavalOcean.cs` | done | `water`, `NavalOcean` | Unity có nước/biển. |
 | Mặt đáy tàu / boong đi theo tàu | `game/naval/navalRuntime.ts` (carryAt, deckOfState) | `Core/Naval/NavalDeck.cs` | done | `carryAt`, `deckOfState`, `shipUnder` | Unity có người đứng trên boong tàu. |
-| Giọt mưa trên kính (trong xe, trực thăng) | `game/RainGlass.tsx`, gắn ở `game/Game.tsx` (346) | — | missing | `RainGlass`, `raindrop` | Không có. Xem A17 (B-VIS-4). |
-| Tia nắng (god rays) | `game/GodRays.tsx`, `game/postFx.ts` (118) | — | missing | `GodRays`, `godRay` | Không có. Xem A18 (B-VIS-6). |
+| Giọt mưa trên kính (trong xe, trực thăng) | `game/RainGlass.tsx`, gắn ở `game/Game.tsx` (346) | — | missing | `RainGlass`, `raindrop` | Vẫn thiếu. Không có mã giọt mưa trên kính trong Atmosphere, Vehicles, Air, UI (A17, B-VIS-4). |
+| Tia nắng (god rays) | `game/GodRays.tsx`, `game/postFx.ts` (118) | Atmosphere/GodRaysPass.cs; Atmosphere/GodRaysMath.cs; Shaders/Sky/TenTidesGodRays.shader | done | `GodRays`, `godRay` | A18. Chưa đo GPU. |
 
 ## Âm thanh
 
@@ -243,29 +243,30 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 |---|---|---|---|---|---|
 | Tiếng súng (playGunshot) | `game/sound/guns.ts` | `Audio/AudioEngine.cs` | done | `gunshot`, `playGunshot` | Unity có tiếng súng. |
 | Tiếng nổ (playExplosion) | `game/sound/guns.ts` | `Audio/AudioEngine.cs` | done | `explosion`, `playExplosion` | Unity có. |
-| Tiếng máy xe / tàu | `game/sound/motors.ts`, `game/sound/naval.ts` | `Audio/AudioEngine.cs` (CreateLoop, dòng 1078) | missing | `engine`, `motor`, `shipEngine`, `CreateLoop` | Không có vòng động cơ: `CreateLoop` chỉ được gọi trong Tests/EditMode/AudioSystemTests.cs:260; Vehicles/ và Naval/ không tham chiếu AudioEngine. Xem A1 (B-AUD-4). |
-| Tiếng cánh trực thăng | `game/sound/air.ts` (rotorSound) | `Audio/AudioEngine.cs` (CreateLoop, dòng 1078) | missing | `rotorSound`, `heli` | Không có vòng cánh: Air/ không gọi AudioEngine. Xem A1 (B-AUD-4). |
-| Đạn rít qua đầu / onomatopoeia (flyby) | `game/sound/acoustics.ts` (flybyTiming) | `Weapons/WeaponController.cs` (TryComputeWhiz, dòng 887–910; cờ `supersonic: true` dòng 810), `Audio/AudioEngine.cs` (PlayBulletWhiz, dòng 1027–1036) | partial | `flyby`, `whiz`, `acoustics` | Chỉ có tiếng cho đạn siêu thanh. Đạn cận âm hoặc giảm thanh không phát gì (TryComputeWhiz trả false, WeaponController.cs:903). Có một mẫu `bullet_crack`, không có tiếng vút cận âm. Xem A3 (B-AUD-7). |
-| Âm môi trường / gió mưa | `game/sound/environment.ts` | `Audio/AudioEngine.cs` (phân loại môi trường, bus Ambience) | partial | `environment`, `ambience` | Có phân loại môi trường âm (AudioEngine.cs:439) và bus Ambience (AudioTypes.cs); thiếu vòng gió và mưa (web Soundscape.tsx:530–532, 597). |
-| Giọng nói / voice chat | `game/voice/VoiceChat.tsx` | — | missing | `voiceChat`, `voice` | Chỉ có tên message `voiceSignal`/`voiceTalk` (Messages.g.cs:110–114) và mức âm lượng bus Voice; không có thu hay phát giọng nói. |
-| Tiếng radio / bộ đàm | `game/sound/radio.ts` (playRadio, playPing) | `Comms/CommsHudController.cs` (vòng radio, bảng tin radio), `Comms/CommsController.cs` (mẫu `radio`, dòng 495) | partial | `radio`, `playRadio`, `ping` | Có vòng radio, bảng tin radio (CommsHudController.cs:100–109) và một mẫu `radio` (CommsController.cs:495). Thiếu lọc dải và tiếng squelch của playRadio, thiếu playPing (không tìm thấy trong Audio/ hay Comms/). |
-| Bước chân, đáp đất, lội nước (người mình và người khác) | `game/RemotePlayers.tsx` (399), `game/sound/guns.ts` (1495, 1528) | `Player/PlayerMotor.cs` (StepHeadBob, dòng 624–653) | missing | `step_`, `footstep`, `land` | Pha bước chỉ dùng cho nhún camera. Không có nơi gọi AudioEngine cho nhóm `step_*` hay `land`. Xem A4 (B-AUD-2). |
-| Tiếng dấu trúng, trúng đầu, hạ, trúng giáp | `game/battle/Shooter.tsx` (166, 408, 422), `game/battle/killConfirm.ts` (71) | `Weapons/WeaponController.cs` (HandleServerHit, dòng 751–764) | missing | `hitSound`, `confirmKill`, `armor` | HandleServerHit chỉ ghi log và phát OnHitConfirmed (WeaponController.cs:763). Không có bên nghe sự kiện này. Xem A5 (B-AUD-6). |
-| Tiếng nạp đạn theo pha, kéo khoá nòng, bơm shotgun | `game/sound/guns.ts` (playReload 1018, pump 1098, bolt 1130) | `Weapons/WeaponController.cs` (TryReload, dòng 296–310) | partial | `playReload`, `pump`, `bolt` | Chỉ phát một mẫu lúc bắt đầu nạp, `mech_mag` hoặc `shell_brass` (WeaponController.cs:304). Không có tiếng theo pha hay kéo khoá. Xem A6 (B-AUD-9). |
-| Âm thanh khí tài, dao, ném: rút chốt, ném, đặt, cờ lê, tiêm | `game/sound/gadgets.ts` (9–63), `game/sound/guns.ts` (1434, 1734, 1745, 1805, 1820) | `Gadgets/GadgetController.cs` | missing | `grenade_pin`, `place`, `wrench`, `inject` | Thư mục Gadgets/ không gọi AudioEngine. Các nhóm mẫu đã nạp nhưng không phát. Xem A7 (B-AUD-8). |
-| Âm thanh vũ khí xe và chi viện: pháo tăng, cối và còi rơi, rocket, pháo sáng, còi báo động | `game/sound/guns.ts` (playCannon 1880), `game/sound/mortar.ts` (8, 25), `game/sound/air.ts` (141, 155), `game/sound/streaks.ts` (11) | `Vehicles/`, `Air/`, `Naval/`, `Destruction/` | missing | `playCannon`, `whistle`, `flare`, `siren`, `gun_cannon` | Các thư mục này không gọi AudioEngine. Chỉ tiếng nổ đi qua `Audio/AudioDirector.cs:117`. Xem A8 (B-AUD-5). |
-| Âm thanh thế giới: sập nhà, đạn nảy, vỏ đạn rơi, lựu đạn nảy, mìn bíp, tíc vùng bo, đếm ngược, mua đồ | `game/battle/Wreckage.tsx` (225), `game/battle/Shooter.tsx` (978), `game/battle/Casings.tsx` (103), `game/battle/Effects.tsx` (650, 988), `game/battle/BattleHud.tsx` (642, 681, 781) | `Destruction/DestructionWorld.cs`, `Weapons/WeaponFxPool.cs` | missing | `crumble`, `ricochet`, `shell_brass` | Nhóm `crumble` và `ricochet` có trong sample_index nhưng không có nơi gọi. `shell_brass` chỉ phát khi nạp shotgun (WeaponController.cs:304). Xem A9 (B-AUD-8). |
-| Nhạc nền theo nhịp trận và phím N tắt nhạc | `game/sound/Soundscape.tsx` (140–240, 548, 723) | `Audio/AudioTypes.cs` (Bus.Music, dòng 10) | missing | `Music`, `music` | Có bus Music và mức âm lượng, nhưng không có nguồn phát nhạc. Xem A10 (B-AUD-14). |
-| Âm thanh UI và nhịp dồn trước khi lật thẻ gacha | `game/sound/ui.ts` (74, 84) | — | missing | `ui`, `gachaBuildUp` | Không có. Cần cho U2 (gacha). Xem A11 (B-AUD-19). |
-| Nền môi trường ngoài gió và mưa: biển, sóng vỗ, lửa, rừng, đêm | `game/sound/Soundscape.tsx` (528–536) | `Audio/AudioEngine.cs` | missing | `amb_`, `ambience` | Không có nơi gọi nhóm `amb_*` (8 mẫu đã nạp). Gió và mưa xem dòng Âm môi trường ở trên. Xem A12 (B-AUD-10). |
+| Tiếng máy xe / tàu | `game/sound/motors.ts`, `game/sound/naval.ts` | Audio/AudioEngine.Vehicles.cs; Audio/Vehicles/VehicleEngineVoices.cs; Vehicles/VehicleAudioDriver.cs; Naval/NavalAudioDriver.cs | done | `engine`, `motor`, `shipEngine`, `CreateLoop` | A1 (B-AUD-4). |
+| Tiếng cánh trực thăng | `game/sound/air.ts` (rotorSound) | Air/AirAudioDriver.cs:35, 165 (HeliAudio) | done | `rotorSound`, `heli` | A1 (B-AUD-4). |
+| Đạn rít qua đầu / onomatopoeia (flyby) | `game/sound/acoustics.ts` (flybyTiming) | Weapons/WeaponController.cs:895 (siêu thanh theo vận tốc thật); Audio/AudioEngine.Guns.cs:429–452 | done | `flyby`, `whiz`, `acoustics` | Cận âm và giảm thanh cũng có tiếng rít (A3). |
+| Âm môi trường / gió mưa | `game/sound/environment.ts` | Audio/Ambience/AmbienceController.cs:40, 187 (gió, mưa, biển, rừng, đêm) | done | `environment`, `ambience` | Gió và mưa có lớp riêng. |
+| Giọng nói / voice chat | `game/voice/VoiceChat.tsx` | Voice/VoiceController.cs; Voice/WebRtc/WebRtcVoiceLink.cs | done | `voiceChat`, `voice` | Chưa thử giữa 2 máy (E-3). |
+| Tiếng radio / bộ đàm | `game/sound/radio.ts` (playRadio, playPing) | Comms/RadioAudio.cs (PingSound); Audio/Mix/RadioFilter.cs; Audio/Mix/RadioDsp.cs | done | `radio`, `playRadio`, `ping` | Lọc dải thoại, bíp theo loại ping. |
+| Bước chân, đáp đất, lội nước (người mình và người khác) | `game/RemotePlayers.tsx` (399), `game/sound/guns.ts` (1495, 1528) | Character/SoldierFootsteps.cs; Audio/Footsteps/PlayerFootsteps.cs; Audio/Footsteps/FootstepSurfaces.cs | done | `step_`, `footstep`, `land` | Theo bề mặt (A4). |
+| Tiếng dấu trúng, trúng đầu, hạ, trúng giáp | `game/battle/Shooter.tsx` (166, 408, 422), `game/battle/killConfirm.ts` (71) | Audio/HitSounds.cs; Audio/HitSynth.cs | done | `hitSound`, `confirmKill`, `armor` | A5. |
+| Tiếng nạp đạn theo pha, kéo khoá nòng, bơm shotgun | `game/sound/guns.ts` (playReload 1018, pump 1098, bolt 1130) | Weapons/WeaponController.Audio.cs:67–85 (ScheduleGunReload, ScheduleGunAfterShot) | done | `playReload`, `pump`, `bolt` | Nạp theo pha, bolt và bơm sau phát (A6). |
+| Âm thanh khí tài, dao, ném: rút chốt, ném, đặt, cờ lê, tiêm | `game/sound/gadgets.ts` (9–63), `game/sound/guns.ts` (1434, 1734, 1745, 1805, 1820) | Audio/Detail/DetailSfxTable.cs:135–152; Audio/AudioEngine.Detail.cs | done | `grenade_pin`, `place`, `wrench`, `inject` | A7. |
+| Âm thanh vũ khí xe và chi viện: pháo tăng, cối và còi rơi, rocket, pháo sáng, còi báo động | `game/sound/guns.ts` (playCannon 1880), `game/sound/mortar.ts` (8, 25), `game/sound/air.ts` (141, 155), `game/sound/streaks.ts` (11) | Vehicles/VehicleAudioDriver.cs:96, 201, 210; Air/AirAudioDriver.cs:220–244; Naval/NavalAudioDriver.cs:238, 276 | done | `playCannon`, `whistle`, `flare`, `siren`, `gun_cannon` | A8. |
+| Âm thanh thế giới: sập nhà, đạn nảy, vỏ đạn rơi, lựu đạn nảy, mìn bíp, tíc vùng bo, đếm ngược, mua đồ | `game/battle/Wreckage.tsx` (225), `game/battle/Shooter.tsx` (978), `game/battle/Casings.tsx` (103), `game/battle/Effects.tsx` (650, 988), `game/battle/BattleHud.tsx` (642, 681, 781) | Audio/Detail/DetailSfxTable.cs:143–169; Weapons/Impacts/ImpactPlanner.cs:163 (đạn nảy) | done | `crumble`, `ricochet`, `shell_brass` | A9. |
+| Nhạc nền theo nhịp trận và phím N tắt nhạc | `game/sound/Soundscape.tsx` (140–240, 548, 723) | Audio/AudioTypes.cs:123–181 (Bus.Music chỉ là ánh xạ mixer) | missing | `Music`, `music` | Không có nguồn phát nhạc, phím N chưa gán (B-AUD-14, A10). |
+| Âm thanh UI và nhịp dồn trước khi lật thẻ gacha | `game/sound/ui.ts` (74, 84) | Account/UiSound/UiSfx.cs:50–63; Account/UiSound/UiSoundSynth.cs:110 | done | `ui`, `gachaBuildUp` | A11. |
+| Nền môi trường ngoài gió và mưa: biển, sóng vỗ, lửa, rừng, đêm | `game/sound/Soundscape.tsx` (528–536) | Audio/Ambience/AmbienceController.cs:40 (amb_*) | done | `amb_`, `ambience` | A12. |
 
 ## Tổng kết
 
-Đếm theo trạng thái (tổng 194 hàng, không còn hàng `unverified`), tính sau lần K8:
-- done: 152
-- partial: 9
-- missing: 32
+Đếm theo trạng thái (tổng 194 hàng, sau wave D, đếm từ cột Trạng thái các bảng ở trên):
+- done: 188
+- partial: 2
+- missing: 3
 - unverified: 0
+- N/A: 1 (Thông báo phần cứng WebGL2, chờ D8)
 
 Lần xác minh K3 (P6.2) đã đổi 32 hàng: 17 hàng `unverified` thành `done`, 6 hàng `unverified` thành `partial` (kể cả 1 hàng cũ), 8 hàng `unverified` thành `missing` (Claude Code sửa lại TankPrompt thành `done`); hàng `partial` "Cửa hàng trong trận" đổi thành `missing` vì chỉ có hằng protocol.
 
@@ -273,17 +274,28 @@ Lần K8 (theo NEXT-PLAN A-2): đổi ba dòng âm thanh/trực thăng ghi "done
 
 Lần U3b (theo NEXT-PLAN, đề A-WAR): bốn hàng (WarCommand, clearOrders, zone wall, NextZone) lên `done`: done 152, partial 9, missing 32. Việc kiểm trong trận thật war/squad do Claude làm khi gộp.
 
-10 thiếu sót quan trọng nhất (theo ảnh hưởng tới người chơi), xếp hạng:
-
-1. **Cửa hàng trong trận (BuyMenu)** — không mua súng, đạn hay giáp giữa trận.
-2. **Băng bó và túi y tế (phím 8, 9)** — không gửi được message `heal`, nên người chơi không hồi máu được trong trận.
-3. **Bước chân và tiếng máy xe, trực thăng, tàu** — không có tiếng bước chân, động cơ hay cánh quạt, nên người chơi không nghe được địch đến gần hay xe tăng đến (A1, A4).
-4. **Không có tiếng và hiệu ứng khi trúng hoặc hạ địch** — HandleServerHit không phát âm thanh nào, không có đầu lâu hay tiếng xác nhận hạ (A5, A14).
-5. **Tài khoản, hồ sơ và xu (đăng nhập, đăng ký, khách, nạp hồ sơ, đăng xuất)** — Unity không có dữ liệu xu và tiến độ theo tài khoản.
-6. **Gacha quay 1/10, bảo hiểm pity và kho skin (lắp, xem trước)** — thiếu toàn bộ vòng quay skin, skin đã có không lắp được lên súng.
-7. **Gunsmith lưu loadout và lắp thẻ tên, huy hiệu** — không lưu được cấu hình khẩu giữa các trận.
-8. ~~**Lệnh chỉ huy chiến trường (M, WarCommand) và clearOrders**~~ — đã xong ở U3b (bản đồ chỉ huy Comms/WarCommand*.cs), còn chờ kiểm trong trận thật.
-9. **Tường vùng an toàn và vòng kế tiếp trong thế giới** — chế độ solo/squad không thấy ranh giới vùng bo.
-10. **Chỉ báo hướng bị bắn trên HUD (hurtBox)** — chỉ có xung camera, không có mũi tên hướng.
+Lần wave D (đợt docs, 12/2026): đối chiếu từng dòng với mã trong apps/unity. Đổi 36 dòng sang done (27 từ missing, 9 từ partial), đổi 1 dòng thành N/A, và 2 dòng từ missing sang partial (áp chế, dòng XP). Mọi dòng done có đường dẫn tệp trong cột File Unity. Danh sách còn lại nằm ở bảng cuối file.
 
 Nguồn: mã nguồn thực tế (`apps/client/src/**`, `apps/unity/Assets/Scripts/**`). Không sử dụng `UNITY-PORT-PLAN.md`. Tài liệu này chỉ mô tả trạng thái, không thay đổi mã.
+
+## Còn lại sau wave C
+
+Bảng này dùng để chọn việc cho wave sau. Mỗi dòng là một mục còn CHƯA hoặc MỘT PHẦN. Cột ước lượng lấy từ cột Công của NEXT-PLAN §B
+khi có. Mục khác là ước lượng, ghi "(ước lượng)".
+
+| ID | Thiếu gì | Ước lượng |
+|---|---|---|
+| A10 / B-AUD-14 | Nhạc nền theo nhịp trận, phím N, stinger thắng và thua (CHƯA) | M |
+| A17 / B-VIS-4 | Giọt mưa trên kính trong xe và trực thăng (CHƯA) | M |
+| B-VIS-4 | Vũng nước và gợn mưa ở chỗ phẳng (MỘT PHẦN, wetness đã có) | M |
+| B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA) | M (ước lượng) |
+| B-REL-1 | Build Windows, IL2CPP cần máy Windows (CHƯA) | M |
+| B-GUN-6 | Bóng mép ống, lệch tâm theo nín thở, glint theo góc dưới 10° (MỘT PHẦN) | M |
+| B-GUN-7 | Giảm âm thế giới khoảng 0,3 s khi bị áp chế (MỘT PHẦN) | S |
+| B-AUD-0 | Số đo Profiler (0 voice bị ảo hoá với 40 bot) và độ trễ loopback trước và sau (MỘT PHẦN) | S |
+| B-PERF-3 | Đo AudioEngine.Tick ≤ 0,3 ms và raycast ≤ 16 mỗi khung trong 50v50 (MỘT PHẦN) | S |
+| U3a: hitStop | Khựng súng trên tay khi hạ bằng súng khoá nòng, web ViewModel.tsx:284–285 (CHƯA) | S (ước lượng) |
+| Dòng XP trong trận | Cộng XP +100 và báo lên quân hàm trong trận, hồ sơ đã có (MỘT PHẦN) | S (ước lượng) |
+| U4 (phụ đề, mù màu) | Phụ đề, chỉ báo âm thanh, mù màu. Đổi ngôn ngữ đã xong (MỘT PHẦN) | M (ước lượng) |
+| U6 | Đo 50v50 ≥ 120 FPS sau khi thêm âm thanh và hiệu ứng (MỘT PHẦN) | L (ước lượng) |
+| U1 | Không xác định được trạng thái, cần Claude xác nhận | — |

@@ -18,6 +18,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
+using TenTides.Localization;
 
 namespace TenTides.Game
 {
@@ -379,7 +380,7 @@ namespace TenTides.Game
         {
             if (f == null || hudView == null) return;
             bool mine = netClient != null && netClient.TryGetMyServerPlayer(out PlayerState me) && me != null && me.team == f.side;
-            string text = mine ? $"Phe mình chiếm {f.name}" : $"{MatchRules.SideName(f.side)} chiếm {f.name}";
+            string text = mine ? Loc.Tr("Phe mình chiếm {0}", f.name) : Loc.Tr("{0} chiếm {1}", MatchRules.SideName(f.side), f.name);
             hudView.Model.ShowToast(text);
         }
 
@@ -473,10 +474,10 @@ namespace TenTides.Game
             switch (_screen)
             {
                 case MatchScreen.Connecting:
-                    _statusText.text = "Đang vào phòng…";
+                    _statusText.text = Loc.Tr("Đang vào phòng…");
                     break;
                 case MatchScreen.Disconnected:
-                    _statusText.text = "Đã rời phòng";
+                    _statusText.text = Loc.Tr("Đã rời phòng");
                     break;
                 case MatchScreen.Lobby:
                     RefreshLobby(s);
@@ -543,8 +544,8 @@ namespace TenTides.Game
             if (s == null) return;
             bool host = IsHost(s);
             string hostName = HudBinder.NameOf(s, s.hostId);
-            _lobbyInfo.text = $"Chế độ: {MatchRules.ModeName(s.battleMode)} · Chủ phòng: {hostName}";
-            _lobbyWait.text = host ? "" : "Chờ chủ phòng bắt đầu trận";
+            _lobbyInfo.text = Loc.Tr("Chế độ: {0} · Chủ phòng: {1}", MatchRules.ModeName(s.battleMode), hostName);
+            _lobbyWait.text = host ? "" : Loc.Tr("Chờ chủ phòng bắt đầu trận");
             _lobbyStart.SetEnabled(host);
             _lobbySolo.SetEnabled(host);
             _lobbyWar.SetEnabled(host);
@@ -566,7 +567,7 @@ namespace TenTides.Game
         {
             int wait = Mathf.CeilToInt((float)me.respawn);
             bool ready = wait <= 0;
-            _deployTitle.text = ready ? "Chọn chỗ hồi sinh" : $"Hồi sinh sau {wait}s";
+            _deployTitle.text = ready ? Loc.Tr("Chọn chỗ hồi sinh") : Loc.Tr("Hồi sinh sau {0}s", wait);
             for (int i = 0; i < _roleButtons.Length; i++)
             {
                 string role = MatchRules.RoleIds[i];
@@ -577,8 +578,8 @@ namespace TenTides.Game
             _deployRoleInfo.text = MatchRules.RoleInfo(_role);
             RebuildSpawns(s, me);
             _deployGo.SetEnabled(ready);
-            _deployGo.text = ready ? "Xuất kích (Enter)" : $"Chờ {wait}s…";
-            _deployHint.text = "Không chọn thì tự hồi sinh ở căn cứ sau ít giây.";
+            _deployGo.text = ready ? Loc.Tr("Xuất kích (Enter)") : Loc.Tr("Chờ {0}s…", wait);
+            _deployHint.text = Loc.Tr("Không chọn thì tự hồi sinh ở căn cứ sau ít giây.");
         }
 
         /// <summary>Điểm hồi sinh: căn cứ, và các cứ điểm phe mình đang giữ (web WarHud Deploy).</summary>
@@ -600,7 +601,7 @@ namespace TenTides.Game
 
             _spawns.Clear();
             _spawnIds.Clear();
-            AddSpawn("hq", "Căn cứ");
+            AddSpawn("hq", Loc.Tr("Căn cứ"));
             foreach (string id in _ownedFlags)
             {
                 TenTides.Net.Schema.FlagState f = s.flags[id];
@@ -637,8 +638,8 @@ namespace TenTides.Game
             }
 
             _deadSub.text = killer != null
-                ? $"{HudBinder.NameOf(s, killer.killer)} đã hạ bạn · {HudBinder.WeaponLabel(killer.weapon, weapon != null ? weapon.Tables : null)}. Chờ hết trận hoặc rời phòng."
-                : "Chờ hết trận hoặc rời phòng.";
+                ? Loc.Tr("{0} đã hạ bạn · {1}. Chờ hết trận hoặc rời phòng.", HudBinder.NameOf(s, killer.killer), HudBinder.WeaponLabel(killer.weapon, weapon != null ? weapon.Tables : null))
+                : Loc.Tr("Chờ hết trận hoặc rời phòng.");
         }
 
         private void RebuildScore(IslandState s)
@@ -653,7 +654,7 @@ namespace TenTides.Game
                 if (teamMode && r.Team != lastTeam)
                 {
                     lastTeam = r.Team;
-                    string title = string.IsNullOrEmpty(r.Team) ? "Không đội" : MatchRules.SideName(r.Team);
+                    string title = string.IsNullOrEmpty(r.Team) ? Loc.Tr("Không đội") : MatchRules.SideName(r.Team);
                     _scoreBody.Add(Cell(title, 0f, "m-team"));
                 }
 
@@ -661,7 +662,7 @@ namespace TenTides.Game
                 entry.AddToClassList("m-entry");
                 if (r.IsMe) entry.AddToClassList("me");
                 if (!r.Alive) entry.AddToClassList("dead");
-                string name = r.Name + (r.IsMe ? " (bạn)" : "");
+                string name = r.Name + (r.IsMe ? Loc.Tr(" (bạn)") : "");
                 // Phù hiệu quân hàm cạnh tên (bản web: RankBadge trong bảng điểm); 0 là khách hay máy: không vẽ.
                 int rank = s.players != null && s.players.TryGetValue(r.Id, out PlayerState rp) && rp?.badge != null ? rp.badge.rank : 0;
                 var nameCell = new VisualElement();
@@ -686,7 +687,7 @@ namespace TenTides.Game
             _summaryBody.Clear();
             if (_summary == null)
             {
-                _summaryWinner.text = "Đang tổng kết…";
+                _summaryWinner.text = Loc.Tr("Đang tổng kết…");
                 _summaryMvp.text = "";
                 return;
             }

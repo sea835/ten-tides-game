@@ -2,6 +2,7 @@ using System;
 using TenTides.Core.Destruction;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.DestructionView
 {
@@ -142,19 +143,19 @@ namespace TenTides.DestructionView
             {
                 _lastTp = _snapshot.TacticalPoints;
                 if (_tpLabel != null) _tpLabel.text = $"⚡ {_snapshot.TacticalPoints}";
-                if (_menuTitle != null) _menuTitle.text = $"Chi viện chiến thuật · ⚡ {_snapshot.TacticalPoints}";
+                if (_menuTitle != null) _menuTitle.text = Loc.Tr("Chi viện chiến thuật · ⚡ {0}", _snapshot.TacticalPoints);
             }
 
             RefreshPip(_pipUav, _item1, _item1Cost, StreakKind.Uav, "[1] UAV", 500, _snapshot.UavAffordable, _snapshot.UavCooldownSec, ref _lastUavOk, ref _lastUavCd);
-            RefreshPip(_pipArty, _item2, _item2Cost, StreakKind.Artillery, "[2] Pháo", 1200, _snapshot.ArtilleryAffordable, _snapshot.ArtilleryCooldownSec, ref _lastArtyOk, ref _lastArtyCd);
-            RefreshPip(_pipDrop, _item3, _item3Cost, StreakKind.Airdrop, "[3] Tiếp tế", 2000, _snapshot.AirdropAffordable, _snapshot.AirdropCooldownSec, ref _lastDropOk, ref _lastDropCd);
+            RefreshPip(_pipArty, _item2, _item2Cost, StreakKind.Artillery, Loc.Tr("[2] Pháo"), 1200, _snapshot.ArtilleryAffordable, _snapshot.ArtilleryCooldownSec, ref _lastArtyOk, ref _lastArtyCd);
+            RefreshPip(_pipDrop, _item3, _item3Cost, StreakKind.Airdrop, Loc.Tr("[3] Tiếp tế"), 2000, _snapshot.AirdropAffordable, _snapshot.AirdropCooldownSec, ref _lastDropOk, ref _lastDropCd);
 
             if (_uavLabel != null && _lastUavSec != _snapshot.UavSecondsLeft)
             {
                 _lastUavSec = _snapshot.UavSecondsLeft;
                 bool showUav = _snapshot.UavSecondsLeft > 0;
                 _uavLabel.style.display = showUav ? DisplayStyle.Flex : DisplayStyle.None;
-                if (showUav) _uavLabel.text = $"UAV Trinh Sát đang bay · {_snapshot.UavSecondsLeft}s";
+                if (showUav) _uavLabel.text = Loc.Tr("UAV Trinh Sát đang bay · {0}s", _snapshot.UavSecondsLeft);
             }
 
             RefreshFeedLabel(_feed0, _snapshot.FeedLine0, ref _lastFeed0);
@@ -194,7 +195,7 @@ namespace TenTides.DestructionView
             {
                 _lastChainKills = _snapshot.ChainKills;
                 _lastLifeKills = _snapshot.LifeKills;
-                _killMeta.text = $"Chuỗi {_snapshot.ChainKills} · Trong mạng: {_snapshot.LifeKills}";
+                _killMeta.text = Loc.Tr("Chuỗi {0} · Trong mạng: {1}", _snapshot.ChainKills, _snapshot.LifeKills);
             }
             if (_lastCalloutTier != _snapshot.KillCalloutTier)
             {
@@ -282,7 +283,7 @@ namespace TenTides.DestructionView
                 _lastTargetKind = _snapshot.TargetKind;
                 if (_targetTitle != null)
                 {
-                    _targetTitle.text = $"Chấm toạ độ: {DestructionUtils.StreakName(_snapshot.TargetKind)}";
+                    _targetTitle.text = Loc.Tr("Chấm toạ độ: {0}", DestructionUtils.StreakName(_snapshot.TargetKind));
                 }
                 if (_targetPick != null)
                 {
@@ -294,9 +295,9 @@ namespace TenTides.DestructionView
             {
                 _lastTargetPick = _snapshot.TargetPick;
                 string pickName = _snapshot.TargetPick == SpecialPick.Tow
-                    ? "Tên lửa TOW dẫn đường"
-                    : "Giáp Juggernaut + Minigun";
-                _targetPick.text = $"[Tab] Đồ thả: {pickName}";
+                    ? Loc.Tr("Tên lửa TOW dẫn đường")
+                    : Loc.Tr("Giáp Juggernaut + Minigun");
+                _targetPick.text = Loc.Tr("[Tab] Đồ thả: {0}", pickName);
             }
 
             int ix = Mathf.RoundToInt((float)_snapshot.TargetX);
@@ -307,7 +308,7 @@ namespace TenTides.DestructionView
                 _lastTargetXInt = ix;
                 _lastTargetZInt = iz;
                 _lastTargetDistInt = idist;
-                _targetCoords.text = $"Toạ độ ({ix}, {iz}) · Cách {idist} m";
+                _targetCoords.text = Loc.Tr("Toạ độ ({0}, {1}) · Cách {2} m", ix, iz, idist);
             }
 
             string problem = _snapshot.TargetProblem ?? "";
@@ -316,7 +317,7 @@ namespace TenTides.DestructionView
                 _lastTargetValid = _snapshot.TargetValid;
                 _lastTargetProblem = problem;
                 _targetStatus.EnableInClassList("warn", !_snapshot.TargetValid);
-                _targetStatus.text = _snapshot.TargetValid ? "Sẵn sàng gọi" : problem;
+                _targetStatus.text = _snapshot.TargetValid ? Loc.Tr("Sẵn sàng gọi") : problem;
             }
         }
 

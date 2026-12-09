@@ -861,3 +861,237 @@ match.summary.showAll,Xem cả {0} người,Show all {0} players,apps/unity/Asse
 match.summary.collapse,Thu gọn,Collapse,apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:47
 lobby.armory.title,Kho Quân Nhu (Gunsmith),Armory (Gunsmith),apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:48
 lobby.armory.sub,"Tháo lắp ống ngắm, nòng, băng đạn, sơn skin","Swap sights, muzzles, mags, skin paint",apps/unity/Assets/Scripts/Account/Meta/InMatchText.cs:49
+hud.comms.lootHere0,Ở đây có {0}!,Loot here: {0}!,apps/unity/Assets/Scripts/Comms/CommsUtils.cs:310
+core.comms.moveHere,Di chuyển tới đây!,Move here!,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:65
+core.comms.enemySpotted,Phát hiện địch!,Enemy spotted!,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:66
+core.comms.danger,Nguy hiểm!,Danger!,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:67
+core.comms.scout,Trinh sát,Scout,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:68
+core.comms.lootHere,Ở đây có đồ!,Loot here!,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:69
+core.comms.attack,Tấn công,Attack,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:70
+core.comms.defend,Phòng thủ,Defend,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:71
+core.comms.onMyWay,Đang tới,On my way,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:72
+core.comms.needArmor,Cần giáp,Need armor,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:73
+core.comms.enemyInSight,Nhìn thấy địch,Enemy in sight,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:74
+core.comms.watchOut,Cẩn thận,Watch out,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:75
+core.comms.needBackup,Cần hỗ trợ,Need backup,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:81
+core.comms.needAmmo,Cần đạn,Need ammo,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:82
+core.comms.needMedic,Cần y tế,Need medic,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:83
+core.comms.attackThePoint,Tấn công cứ điểm,Attack the point,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:84
+core.comms.defendThePoint,Phòng thủ cứ điểm,Defend the point,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:85
+core.comms.rogerUnderstood,Rõ / Đã hiểu,Roger / Understood,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:86
+core.comms.fallBack,Rút lui,Fall back,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:87
+core.comms.thanks,Cảm ơn,Thanks,apps/unity/Assets/Scripts/Core/Comms/CommsRules.cs:88
+core.streak.triple,Hạ ba,Triple,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:36
+core.streak.chain,Liên hoàn,Chain,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:37
+core.streak.rampage0Kills,Cuồng sát · {0} mạng,Rampage · {0} kills,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:38
+core.streak.unstoppable,KHÔNG THỂ CẢN PHÁ,UNSTOPPABLE,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:45
+core.streak.unstoppableLife,Unstoppable · 5 mạng không chết,Unstoppable · 5 kills without dying,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:45
+core.streak.godlike,BẤT KHẢ CHIẾN BẠI,GODLIKE,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:46
+core.streak.godlikeLife,Godlike · 10 mạng không chết,Godlike · 10 kills without dying,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:46
+core.streak.legendary,HUYỀN THOẠI,LEGENDARY,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+core.streak.legendaryLife,Legendary · {0} mạng không chết,Legendary · {0} kills without dying,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+core.streak.coordinatesAreOutsideThe,Toạ độ nằm ngoài bản đồ.,Coordinates are outside the map.,apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:225
+core.streak.yourTeamSUav,UAV của phe mình đang bay.,Your team's UAV is already flying.,apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:246
+core.streak.tooCloseToYour,Quá gần vị trí của mình (tối thiểu {0} m).,Too close to your position (minimum {0} m).,apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:260
+core.streak.dropPointTooFar,Chỗ thả quá xa (tối đa {0} m).,Drop point too far (maximum {0} m).,apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:289
+core.streak.noFreeSpaceTo,Không có chỗ trống để thả dù ở đó.,No free space to air-drop there.,apps/unity/Assets/Scripts/Core/Destruction/Streaks.cs:297
+core.gadget.leftClickSprint25,Chuột trái: chạy nhanh +25% trong 10 giây,Left click: sprint +25% for 10 seconds,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:42
+core.gadget.leftClickFireA,"Chuột trái: bắn lựu đạn 40 mm theo đường cong, phá tường ~50 m","Left click: fire a 40 mm grenade in an arc, breaks walls up to ~50 m",apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:43
+core.gadget.binoculars,Ống nhòm,Binoculars,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:44
+core.gadget.rightClickLookFar,"Chuột phải: nhìn xa · chuột trái: đánh dấu địch, xe cho cả đội 15 giây",Right click: look far · left click: mark enemies and vehicles for the team for 15 seconds,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:44
+core.gadget.ammoBox,Hộp tiếp đạn,Ammo box,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:45
+core.gadget.leftClickPlaceIt,"Chuột trái: đặt xuống, đồng đội đứng gần được nạp đạn, lựu đạn dần; ai dưới 70 máu trong 4 m, ngừng giao tranh 2 s thì được hồi +10 máu/giây (tới 70)",Left click: place it down. Nearby teammates slowly get ammo and grenades back; anyone under 70 HP within 4 m who stays out of combat for 2 s heals +10 HP/s (up to 70),apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:45
+core.gadget.sandbagWall,Bờ bao cát,Sandbag wall,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:46
+core.gadget.leftClickBuildBulletproof,"Chuột trái: dựng công sự chắn đạn trước mặt (bị bắn, nổ thì vỡ)",Left click: build bulletproof cover in front of you (breaks when shot or blown up),apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:46
+core.gadget.repairWrench,Mỏ lết sửa xe,Repair wrench,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:47
+core.gadget.holdLeftClickNext,Giữ chuột trái cạnh xe phe mình bị hư để sửa,Hold left click next to a damaged friendly vehicle to repair it,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:47
+core.gadget.leftClickBuryA,"Chuột trái: chôn mìn, chỉ nổ khi xe địch cán qua",Left click: bury a mine that only explodes when an enemy vehicle drives over it,apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:48
+core.gadget.m416AkmScarL,"M416 / AKM / SCAR-L · Adrenaline, phóng lựu M203","M416 / AKM / SCAR-L · Adrenaline, M203 grenade launcher",apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:63
+core.gadget.kar98kSksAwmWith,"Kar98k / SKS / AWM ống 4x–20x · Ghillie, ống nhòm","Kar98k / SKS / AWM with 4x–20x scope · Ghillie, binoculars",apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:70
+core.gadget.m249Dp28Ammo,"M249 / DP-28 · Hộp tiếp đạn (kiêm hồi máu đồng đội tới 70), bờ bao cát","M249 / DP-28 · Ammo box (also heals teammates up to 70), sandbag wall",apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:77
+core.gadget.vectorUmp45Rpg7,"Vector / UMP45 + RPG-7 (hoặc IGLA phòng không) · Mỏ lết sửa xe, mìn chống tăng","Vector / UMP45 + RPG-7 (or IGLA anti-air) · Repair wrench, anti-tank mine",apps/unity/Assets/Scripts/Core/Gadgets/Classes.cs:84
+core.camp.theCampAlreadyHas,Trại đã quá nhiều công trình.,The camp already has too many structures.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:163
+core.camp.tooHigh,Cao quá rồi.,Too high.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:164
+core.camp.tooFarFromThe,Quá xa lửa trại.,Too far from the campfire.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:168
+core.camp.tooCloseToThe,"Sát đống lửa quá, cháy nhà mất.","Too close to the fire, it would burn down.",apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:173
+core.camp.thereIsAlreadyA,Đã có sàn ở đây.,There is already a floor here.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:183
+core.camp.blockedByTheStairs,Vướng cầu thang bên dưới.,Blocked by the stairs below.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:186
+core.camp.nothingToSupportIt,"Không có gì đỡ: cần tháp canh, hai vách bên dưới, hay sàn kề bên.","Nothing to support it: needs a watchtower, two walls below, or an adjacent floor.",apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:195
+core.camp.thereIsAlreadyA2,Đã có vách ở đây.,There is already a wall here.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:200
+core.camp.blockedByATree,"Vướng cây, nhà hay nước. Dọn chỗ đã.","Blocked by a tree, building or water. Clear the spot first.",apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:205
+core.camp.wallsMustBeBuilt,Vách phải dựng trên sàn.,Walls must be built on a floor.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:206
+core.camp.thereIsAlreadyA3,Chỗ này đã có cầu thang hay tháp.,There is already a staircase or tower here.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:211
+core.camp.thereIsAlreadyA4,Đã có sàn ở tầng trên.,There is already a floor on the level above.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:212
+core.camp.mustBePlacedOn,Phải đặt trên sàn.,Must be placed on a floor.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:214
+core.camp.theGroundIsToo,Đất dốc quá.,The ground is too steep.,apps/unity/Assets/Scripts/Core/Gadgets/Snap.cs:223
+core.naval.x406MmMainGuns,Pháo chính 406 ly,406 mm main guns,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:25
+core.naval.x127MmGuns,Pháo 127 ly,127 mm guns,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:26
+core.naval.x40MmAntiAir,Pháo phòng không 40 ly,40 mm anti-air guns,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:27
+core.naval.torpedo,Ngư lôi,Torpedo,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:77
+core.naval.guidedTorpedo,Ngư lôi dẫn đường,Guided torpedo,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:78
+core.naval.antiShipMissile,Tên lửa chống hạm,Anti-ship missile,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:30
+core.naval.depthCharge,Bom chìm,Depth charge,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:80
+core.naval.decoy,Mồi nhử,Decoy,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:81
+core.naval.x20MmAircraftCannon,Pháo máy bay 20 ly,20 mm aircraft cannon,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:33
+core.naval.aircraftRocket,Rocket máy bay,Aircraft rocket,apps/unity/Assets/Scripts/Core/Naval/NavalConst.cs:35
+core.naval.bowCompartment,Khoang mũi,Bow compartment,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:245
+core.naval.midshipCompartment,Khoang giữa,Midship compartment,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:246
+core.naval.sternCompartment,Khoang đuôi,Stern compartment,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:247
+core.naval.bridge,Cầu chỉ huy,Bridge,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:396
+core.naval.engineRoom,Buồng máy,Engine room,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:397
+core.naval.radar,Ra-đa,Radar,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:398
+core.naval.turret0,Tháp pháo {0},Turret {0},apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:399
+core.naval.portTorpedoTube,Ống phóng ngư lôi trái,Port torpedo tube,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:403
+core.naval.starboardTorpedoTube,Ống phóng ngư lôi phải,Starboard torpedo tube,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:404
+core.naval.battleship,Thiết giáp hạm,Battleship,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:409
+core.naval.x170MLongAnd,"Dài 170 m, máu trâu, ba tháp pháo chính 406 ly (mỗi tháp ba nòng) bắn xa nhất, sáu ổ phòng không, ngư lôi hai mạn. Chậm, quay chậm.","170 m long and very tough, with three 406 mm main turrets (three barrels each) that shoot the farthest, six anti-air mounts and torpedoes on both sides. Slow, and turns slowly.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:410
+core.naval.steerTheShipW,"Lái tàu (W/S tốc độ, A/D bẻ lái), bắn ngư lôi hai mạn (chuột trái).","Steer the ship (W/S speed, A/D rudder) and fire torpedoes from both sides (left click).",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:422
+core.naval.chiefGunner,Pháo thủ chính,Chief gunner,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:423
+core.naval.threeMainTurretsAim,"Ba tháp pháo chính: ngắm vào mặt biển, máy tự tính góc nâng; chuột trái bắn loạt.",Three main turrets: aim at the sea surface and the computer works out the elevation; left click fires a salvo.,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:423
+core.naval.antiAir,Phòng không,Anti-air,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:76
+core.naval.sixAntiAirGuns,"Sáu ổ pháo phòng không: bắn máy bay, tên lửa, lính trên boong tàu địch.","Six anti-air guns: shoot aircraft, missiles and soldiers on enemy decks.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:424
+core.naval.bowTurret,Tháp pháo mũi,Bow turret,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:495
+core.naval.sternTurret,Tháp pháo đuôi,Stern turret,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:496
+core.naval.aftTurret,Tháp pháo sau,Aft turret,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:497
+core.naval.torpedoTubes,Ống phóng ngư lôi,Torpedo tubes,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:498
+core.naval.depthChargeRack,Giá bom chìm,Depth charge rack,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:499
+core.naval.destroyer,Tàu khu trục,Destroyer,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:505
+core.naval.likeAScaledDown,"Như thiết giáp hạm thu nhỏ: ba tháp pháo 127 ly bắn nhanh (sát thương thấp hơn), ngư lôi bốn ống, bom chìm diệt tàu ngầm. Nhanh, quay gắt, máu mỏng.","Like a scaled-down battleship: three fast-firing 127 mm turrets (less damage), four-tube torpedoes, and depth charges to kill submarines. Fast and agile, but fragile.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:506
+core.naval.steerTheShipFire,"Lái tàu, bắn ngư lôi (chuột trái), ném bom chìm vào tàu ngầm gần (chuột phải).","Steer the ship, fire torpedoes (left click) and drop depth charges on nearby submarines (right click).",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:518
+core.naval.gunner,Pháo thủ,Gunner,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:519
+core.naval.three127MmTurrets,"Ba tháp pháo 127 ly: ngắm mặt biển, chuột trái bắn.","Three 127 mm turrets: aim at the sea surface, left click to fire.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:519
+core.naval.threeAntiAirMounts,"Ba ổ phòng không: máy bay, tên lửa, lính trên boong địch.","Three anti-air mounts: aircraft, missiles and soldiers on enemy decks.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:520
+core.naval.bowLaunchCell,Giếng phóng mũi,Bow launch cell,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:604
+core.naval.sternLaunchCell,Giếng phóng đuôi,Stern launch cell,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:605
+core.naval.decoyLauncher,Ống phóng mồi nhử,Decoy launcher,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:606
+core.naval.missileShip,Tàu tên lửa,Missile ship,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:612
+core.naval.twoClustersOfAnti,"Hai cụm giếng phóng tên lửa chống hạm: người phóng nhìn từ đầu tên lửa, tự lái vào mục tiêu (tên lửa bay chậm, phòng không bắn hạ được). Hoa tiêu lái tàu, phóng mồi nhử, ra-đa soi tàu ngầm.","Two clusters of anti-ship missile cells: the shooter watches from the missile's nose and steers it onto the target (missiles are slow and anti-air can shoot them down). The navigator steers the ship, fires decoys and uses radar to spot submarines.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:613
+core.naval.navigator,Hoa tiêu,Navigator,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:625
+core.naval.steerTheShipRight,"Lái tàu; chuột phải phóng mồi nhử (lừa tên lửa, ngư lôi địch); ra-đa soi tàu ngầm trong 450 m.",Steer the ship; right click fires a decoy (fools enemy missiles and torpedoes); radar spots submarines within 450 m.,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:625
+core.naval.missileOfficer,Sĩ quan tên lửa,Missile officer,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:626
+core.naval.leftClickLaunchesA,"Chuột trái phóng tên lửa, nhìn từ đầu tên lửa, rê chuột lái vào tàu địch. Tránh lưới phòng không.","Left click launches a missile; you see from its nose, move the mouse to steer it into an enemy ship. Avoid the anti-air net.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:626
+core.naval.threeRapidFireGuns,"Ba ổ pháo bắn nhanh: máy bay, tên lửa, lính trên boong địch.","Three rapid-fire guns: aircraft, missiles and soldiers on enemy decks.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:627
+core.naval.commandIsland,Đảo chỉ huy,Command island,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:742
+core.naval.catapult,Máy phóng,Catapult,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:745
+core.naval.aircraftCarrier,Tàu sân bay,Aircraft carrier,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:753
+core.naval.x220MLongThe,"Dài 220 m. Phi công cất cánh tiêm kích bom từ sàn bay (súng 20 ly, ba quả bom 500 kg, bay sát tàu mẹ để nạp lại). Sáu ổ súng phòng không. Thuyền trưởng lái tàu, bắn ngư lôi.","220 m long. The pilot takes off in a fighter-bomber from the flight deck (20 mm cannon, three 500 kg bombs, fly close to the carrier to rearm). Six anti-air gun mounts. The captain steers the ship and fires torpedoes.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:754
+core.naval.pilot,Phi công,Pilot,apps/unity/Assets/Scripts/Air/AirGeometry.cs:25
+core.naval.standAtTheCatapult,"Đứng ở máy phóng, chuột trái cất cánh cả phi đội. Bay theo hướng chuột, W/S ga, chuột trái súng; 1–4 chọn bom, bom chùm, ngư lôi, rocket, chuột phải thả / bắn; F bỏ máy bay.","Stand at the catapult and left click to launch the whole squadron. Fly toward the mouse, W/S throttle, left click for the cannon; 1–4 select bomb, cluster bomb, torpedo, rocket; right click drops / fires; F abandons the aircraft.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:767
+core.naval.sixAntiAirMachine,"Sáu ổ súng máy phòng không: bắn máy bay, tên lửa, lính trên boong địch.","Six anti-air machine gun mounts: shoot aircraft, missiles and soldiers on enemy decks.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:768
+core.naval.conningTower,Tháp chỉ huy,Conning tower,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:810
+core.naval.periscope,Kính tiềm vọng,Periscope,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:812
+core.naval.bowTorpedoTube,Ống ngư lôi mũi,Bow torpedo tube,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:813
+core.naval.bowGuidedTube,Ống dẫn đường mũi,Bow guided tube,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:814
+core.naval.sternGuidedTube,Ống dẫn đường đuôi,Stern guided tube,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:815
+core.naval.submarine,Tàu ngầm,Submarine,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:820
+core.naval.diveCToHide,"Lặn (C) để tàng hình, tránh pháo và tên lửa (chỉ ngư lôi, bom chìm, đạn nổ sát mới trúng); dưỡng khí có hạn. Hai sĩ quan ngư lôi dẫn đường lái ngư lôi bằng chuột; thuyền trưởng ngắm kính tiềm vọng bắn ngư lôi thẳng.","Dive (C) to hide and avoid guns and missiles (only torpedoes, depth charges and close explosions can hit you); oxygen is limited. Two guided-torpedo officers steer torpedoes with the mouse; the captain aims through the periscope and fires straight torpedoes.",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:821
+core.naval.steerTheShipC,"Lái tàu, C lặn / nổi, ngắm kính tiềm vọng bắn hai ngư lôi mũi (chuột trái).","Steer the ship, C to dive / surface, aim through the periscope and fire the two bow torpedoes (left click).",apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:833
+core.naval.bowTorpedoOfficer,Sĩ quan ngư lôi mũi,Bow torpedo officer,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:834
+core.naval.leftClickLaunchesA2,"Chuột trái phóng ngư lôi dẫn đường, rê chuột lái theo mục tiêu.",Left click launches a guided torpedo; move the mouse to steer it onto the target.,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:834
+core.naval.sternTorpedoOfficer,Sĩ quan ngư lôi đuôi,Stern torpedo officer,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:835
+core.naval.leftClickLaunchesA3,"Chuột trái phóng ngư lôi dẫn đường từ đuôi, rê chuột lái theo mục tiêu.",Left click launches a guided torpedo from the stern; move the mouse to steer it onto the target.,apps/unity/Assets/Scripts/Core/Naval/NavalShips.cs:835
+core.loadout.youDonTHave,Không có khẩu súng này.,You don't have this gun.,apps/unity/Assets/Scripts/Core/Weapons/Loadout.cs:60
+core.loadout.x01CannotBe,"{0}: ""{1}"" không lắp được lên khẩu này.","{0}: ""{1}"" cannot be fitted to this gun.",apps/unity/Assets/Scripts/Core/Weapons/Loadout.cs:71
+hud.gadget.key0DrawGadget,Phím {0}: rút khí tài,Key {0}: draw gadget,apps/unity/Assets/Scripts/Gadgets/GadgetController.cs:765
+hud.gadget.leftClickUse0,Chuột trái: dùng {0},Left click: use {0},apps/unity/Assets/Scripts/Gadgets/GadgetController.cs:766
+hud.gadget.repairingVehicle0,🔧 Đang sửa xe · {0}%,🔧 Repairing vehicle · {0}%,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:234
+hud.gadget.holdLeftClickTo,🔧 Giữ chuột trái để sửa xe · {0}%,🔧 Hold left click to repair vehicle · {0}%,apps/unity/Assets/Scripts/Gadgets/GadgetHudController.cs:234
+hud.naval.holdFPutOut,[Giữ F]: dập lửa ({0}),[Hold F]: put out fire ({0}),apps/unity/Assets/Scripts/Naval/NavalController.cs:607
+hud.naval.x0HeldBy1,{0}: {1} đang giữ,{0}: held by {1},apps/unity/Assets/Scripts/Naval/NavalController.cs:636
+hud.naval.fTakePosition0,[F]: vào vị trí {0} (máy nhường chỗ),[F]: take position {0} (the bot gives way),apps/unity/Assets/Scripts/Naval/NavalController.cs:642
+hud.naval.fTakePosition02,[F]: vào vị trí {0},[F]: take position {0},apps/unity/Assets/Scripts/Naval/NavalController.cs:642
+hud.naval.fClimbTheNet,[F]: leo lưới lên tàu,[F]: climb the net aboard,apps/unity/Assets/Scripts/Naval/NavalController.cs:651
+hud.naval.x01Engine2,{0} · {1} · máy {2}%,{0} · {1} · engine {2}%,apps/unity/Assets/Scripts/Naval/NavalController.cs:911
+hud.naval.disabled,HỎNG,DISABLED,apps/unity/Assets/Scripts/Naval/NavalController.cs:921
+hud.naval.burning, [CHÁY], [BURNING],apps/unity/Assets/Scripts/Naval/NavalController.cs:922
+hud.naval.x0Max1,{0} / tối đa {1},{0} / max {1},apps/unity/Assets/Scripts/Naval/NavalController.cs:935
+hud.naval.oxygen0Diving1,Dưỡng khí {0}% · lặn sâu {1}/{2} m,Oxygen {0}% · diving {1}/{2} m,apps/unity/Assets/Scripts/Naval/NavalController.cs:939
+hud.naval.oxygen0SurfacingDiving,Dưỡng khí {0}% · đang nổi (lặn tới {1} m),Oxygen {0}% · surfacing (diving to {1} m),apps/unity/Assets/Scripts/Naval/NavalController.cs:940
+hud.naval.x1Bomb02,[1] Bom {0} · [2] Chùm {1} · [3] Ngư lôi {2} · [4] Rocket {3} (đang chọn: {4}),[1] Bomb {0} · [2] Cluster {1} · [3] Torpedo {2} · [4] Rocket {3} (selected: {4}),apps/unity/Assets/Scripts/Naval/NavalController.cs:946
+hud.naval.aircraft0KmH,Máy bay {0} km/h · cao {1} m · máu {2}/{3},Aircraft {0} km/h · alt {1} m · HP {2}/{3},apps/unity/Assets/Scripts/Naval/NavalController.cs:947
+hud.naval.mouseHeadingWS,Chuột: hướng bay · W/S: ga · Chuột trái: pháo 20 ly · 1-4: vũ khí · Chuột phải: thả/bắn · F: bỏ máy bay,Mouse: heading · W/S: throttle · Left click: 20 mm cannon · 1-4: weapon · Right click: drop/fire · F: abandon aircraft,apps/unity/Assets/Scripts/Naval/NavalController.cs:948
+hud.naval.missile,Tên lửa,Missile,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:79
+hud.naval.mouseSteerIntoAn,Chuột: lái vào tàu địch · Bấm chuột: thả cho tự dẫn,Mouse: steer into an enemy ship · Click: release to self-guide,apps/unity/Assets/Scripts/Naval/NavalController.cs:954
+hud.naval.range0MFlight,Tầm ngắm {0} m · đạn bay {1}s,Range {0} m · flight time {1}s,apps/unity/Assets/Scripts/Naval/NavalController.cs:961
+hud.naval.leadHit, · TRÚNG ĐIỂM ĐÓN, · LEAD HIT,apps/unity/Assets/Scripts/Naval/NavalController.cs:962
+hud.naval.wSTelegraphA,W/S: tay chuông · A/D: lái · X: dừng · Chuột trái: bắn · F: rời,W/S: telegraph · A/D: steer · X: stop · Left click: fire · F: leave,apps/unity/Assets/Scripts/Naval/NavalController.cs:965
+hud.naval.mouseAimLeftClick,Chuột: ngắm · Chuột trái: bắn · Chuột phải: phóng to · F: rời,Mouse: aim · Left click: fire · Right click: zoom · F: leave,apps/unity/Assets/Scripts/Naval/NavalController.cs:965
+hud.naval.x01YourShip,{0} · {1} (tàu mình),{0} · {1} (your ship),apps/unity/Assets/Scripts/Naval/NavalHudController.cs:330
+hud.naval.blueFleet2,Hạm đội Xanh,Blue Fleet,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:53
+hud.naval.redFleet2,Hạm đội Đỏ,Red Fleet,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:54
+hud.naval.neutral,Trung lập,Neutral,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:55
+hud.naval.antiAir0,Phòng không {0},Anti-air {0},apps/unity/Assets/Scripts/Naval/NavalUtils.cs:63
+hud.naval.mainGuns,Pháo chính,Main guns,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:74
+hud.naval.guns,Pháo,Guns,apps/unity/Assets/Scripts/Naval/NavalUtils.cs:75
+hud.buy.x0Guns,{0} khẩu,{0} guns,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:314
+hud.buy.free,Miễn phí,Free,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:476
+hud.vehicle.wSForwardBack,W/S tiến lùi · A/D bẻ lái · Chuột xoay tháp · Chuột trái bắn · Chuột phải/Q ngắm · E/F xuống xe,W/S forward/back · A/D steer · Mouse turns turret · Left click fire · Right click/Q aim · E/F exit vehicle,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:938
+hud.vehicle.mouseTurnsHeadingW,Chuột xoay hướng · W/S hoặc cuộn chuột chỉnh góc ngẩng · Chuột trái bắn · Chuột phải nhìn điểm rơi · E/F rời vị trí,Mouse turns heading · W/S or scroll adjusts elevation · Left click fire · Right click view impact point · E/F leave position,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:940
+hud.vehicle.mouseTurnsGun120,Chuột xoay súng (120°) · Chuột trái bắn · Chuột phải ngắm · E/F rời vị trí,Mouse turns gun (120°) · Left click fire · Right click aim · E/F leave position,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:942
+hud.vehicle.wSThrottleBrake,W/S ga phanh · A/D bẻ lái · 1-5 đổi ghế · E/F xuống xe,W/S throttle/brake · A/D steer · 1-5 switch seat · E/F exit vehicle,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:946
+hud.vehicle.mouseTurnsMachineGun,Chuột xoay đại liên · Chuột trái bắn · Chuột phải ngắm · 1-5 đổi ghế · E/F xuống xe,Mouse turns machine gun · Left click fire · Right click aim · 1-5 switch seat · E/F exit vehicle,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:949
+hud.vehicle.x15SwitchSeat,1-5 đổi ghế · E/F xuống xe,1-5 switch seat · E/F exit vehicle,apps/unity/Assets/Scripts/Vehicles/VehicleController.cs:950
+core.streak.livesNoDeath,{0} mạng không chết,{0} kills without dying,apps/unity/Assets/Scripts/Core/Destruction/KillStreak.cs:47
+core.weapons.angledGrip,Tay cầm nghiêng,Angled grip,apps/unity/Assets/Data/Tables/attachments.json:5
+core.weapons.bipod,Chân chống (Bipod),Bipod,apps/unity/Assets/Data/Tables/attachments.json:14
+core.weapons.cheekPad,Đệm má,Cheek pad,apps/unity/Assets/Data/Tables/attachments.json:22
+core.weapons.compensator,Bù giật (Compensator),Compensator,apps/unity/Assets/Data/Tables/attachments.json:38
+core.weapons.dualMag,Hộp đạn kép,Dual magazine,apps/unity/Assets/Data/Tables/attachments.json:48
+core.weapons.extendedMag,Băng đạn mở rộng,Extended magazine,apps/unity/Assets/Data/Tables/attachments.json:56
+core.weapons.extendedQuickMag,Băng mở rộng thay nhanh,Extended quick-swap magazine,apps/unity/Assets/Data/Tables/attachments.json:64
+core.weapons.flashHider,Che lửa,Flash hider,apps/unity/Assets/Data/Tables/attachments.json:73
+core.weapons.halfGrip,Tay cầm nửa,Half grip,apps/unity/Assets/Data/Tables/attachments.json:82
+core.weapons.quickMag,Băng đạn thay nhanh,Quick-swap magazine,apps/unity/Assets/Data/Tables/attachments.json:91
+core.weapons.tacticalStock,Báng chiến thuật,Tactical stock,apps/unity/Assets/Data/Tables/attachments.json:109
+core.weapons.verticalGrip,Tay cầm dọc,Vertical grip,apps/unity/Assets/Data/Tables/attachments.json:118
+core.weapons.scope2x,Ống 2x,2x scope,apps/unity/Assets/Data/Tables/sights.json:28
+core.weapons.scope4x,Ống 4x,4x scope,apps/unity/Assets/Data/Tables/sights.json:44
+core.weapons.scope8x,Ống 8x,8x scope,apps/unity/Assets/Data/Tables/sights.json:52
+core.weapons.scope15x,Ống 15x,15x scope,apps/unity/Assets/Data/Tables/sights.json:20
+core.weapons.scope20x,Ống 20x,20x scope,apps/unity/Assets/Data/Tables/sights.json:36
+core.weapons.x300MagnumAmmo,Đạn .300 Magnum,.300 Magnum ammo,apps/unity/Assets/Data/Tables/ammo.json:3
+core.weapons.x556mmAmmo,Đạn 5.56mm,5.56mm ammo,apps/unity/Assets/Data/Tables/ammo.json:8
+core.weapons.x762mmAmmo,Đạn 7.62mm,7.62mm ammo,apps/unity/Assets/Data/Tables/ammo.json:13
+core.weapons.x12GaugeAmmo,Đạn 12 Gauge,12 Gauge ammo,apps/unity/Assets/Data/Tables/ammo.json:18
+core.weapons.x45AcpAmmo,Đạn .45 ACP,.45 ACP ammo,apps/unity/Assets/Data/Tables/ammo.json:23
+core.weapons.x9mmAmmo,Đạn 9mm,9mm ammo,apps/unity/Assets/Data/Tables/ammo.json:28
+core.weapons.iglaMissile,Tên lửa IGLA,IGLA missile,apps/unity/Assets/Data/Tables/ammo.json:33
+core.weapons.rpgRounds,Đạn RPG,RPG rounds,apps/unity/Assets/Data/Tables/ammo.json:38
+meta.rank.r1,Binh Nhì,Private,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:120
+meta.rank.r2,Binh Nhất,Private First Class,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:121
+meta.rank.r3,Hạ Sĩ I,Corporal I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:122
+meta.rank.r4,Hạ Sĩ II,Corporal II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:123
+meta.rank.r5,Trung Sĩ I,Sergeant I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:124
+meta.rank.r6,Trung Sĩ II,Sergeant II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:125
+meta.rank.r7,Thượng Sĩ I,Staff Sergeant I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:126
+meta.rank.r8,Thượng Sĩ II,Staff Sergeant II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:127
+meta.rank.r9,Chuẩn Uý,Warrant Officer,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:128
+meta.rank.r10,Thiếu Uý I,Second Lieutenant I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:129
+meta.rank.r11,Thiếu Uý II,Second Lieutenant II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:130
+meta.rank.r12,Trung Uý I,First Lieutenant I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:131
+meta.rank.r13,Trung Uý II,First Lieutenant II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:132
+meta.rank.r14,Thượng Uý I,Senior Lieutenant I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:133
+meta.rank.r15,Thượng Uý II,Senior Lieutenant II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:134
+meta.rank.r16,Đại Uý I,Captain I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:135
+meta.rank.r17,Đại Uý II,Captain II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:136
+meta.rank.r18,Thiếu Tá I,Major I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:137
+meta.rank.r19,Thiếu Tá II,Major II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:138
+meta.rank.r20,Trung Tá I,Lieutenant Colonel I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:139
+meta.rank.r21,Trung Tá II,Lieutenant Colonel II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:140
+meta.rank.r22,Thượng Tá I,Senior Colonel I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:141
+meta.rank.r23,Thượng Tá II,Senior Colonel II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:142
+meta.rank.r24,Đại Tá I,Colonel I,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:143
+meta.rank.r25,Đại Tá II,Colonel II,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:144
+meta.rank.r26,Đại Tá III,Colonel III,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:145
+meta.rank.r27,Thiếu Tướng,Major General,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:146
+meta.rank.r28,Trung Tướng,Lieutenant General,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:147
+meta.rank.r29,Thượng Tướng,Colonel General,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:148
+meta.rank.r30,Đại Tướng,General,apps/unity/Assets/Scripts/Core/Meta/Progression.cs:149
+account.coins.amount,{0} xu,{0} coins,apps/unity/Assets/Scripts/Account/AccountFormat.cs:18
+account.err.enterPassword,Nhập mật khẩu.,Enter your password.,apps/unity/Assets/Scripts/Core/Account/AccountValidator.cs:82
+account.err.coinsNeeded,Không đủ xu (cần {0}).,Not enough coins ({0} needed).,apps/unity/Assets/Scripts/Account/Meta/MetaActions.cs:42
+account.err.serverCode,Lỗi server (mã {0}).,Server error (code {0}).,apps/unity/Assets/Scripts/Account/AccountMessages.cs:34
+hud.loading.firstTimeHint,Lần đầu vào bản đồ có thể mất vài giây để dựng địa hình và nạp shader.,The first time on a map can take a few seconds to build the terrain and load shaders.,apps/unity/Assets/Scripts/UI/Battle/MapLoadingScreen.cs:203
+hud.loading.mapName,Bản đồ: {0},Map: {0},apps/unity/Assets/Scripts/UI/Battle/MapLoadingScreen.cs:223
+voice.key.altLeft,Alt trái,Left Alt,apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:78
+voice.key.altRight,Alt phải,Right Alt,apps/unity/Assets/Scripts/Voice/VoiceKeys.cs:79

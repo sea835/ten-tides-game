@@ -4,6 +4,7 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.AccountView"
     ],

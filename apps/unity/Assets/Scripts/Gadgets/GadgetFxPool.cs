@@ -167,6 +167,7 @@ namespace TenTides.GadgetsView
             }
 
             _dustPs = CreateParticleSystem("Pool_GadgetDust", _particleMat, 256, 0.35f, 1.4f, 0.35f);
+            SetupSoftSmoke(_dustPs);
             _sparksPs = CreateParticleSystem("Pool_GadgetSparks", _particleMat, 128, 0.08f, 0.25f, 1.4f);
         }
 
@@ -444,6 +445,72 @@ namespace TenTides.GadgetsView
                 _emitParams.startColor = color;
                 ps.Emit(_emitParams, 1);
             }
+        }
+
+        /// <summary>Tên Resources của khói lit dùng chung (Mat_Fx_SmokeLit; cùng vật liệu với bom khói/khói nổ ở Destruction).</summary>
+        public const string SmokeResourceName = "Mat_Fx_SmokeLit";
+
+        /// <summary>Vật liệu khói của bụi/khói gadget (khói lit mép mềm); null nếu chưa có asset thì giữ hạt unlit cũ.</summary>
+        public Material DustMaterial => _dustPs != null ? _dustPs.GetComponent<ParticleSystemRenderer>().sharedMaterial : null;
+        public ParticleSystem DustParticleSystem => _dustPs;
+
+        /// <summary>
+        /// Chuyển hệ hạt bụi/khói sang vật liệu khói lit (flipbook 4×4 mép mềm, soft particles, normal map): xoay ngẫu nhiên,
+        /// nở dần, mờ dần cuối đời, hãm tốc. Không đổi số hạt tối đa (256) hay số hạt phát mỗi lần.
+        /// </summary>
+        private static void SetupSoftSmoke(ParticleSystem ps)
+        {
+            Material smoke = Resources.Load<Material>(SmokeResourceName);
+            if (ps == null || smoke == null) return;
+            var psr = ps.GetComponent<ParticleSystemRenderer>();
+            psr.sharedMaterial = smoke;
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
+            psr.alignment = ParticleSystemRenderSpace.View;
+            psr.sortMode = ParticleSystemSortMode.Distance;
+            psr.receiveShadows = true;
+            psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position,
+                ParticleSystemVertexStream.Normal,
+                ParticleSystemVertexStream.Tangent,
+                ParticleSystemVertexStream.Color,
+                ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.UV2,
+                ParticleSystemVertexStream.AnimBlend,
+            });
+
+            var main = ps.main;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+
+            var tsa = ps.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Grid;
+            tsa.numTilesX = 4;
+            tsa.numTilesY = 4;
+            tsa.animation = ParticleSystemAnimationType.WholeSheet;
+            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(1f, 0.999f)));
+            tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);
+            tsa.cycleCount = 1;
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.5f));
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.8f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+
+            var lim = ps.limitVelocityOverLifetime;
+            lim.enabled = true;
+            lim.limit = 100f;
+            lim.dampen = 0f;
+            lim.drag = 1.8f;
+            lim.multiplyDragByParticleSize = false;
+            lim.multiplyDragByParticleVelocity = false;
         }
 
         private Transform CreateGroup(string name)

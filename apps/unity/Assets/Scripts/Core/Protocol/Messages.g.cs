@@ -536,6 +536,8 @@ namespace TenTides.Core.Protocol
         public double[][] rays;
         /// <summary>hits (zod: array, length &lt;= 12)</summary>
         public HitsItem[] hits;
+        /// <summary>TUỲ CHỌN. Giờ server (giây, cùng đồng hồ `Date.now()/1000` của server) mà client ước lượng lúc bóp cò: giờ của trạng thái mới nhất client đang thấy. Có thì server tua lại theo `t − LAG_INTERP` thay vì `giờ nhận − rtt − LAG_INTERP`, nên phát bắn bị nghẽn chiều đi vẫn dò đúng chỗ người bắn đã nhắm; luật kẹp ở apps/server/src/battle/lagComp.ts `rewindTime`. Thiếu thì server chạy như cũ (bản web không gửi). (zod: finite, optional (bỏ khi rỗng))</summary>
+        public double? t;
 
         /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
         public Dictionary<string, object> ToWire()
@@ -545,6 +547,7 @@ namespace TenTides.Core.Protocol
             w["o"] = this.o;
             w["rays"] = this.rays;
             w["hits"] = WireUtil.Each(this.hits, e => e.ToWire());
+            if (this.t.HasValue) w["t"] = this.t.Value;
             return w;
         }
 

@@ -30,6 +30,12 @@ const SPEED_WINDOW = 0.1;
  * nhịp tối đa chừng này giây, nhưng nợ được ghi lại nên tốc độ trung bình vẫn không vượt rpm (chỉ cho thêm ~2 phát bắn dồn cục).
  */
 export const LAG_FIRE_BURST = 0.15;
+/**
+ * Dung sai (giây) cộng vào rtt ước lượng khi kiểm giờ bắn `t` client khai (xem `rewindTime`): giờ khai chỉ được lệch khỏi cách cũ
+ * (`giờ nhận − rtt − LAG_INTERP`) tối đa `rtt + LAG_FIRE_T_TOLERANCE`. 0,2 s đủ cho phát bắn bị nghẽn chiều đi 150–250 ms
+ * (TCP gửi lại sau RTO ≥ 200 ms) ở mạng có rtt ≥ 100 ms mà không mở rộng cửa sổ khai giả thêm nhiều.
+ */
+export const LAG_FIRE_T_TOLERANCE = 0.2;
 /** Chưa đo được rtt thì giả định chừng này giây. */
 const DEFAULT_RTT = 0.1;
 /**
@@ -105,6 +111,25 @@ export class LagComp {
   /** Cần tua lại bao nhiêu giây cho phát bắn của `shooter`. */
   rewind(shooter: string): number {
     return Math.min(LAG_MAX_REWIND, this.rttOf(shooter) + LAG_INTERP);
+  }
+
+  /**
+   * Giây (đồng hồ server) cần tua lại tới khi dò phát bắn của `shooter`, nhận lúc `nowSec`.
+   * - Không có `claimedT` (bản web không gửi), hay không phải số hữu hạn: cách cũ `nowSec − rewind(shooter)`.
+   * - Có `claimedT` (giờ server client ước lượng lúc bắn): dùng `claimedT − LAG_INTERP`, tức đúng khung hình người bắn đang xem,
+   *   không phụ thuộc phát bắn tới muộn bao nhiêu. Để chống khai giờ giả (bắn "từ quá khứ" vào chỗ người ta đã rời đi) kết quả bị kẹp:
+   *   1. không lệch khỏi cách cũ quá `rttOf(shooter) + LAG_FIRE_T_TOLERANCE` về cả hai phía;
+   *   2. không cũ hơn `nowSec − LAG_MAX_REWIND` (trần tua lại cũ, rtt khai giả đã chạm trần này nên không có thêm quyền);
+   *   3. không mới hơn `nowSec` (không dò vào tương lai).
+   * Giờ khai quá xa chỉ bị kéo về mép cửa sổ (không bị loại cả phát bắn): người bắn thật vẫn dò được, kẻ gian không hơn gì mép đó.
+   */
+  rewindTime(shooter: string, nowSec: number, claimedT?: number): number {
+    const legacy = nowSec - this.rewind(shooter);
+    if (typeof claimedT !== "number" || !Number.isFinite(claimedT)) return legacy;
+    const band = this.rttOf(shooter) + LAG_FIRE_T_TOLERANCE;
+    const lo = Math.max(nowSec - LAG_MAX_REWIND, legacy - band);
+    const hi = Math.min(nowSec, legacy + band);
+    return Math.min(hi, Math.max(lo, claimedT - LAG_INTERP));
   }
 
   /**

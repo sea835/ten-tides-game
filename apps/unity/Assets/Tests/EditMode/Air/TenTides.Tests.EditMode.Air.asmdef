@@ -2,6 +2,7 @@
     "name": "TenTides.Tests.EditMode.Air",
     "rootNamespace": "TenTides.Tests.EditMode.Air",
     "references": [
+        "TenTides.Localization",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.AirView",

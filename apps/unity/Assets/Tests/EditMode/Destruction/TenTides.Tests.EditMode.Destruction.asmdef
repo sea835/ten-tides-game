@@ -5,6 +5,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.DestructionView",
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Map",

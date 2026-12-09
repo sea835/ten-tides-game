@@ -4,7 +4,8 @@
     "references": [
         "TenTides.Core",
         "TenTides.AccountView",
-        "TenTides.Weapons"
+        "TenTides.Weapons",
+        "TenTides.Localization"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

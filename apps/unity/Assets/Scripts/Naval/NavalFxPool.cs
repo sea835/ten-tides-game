@@ -24,7 +24,7 @@ namespace TenTides.NavalView
     /// đạn vạch phòng không/máy bay, cột nước, nổ, chớp nòng, đám cháy bộ phận, bọt sóng đuôi tàu,
     /// tàu nổ dây chuyền khi chìm và vết cháy xém trên thân tàu. Không Instantiate/Destroy trong lúc chiến đấu.
     /// </summary>
-    public sealed class NavalFxPool : MonoBehaviour
+    public sealed partial class NavalFxPool : MonoBehaviour
     {
         public const int MaxShells = 64;
         public const int MaxTracers = 64;
@@ -301,6 +301,8 @@ namespace TenTides.NavalView
                 go.SetActive(false);
                 _marks[i].Go = go;
             }
+
+            BuildSmokeBillboards(firesRoot); // hook SMOKE (NavalFxPool.Smoke.cs): khói cháy/khói thân tàu thành hạt billboard khói lit
         }
 
         public void HandleNavalFx(NavalFxMessage m, NavalState navalState, string myTeam, double nowSec, Func<string, ShipPose?> shipPoseLookup)
@@ -727,6 +729,7 @@ namespace TenTides.NavalView
 
             // 8b. Khói/lửa theo cấp HP của thân tàu (không cần HUD vẫn đọc được tàu địch sắp chìm)
             StepHullPlumes(nowF, navalState, shipPoseLookup);
+            UpdateSmokeBillboards(); // hook SMOKE: đẩy vị trí/cỡ các cụm khói vừa cập nhật vào hệ hạt
 
             // 9. Update damage marks attached to ships
             for (int i = 0; i < MaxDamageMarks; i++)

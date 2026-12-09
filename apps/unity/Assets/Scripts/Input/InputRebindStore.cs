@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TenTides.Localization;
 
 namespace TenTides.Input
 {
@@ -246,13 +247,13 @@ namespace TenTides.Input
         {
             if (action == null || bindingIndex < 0 || bindingIndex >= action.bindings.Count)
             {
-                return "Chưa gán";
+                return Loc.Tr("Chưa gán");
             }
 
             string effective = action.bindings[bindingIndex].effectivePath;
             if (string.IsNullOrEmpty(effective))
             {
-                return "Chưa gán";
+                return Loc.Tr("Chưa gán");
             }
 
             string readable = InputControlPath.ToHumanReadableString(
@@ -266,12 +267,12 @@ namespace TenTides.Input
 
             return readable switch
             {
-                "Left Button" => "Chuột trái",
-                "Right Button" => "Chuột phải",
-                "Middle Button" => "Chuột giữa",
-                "Forward" => "Chuột phụ 1",
-                "Back" => "Chuột phụ 2",
-                "Scroll/Y" => "Cuộn chuột",
+                "Left Button" => Loc.Tr("Chuột trái"),
+                "Right Button" => Loc.Tr("Chuột phải"),
+                "Middle Button" => Loc.Tr("Chuột giữa"),
+                "Forward" => Loc.Tr("Chuột phụ 1"),
+                "Back" => Loc.Tr("Chuột phụ 2"),
+                "Scroll/Y" => Loc.Tr("Cuộn chuột"),
                 _ => readable
             };
         }

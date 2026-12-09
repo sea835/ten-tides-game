@@ -75,6 +75,8 @@ namespace TenTides.DestructionView
         private Material _material;
 
         public bool IsReady => _built;
+        /// <summary>Vật liệu khói đang dùng (Mat_Fx_SmokeLit từ DestructionFxLibrary); null trước khi dựng.</summary>
+        public Material SharedMaterial => _material;
         public Vector2 Wind => _wind;
         public ParticleSystem Blast => _blast;
         public ParticleSystem Dense => _dense;

@@ -360,7 +360,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
     this.onMessage(Messages.fire, FireMessage, (client, msg) => {
       const id = this.playerOf(client);
-      if (id) this.fire(id, msg.weapon, msg.o, msg.rays, msg.hits);
+      if (id) this.fire(id, msg.weapon, msg.o, msg.rays, msg.hits, msg.t);
     });
 
     this.onMessage(Messages.reload, (client) => {
@@ -1251,7 +1251,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     return this.state.phase === "prep" || this.state.phase === "battle";
   }
 
-  fire(id: string, weaponId: string, o: [number, number, number], rays: [number, number, number][], hits: { target: string; part: "head" | "body"; d: number; ray: number }[]) {
+  fire(id: string, weaponId: string, o: [number, number, number], rays: [number, number, number][], hits: { target: string; part: "head" | "body"; d: number; ray: number }[], claimedT?: number) {
     const p = this.state.players.get(id);
     if (!p || !p.alive || p.vehicle) return;
     const kit = p.kit;
@@ -1299,7 +1299,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       this.bots.onShot(id, p.x, p.z, 120);
       return;
     }
-    this.shootRays(id, def, o, rays, hits, attOf(kit, slot).split(",").includes("suppressor"));
+    this.shootRays(id, def, o, rays, hits, attOf(kit, slot).split(",").includes("suppressor"), "", claimedT);
   }
 
   /**
@@ -1307,7 +1307,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
    * lại những người máy người bắn báo trúng; trừ máu, làm hư tường, báo mọi người vẽ vệt đạn. `skipVehicle` là xe
    * của chính người bắn (đại liên trên xe không tự găm vào xe mình).
    */
-  shootRays(id: string, def: WeaponDef, o: [number, number, number], rays: [number, number, number][], hits: { target: string; part: "head" | "body"; d: number; ray: number }[], suppressed: boolean, skipVehicle = "") {
+  shootRays(id: string, def: WeaponDef, o: [number, number, number], rays: [number, number, number][], hits: { target: string; part: "head" | "body"; d: number; ray: number }[], suppressed: boolean, skipVehicle = "", claimedT?: number) {
     const p = this.state.players.get(id);
     if (!p) return;
     const weaponId = def.id;
@@ -1376,7 +1376,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (h.d > maxRange) continue;
       // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy họ (tua lại theo rtt), dung sai hẹp; máy bắn, hay
       // chưa đủ lịch sử thì dùng chỗ đứng hiện tại với dung sai rộng như cũ.
-      const rewindT = Date.now() / 1000 - this.lag.rewind(id);
+      // Giờ tua lại: client Unity khai `t` (giờ server nó ước lượng lúc bắn) thì theo đó, đã kẹp (lag.rewindTime); thiếu `t` thì như cũ.
+      const rewindT = this.lag.rewindTime(id, Date.now() / 1000, claimedT);
       const rewound = this.clientOf(id) ? this.lag.poseAt(h.target, rewindT) : null;
       const body = rewound ?? { x: target.x, y: target.y, z: target.z, rotY: target.rotY, crouch: target.crouching, prone: target.prone, lean: target.lean };
       // Người đang chạy được nới dung sai theo vận tốc (phát bắn nghẽn mạng tới muộn hơn rtt đã đo); người đứng yên giữ LAG_SLACK.

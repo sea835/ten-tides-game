@@ -793,6 +793,7 @@ namespace TenTides.AirView
                 {
                     ParticleSystemVertexStream.Position,
                     ParticleSystemVertexStream.Normal,
+                    ParticleSystemVertexStream.Tangent, // normal map của khói lit (Mat_Fx_Smoke/Dust) cần tiếp tuyến
                     ParticleSystemVertexStream.Color,
                     ParticleSystemVertexStream.UV,
                     ParticleSystemVertexStream.UV2,

@@ -60,7 +60,7 @@ namespace TenTides.VehiclesView
         private readonly Dictionary<string, VehicleEntry> _entries = new Dictionary<string, VehicleEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, Track> _tracks = new Dictionary<string, Track>(StringComparer.Ordinal);
         private readonly List<string> _removeBuffer = new List<string>();
-        private readonly PatchClock _clock = new PatchClock();
+        private readonly PatchClock _clock = new PatchClock(true);
 
         private VehicleModelBuilder _builder;
         private VehicleRigFactory _rigFactory;

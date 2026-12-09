@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Tests.EditMode.LocMeta",
+    "rootNamespace": "TenTides.Tests.EditMode.LocMeta",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Core",
+        "TenTides.Localization",
+        "TenTides.Localization.Bridge",
+        "TenTides.AccountView",
+        "TenTides.LobbyView",
+        "TenTides.Voice",
+        "TenTides.UI.Settings",
+        "TenTides.Input",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

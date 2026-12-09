@@ -2,6 +2,7 @@
     "name": "TenTides.Input",
     "rootNamespace": "TenTides.Input",
     "references": [
+        "TenTides.Localization",
         "Unity.InputSystem",
         "TenTides.Settings"
     ],

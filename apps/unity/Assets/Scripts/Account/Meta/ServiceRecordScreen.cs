@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -91,6 +92,7 @@ namespace TenTides.Account.Meta
             });
             host.Add(_overlay);
             _actions.Session.Changed += OnSessionChanged;
+            Loc.Changed += OnSessionChanged; // đổi ngôn ngữ lúc đang mở: dựng lại với chữ của ngôn ngữ mới
         }
 
         public VisualElement Overlay => _overlay;
@@ -214,7 +216,8 @@ namespace TenTides.Account.Meta
                 row.EnableInClassList("done", r.Rank < current);
                 row.Add(new RankBadgeElement(r.Rank, 30f));
                 row.Add(MetaUi.L(MetaText.RankName(r), "mt-ladder-name"));
-                row.Add(MetaUi.L(Language() == "en" ? r.Name : r.En, "mt-ladder-en"));
+                // Tên bản kia của quân hàm: en thì không hiện lại tên tiếng Việt.
+                row.Add(MetaUi.L(Language() == "en" ? "" : r.En, "mt-ladder-en"));
                 row.Add(MetaUi.L(MetaText.T("meta.record.xpTotal", MetaUi.Num(r.Xp)), "mt-ladder-xp"));
                 scroll.Add(row);
             }
@@ -332,6 +335,7 @@ namespace TenTides.Account.Meta
             if (_disposed) return;
             _disposed = true;
             _actions.Session.Changed -= OnSessionChanged;
+            Loc.Changed -= OnSessionChanged;
             _overlay.RemoveFromHierarchy();
         }
     }

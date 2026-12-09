@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
 using TenTides.Core.Weapons;
+using TenTides.Localization;
 using TenTides.Weapons;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -491,7 +492,8 @@ namespace TenTides.Account.Meta.Gunsmith
 
         private static string ItemName(string slot, string id, WeaponCatalog c)
         {
-            return string.IsNullOrEmpty(id) ? MetaText.T("meta.gs.empty") : Loadout.ItemName(slot, id, c);
+            // Tên phụ kiện/ống ngắm là chữ Việt trong Tables/*.json (Core): dịch ở đây lúc hiển thị.
+            return string.IsNullOrEmpty(id) ? MetaText.T("meta.gs.empty") : Loc.Tr(Loadout.ItemName(slot, id, c));
         }
 
         private Button OptionButton(string slot, string id, string label, bool on)

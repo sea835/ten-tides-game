@@ -451,6 +451,10 @@ namespace TenTides.Core.Protocol
                 if (m.hits[i1] == null) return WireUtil.Err(p + ".hits" + "[" + i1 + "]", "required");
                 { var e2 = Check_FireMessage_HitsItem(m.hits[i1], p + ".hits" + "[" + i1 + "]"); if (e2 != null) return e2; }
             }
+            if (m.t.HasValue)
+            {
+                if (double.IsNaN(m.t.Value) || double.IsInfinity(m.t.Value)) return WireUtil.Err(p + ".t", "must be a finite number");
+            }
             return null;
         }
 

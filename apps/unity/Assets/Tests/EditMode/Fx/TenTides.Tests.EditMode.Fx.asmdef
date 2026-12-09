@@ -7,6 +7,10 @@
         "TenTides.Weapons",
         "TenTides.VehiclesView",
         "TenTides.AirView",
+        "TenTides.DestructionView",
+        "TenTides.NavalView",
+        "TenTides.GadgetsView",
+        "TenTides.Fx.Editor",
         "TenTides.Settings",
         "TenTides.Audio",
         "TenTides.Core"

@@ -9,6 +9,7 @@ using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Weapons;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.CommsView
 {
@@ -23,7 +24,7 @@ namespace TenTides.CommsView
             ["zone"] = "vùng độc",
             ["mine"] = "mìn",
             ["frag"] = "lựu đạn",
-            ["knife"] = "dao",
+            ["knife"] = "dao", // Loc.Tr ở WeaponLabel
             ["tank"] = "pháo xe tăng",
             ["collapse"] = "nhà sập",
             ["artillery"] = "mưa pháo",
@@ -277,11 +278,11 @@ namespace TenTides.CommsView
             WeaponTables tbl = tables ?? DefaultTables;
             if (tbl != null && tbl.Catalog.Weapons.TryGetValue(id, out WeaponDef w) && !string.IsNullOrEmpty(w.Name))
             {
-                return w.Name;
+                return Loc.Tr(w.Name);
             }
             if (StaticItemLabels.TryGetValue(id, out string fixedName))
             {
-                return fixedName;
+                return Loc.Tr(fixedName);
             }
 
             int colon = id.IndexOf(':');
@@ -289,25 +290,35 @@ namespace TenTides.CommsView
             {
                 string kind = id.Substring(0, colon);
                 string arg = id.Substring(colon + 1);
-                if (kind == "ammo" && tbl != null && tbl.Ammo.TryGetValue(arg, out AmmoDef ammo)) return ammo.Name;
-                if (kind == "armor" && int.TryParse(arg, out int al) && al >= 1 && al <= ArmorNames.Length) return ArmorNames[al - 1];
-                if (kind == "helmet" && int.TryParse(arg, out int hl) && hl >= 1 && hl <= HelmetNames.Length) return HelmetNames[hl - 1];
+                if (kind == "ammo" && tbl != null && tbl.Ammo.TryGetValue(arg, out AmmoDef ammo)) return Loc.Tr(ammo.Name);
+                if (kind == "armor" && int.TryParse(arg, out int al) && al >= 1 && al <= ArmorNames.Length) return Loc.Tr(ArmorNames[al - 1]);
+                if (kind == "helmet" && int.TryParse(arg, out int hl) && hl >= 1 && hl <= HelmetNames.Length) return Loc.Tr(HelmetNames[hl - 1]);
                 if (kind == "money") return arg + "$";
-                if (kind == "sight" && tbl != null && tbl.Catalog.Sights.TryGetValue(arg, out SightDef sight)) return sight.Name;
-                if (kind == "att" && tbl != null && tbl.Catalog.Attachments.TryGetValue(arg, out AttachmentDef att)) return att.Name;
+                if (kind == "sight" && tbl != null && tbl.Catalog.Sights.TryGetValue(arg, out SightDef sight)) return Loc.Tr(sight.Name);
+                if (kind == "att" && tbl != null && tbl.Catalog.Attachments.TryGetValue(arg, out AttachmentDef att)) return Loc.Tr(att.Name);
             }
 
             return id;
         }
 
+        /// <summary>
+        /// Chữ của một dấu ping ở ngôn ngữ hiện tại (PingRules.PingText là Core nên trả tiếng Việt; dấu đồ ghép theo mẫu "Ở đây có {0}!").
+        /// CommsWorld nên gọi hàm này thay cho PingRules.PingText.
+        /// </summary>
+        public static string PingDisplayText(string kind, string item, WeaponTables tables = null)
+        {
+            if (kind == "loot" && !string.IsNullOrEmpty(item)) return Loc.Tr("Ở đây có {0}!", LootLabel(item, tables));
+            return CommsRules.PingLabel.TryGetValue(kind ?? "", out string text) ? Loc.Tr(text) : (kind ?? "");
+        }
+
         public static string WeaponLabel(string weaponId, WeaponTables tables = null)
         {
             if (string.IsNullOrEmpty(weaponId)) return "";
-            if (SpecialWeapons.TryGetValue(weaponId, out string special)) return special;
+            if (SpecialWeapons.TryGetValue(weaponId, out string special)) return Loc.Tr(special);
             WeaponTables tbl = tables ?? DefaultTables;
             if (tbl != null && tbl.Catalog.Weapons.TryGetValue(weaponId, out WeaponDef def) && !string.IsNullOrEmpty(def.Name))
             {
-                return def.Name;
+                return Loc.Tr(def.Name);
             }
             return weaponId;
         }
@@ -321,8 +332,8 @@ namespace TenTides.CommsView
                 : slot == "pistol" ? player.kit.pistol
                 : "";
             if (!string.IsNullOrEmpty(weaponId)) return WeaponLabel(weaponId, tables);
-            if (slot == "") return "Dao";
-            if (slot == "frag") return "Lựu đạn";
+            if (slot == "") return Loc.Tr("Dao");
+            if (slot == "frag") return Loc.Tr("Lựu đạn");
             return slot;
         }
     }

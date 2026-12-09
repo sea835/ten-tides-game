@@ -6,6 +6,7 @@ using TenTides.Core.Naval;
 using TenTides.Net.Schema;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TenTides.Localization;
 
 namespace TenTides.NavalView
 {
@@ -49,23 +50,35 @@ namespace TenTides.NavalView
 
         public static string TeamSideName(string team)
         {
-            if (team == "blue") return "Hạm đội Xanh";
-            if (team == "red") return "Hạm đội Đỏ";
-            return string.IsNullOrEmpty(team) ? "Trung lập" : team;
+            if (team == "blue") return Loc.Tr("Hạm đội Xanh");
+            if (team == "red") return Loc.Tr("Hạm đội Đỏ");
+            return string.IsNullOrEmpty(team) ? Loc.Tr("Trung lập") : team;
         }
+
+        /// <summary>Tên bộ phận tàu ở ngôn ngữ hiện tại ("Phòng không 1" là chuỗi ghép trong Core nên dịch theo mẫu).</summary>
+        public static string PartName(ShipPart part)
+        {
+            if (part == null) return "";
+            string id = part.Id ?? "";
+            if (id.Length > 2 && id.StartsWith("aa", StringComparison.Ordinal) && char.IsDigit(id[2])) return Loc.Tr("Phòng không {0}", id.Substring(2));
+            return Loc.Tr(part.Name);
+        }
+
+        /// <summary>Tốc độ hải lý/giờ (cùng công thức NavalDeck.Knots, nhưng đơn vị theo ngôn ngữ).</summary>
+        public static string Knots(double ms) => Loc.Tr("{0} hl/g", JsMath.Round(Math.Abs(ms) * 1.944));
 
         public static string WeaponDisplayName(string weaponId)
         {
             switch (weaponId)
             {
-                case "bbGun": return "Pháo chính";
-                case "ddGun": return "Pháo";
-                case "aa": return "Phòng không";
-                case "torpedo": return "Ngư lôi";
-                case "gtorpedo": return "Ngư lôi dẫn đường";
-                case "missile": return "Tên lửa";
-                case "depth": return "Bom chìm";
-                case "decoy": return "Mồi nhử";
+                case "bbGun": return Loc.Tr("Pháo chính");
+                case "ddGun": return Loc.Tr("Pháo");
+                case "aa": return Loc.Tr("Phòng không");
+                case "torpedo": return Loc.Tr("Ngư lôi");
+                case "gtorpedo": return Loc.Tr("Ngư lôi dẫn đường");
+                case "missile": return Loc.Tr("Tên lửa");
+                case "depth": return Loc.Tr("Bom chìm");
+                case "decoy": return Loc.Tr("Mồi nhử");
                 default: return weaponId ?? "";
             }
         }

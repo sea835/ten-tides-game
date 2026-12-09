@@ -21,12 +21,19 @@ const targetAt = (t: number) => {
   return { x: TARGET_R * Math.cos(a), z: TARGET_R * Math.sin(a) };
 };
 
-type Msg = { k: "state"; s: number } | { k: "rtt"; t: number } | { k: "echo"; t: number } | { k: "move" } | { k: "fire"; claim: { x: number; z: number }; sentAt: number; seenS: number };
+type Msg = { k: "state"; s: number } | { k: "rtt"; t: number } | { k: "echo"; t: number } | { k: "move" } | { k: "fire"; claim: { x: number; z: number }; sentAt: number; seenS: number; claimT?: number };
 
 export interface Variant {
   name: string;
   clock: ClockOptions;
+  /** true: tin fire mang giờ bắn `t` (giờ server ước lượng từ gói rtt, như Net/ServerClock.cs) và server tua lại bằng `LagComp.rewindTime`. */
+  fireT?: boolean;
 }
+
+/** Đồng hồ máy lệch so với server chừng này giây: giờ `t` khai phải không phụ thuộc số này (ServerClock chỉ dùng hiệu R − S). */
+const CLIENT_OFFSET = 1234.5;
+/** Số mẫu rtt giữ lại, như ServerClock.Samples. */
+const SERVER_CLOCK_SAMPLES = 8;
 
 export function simulate(variant: Variant, seed: number) {
   const down = new SimPipe<Msg>(new LinkSim(profile, seed, "reliable"));
@@ -43,6 +50,8 @@ export function simulate(variant: Variant, seed: number) {
   let nextShot = 5;
   const warm = 5;
   const rewinds: number[] = [];
+  // ServerClock (Net/ServerClock.cs): min của (giờ máy lúc nhận gói rtt − giờ server lúc gửi) trên vài mẫu gần nhất.
+  const offsets: number[] = [];
   const diag: { rw: number; need: number; down: number; up: number; ok: boolean }[] = [];
   for (let f = 0; f < warm + SECS; f += FRAME) {
     // server gửi (liên tục theo giờ ảo, trước khung hình này)
@@ -58,6 +67,10 @@ export function simulate(variant: Variant, seed: number) {
     }
     // client nhận (theo khung hình), rồi gửi
     down.drain(f, (m) => {
+      if (m.k === "rtt") {
+        offsets.push(f + CLIENT_OFFSET - m.t);
+        if (offsets.length > SERVER_CLOCK_SAMPLES) offsets.shift();
+      }
       if (m.k === "state") {
         const t = clock.tick(f);
         const p = targetAt(m.s);
@@ -71,17 +84,20 @@ export function simulate(variant: Variant, seed: number) {
     const out = { x: 0, y: 0, z: 0, rotY: 0 };
     if (f >= nextShot && track.sample(f - 0.1, out)) {
       nextShot = f + 0.25;
-      up.enqueue(f, { k: "fire", claim: { x: out.x, z: out.z }, sentAt: f, seenS: out.y });
+      const claimT = variant.fireT && offsets.length > 0 ? f + CLIENT_OFFSET - Math.min(...offsets) : undefined;
+      up.enqueue(f, { k: "fire", claim: { x: out.x, z: out.z }, sentAt: f, seenS: out.y, claimT });
       if (f > warm) fired++;
     }
     // server nhận: xử lý theo đúng giờ tới của từng gói (giờ ảo của gói, không bị làm tròn theo khung hình)
     up.drain(f, (m, due) => {
       if (m.k === "echo") lag.noteRtt("me", (due - m.t) * 1000);
       else if (m.k === "fire") {
-        const rw = lag.rewind("me");
-        const g = lag.poseAt("tgt", due - rw) ?? targetAt(due - rw);
+        // Có giờ khai `t`: tua lại theo lagComp.rewindTime (đã kẹp); không thì cách cũ `giờ nhận − rtt − LAG_INTERP`.
+        const at = lag.rewindTime("me", due, m.claimT);
+        const rw = due - at;
+        const g = lag.poseAt("tgt", at) ?? targetAt(at);
         const miss = Math.hypot(g.x - m.claim.x, g.z - m.claim.z);
-        const SLACK = FIXED_SLACK ?? (lag.poseAt("tgt", due - rw) ? lag.slackAt("tgt", due - rw) : LAG_SLACK);
+        const SLACK = FIXED_SLACK ?? (lag.poseAt("tgt", at) ? lag.slackAt("tgt", at) : LAG_SLACK);
         if (f > warm) {
           rewinds.push(rw);
           diag.push({ rw, need: due - m.seenS, down: m.sentAt - m.seenS, up: due - m.sentAt, ok: miss < SLACK });
@@ -96,6 +112,8 @@ export function simulate(variant: Variant, seed: number) {
 const variants: Variant[] = [
   { name: "legacy", clock: LEGACY },
   { name: "fast", clock: FAST },
+  { name: "fast+t", clock: FAST, fireT: true },
+  { name: "legacy+t", clock: LEGACY, fireT: true },
 ];
 for (const v of variants) {
   let a = 0;

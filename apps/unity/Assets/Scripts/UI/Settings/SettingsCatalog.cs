@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -132,11 +133,17 @@ namespace TenTides.UI.Settings
             return dict;
         }
 
+        /// <summary>Nhãn hiển thị của một dòng phím theo ngôn ngữ hiện tại (Label của spec là bản tiếng Việt, cũng là khoá tra bảng).</summary>
+        public static string DisplayLabel(in KeybindEntrySpec spec) => Loc.Tr(spec.Label);
+
+        /// <summary>Tiêu đề nhóm phím (IN HOA) theo ngôn ngữ hiện tại.</summary>
+        public static string DisplayCategory(string category) => Loc.Tr(category);
+
         public static string GetActionLabel(string mapName, string actionName)
         {
             if (ActionLabels.TryGetValue($"{mapName}/{actionName}", out string label))
             {
-                return label;
+                return Loc.Tr(label);
             }
             return actionName ?? string.Empty;
         }
@@ -188,7 +195,7 @@ namespace TenTides.UI.Settings
         {
             var list = new List<ResolutionOption>
             {
-                new ResolutionOption(0, 0, "Theo màn hình")
+                new ResolutionOption(0, 0, Loc.Tr("Theo màn hình"))
             };
 
             var seen = new HashSet<(int, int)> { (0, 0) };

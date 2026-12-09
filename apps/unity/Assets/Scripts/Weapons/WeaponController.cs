@@ -734,6 +734,7 @@ namespace TenTides.Weapons
                 hits[i] = item;
             }
             msg.hits = hits;
+            StampFireTime(msg); // giờ bắn `t` (WeaponController.FireTime.cs)
 
             error = MessageValidator.Validate(msg);
             return error == null;

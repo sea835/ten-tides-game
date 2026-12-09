@@ -2,6 +2,7 @@ using System;
 using TenTides.Core.Gadgets;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.GadgetsView
 {
@@ -181,7 +182,7 @@ namespace TenTides.GadgetsView
                 if (_snapshot.BinocOpen && _binocText != null)
                 {
                     float zoom = _snapshot.BinocZoom > 0f ? _snapshot.BinocZoom : (float)GadgetConst.SpotZoom;
-                    string txt = $"×{zoom:0} · Chuột trái: đánh dấu địch, xe địch cho cả đội ({GadgetConst.SpotSeconds:0} giây)";
+                    string txt = Loc.Tr("×{0} · Chuột trái: đánh dấu địch, xe địch cho cả đội ({1} giây)", zoom.ToString("0"), GadgetConst.SpotSeconds.ToString("0"));
                     if (!string.Equals(_lastBinocText, txt, StringComparison.Ordinal))
                     {
                         _lastBinocText = txt;
@@ -230,8 +231,8 @@ namespace TenTides.GadgetsView
                         _repairTrack.style.display = _snapshot.RepairHasTarget ? DisplayStyle.Flex : DisplayStyle.None;
                     }
                     string rTxt = _snapshot.RepairHasTarget
-                        ? $"{(_snapshot.Repairing ? "🔧 Đang sửa xe" : "🔧 Giữ chuột trái để sửa xe")} · {Mathf.RoundToInt(Mathf.Clamp01(_snapshot.RepairHpRatio) * 100f)}%"
-                        : "🔧 Đứng sát xe phe mình bị hư để sửa";
+                        ? Loc.Tr(_snapshot.Repairing ? "🔧 Đang sửa xe · {0}%" : "🔧 Giữ chuột trái để sửa xe · {0}%", Mathf.RoundToInt(Mathf.Clamp01(_snapshot.RepairHpRatio) * 100f))
+                        : Loc.Tr("🔧 Đứng sát xe phe mình bị hư để sửa");
                     if (_repairText != null && !string.Equals(_lastRepairText, rTxt, StringComparison.Ordinal))
                     {
                         _lastRepairText = rTxt;
@@ -269,7 +270,7 @@ namespace TenTides.GadgetsView
                         _lastDeployValid = _snapshot.DeployPreviewValid;
                         _deployHint.EnableInClassList("invalid", !_snapshot.DeployPreviewValid);
                     }
-                    string dTxt = _snapshot.DeployPreviewValid ? "Chuột trái: đặt xuống" : "Vị trí đặt không hợp lệ";
+                    string dTxt = Loc.Tr(_snapshot.DeployPreviewValid ? "Chuột trái: đặt xuống" : "Vị trí đặt không hợp lệ");
                     if (!string.Equals(_lastDeployText, dTxt, StringComparison.Ordinal))
                     {
                         _lastDeployText = dTxt;

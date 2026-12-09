@@ -2,6 +2,7 @@
     "name": "TenTides.UI",
     "rootNamespace": "TenTides.UI",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core"
     ],
     "includePlatforms": [],

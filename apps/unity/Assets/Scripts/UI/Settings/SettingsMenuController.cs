@@ -884,10 +884,10 @@ namespace TenTides.UI.Settings
                 }
 
                 SetSlider(_smoothingSlider, data.smoothing);
-                if (_smoothingVal != null) _smoothingVal.text = data.smoothing <= 0.001f ? "Tắt" : $"{Mathf.RoundToInt(data.smoothing * 100f)}%";
+                if (_smoothingVal != null) _smoothingVal.text = data.smoothing <= 0.001f ? Loc.Tr("Tắt") : $"{Mathf.RoundToInt(data.smoothing * 100f)}%";
 
                 SetSlider(_headBobSlider, data.headBob);
-                if (_headBobVal != null) _headBobVal.text = data.headBob <= 0.001f ? "Tắt" : $"{Mathf.RoundToInt(data.headBob * 100f)}%";
+                if (_headBobVal != null) _headBobVal.text = data.headBob <= 0.001f ? Loc.Tr("Tắt") : $"{Mathf.RoundToInt(data.headBob * 100f)}%";
 
                 // Graphics
                 _qLowBtn?.EnableInClassList("on", data.quality == GraphicsQuality.Low);
@@ -903,7 +903,7 @@ namespace TenTides.UI.Settings
                 {
                     _resVal.text = data.resolutionWidth > 0 && data.resolutionHeight > 0
                         ? $"{data.resolutionWidth} × {data.resolutionHeight}"
-                        : "Theo màn hình";
+                        : Loc.Tr("Theo màn hình");
                 }
 
                 SetToggle(_vsyncToggle, _vsyncVal, data.vsync);
@@ -912,7 +912,7 @@ namespace TenTides.UI.Settings
                 SetSlider(_fpsSlider, data.fpsCap <= 0 ? 0f : data.fpsCap);
                 if (_fpsVal != null)
                 {
-                    _fpsVal.text = data.vsync ? "Theo VSync" : (data.fpsCap <= 0 ? "Không giới hạn" : $"{data.fpsCap} FPS");
+                    _fpsVal.text = data.vsync ? Loc.Tr("Theo VSync") : (data.fpsCap <= 0 ? Loc.Tr("Không giới hạn") : $"{data.fpsCap} FPS");
                 }
 
                 bool pipelineExtrasAllowed = data.quality != GraphicsQuality.High;
@@ -922,8 +922,8 @@ namespace TenTides.UI.Settings
                 if (_renderScaleVal != null)
                 {
                     _renderScaleVal.text = !pipelineExtrasAllowed
-                        ? "Mặc định (Cao)"
-                        : (data.renderScale <= 0f ? "Mặc định" : $"{Mathf.RoundToInt(data.renderScale * 100f)}%");
+                        ? Loc.Tr("Mặc định (Cao)")
+                        : (data.renderScale <= 0f ? Loc.Tr("Mặc định") : $"{Mathf.RoundToInt(data.renderScale * 100f)}%");
                 }
 
                 _stpRow?.EnableInClassList("disabled", !pipelineExtrasAllowed);
@@ -952,7 +952,7 @@ namespace TenTides.UI.Settings
                 _accPreviewBox?.EnableInClassList("cb", data.colorblindMode);
                 if (_accEnemySwatchLabel != null)
                 {
-                    _accEnemySwatchLabel.text = data.colorblindMode ? "Phe Cam / Địch" : "Phe Đỏ / Địch";
+                    _accEnemySwatchLabel.text = data.colorblindMode ? Loc.Tr("Phe Cam / Địch") : Loc.Tr("Phe Đỏ / Địch");
                 }
                 if (_accFontPreview != null)
                 {
@@ -1004,7 +1004,7 @@ namespace TenTides.UI.Settings
                 if (!string.Equals(currentCategory, spec.Category, StringComparison.Ordinal))
                 {
                     currentCategory = spec.Category;
-                    var header = new Label(currentCategory);
+                    var header = new Label(SettingsCatalog.DisplayCategory(currentCategory));
                     header.AddToClassList("st-section-head");
                     if (_keyRows.Count == 0) header.AddToClassList("first");
                     _keysList.Add(header);
@@ -1013,11 +1013,11 @@ namespace TenTides.UI.Settings
                 var row = new VisualElement();
                 row.AddToClassList("st-key-row");
 
-                var nameLbl = new Label(spec.Label);
+                var nameLbl = new Label(SettingsCatalog.DisplayLabel(in spec));
                 nameLbl.AddToClassList("st-key-name");
                 row.Add(nameLbl);
 
-                var badge = new Label("TRÙNG PHÍM");
+                var badge = new Label(Loc.Tr("TRÙNG PHÍM"));
                 badge.AddToClassList("st-key-badge");
                 row.Add(badge);
 
@@ -1049,7 +1049,7 @@ namespace TenTides.UI.Settings
                     ui.GamepadButton = gpBtn;
                 }
 
-                var resetBtn = new Button { text = "Mặc định" };
+                var resetBtn = new Button { text = Loc.Tr("Mặc định") };
                 resetBtn.AddToClassList("st-key-reset");
                 resetBtn.clicked += () => ResetRowBindings(ui);
                 row.Add(resetBtn);
@@ -1114,7 +1114,7 @@ namespace TenTides.UI.Settings
             Button btn = isGamepad ? ui.GamepadButton : ui.KeyboardButton;
             if (btn != null)
             {
-                btn.text = "Nhấn phím… (Esc huỷ)";
+                btn.text = Loc.Tr("Nhấn phím… (Esc huỷ)");
                 btn.AddToClassList("listening");
             }
 
@@ -1207,8 +1207,8 @@ namespace TenTides.UI.Settings
             string keyName = InputRebindStore.FormatBindingDisplay(_pendingConflict.TargetAction, _pendingConflict.TargetBindingIndex);
             string targetLabel = SettingsCatalog.GetActionLabel(_pendingConflict.TargetAction.actionMap?.name, _pendingConflict.TargetAction.name);
             string conflictLabel = SettingsCatalog.GetActionLabel(first.ActionMapName, first.ActionName);
-            string extra = _pendingConflict.Conflicts.Count > 1 ? $" (+{_pendingConflict.Conflicts.Count - 1} lệnh khác)" : "";
-            _conflictText.text = $"Trùng phím [{keyName}]: \"{targetLabel}\" trùng với \"{conflictLabel}\"{extra}.";
+            string extra = _pendingConflict.Conflicts.Count > 1 ? Loc.Tr(" (+{0} lệnh khác)", _pendingConflict.Conflicts.Count - 1) : "";
+            _conflictText.text = Loc.Tr("Trùng phím [{0}]: \"{1}\" trùng với \"{2}\"{3}.", keyName, targetLabel, conflictLabel, extra);
             _conflictSwapBtn?.SetEnabled(_pendingConflict.Conflicts.Count == 1 && !string.IsNullOrEmpty(_pendingConflict.PreviousPath));
         }
 
@@ -1341,7 +1341,7 @@ namespace TenTides.UI.Settings
             toggle?.SetValueWithoutNotify(on);
             if (stateLabel != null)
             {
-                stateLabel.text = on ? "Bật" : "Tắt";
+                stateLabel.text = on ? Loc.Tr("Bật") : Loc.Tr("Tắt");
             }
         }
 
@@ -1351,7 +1351,7 @@ namespace TenTides.UI.Settings
             if (valLabel == null) return;
             if (!enabled || volume01 <= 0.001f)
             {
-                valLabel.text = "Tắt (-80 dB)";
+                valLabel.text = Loc.Tr("Tắt (-80 dB)");
             }
             else
             {

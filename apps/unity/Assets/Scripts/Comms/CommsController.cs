@@ -11,6 +11,7 @@ using TenTides.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Cursor = UnityEngine.Cursor;
+using TenTides.Localization;
 
 namespace TenTides.CommsView
 {
@@ -433,7 +434,7 @@ namespace TenTides.CommsView
                 {
                     Key = e.Key,
                     Name = e.Name,
-                    Text = e.Text,
+                    Text = Loc.Tr(e.Text),
                     Mine = e.Mine,
                 });
             }
@@ -456,7 +457,7 @@ namespace TenTides.CommsView
             _snapshot.PingWheelOpen = _pingWheelOpen;
             _snapshot.PingWheelPick = _pingWheelPick;
             _snapshot.ChatOpen = _chatOpen;
-            _snapshot.ChatChannelLabel = (state != null && state.battleMode != "solo" && fighting) ? "Đội / Trận" : "Phòng";
+            _snapshot.ChatChannelLabel = (state != null && state.battleMode != "solo" && fighting) ? Loc.Tr("Đội / Trận") : Loc.Tr("Phòng");
 
             _snapshot.Killcam = killcamController != null ? killcamController.CurrentHudSnapshot : default;
             _snapshot.Spectator = spectatorController != null ? spectatorController.CurrentHudSnapshot : default;

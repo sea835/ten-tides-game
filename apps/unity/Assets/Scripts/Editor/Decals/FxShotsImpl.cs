@@ -314,7 +314,7 @@ namespace TenTides.FxEditor
 
         // ------------------------------------------------------------------ tiện ích
 
-        private static T Track<T>(List<Object> list, T o) where T : Object
+        internal static T Track<T>(List<Object> list, T o) where T : Object
         {
             list.Add(o);
             return o;
@@ -326,7 +326,7 @@ namespace TenTides.FxEditor
             return (float)(Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2));
         }
 
-        private static void SetAmbient()
+        internal static void SetAmbient()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.62f, 0.72f);
@@ -336,7 +336,7 @@ namespace TenTides.FxEditor
             DynamicGI.UpdateEnvironment(); // SH môi trường cho hạt lit/vật thể (trong trận Atmosphere tự làm)
         }
 
-        private static Light MakeSun(List<Object> created, Quaternion rot, float intensity)
+        internal static Light MakeSun(List<Object> created, Quaternion rot, float intensity)
         {
             var go = new GameObject("FxShotSun");
             var l = go.AddComponent<Light>();
@@ -349,7 +349,7 @@ namespace TenTides.FxEditor
             return l;
         }
 
-        private static Camera MakeCamera(List<Object> created, Vector3 pos, Vector3 look, float fov)
+        internal static Camera MakeCamera(List<Object> created, Vector3 pos, Vector3 look, float fov)
         {
             var go = new GameObject("FxShotCam");
             created.Add(go);
@@ -367,7 +367,7 @@ namespace TenTides.FxEditor
             return cam;
         }
 
-        private static Material GroundMaterial(List<Object> created, string name)
+        internal static Material GroundMaterial(List<Object> created, string name)
         {
             var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/Ground/{name}/{name}_diff_2k.jpg"));
@@ -383,7 +383,7 @@ namespace TenTides.FxEditor
             return mat;
         }
 
-        private static void Save(Camera cam, string file)
+        internal static void Save(Camera cam, string file)
         {
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             rt.antiAliasing = 4;
@@ -402,7 +402,7 @@ namespace TenTides.FxEditor
             Object.DestroyImmediate(tex);
         }
 
-        private static double TimeRender(Camera cam, int frames)
+        internal static double TimeRender(Camera cam, int frames)
         {
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
@@ -420,7 +420,7 @@ namespace TenTides.FxEditor
             return sw.Elapsed.TotalMilliseconds / frames;
         }
 
-        private static void Cleanup(List<Object> created)
+        internal static void Cleanup(List<Object> created)
         {
             for (int i = created.Count - 1; i >= 0; i--)
             {

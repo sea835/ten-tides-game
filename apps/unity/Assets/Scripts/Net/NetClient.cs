@@ -77,6 +77,8 @@ namespace TenTides.Net
 
         // Bám giờ thật nhanh sau đợt gói dồn cục (PatchClock chế độ nhanh): dò trúng có tua lại cần hình người khác đúng giờ.
         private readonly PatchClock _clock = new PatchClock(true);
+        // Giờ server ước lượng từ gói rtt: để tin `fire` khai giờ bắn `t` (xem ServerClock, docs/NET-REAL.md §7).
+        private readonly ServerClock _serverClock = new ServerClock();
         private readonly Dictionary<string, Track> _playerTracks = new Dictionary<string, Track>();
         private readonly List<string> _pruneBuffer = new List<string>();
         private readonly CancellationTokenSource _lifetimeCts = new CancellationTokenSource();
@@ -373,6 +375,7 @@ namespace TenTides.Net
             CurrentMapInfo = default;
             _playerTracks.Clear();
             _clock.Reset();
+            _serverClock.Reset();
 
             try
             {
@@ -453,6 +456,12 @@ namespace TenTides.Net
             public double t;
         }
 
+        /// <summary>
+        /// Giờ server (giây) của khung đang xem lúc <paramref name="localSec"/> (đồng hồ máy, Time.realtimeSinceStartupAsDouble);
+        /// dùng làm trường <c>t</c> của tin fire. false = chưa đo được (chưa nhận gói rtt): bỏ trường <c>t</c>, server chạy như cũ.
+        /// </summary>
+        public bool TryEstimateServerTime(double localSec, out double serverSec) => _serverClock.TryServerTime(localSec, out serverSec);
+
         /// <summary>Gửi một gói ping của Colyseus (server tự dội lại) và ghi kết quả vào Graph. Không làm gì nếu chưa kết nối.</summary>
         public void RequestPing()
         {
@@ -469,6 +478,7 @@ namespace TenTides.Net
             _room = room;
             NetSimAttach(room);
             _clock.Reset();
+            _serverClock.Reset();
             Graph.Reset(Time.realtimeSinceStartupAsDouble);
             _playerTracks.Clear();
             _lastSentKey = "";
@@ -491,6 +501,7 @@ namespace TenTides.Net
             {
                 if (m != null && IsConnected)
                 {
+                    _serverClock.Note(m.t, Time.realtimeSinceStartupAsDouble);
                     _ = _room.Send("rtt", new Dictionary<string, object> { ["t"] = m.t });
                 }
             });

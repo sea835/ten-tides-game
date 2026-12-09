@@ -51,7 +51,7 @@ namespace TenTides.AirView
         private readonly Dictionary<string, AirEntry> _entries = new Dictionary<string, AirEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, Track> _tracks = new Dictionary<string, Track>(StringComparer.Ordinal);
         private readonly List<string> _removeBuffer = new List<string>();
-        private readonly PatchClock _clock = new PatchClock();
+        private readonly PatchClock _clock = new PatchClock(true);
 
         private AirModelBuilder _builder;
         private VehicleMap _vehicleMap;

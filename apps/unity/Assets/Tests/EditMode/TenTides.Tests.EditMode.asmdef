@@ -2,6 +2,7 @@
     "name": "TenTides.Tests.EditMode",
     "rootNamespace": "TenTides.Tests.EditMode",
     "references": [
+        "TenTides.Localization",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Net",

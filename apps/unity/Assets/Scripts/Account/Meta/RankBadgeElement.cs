@@ -37,10 +37,13 @@ namespace TenTides.Account.Meta
         public void SetRank(int rank)
         {
             _rank = rank;
-            tooltip = Ranks.RankDefOf(rank) is RankDef d ? d.Name + " (" + d.En + ")" : "";
+            tooltip = Ranks.RankDefOf(rank) is RankDef d ? RankTip(d) : "";
             style.display = Ranks.RankDefOf(rank) != null ? DisplayStyle.Flex : DisplayStyle.None;
             MarkDirtyRepaint();
         }
+
+        /// <summary>Gợi ý khi rê chuột: tiếng Việt kèm tên tiếng Anh trong ngoặc; ở en chỉ tên tiếng Anh.</summary>
+        private static string RankTip(RankDef d) => MetaText.Language == "en" ? MetaText.RankName(d) : MetaText.RankName(d) + " (" + d.En + ")";
 
         /// <summary>Chiều cao điểm ảnh; chiều rộng theo tỉ lệ 20:28 như bản web.</summary>
         public void SetSize(float height)

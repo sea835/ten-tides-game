@@ -9,6 +9,7 @@ using TenTides.Player;
 using TenTides.Weapons;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TenTides.Localization;
 
 namespace TenTides.UI.Battle
 {
@@ -49,6 +50,7 @@ namespace TenTides.UI.Battle
 
         private void OnEnable()
         {
+            Loc.Changed += HandleLanguageChanged;
             ResolveReferences();
             if (netClient != null)
             {
@@ -59,6 +61,7 @@ namespace TenTides.UI.Battle
 
         private void OnDisable()
         {
+            Loc.Changed -= HandleLanguageChanged;
             if (_subscribed && netClient != null)
             {
                 netClient.OnRejectedReceived -= HandleRejected;
@@ -69,6 +72,13 @@ namespace TenTides.UI.Battle
             {
                 CloseMenu(restoreGameplay: true);
             }
+        }
+
+        /// <summary>Đổi ngôn ngữ giữa trận: danh mục hàng đã dịch sẵn lúc dựng nên dựng lại và nạp vào cửa hàng.</summary>
+        private void HandleLanguageChanged()
+        {
+            _catalog = null;
+            if (_boundMenu != null) _boundMenu.SetCatalog(EnsureCatalog());
         }
 
         private void ResolveReferences()
@@ -307,11 +317,11 @@ namespace TenTides.UI.Battle
             if (m == null || string.IsNullOrEmpty(m.reason)) return;
             if (_open && _boundMenu != null)
             {
-                _boundMenu.ShowMessage(m.reason);
+                _boundMenu.ShowMessage(Loc.Tr(m.reason));
             }
             else if (hudView != null)
             {
-                hudView.Model.ShowToast(m.reason);
+                hudView.Model.ShowToast(Loc.Tr(m.reason));
             }
         }
 

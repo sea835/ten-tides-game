@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Account.UiSound;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -157,19 +158,19 @@ namespace TenTides.Account
                 case AccountStatus.Guest:
                     _chipAvatar.text = "?";
                     _chipAvatar.EnableInClassList("guest", true);
-                    _chipName.text = "Đăng nhập / Đăng ký";
+                    _chipName.text = Loc.Tr("Đăng nhập / Đăng ký");
                     _chipCoins.style.display = DisplayStyle.None;
                     break;
                 case AccountStatus.Disabled:
                     _chipAvatar.text = "!";
                     _chipAvatar.EnableInClassList("guest", true);
-                    _chipName.text = "Ngoại tuyến";
+                    _chipName.text = Loc.Tr("Ngoại tuyến");
                     _chipCoins.style.display = DisplayStyle.None;
                     break;
                 default:
                     _chipAvatar.text = "…";
                     _chipAvatar.EnableInClassList("guest", true);
-                    _chipName.text = "Đang kết nối...";
+                    _chipName.text = Loc.Tr("Đang kết nối...");
                     _chipCoins.style.display = DisplayStyle.None;
                     break;
             }
@@ -185,7 +186,7 @@ namespace TenTides.Account
             {
                 _nameInput.value = _session.Username;
                 _nameInput.isReadOnly = true;
-                _nameInput.tooltip = "Đã đăng nhập: dùng tên tài khoản";
+                _nameInput.tooltip = Loc.Tr("Đã đăng nhập: dùng tên tài khoản");
             }
             else
             {

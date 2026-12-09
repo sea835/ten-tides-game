@@ -2,6 +2,7 @@
     "name": "TenTides.AirView",
     "rootNamespace": "TenTides.AirView",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.StreakModels",
         "TenTides.Net",

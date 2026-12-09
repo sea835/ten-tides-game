@@ -1006,6 +1006,12 @@ export const FireMessage = z.object({
   o: vec3,
   rays: z.array(vec3).min(1).max(12),
   hits: z.array(z.object({ target: id, part: z.enum(["head", "body"]), d: z.number().min(0).max(1000), ray: z.int().min(0).max(11) })).max(12),
+  /**
+   * TUỲ CHỌN. Giờ server (giây, cùng đồng hồ `Date.now()/1000` của server) mà client ước lượng lúc bóp cò: giờ của trạng thái mới nhất
+   * client đang thấy. Có thì server tua lại theo `t − LAG_INTERP` thay vì `giờ nhận − rtt − LAG_INTERP`, nên phát bắn bị nghẽn chiều đi
+   * vẫn dò đúng chỗ người bắn đã nhắm; luật kẹp ở apps/server/src/battle/lagComp.ts `rewindTime`. Thiếu thì server chạy như cũ (bản web không gửi).
+   */
+  t: finite.optional(),
 });
 export type FireMessage = z.infer<typeof FireMessage>;
 export const SwitchMessage = z.object({ slot: z.enum(["primary1", "primary2", "pistol", "frag", "smoke", "flash", "mine", "gadget1", "gadget2", ""]) });

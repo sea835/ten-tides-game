@@ -39,7 +39,7 @@ npx tsx scripts/unity/check-strings.ts                           # bảng chuỗ
 bash ~/.claude/skills/tentides-unity-verify/scripts/runtests.sh '{"mode":"EditMode"}'   # Editor chính qua MCP 127.0.0.1:8080
 bash ~/.claude/skills/tentides-unity-verify/scripts/live_match.sh <ảnh.png> storm night  # trận thật, server ws://localhost:2567
 ```
-Mốc hiện tại (10/12): EditMode 1163/1163, Core 577, pnpm 748 pass/1 skip, chuỗi 659 khoá. Số test chỉ được tăng.
+Mốc hiện tại (10/12, sau wave D): EditMode 1310/1310, Core 580, pnpm 779 pass/1 skip, chuỗi 1096 khoá. Số test chỉ được tăng.
 
 ## Quy ước mã Unity
 - Core (`Assets/Scripts/Core`) là C# thuần, không phụ thuộc UnityEngine; phải biên dịch netstandard2.1; test trong `CoreTests~`.
@@ -57,7 +57,7 @@ Mốc hiện tại (10/12): EditMode 1163/1163, Core 577, pnpm 748 pass/1 skip, 
 1. Chọn việc từ `docs/NEXT-PLAN.md` §E/§C, viết spec mỗi agent với **vùng tệp không chồng nhau** (kiểm từng cặp).
 2. `zsh ~/.claude/skills/tentides-delegate/scripts/make_base.sh` → hash base (chụp cả phần chưa commit).
 3. Mỗi agent: `zsh ~/.claude/skills/tentides-delegate/scripts/launch_agent.sh <wave-dir> <base> <tên> claude-sonnet-5.5 &`
-   (cách nhau ~15 s; worktree `~/tt-work/wt/<tên>`; tối đa 3 Unity headless cùng lúc tự xếp hàng qua slot lock).
+   (cách nhau ~15 s; worktree `/private/tmp/claude-501/tt-wt/<tên>` — agent thợ chỉ được ghi ở đó và repo; mất khi khởi động lại máy nên gộp trước; tối đa 3 Unity headless cùng lúc tự xếp hàng qua slot lock).
 4. Agent xong (`DONE <tên>` / `KIRO exit`): đọc báo cáo cuối `out.txt`, xem `git -C <wt> diff --stat`, rồi
    `zsh ~/.claude/skills/tentides-delegate/scripts/merge_wt.sh <wt>` (3-way, từ chối khi xung đột). Xung đột: tự giải (hợp các dòng
    hook / tham chiếu asmdef), ghi tệp đã giải vào CẢ cây chính và worktree, chạy lại merge.

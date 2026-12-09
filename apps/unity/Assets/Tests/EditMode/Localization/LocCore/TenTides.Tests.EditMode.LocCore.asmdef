@@ -1,0 +1,42 @@
+{
+    "name": "TenTides.Tests.EditMode.LocCore",
+    "rootNamespace": "TenTides.Tests.EditMode.Localization",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Localization",
+        "TenTides.Editor.Localization",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Map",
+        "TenTides.Input",
+        "TenTides.UI",
+        "TenTides.UI.Battle",
+        "TenTides.Game",
+        "TenTides.Weapons",
+        "TenTides.VehiclesView",
+        "TenTides.NavalView",
+        "TenTides.CommsView",
+        "TenTides.DestructionView",
+        "TenTides.GadgetsView",
+        "TenTides.AirView",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

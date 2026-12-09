@@ -2,6 +2,7 @@ using System;
 using TenTides.Core.Naval;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.NavalView
 {
@@ -108,7 +109,7 @@ namespace TenTides.NavalView
             }
             if (!_snapshot.Active) return;
 
-            string clockStr = _snapshot.IsPrep ? "Chuẩn bị" : NavalDeck.Mmss(Math.Max(0f, _snapshot.TimeLeftSec));
+            string clockStr = _snapshot.IsPrep ? Loc.Tr("Chuẩn bị") : NavalDeck.Mmss(Math.Max(0f, _snapshot.TimeLeftSec));
             if (_clockLabel != null && !string.Equals(_lastClock, clockStr, StringComparison.Ordinal))
             {
                 _lastClock = clockStr;
@@ -164,8 +165,8 @@ namespace TenTides.NavalView
                 }
                 if (showDead)
                 {
-                    string dTitle = _snapshot.OwnSunk ? "Tàu mình đã chìm" : "Bạn đã gục";
-                    string dSub = _snapshot.OwnSunk ? "" : $"Hồi sinh trên tàu sau {Mathf.Max(0, Mathf.CeilToInt(_snapshot.RespawnSec))} giây";
+                    string dTitle = Loc.Tr(_snapshot.OwnSunk ? "Tàu mình đã chìm" : "Bạn đã gục");
+                    string dSub = _snapshot.OwnSunk ? "" : Loc.Tr("Hồi sinh trên tàu sau {0} giây", Mathf.Max(0, Mathf.CeilToInt(_snapshot.RespawnSec)));
                     SetLabel(_deadTitle, dTitle, ref _lastDeadTitle);
                     SetLabel(_deadSub, dSub, ref _lastDeadSub);
                 }
@@ -326,7 +327,7 @@ namespace TenTides.NavalView
             if (lastSunk != d.Sunk) { lastSunk = d.Sunk; card.EnableInClassList("sunk", d.Sunk); }
 
             string side = NavalUtils.TeamSideName(d.Team);
-            string nameStr = d.IsMine ? $"{side} · {d.ClassName} (tàu mình)" : $"{side} · {d.ClassName}";
+            string nameStr = d.IsMine ? Loc.Tr("{0} · {1} (tàu mình)", side, d.ClassName) : $"{side} · {d.ClassName}";
             SetLabel(nameLbl, nameStr, ref lastName);
 
             float max = Mathf.Max(1f, d.MaxHp);
@@ -337,13 +338,13 @@ namespace TenTides.NavalView
                 fill.style.width = Length.Percent(frac * 100f);
             }
 
-            string hpStr = d.Sunk ? "ĐÃ CHÌM" : $"{Mathf.Max(0, d.Hp)} / {Mathf.RoundToInt(max)}";
+            string hpStr = d.Sunk ? Loc.Tr("ĐÃ CHÌM") : $"{Mathf.Max(0, d.Hp)} / {Mathf.RoundToInt(max)}";
             SetLabel(hpLbl, hpStr, ref lastHp);
 
             string tags = "";
-            if (d.FireCount > 0) tags += $"Cháy ({d.FireCount})";
-            if (d.Diving) tags += (tags.Length > 0 ? " · " : "") + "đang lặn";
-            if (d.HasDecoy) tags += (tags.Length > 0 ? " · " : "") + "mồi nhử";
+            if (d.FireCount > 0) tags += Loc.Tr("Cháy ({0})", d.FireCount);
+            if (d.Diving) tags += (tags.Length > 0 ? " · " : "") + Loc.Tr("đang lặn");
+            if (d.HasDecoy) tags += (tags.Length > 0 ? " · " : "") + Loc.Tr("mồi nhử");
             SetLabel(tagsLbl, tags, ref lastTags);
         }
 

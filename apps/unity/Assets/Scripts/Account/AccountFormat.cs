@@ -1,5 +1,6 @@
 // Định dạng chữ cho màn tài khoản (số có dấu chấm ngăn nghìn như toLocaleString("vi-VN") của bản web).
 using System.Globalization;
+using TenTides.Localization;
 
 namespace TenTides.Account
 {
@@ -11,10 +12,10 @@ namespace TenTides.Account
             return n.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
         }
 
-        /// <summary>"1.000 xu".</summary>
+        /// <summary>"1.000 xu" (en: "1.000 coins").</summary>
         public static string Coins(int coins)
         {
-            return Number(coins) + " xu";
+            return Loc.Tr("{0} xu", Number(coins));
         }
 
         /// <summary>Chữ cái đầu viết hoa cho ảnh đại diện; rỗng thì "?".</summary>

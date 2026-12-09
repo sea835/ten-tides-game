@@ -98,7 +98,22 @@ namespace TenTides.Core.Fire
         public const double WallSlack = 0.6;
         /// <summary>Dung sai khi tua lại được (lag comp LAG_SLACK) và khi không có lịch sử (mặc định checkBodyPoint).</summary>
         public const double LagSlack = 0.5;
+        /// <summary>Người bị bắn đang chạy được nới dung sai thêm quãng đi trong chừng này giây (LAG_SLACK_RUN_TIME).</summary>
+        public const double LagSlackRunTime = 0.1;
+        /// <summary>Phần nới tối đa (m) (LAG_SLACK_RUN_MAX): dung sai lớn nhất 0,5 + 0,8 = 1,3 m, vẫn chặt hơn DefaultSlack.</summary>
+        public const double LagSlackRunMax = 0.8;
         public const double DefaultSlack = 1.6;
+
+        /// <summary>
+        /// Dung sai (m) khi dò người đang chạy với vận tốc ngang <paramref name="speed"/> (m/s): LagSlack + min(LagSlackRunMax, speed × LagSlackRunTime).
+        /// Người đứng yên: LagSlack. Phát bắn nghẽn chiều đi tới muộn hơn rtt đo được, người chạy đã đi thêm một quãng.
+        /// // TS: apps/server/src/battle/lagComp.ts slackAt, dòng 140–146.
+        /// </summary>
+        public static double SlackAt(double speed)
+        {
+            if (!(speed > 0)) return LagSlack;
+            return LagSlack + Math.Min(LagSlackRunMax, speed * LagSlackRunTime);
+        }
 
         /// <summary>Hướng từng tia đã chuẩn hoá bằng chia (dòng 1307–1310): chỉ những tia trong số viên của súng.</summary>
         public static List<V3> NormalizedDirs(WeaponDef def, IList<V3> rays)
@@ -118,6 +133,7 @@ namespace TenTides.Core.Fire
         /// <summary>
         /// Duyệt các điểm trúng (dòng 1361–1400). `current` trả người bị trúng hiện tại (null nếu không có); `rewound` trả tư thế
         /// đã tua theo độ trễ của người bắn (null nếu không tua được, khi đó dùng chỗ đứng hiện tại với dung sai rộng).
+        /// `speedOf` (tuỳ chọn): vận tốc ngang của người bị bắn để nới dung sai như server (SlackAt).
         /// Tổng hợp dealt như TS: cộng dồn theo người, cờ đầu nếu bất kỳ viên nào trúng đầu.
         /// </summary>
         public static ServerShotOutcome Resolve(
@@ -130,7 +146,8 @@ namespace TenTides.Core.Fire
             string shooterTeam,
             bool shooterIsClient,
             Func<string, ShotTarget> current,
-            Func<string, BodyPose> rewound)
+            Func<string, BodyPose> rewound,
+            Func<string, double> speedOf = null)
         {
             double maxRange = WeaponRules.MaxRangeOf(def);
             List<V3> dirs = NormalizedDirs(def, rays);
@@ -151,7 +168,8 @@ namespace TenTides.Core.Fire
                 // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy (tua theo rtt), dung sai hẹp.
                 BodyPose tuned = shooterIsClient ? rewound(h.Target) : null;
                 BodyPose body = tuned ?? target.Pose;
-                double slack = tuned != null ? LagSlack : DefaultSlack;
+                // speedOf (vận tốc ngang người bị bắn, m/s) cho thì nới dung sai như server (slackAt); không cho thì LagSlack như trước.
+                double slack = tuned == null ? DefaultSlack : speedOf != null ? SlackAt(speedOf(h.Target)) : LagSlack;
                 RayStops st = stops[h.Ray];
                 RicoStop rico = st.Rico;
 

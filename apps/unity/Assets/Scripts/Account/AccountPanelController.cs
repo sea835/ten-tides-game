@@ -3,8 +3,10 @@
 // TS: apps/client/src/account/AccountPanel.tsx dòng 14–129
 using System;
 using System.Threading.Tasks;
+using TenTides.Account.Meta;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -131,8 +133,8 @@ namespace TenTides.Account
             _registerMode = register;
             _tabLogin.EnableInClassList("on", !register);
             _tabRegister.EnableInClassList("on", register);
-            _submit.text = register ? "Tạo tài khoản" : "Đăng nhập";
-            _hint.text = register ? "3–20 ký tự (chữ, số, . _ -), mật khẩu từ 6 ký tự. Tài khoản mới được 1000 xu." : "";
+            _submit.text = register ? Loc.Tr("Tạo tài khoản") : Loc.Tr("Đăng nhập");
+            _hint.text = register ? Loc.Tr("3–20 ký tự (chữ, số, . _ -), mật khẩu từ 6 ký tự. Tài khoản mới được 1000 xu.") : "";
             _hint.style.display = register ? DisplayStyle.Flex : DisplayStyle.None;
             _error.text = "";
         }
@@ -143,7 +145,7 @@ namespace TenTides.Account
         public async Task SubmitAsync()
         {
             if (_busy) return;
-            SetBusy(true, _registerMode ? "Đang tạo tài khoản..." : "Đang đăng nhập...");
+            SetBusy(true, _registerMode ? Loc.Tr("Đang tạo tài khoản...") : Loc.Tr("Đang đăng nhập..."));
             try
             {
                 if (_registerMode) await _session.RegisterAsync(_userField.value, _passField.value);
@@ -165,7 +167,7 @@ namespace TenTides.Account
         public async Task LogoutAsync()
         {
             if (_busy) return;
-            SetBusy(true, "Đang đăng xuất...");
+            SetBusy(true, Loc.Tr("Đang đăng xuất..."));
             try
             {
                 await _session.LogoutAsync();
@@ -180,7 +182,7 @@ namespace TenTides.Account
         public async Task RetryAsync()
         {
             if (_busy) return;
-            SetBusy(true, "Đang kết nối...");
+            SetBusy(true, Loc.Tr("Đang kết nối..."));
             try
             {
                 await _session.InitAsync();
@@ -226,8 +228,8 @@ namespace TenTides.Account
             SetShown(_userView, s == AccountStatus.User);
             SetShown(_offView, s == AccountStatus.Loading || s == AccountStatus.Disabled);
             _retry.style.display = s == AccountStatus.Disabled ? DisplayStyle.Flex : DisplayStyle.None;
-            if (s == AccountStatus.Loading) _offText.text = "Đang kết nối tới server...";
-            else if (s == AccountStatus.Disabled) _offText.text = "Server chưa bật tài khoản hoặc không kết nối được. Bạn vẫn chơi khách được; xu và skin chỉ lưu khi đăng nhập.";
+            if (s == AccountStatus.Loading) _offText.text = Loc.Tr("Đang kết nối tới server...");
+            else if (s == AccountStatus.Disabled) _offText.text = Loc.Tr("Server chưa bật tài khoản hoặc không kết nối được. Bạn vẫn chơi khách được; xu và skin chỉ lưu khi đăng nhập.");
             if (s == AccountStatus.User && _session.Profile != null) RenderUser(_session.Profile);
             RefreshEnabled();
         }
@@ -241,10 +243,10 @@ namespace TenTides.Account
 
             RankProgress rp = Ranks.RankProgressOf(p.progress.xp);
             RankDef def = Ranks.RankDefOf(rp.Rank);
-            _rank.text = def != null ? def.Name : "Chiến sĩ";
+            _rank.text = def != null ? MetaText.RankName(def) : Loc.Tr("Chiến sĩ");
             _xp.text = rp.Next != null
                 ? AccountFormat.Number((long)rp.Into) + " / " + AccountFormat.Number((long)rp.Span) + " XP"
-                : AccountFormat.Number(p.progress.xp) + " XP · cấp tối đa";
+                : Loc.Tr("{0} XP · cấp tối đa", AccountFormat.Number(p.progress.xp));
             _barFill.style.width = Length.Percent((float)Math.Max(0.0, Math.Min(1.0, rp.Ratio)) * 100f);
 
             _statSkins.text = AccountFormat.Number(p.skins.Count);

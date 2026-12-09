@@ -2,6 +2,7 @@
     "name": "TenTides.Voice",
     "rootNamespace": "TenTides.Voice",
     "references": [
+        "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Audio",

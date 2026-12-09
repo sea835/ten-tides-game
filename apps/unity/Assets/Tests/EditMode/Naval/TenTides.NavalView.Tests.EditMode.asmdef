@@ -2,6 +2,7 @@
     "name": "TenTides.NavalView.Tests.EditMode",
     "rootNamespace": "TenTides.Tests.EditMode.Naval",
     "references": [
+        "TenTides.Localization",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Core",

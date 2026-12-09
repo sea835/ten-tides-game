@@ -10,6 +10,7 @@ using TenTides.Account;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Core.Rooms;
+using TenTides.Localization;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using UnityEngine;
@@ -192,7 +193,7 @@ namespace TenTides.Lobby
             foreach (string side in new[] { "blue", "red" })
             {
                 string id = side;
-                _sideChips[id] = AddChip(_sideRow, "Vào " + LobbyRules.SideName(id), () => PickSide(id));
+                _sideChips[id] = AddChip(_sideRow, Loc.Tr("Vào ") + LobbyRules.SideName(id), () => PickSide(id));
             }
 
             foreach (string cls in ClassCatalog.SoldierClassIds)
@@ -218,14 +219,14 @@ namespace TenTides.Lobby
         {
             if (!LobbyRules.TryNormalizeName(rawName, out string name))
             {
-                ShowEntryError("Tên phải từ 1 đến 20 ký tự.");
+                ShowEntryError(Loc.Tr("Tên phải từ 1 đến 20 ký tự."));
                 return Task.CompletedTask;
             }
 
             PlayerPrefs.SetString(NameKey, name);
             PlayerPrefs.Save();
             netClient.SetPlayerName(name);
-            return RunEntryAsync("Đang tạo phòng...", () => netClient.Create());
+            return RunEntryAsync(Loc.Tr("Đang tạo phòng..."), () => netClient.Create());
         }
 
         /// <summary>Vào phòng theo mã 4 ký tự.</summary>
@@ -233,28 +234,28 @@ namespace TenTides.Lobby
         {
             if (!RoomCode.TryNormalize(rawCode, out string code))
             {
-                ShowEntryError("Mã phòng gồm 4 ký tự (chữ và số, không có O, 0, I, 1, L).");
+                ShowEntryError(Loc.Tr("Mã phòng gồm 4 ký tự (chữ và số, không có O, 0, I, 1, L)."));
                 return Task.CompletedTask;
             }
 
             if (!LobbyRules.TryNormalizeName(_nameInput.value, out string name))
             {
-                ShowEntryError("Nhập tên trước khi vào phòng.");
+                ShowEntryError(Loc.Tr("Nhập tên trước khi vào phòng."));
                 return Task.CompletedTask;
             }
 
             netClient.SetPlayerName(name);
-            return RunEntryAsync("Đang vào phòng " + code + "...", () => netClient.JoinById(code));
+            return RunEntryAsync(Loc.Tr("Đang vào phòng ") + code + "...", () => netClient.JoinById(code));
         }
 
         /// <summary>Vào lại phòng cũ bằng phiên đã lưu; không có thì tự báo lỗi, không tạo phòng mới.</summary>
         public Task ResumeRoomAsync()
         {
-            return RunEntryAsync("Đang vào lại phòng cũ...", async () =>
+            return RunEntryAsync(Loc.Tr("Đang vào lại phòng cũ..."), async () =>
             {
                 if (!await netClient.ResumeSavedSession())
                 {
-                    throw new InvalidOperationException("Phòng cũ đã đóng hoặc không còn chỗ.");
+                    throw new InvalidOperationException(Loc.Tr("Phòng cũ đã đóng hoặc không còn chỗ."));
                 }
             });
         }
@@ -341,7 +342,7 @@ namespace TenTides.Lobby
             Room<IslandState> room = netClient.Room;
             if (room == null) return;
             GUIUtility.systemCopyBuffer = room.RoomId;
-            _roomNote.text = "Đã chép mã phòng " + room.RoomId + ". Gửi cho bạn bè để họ vào.";
+            _roomNote.text = Loc.Tr("Đã chép mã phòng ") + room.RoomId + Loc.Tr(". Gửi cho bạn bè để họ vào.");
         }
 
         // ------------------------------------------------------------------ gửi (đều qua MessageValidator)
@@ -393,7 +394,7 @@ namespace TenTides.Lobby
 
         private void HandleRejected(RejectedMessage m)
         {
-            if (m != null && _roomError != null) _roomError.text = "Server từ chối: " + m.reason;
+            if (m != null && _roomError != null) _roomError.text = Loc.Tr("Server từ chối: ") + m.reason;
         }
 
         // ------------------------------------------------------------------ hiển thị
@@ -429,10 +430,10 @@ namespace TenTides.Lobby
             bool naval = mode == LobbyRules.ModeNaval;
             PlayerState me = MyPlayer(s);
 
-            _roomCode.text = "Mã phòng  " + room.RoomId;
+            _roomCode.text = Loc.Tr("Mã phòng  ") + room.RoomId;
             _hostNote.text = host
-                ? "Bạn là chủ phòng: chọn chế độ và cấu hình, rồi bấm Bắt đầu trận."
-                : "Chờ chủ phòng chọn chế độ và bắt đầu trận. Bạn có thể chọn phe và lớp lính.";
+                ? Loc.Tr("Bạn là chủ phòng: chọn chế độ và cấu hình, rồi bấm Bắt đầu trận.")
+                : Loc.Tr("Chờ chủ phòng chọn chế độ và bắt đầu trận. Bạn có thể chọn phe và lớp lính.");
 
             SetChips(_modeChips, id => id == mode, edit);
             SetShown(_mapSection, war);
@@ -440,7 +441,7 @@ namespace TenTides.Lobby
             SetChips(_weatherChips, id => id == s.settings.weatherPick, edit);
             SetChips(_timeChips, id => id == s.settings.timePick, edit);
 
-            _botsLabel.text = war ? "Số máy mỗi phe" : "Số máy";
+            _botsLabel.text = war ? Loc.Tr("Số máy mỗi phe") : Loc.Tr("Số máy");
             _botsValue.text = s.bots.ToString();
             _botsMinus.SetEnabled(edit && s.bots > LobbyRules.BotMin(mode));
             _botsPlus.SetEnabled(edit && s.bots < LobbyRules.BotMax(mode));
@@ -484,7 +485,7 @@ namespace TenTides.Lobby
                     PlayerState p = kv.Value;
                     if (p == null) continue;
                     _playerKey.Append('|').Append(kv.Key).Append(p.name).Append(p.team).Append(p.bot).Append(p.connected)
-                        .Append(p.gear != null ? p.gear.cls : "");
+                        .Append(p.gear != null ? p.gear.cls : "").Append(Loc.Language);
                 }
             }
 
@@ -500,11 +501,11 @@ namespace TenTides.Lobby
                 PlayerState p = kv.Value;
                 if (p == null) continue;
                 if (!p.bot) humans++;
-                var parts = new List<string> { string.IsNullOrEmpty(p.name) ? "Chiến sĩ" : p.name };
-                if (kv.Key == s.hostId) parts.Add("chủ phòng");
-                if (kv.Key == netClient.MyPlayerId) parts.Add("bạn");
-                if (p.bot) parts.Add("máy");
-                if (!p.connected) parts.Add("mất kết nối");
+                var parts = new List<string> { string.IsNullOrEmpty(p.name) ? Loc.Tr("Chiến sĩ") : p.name };
+                if (kv.Key == s.hostId) parts.Add(Loc.Tr("chủ phòng"));
+                if (kv.Key == netClient.MyPlayerId) parts.Add(Loc.Tr("bạn"));
+                if (p.bot) parts.Add(Loc.Tr("máy"));
+                if (!p.connected) parts.Add(Loc.Tr("mất kết nối"));
                 if (!string.IsNullOrEmpty(p.team)) parts.Add(LobbyRules.SideName(p.team));
                 var label = new Label(string.Join(" · ", parts));
                 label.AddToClassList("lb-player");
@@ -513,7 +514,9 @@ namespace TenTides.Lobby
                 _playerList.Add(label);
             }
 
-            _playerTitle.text = "Người chơi (" + humans + " người" + (s.players.Count > humans ? ", " + (s.players.Count - humans) + " máy" : "") + ")";
+            _playerTitle.text = s.players.Count > humans
+                ? Loc.Tr("Người chơi ({0} người, {1} máy)", humans, s.players.Count - humans)
+                : Loc.Tr("Người chơi ({0} người)", humans);
         }
 
         private IslandState CurrentState() => netClient != null && netClient.Room != null ? netClient.Room.State : null;

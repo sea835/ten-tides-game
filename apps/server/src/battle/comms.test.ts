@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { squadSlots } from "@tentides/content";
 import { Messages, PING_MAX_DISTANCE, PlayerState, type PingBroadcast } from "@tentides/protocol";
 import { BattleRoom } from "./BattleRoom.ts";
@@ -136,21 +136,46 @@ describe("Nhập xác: phím 1–5 chọn máy theo vai", () => {
   });
 });
 
+/** Số ngẫu nhiên có hạt giống (mulberry32): cùng hạt giống ra cùng dãy số. */
+function seededRandom(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 describe("Lệnh lên xe tăng", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("máy trong đội chạy tới xe tăng trống cùng đội rồi lên lái", () => {
-    const { room } = makeRoom("squad", 5, 1, 4242);
-    const r = room as unknown as { tick: (dt: number) => void };
-    const me = room.state.players.get("human0")!;
-    const [, bot] = [...room.state.players.entries()].find(([, p]) => p.bot && p.team === "human0" && !p.vehicle)!;
-    const spot = room.vehicles.findSpot(bot.x, bot.z, 6, 20, Math.random)!;
-    expect(spot).not.toBeNull();
-    const vid = room.vehicles.spawn(spot.x, spot.z, spot.rotY, "human0");
-    me.x = bot.x;
-    me.z = bot.z;
-    const who = room.bots.orderBoard("human0", vid);
-    expect(who).not.toBe("");
-    for (let k = 0; k < 20 * 20 && !room.state.vehicles.get(vid)!.driver; k++) r.tick(0.05);
-    expect(room.state.vehicles.get(vid)!.driver).toBe(who);
-    expect(room.state.players.get(who)!.vehicle).toBe(vid);
+    // Tất định: máy chọn đường, chỗ đặt xe, vũ khí đều bốc số ngẫu nhiên (Math.random) và phòng đặt hạt giống theo Date.now(); khi để
+    // ngẫu nhiên thật, một số ván bốc phải chỗ đặt xe mà máy đi vòng không tới được trong 20 s mô phỏng (đo: ~2% trên 150 ván), nên test
+    // lúc qua lúc hỏng theo ván chứ không theo tải máy. Cố định giờ và hạt giống để mỗi lần chạy là cùng một ván; vòng tick đếm theo bước
+    // mô phỏng (dt cố định), không chờ thời gian thật.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_800_000_000_000);
+    const random = vi.spyOn(Math, "random").mockImplementation(seededRandom(20261210));
+    try {
+      const { room } = makeRoom("squad", 5, 1, 4242);
+      const r = room as unknown as { tick: (dt: number) => void };
+      const me = room.state.players.get("human0")!;
+      const [, bot] = [...room.state.players.entries()].find(([, p]) => p.bot && p.team === "human0" && !p.vehicle)!;
+      const spot = room.vehicles.findSpot(bot.x, bot.z, 6, 20, Math.random)!;
+      expect(spot).not.toBeNull();
+      const vid = room.vehicles.spawn(spot.x, spot.z, spot.rotY, "human0");
+      me.x = bot.x;
+      me.z = bot.z;
+      const who = room.bots.orderBoard("human0", vid);
+      expect(who).not.toBe("");
+      for (let k = 0; k < 20 * 20 && !room.state.vehicles.get(vid)!.driver; k++) r.tick(0.05);
+      expect(room.state.vehicles.get(vid)!.driver).toBe(who);
+      expect(room.state.players.get(who)!.vehicle).toBe(vid);
+    } finally {
+      random.mockRestore();
+    }
   });
 });

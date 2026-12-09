@@ -18,7 +18,16 @@ namespace TenTides.FxEditor
         private const int Grid = 4;
         public const string TexPath = "Assets/Textures/Fx/fx_smoke_billow.png";
         public const string NormalPath = "Assets/Textures/Fx/fx_smoke_billow_n.png";
-        public const string MatPath = "Assets/Materials/Fx/Mat_Fx_SmokeLit.mat";
+        /// <summary>Đường cũ (trước khi dời vào Resources để Gadget/Naval nạp được mà không cần tham chiếu asmdef).</summary>
+        public const string OldMatPath = "Assets/Materials/Fx/Mat_Fx_SmokeLit.mat";
+        /// <summary>Tên Resources.Load của khói lit dùng chung (Gadget, Naval, bụi DebrisPool).</summary>
+        public const string ResourceName = "Mat_Fx_SmokeLit";
+        public const string MatPath = "Assets/Materials/Fx/Resources/" + ResourceName + ".mat";
+        public const string SmokeMatPath = "Assets/Materials/Fx/Mat_Fx_Smoke.mat";
+        public const string DustMatPath = "Assets/Materials/Fx/Mat_Fx_Dust.mat";
+        /// <summary>Ô flipbook 4×4; mép mỗi ô luôn trong suốt (xem <see cref="EdgeFadeStart"/>).</summary>
+        public const int GridCells = Grid;
+        public const int AtlasSize = Size;
         public const string LibraryPath = "Assets/Materials/Fx/Resources/" + DestructionFxLibrary.ResourcePath + ".asset";
 
         [MenuItem("TenTides/Decals/Generate Smoke Lit")]
@@ -38,6 +47,11 @@ namespace TenTides.FxEditor
             {
                 Debug.LogError("[SmokeLit] thiếu shader Particles/Lit");
                 return;
+            }
+            if (AssetDatabase.LoadAssetAtPath<Material>(MatPath) == null && AssetDatabase.LoadAssetAtPath<Material>(OldMatPath) != null)
+            {
+                string err = AssetDatabase.MoveAsset(OldMatPath, MatPath); // giữ GUID, thư viện/cảnh vẫn trỏ đúng
+                if (!string.IsNullOrEmpty(err)) Debug.LogError("[SmokeLit] dời vật liệu: " + err);
             }
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(MatPath);
             if (mat == null)
@@ -59,8 +73,42 @@ namespace TenTides.FxEditor
             EditorUtility.SetDirty(lib);
 
             TenTides.VFX.Editor.FxAssetGenerator.UpgradeSmokeMaterialsToLit();
+            ApplySoftToWeaponMaterials();
             AssetDatabase.SaveAssets();
             Debug.Log("[SmokeLit] sinh " + MatPath + " + " + LibraryPath);
+        }
+
+        /// <summary>
+        /// Đưa Mat_Fx_Smoke (khói súng, xe, máy bay) và Mat_Fx_Dust (bụi) về cùng texture khói mềm + normal map + cách vẽ
+        /// với Mat_Fx_SmokeLit. Hạt nhỏ sát đất nên vùng soft particle ngắn hơn khói bom (0,7 m / 0,45 m so với 1,6 m).
+        /// Chạy sau <c>FxAssetGenerator.UpgradeSmokeMaterialsToLit</c> (hàm đó trả texture về flipbook cũ mép cứng).
+        /// </summary>
+        public static void ApplySoftToWeaponMaterials()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexPath);
+            var nrm = AssetDatabase.LoadAssetAtPath<Texture2D>(NormalPath);
+            ApplyOne(SmokeMatPath, tex, nrm, Color.white, 0.7f);
+            ApplyOne(DustMatPath, tex, nrm, new Color(0.95f, 0.92f, 0.86f, 1f), 0.45f);
+        }
+
+        private static void ApplyOne(string path, Texture2D tex, Texture2D nrm, Color tint, float softFar)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null || tex == null) return;
+            SetupLitSmoke(m, tex, nrm);
+            m.SetColor("_BaseColor", tint);
+            SetSoft(m, 0.02f, softFar);
+            EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>Khoảng soft particle (làm mờ khi cắt mặt đất/tường), mét.</summary>
+        public static void SetSoft(Material mat, float near, float far)
+        {
+            mat.SetFloat("_SoftParticlesEnabled", 1f);
+            mat.SetFloat("_SoftParticlesNearFadeDistance", near);
+            mat.SetFloat("_SoftParticlesFarFadeDistance", far);
+            mat.SetVector("_SoftParticleFadeParams", new Vector4(near, 1f / Mathf.Max(0.01f, far - near), 0f, 0f));
+            mat.EnableKeyword("_SOFTPARTICLES_ON");
         }
 
         /// <summary>Thông số vật liệu khói lit (dùng chung với ảnh chụp).</summary>
@@ -91,15 +139,24 @@ namespace TenTides.FxEditor
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.SetOverrideTag("RenderType", "Transparent");
             mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetFloat("_SoftParticlesEnabled", 1f);
-            mat.SetFloat("_SoftParticlesNearFadeDistance", 0.05f);
-            mat.SetFloat("_SoftParticlesFarFadeDistance", 1.6f);
-            mat.SetVector("_SoftParticleFadeParams", new Vector4(0.05f, 1f / 1.55f, 0f, 0f));
-            mat.EnableKeyword("_SOFTPARTICLES_ON");
+            SetSoft(mat, 0.05f, 1.6f);
+            // Mờ dần khi hạt sát camera (không đập vào mặt thành tấm xám).
+            mat.SetFloat("_CameraFadingEnabled", 1f);
+            mat.SetFloat("_CameraNearFadeDistance", 0.35f);
+            mat.SetFloat("_CameraFarFadeDistance", 1.6f);
+            mat.SetVector("_CameraFadeParams", new Vector4(0.35f, 1f / 1.25f, 0f, 0f));
+            mat.EnableKeyword("_FADING_ON");
             mat.SetFloat("_FlipbookBlending", 1f);
             mat.SetFloat("_FlipbookMode", 1f);
             mat.EnableKeyword("_FLIPBOOKBLENDING_ON");
         }
+
+        /// <summary>Vòng tròn (theo bán kính chuẩn hoá của ô) bắt đầu và hết tắt alpha: ngoài <see cref="EdgeFadeEnd"/> alpha = 0.</summary>
+        public const float EdgeFadeStart = 0.45f;
+        public const float EdgeFadeEnd = 0.92f;
+
+        /// <summary>Sinh atlas 1024² (RGBA) + normal map; mỗi ô là một biến thể khói khác nhau.</summary>
+        public static void PaintAtlas(out Color32[] basePx, out Color32[] normalPx) => Paint(out basePx, out normalPx);
 
         private static void Paint(out Color32[] basePx, out Color32[] normalPx)
         {
@@ -138,9 +195,12 @@ namespace TenTides.FxEditor
                         float n = Fbm(u * 3.2f + ph, v * 3.2f - ph * 0.7f, frame) * 0.65f + Fbm(u * 9f - ph, v * 9f, frame + 50) * 0.35f;
                         // Nhiễu ăn mòn mép cụm (không còn hình tròn): mật độ trừ đi phần nhiễu thấp, rồi nhân nhiễu mịn.
                         float erode = Fbm(u * 5.5f - ph * 0.5f, v * 5.5f + ph, frame + 90);
-                        d = Mathf.Max(0f, d * (0.5f + 0.8f * n) - (1f - erode) * 0.75f) * 1.6f;
+                        d = Mathf.Max(0f, d * (0.5f + 0.8f * n) - (1f - erode) * 0.75f) * 1.0f;
                         float r = Mathf.Sqrt(u * u + v * v);
-                        d *= 1f - Smooth(0.55f, 0.95f, r);
+                        // Lõi dày ở giữa (nhiễu nhiều tầng làm lõi lệch/không tròn) để tâm luôn đặc.
+                        d += Mathf.Exp(-r * r * 6f) * (0.35f + 0.6f * n);
+                        // Tắt dần mượt về 0 trước mép ô: không còn mép cứng, và flipbook không rò sang ô bên.
+                        d *= 1f - Smooth(EdgeFadeStart, EdgeFadeEnd, r);
                         dens[y * cell + x] = d;
                     }
                 }
@@ -152,7 +212,7 @@ namespace TenTides.FxEditor
                     for (int x = 0; x < cell; x++)
                     {
                         float d = dens[y * cell + x];
-                        float a = Smooth(0.08f, 0.85f, d);
+                        float a = 1f - Mathf.Exp(-1.15f * d); // bão hoà mềm: alpha tăng dần theo mật độ, không có "bậc" ở rìa
                         float shade = Mathf.Lerp(0.82f, 1f, Mathf.Clamp01(d * 0.9f)); // lõi dày hơi sáng (tán xạ), mép mỏng xám
                         int o = (gy * cell + y) * Size + gx * cell + x;
                         byte c = (byte)Mathf.Clamp(Mathf.RoundToInt(shade * 255f), 0, 255);

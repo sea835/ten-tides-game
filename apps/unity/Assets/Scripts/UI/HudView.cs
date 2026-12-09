@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 
 namespace TenTides.UI
 {
@@ -770,7 +771,7 @@ namespace TenTides.UI
                 float leftPx = CompassHalfWidth + (off / 90f) * CompassHalfWidth - CompassLabelHalfWidth;
                 el.style.left = leftPx;
 
-                string label = CompassCardinals[stepIndex];
+                string label = CompassLabel(stepIndex);
                 if (!string.Equals(_lastMarkText[n], label, StringComparison.Ordinal))
                 {
                     _lastMarkText[n] = label;
@@ -878,7 +879,7 @@ namespace TenTides.UI
                     _lastAliveCount = m.AliveCount;
                     if (_aliveCountLabel != null)
                     {
-                        _aliveCountLabel.text = $"{m.AliveCount} còn sống";
+                        _aliveCountLabel.text = Loc.Tr("{0} còn sống", m.AliveCount);
                     }
                 }
 
@@ -887,7 +888,7 @@ namespace TenTides.UI
                     _lastKills = m.Kills;
                     if (_killsCountLabel != null)
                     {
-                        _killsCountLabel.text = $"{m.Kills} hạ gục";
+                        _killsCountLabel.text = Loc.Tr("{0} hạ gục", m.Kills);
                     }
                 }
 
@@ -908,15 +909,15 @@ namespace TenTides.UI
                     {
                         if (m.Phase == MatchPhase.Prep)
                         {
-                            _zoneLabel.text = $"Chuẩn bị · {timeInt}s · B cửa hàng";
+                            _zoneLabel.text = Loc.Tr("Chuẩn bị · {0}s · B cửa hàng", timeInt);
                         }
                         else if (m.ZoneShrinking)
                         {
-                            _zoneLabel.text = $"Vùng an toàn đang thu hẹp · {zTime}s";
+                            _zoneLabel.text = Loc.Tr("Vùng an toàn đang thu hẹp · {0}s", zTime);
                         }
                         else
                         {
-                            _zoneLabel.text = $"Vùng thu hẹp sau {zTime}s";
+                            _zoneLabel.text = Loc.Tr("Vùng thu hẹp sau {0}s", zTime);
                         }
                     }
                 }
@@ -1019,23 +1020,23 @@ namespace TenTides.UI
             string statusText;
             if (cap.IsSupplyNearby && string.IsNullOrEmpty(cap.FlagId))
             {
-                statusText = "Hòm đạn dã chiến · đang tiếp đạn";
+                statusText = Loc.Tr("Hòm đạn dã chiến · đang tiếp đạn");
             }
             else if (contested)
             {
-                statusText = $"{cap.FlagName} · Đang giằng co!";
+                statusText = Loc.Tr("{0} · Đang giằng co!", cap.FlagName);
             }
             else if (cap.Owner == m.MySide && Mathf.Abs(cap.Progress) >= 0.99f)
             {
-                statusText = $"{cap.FlagName} · Phe mình đang giữ";
+                statusText = Loc.Tr("{0} · Phe mình đang giữ", cap.FlagName);
             }
             else if (cap.Owner != TeamSide.None && cap.Owner != m.MySide)
             {
-                statusText = $"{cap.FlagName} · Đang hạ cờ địch…";
+                statusText = Loc.Tr("{0} · Đang hạ cờ địch…", cap.FlagName);
             }
             else
             {
-                statusText = $"{cap.FlagName} · Đang chiếm…";
+                statusText = Loc.Tr("{0} · Đang chiếm…", cap.FlagName);
             }
 
             if (!string.Equals(_lastCaptureTitle, statusText, StringComparison.Ordinal))
@@ -1069,7 +1070,7 @@ namespace TenTides.UI
                 _lastCaptureRed = cap.RedCount;
                 if (_captureCount != null)
                 {
-                    _captureCount.text = $"{cap.BlueCount} xanh · {cap.RedCount} đỏ";
+                    _captureCount.text = Loc.Tr("{0} xanh · {1} đỏ", cap.BlueCount, cap.RedCount);
                 }
             }
         }
@@ -1218,7 +1219,7 @@ namespace TenTides.UI
                 if (hpInt != row.LastHpInt)
                 {
                     row.LastHpInt = hpInt;
-                    row.HpText.text = mate.InVehicle ? "TĂNG" : IntStrings[hpInt];
+                    row.HpText.text = mate.InVehicle ? Loc.Tr("TĂNG") : IntStrings[hpInt];
                     row.HpFill.style.width = new Length(hpInt, LengthUnit.Percent);
                 }
             }
@@ -1387,7 +1388,7 @@ namespace TenTides.UI
 
                 if (_armorLabel != null)
                 {
-                    _armorLabel.text = m.ArmorLevel > 0 ? $"GIÁP Lv.{m.ArmorLevel}" : "GIÁP –";
+                    _armorLabel.text = m.ArmorLevel > 0 ? Loc.Tr("GIÁP Lv.{0}", m.ArmorLevel) : Loc.Tr("GIÁP –");
                 }
             }
 
@@ -1413,7 +1414,7 @@ namespace TenTides.UI
 
                 if (_helmetLabel != null)
                 {
-                    _helmetLabel.text = m.HelmetLevel > 0 ? $"MŨ Lv.{m.HelmetLevel}" : "MŨ –";
+                    _helmetLabel.text = m.HelmetLevel > 0 ? Loc.Tr("MŨ Lv.{0}", m.HelmetLevel) : Loc.Tr("MŨ –");
                 }
             }
 
@@ -1429,12 +1430,12 @@ namespace TenTides.UI
             }
 
             // Throwable / heal counts
-            UpdateItemPill(0, "4 NỔ", m.FragCount, ref _lastFrag, m.ActiveItemSlot == 4);
-            UpdateItemPill(1, "5 KHÓI", m.SmokeCount, ref _lastSmoke, m.ActiveItemSlot == 5);
-            UpdateItemPill(2, "6 CHOÁNG", m.FlashCount, ref _lastFlash, m.ActiveItemSlot == 6);
-            UpdateItemPill(3, "7 MÌN", m.MineCount, ref _lastMine, m.ActiveItemSlot == 7);
-            UpdateItemPill(4, "8 BĂNG", m.BandageCount, ref _lastBandage, false);
-            UpdateItemPill(5, "9 TÚI Y TẾ", m.MedkitCount, ref _lastMedkit, false);
+            UpdateItemPill(0, Loc.Tr("4 NỔ"), m.FragCount, ref _lastFrag, m.ActiveItemSlot == 4);
+            UpdateItemPill(1, Loc.Tr("5 KHÓI"), m.SmokeCount, ref _lastSmoke, m.ActiveItemSlot == 5);
+            UpdateItemPill(2, Loc.Tr("6 CHOÁNG"), m.FlashCount, ref _lastFlash, m.ActiveItemSlot == 6);
+            UpdateItemPill(3, Loc.Tr("7 MÌN"), m.MineCount, ref _lastMine, m.ActiveItemSlot == 7);
+            UpdateItemPill(4, Loc.Tr("8 BĂNG"), m.BandageCount, ref _lastBandage, false);
+            UpdateItemPill(5, Loc.Tr("9 TÚI Y TẾ"), m.MedkitCount, ref _lastMedkit, false);
             _lastActiveItem = m.ActiveItemSlot;
 
             // Weapon slots 1..3
@@ -1596,7 +1597,7 @@ namespace TenTides.UI
                 if (_outsideTint != null) _outsideTint.style.display = disp;
                 if (_outsideText != null && show)
                 {
-                    _outsideText.text = $"Bạn đang ở ngoài vùng an toàn · cách {outsideDist} m · chạy vào trong vòng!";
+                    _outsideText.text = Loc.Tr("Bạn đang ở ngoài vùng an toàn · cách {0} m · chạy vào trong vòng!", outsideDist);
                 }
             }
 
@@ -1626,7 +1627,7 @@ namespace TenTides.UI
                 string sub = m.KillerBanner.WeaponLabel ?? string.Empty;
                 if (m.KillerBanner.IsHeadshot)
                 {
-                    sub = string.IsNullOrEmpty(sub) ? "Phát vào đầu" : $"{sub} · phát vào đầu";
+                    sub = string.IsNullOrEmpty(sub) ? Loc.Tr("Phát vào đầu") : Loc.Tr("{0} · phát vào đầu", sub);
                 }
 
                 if (!string.IsNullOrEmpty(m.KillerBanner.RankName))

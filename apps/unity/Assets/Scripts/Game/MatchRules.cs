@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Net.Schema;
+using TenTides.Localization;
 
 namespace TenTides.Game
 {
@@ -81,14 +82,14 @@ namespace TenTides.Game
         }
 
         public static string RoleName(string role) =>
-            role == "tanker" ? "Lái tăng" : ClassName(ClassCatalog.ClassOfRole(role));
+            role == "tanker" ? Loc.Tr("Lái tăng") : ClassName(ClassCatalog.ClassOfRole(role));
 
         public static string RoleInfo(string role) =>
             role == "tanker"
-                ? "Lên xe tăng trống ở căn cứ · mỏ lết, mìn chống tăng"
-                : ClassCatalog.Get(ClassCatalog.ClassOfRole(role))?.Info ?? "";
+                ? Loc.Tr("Lên xe tăng trống ở căn cứ · mỏ lết, mìn chống tăng")
+                : Loc.Tr(ClassCatalog.Get(ClassCatalog.ClassOfRole(role))?.Info) ?? "";
 
-        public static string ClassName(string cls) => ClassCatalog.Get(cls)?.Name ?? "";
+        public static string ClassName(string cls) => Loc.Tr(ClassCatalog.Get(cls)?.Name) ?? "";
 
         /// <summary>Chữ cái ký hiệu lớp trên thanh đội hình (web SquadHud: A, R, S, E).</summary>
         public static string RoleTag(string cls)
@@ -105,8 +106,8 @@ namespace TenTides.Game
 
         public static string SideName(string team)
         {
-            if (team == TeamBlue) return "Phe Xanh";
-            if (team == TeamRed) return "Phe Đỏ";
+            if (team == TeamBlue) return Loc.Tr("Phe Xanh");
+            if (team == TeamRed) return Loc.Tr("Phe Đỏ");
             return "";
         }
 
@@ -115,16 +116,16 @@ namespace TenTides.Game
             switch (mode)
             {
                 case ModeSolo: return "Solo";
-                case ModeWar: return "Chiến trường 50 vs 50";
-                case "squad": return "Đồng đội";
-                case "naval": return "Hải chiến";
+                case ModeWar: return Loc.Tr("Chiến trường 50 vs 50");
+                case "squad": return Loc.Tr("Đồng đội");
+                case "naval": return Loc.Tr("Hải chiến");
                 default: return mode ?? "";
             }
         }
 
-        public static string KillsText(int kills) => $"{kills} hạ gục";
+        public static string KillsText(int kills) => Loc.Tr("{0} hạ gục", kills);
 
-        public static string StatusText(bool alive) => alive ? "còn sống" : "đã gục";
+        public static string StatusText(bool alive) => alive ? Loc.Tr("còn sống") : Loc.Tr("đã gục");
 
         /// <summary>Bảng điểm: đội xanh, đội đỏ, rồi còn sống trước, nhiều hạ gục trước, cuối cùng theo tên.</summary>
         public static void BuildScoreRows(IslandState s, string myId, List<ScoreRow> dest)
@@ -173,18 +174,18 @@ namespace TenTides.Game
         /// <summary>Dòng chữ người thắng trên màn tổng kết (phe, hoặc tên người; rỗng là không ai sống sót).</summary>
         public static string WinnerText(string winner, Func<string, string> nameOf)
         {
-            if (string.IsNullOrEmpty(winner)) return "Không ai sống sót";
-            if (winner == TeamBlue || winner == TeamRed) return $"{SideName(winner)} chiến thắng";
-            return $"{nameOf?.Invoke(winner) ?? winner} chiến thắng";
+            if (string.IsNullOrEmpty(winner)) return Loc.Tr("Không ai sống sót");
+            if (winner == TeamBlue || winner == TeamRed) return Loc.Tr("{0} chiến thắng", SideName(winner));
+            return Loc.Tr("{0} chiến thắng", nameOf?.Invoke(winner) ?? winner);
         }
 
         public static string MvpKindText(string kind)
         {
             switch (kind)
             {
-                case "kills": return "Hạ gục nhiều nhất";
-                case "captures": return "Chiếm cứ điểm nhiều nhất";
-                case "support": return "Hỗ trợ nhiều nhất";
+                case "kills": return Loc.Tr("Hạ gục nhiều nhất");
+                case "captures": return Loc.Tr("Chiếm cứ điểm nhiều nhất");
+                case "support": return Loc.Tr("Hỗ trợ nhiều nhất");
                 default: return kind ?? "";
             }
         }
@@ -194,10 +195,10 @@ namespace TenTides.Game
         {
             switch (weaponId)
             {
-                case "zone": return "vùng độc";
-                case "mine": return "mìn";
-                case "frag": return "lựu đạn";
-                case "tank": return "pháo xe tăng";
+                case "zone": return Loc.Tr("vùng độc");
+                case "mine": return Loc.Tr("mìn");
+                case "frag": return Loc.Tr("lựu đạn");
+                case "tank": return Loc.Tr("pháo xe tăng");
                 default: return null;
             }
         }

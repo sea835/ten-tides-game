@@ -2,6 +2,7 @@
     "name": "TenTides.UI.Battle",
     "rootNamespace": "TenTides.UI.Battle",
     "references": [
+        "TenTides.Localization",
         "TenTides.UI",
         "TenTides.Audio",
         "TenTides.Core",

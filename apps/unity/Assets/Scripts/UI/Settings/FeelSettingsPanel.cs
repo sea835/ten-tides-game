@@ -1,4 +1,5 @@
 using System;
+using TenTides.Localization;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -91,7 +92,7 @@ namespace TenTides.UI.Settings
                 bool on = GetOn(in data, row.Effect);
                 float amt = GetAmount(in data, row.Effect);
                 row.Toggle?.SetValueWithoutNotify(on);
-                if (row.ToggleVal != null) row.ToggleVal.text = on ? "Bật" : "Tắt";
+                if (row.ToggleVal != null) row.ToggleVal.text = on ? Loc.Tr("Bật") : Loc.Tr("Tắt");
                 row.Slider?.SetValueWithoutNotify(amt);
                 if (row.SliderVal != null) row.SliderVal.text = $"{Mathf.RoundToInt(amt * 100f)}%";
                 row.AmountRow?.EnableInClassList("disabled", !on);

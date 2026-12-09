@@ -203,3 +203,48 @@ NET-REAL (còn nguyên):
 - Bot headless chạy trong cùng tiến trình với server, trên máy đang có nhiều tiến trình khác: số liệu thời gian (nền 0,50 m, rtt 29 ms ở mức off) có nhiễu CPU. Chạy lại khi máy rảnh nếu cần số sạch.
 - Một hạt giống mỗi mức ở bot thật. Nếu cần khoảng tin cậy, chạy `run.sh` nhiều lần với `--seed` khác.
 - Không đo trên Network Link Conditioner của macOS; mô hình mất gói kiểu TCP là giả định ở §2, mô phỏng đúng bậc độ lớn chứ không thay được phép đo qua mạng thật.
+
+## 7. Giờ bắn trong tin `fire` và đồng hồ xe / máy bay (NET-FIRE)
+
+Phần "giới hạn còn lại" của §5 (phát bắn nghẽn chiều đi tới muộn hơn `0,1 s × vận tốc`) được bắt bằng một trường tuỳ chọn trong tin `fire`.
+
+### 7.1 Giao thức và luật server
+
+- `FireMessage.t` (packages/protocol, `finite.optional()`): giờ server (giây, đồng hồ `Date.now()/1000` của server) mà client ước lượng lúc bóp cò. NaN, vô cực, chuỗi bị `zod` loại cả gói. Bản web không gửi trường này, server chạy như cũ.
+  Mã Unity (`Messages.g.cs`, `Validate.g.cs`) sinh lại bằng `pnpm messages:unity`; vector `CoreTests~/Vectors/protocol.json` sinh lại bằng `npx tsx scripts/unity/vectors/protocol.ts`.
+- Server (`lagComp.ts` `rewindTime`, `BattleRoom.fire → shootRays`): có `t` thì tua lại tới `t − LAG_INTERP`, rồi kẹp:
+  1. không lệch khỏi cách cũ (`giờ nhận − rtt − LAG_INTERP`) quá `rtt + LAG_FIRE_T_TOLERANCE` (0,2 s) về cả hai phía;
+  2. không cũ hơn `giờ nhận − LAG_MAX_REWIND` (0,6 s);
+  3. không mới hơn giờ nhận.
+  `t` giả quá xa chỉ bị kéo về mép cửa sổ (phát bắn vẫn xử lý, chỉ không hơn gì mép đó). Dung sai theo vận tốc (`slackAt`, §5) không đổi.
+- Client Unity: `Net/ServerClock.cs` lấy MIN của `giờ máy lúc nhận gói rtt − giờ gửi trong gói` trên 8 gói rtt gần nhất (server gửi mỗi giây); gói nghẽn chỉ làm số này lớn lên nên bị MIN gạt đi.
+  `t = giờ máy lúc bắn − MIN`. Không phụ thuộc độ lệch đồng hồ máy–server (mô phỏng dùng lệch 1234,5 s). Chưa có gói rtt nào thì không gửi `t`. Gắn vào tin ở `Weapons/WeaponController.FireTime.cs` (`StampFireTime`).
+
+### 7.2 Số đo
+
+Mô phỏng thuần `scripts/unity/netsim/clockSim.ts` (30 hạt giống × 60 s, cùng mô hình mạng §5; hai dòng mới `fast+t`, `legacy+t`; cột "trước" là đúng số §5):
+
+| mức | trước: đồng hồ nhanh, không `t` | sau: đồng hồ nhanh + `t` | tua lại p95 / max sau |
+|---|---|---|---|
+| p100 | 98,8% | 99,8% | 226 / 533 ms |
+| p150 | 97,8% | 99,6% | 371 / 600 ms |
+| p200 | 96,0% | 98,6% | 478 / 600 ms |
+| p200l5 | 91,8% | 95,4% | 507 / 600 ms |
+
+Tua lại max chạm trần 0,6 s (`LAG_MAX_REWIND`): kẹp hoạt động, không dò xa hơn trần cũ. Đồng hồ bản web + `t` (`legacy+t`) KHÔNG tốt hơn (p200l5 70,6% so với 77,7% không `t`) vì hình người khác vẽ ở giờ nhãn sai
+nên `t` thật cũng chỉ về giờ sai; `t` chỉ có ích cùng `PatchClock(true)`, dùng ở `NetClient`, `VehicleWorld`, `AirWorld`. Bản web không gửi `t` nên không bị ảnh hưởng.
+
+Test vitest (`lagComp.test.ts`, giờ ảo bằng `vi.useFakeTimers`, người bị bắn chạy 9 m/s dọc tia):
+
+- Gói trễ chiều đi thêm 0,15 / 0,2 / 0,25 s: cách cũ bỏ cả ba (máu 100); có `t` thật thì trúng cả ba. Không trễ: có/không `t` đều trúng.
+- Thiếu `t`, NaN, Infinity: kết quả y hệt trước. `t` giả (quá khứ xa, `-1e12`, tương lai, 1e300): bị kẹp, không bắn được vào chỗ người ta đứng 0,5–0,7 s trước, không trúng điểm mà cách cũ cũng bỏ; quét 8 giá trị `t` giả với điểm xa cửa sổ, không giá trị nào cứu được phát bắn.
+- Người mới vào (chưa có lịch sử): `t` không đổi gì, vẫn dò chỗ hiện tại, dung sai 1,6 m.
+
+### 7.3 Core, đồng hồ xe / máy bay, test chập chờn
+
+- `Core/Fire/ServerHits.cs`: thêm `SlackAt(speed) = 0,5 + min(0,8, speed × 0,1)` (khớp `slackAt`; tối đa 1,3 m, "0,8 m" là phần nới thêm) và tham số tuỳ chọn `speedOf` của `Resolve`. Không truyền `speedOf` thì vẫn `LagSlack` 0,5 như trước (bên gọi hiện chỉ có CoreTests; client chưa gọi `Resolve` khi chạy). Vector `netSlack.json` sinh từ `LagComp.slackAt` thật (`scripts/unity/vectors/netSlack.ts`).
+- `AirWorld`, `VehicleWorld`: `new PatchClock(true)`, khoá bằng `NetClockChoiceTests` (đọc mã nguồn vì assembly test không tham chiếu `AirView`). Xe / máy bay hưởng cùng sửa đồng hồ như người chơi; cần xem trong trận xe, máy bay không giật.
+- `comms.test.ts` "Lệnh lên xe tăng": nguyên nhân không phải chờ giờ thật. Máy chọn đường, chỗ đặt xe và phòng đặt hạt giống đều bốc `Math.random` / `Date.now`; chạy 150 ván liên tiếp cho 3–4 ván (~2%) máy đi vòng quanh không tới xe trong 20 s mô phỏng (chỗ đặt xe không tới được; không đo thấy liên quan tải CPU). Test nay cố định `Date` và `Math.random` bằng hạt giống (`vi.useFakeTimers({ toFake: ["Date"] })`, `vi.spyOn(Math, "random")`), vòng chờ vẫn đếm bước mô phỏng. Chạy lại 8 lần liên tiếp đều qua.
+  Hành vi gốc (máy kẹt khi xe đặt ở chỗ khó tới) vẫn còn trong bot, ngoài phạm vi việc này.
+
+Chưa làm / cần kiểm trong trận thật: `t` chỉ đo bằng mô phỏng và test đơn vị; chưa chạy qua server thật với client Unity. Cần xem hitmarker khi bắn người chạy ngang ở `-netsim p150`/`p200` (F10), và log server không có phát bắn bị bỏ bất thường khi đồng hồ máy lệch.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Core.Weapons;
+using TenTides.Localization;
 
 namespace TenTides.UI
 {
@@ -127,14 +128,14 @@ namespace TenTides.UI
         {
             switch (cls)
             {
-                case "pistol": return "Súng lục";
-                case "smg": return "Tiểu liên";
-                case "ar": return "Súng trường";
-                case "lmg": return "Súng máy";
-                case "dmr": return "Súng bắn tỉa bán tự động";
-                case "sniper": return "Súng bắn tỉa";
+                case "pistol": return Loc.Tr("Súng lục");
+                case "smg": return Loc.Tr("Tiểu liên");
+                case "ar": return Loc.Tr("Súng trường");
+                case "lmg": return Loc.Tr("Súng máy");
+                case "dmr": return Loc.Tr("Súng bắn tỉa bán tự động");
+                case "sniper": return Loc.Tr("Súng bắn tỉa");
                 case "shotgun": return "Shotgun";
-                case "launcher": return "Chống tăng";
+                case "launcher": return Loc.Tr("Chống tăng");
                 default: return cls ?? string.Empty;
             }
         }
@@ -144,12 +145,12 @@ namespace TenTides.UI
         {
             switch (tab)
             {
-                case BuyTab.Guns: return "Súng";
-                case BuyTab.Sights: return "Ống ngắm";
-                case BuyTab.Attachments: return "Phụ kiện";
-                case BuyTab.Ammo: return "Đạn";
-                case BuyTab.Gear: return "Giáp · ném · hồi máu";
-                default: return "Trang phục";
+                case BuyTab.Guns: return Loc.Tr("Súng");
+                case BuyTab.Sights: return Loc.Tr("Ống ngắm");
+                case BuyTab.Attachments: return Loc.Tr("Phụ kiện");
+                case BuyTab.Ammo: return Loc.Tr("Đạn");
+                case BuyTab.Gear: return Loc.Tr("Giáp · ném · hồi máu");
+                default: return Loc.Tr("Trang phục");
             }
         }
 
@@ -159,11 +160,11 @@ namespace TenTides.UI
             switch (tab)
             {
                 case BuyTab.Guns:
-                    return "M249, AWM và giáp, mũ cấp 3 chỉ có trong Kho vũ khí, trên tàu và ở bãi mìn. Mua súng được tặng 2 băng đạn.";
+                    return Loc.Tr("M249, AWM và giáp, mũ cấp 3 chỉ có trong Kho vũ khí, trên tàu và ở bãi mìn. Mua súng được tặng 2 băng đạn.");
                 case BuyTab.Attachments:
-                    return "Mua hay nhặt phụ kiện thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp còn trống chỗ), món cũ cùng chỗ rơi xuống đất. Băng mở rộng thay nhanh chỉ nhặt được ở kho vũ khí.";
+                    return Loc.Tr("Mua hay nhặt phụ kiện thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp còn trống chỗ), món cũ cùng chỗ rơi xuống đất. Băng mở rộng thay nhanh chỉ nhặt được ở kho vũ khí.");
                 case BuyTab.Sights:
-                    return "Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Shift khi nhìn qua ống để nín thở (giữ vững tay). Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).";
+                    return Loc.Tr("Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Shift khi nhìn qua ống để nín thở (giữ vững tay). Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).");
                 default:
                     return string.Empty;
             }
@@ -173,10 +174,10 @@ namespace TenTides.UI
         {
             switch (slot)
             {
-                case "muzzle": return "Đầu nòng";
-                case "grip": return "Tay cầm";
-                case "mag": return "Băng đạn";
-                case "stock": return "Báng";
+                case "muzzle": return Loc.Tr("Đầu nòng");
+                case "grip": return Loc.Tr("Tay cầm");
+                case "mag": return Loc.Tr("Băng đạn");
+                case "stock": return Loc.Tr("Báng");
                 default: return slot ?? string.Empty;
             }
         }
@@ -254,10 +255,10 @@ namespace TenTides.UI
                     list.Add(new BuyItem
                     {
                         Id = w.Id,
-                        Name = w.Name,
+                        Name = Loc.Tr(w.Name),
                         Price = w.Price,
                         Section = BattleShopData.ClassLabel(cls),
-                        Sub = dmg + " sát thương · " + Num(w.Rpm) + " phát/phút · băng " + w.Mag + " · đạn bay " + Num(w.Velocity) + " m/s",
+                        Sub = Loc.Tr("{0} sát thương", dmg) + " · " + Loc.Tr("{0} phát/phút", Num(w.Rpm)) + " · " + Loc.Tr("băng {0}", w.Mag) + " · " + Loc.Tr("đạn bay {0} m/s", Num(w.Velocity)),
                     });
                 }
             }
@@ -275,16 +276,16 @@ namespace TenTides.UI
                 {
                     if (!Fitting.SightFits(id, w, catalog)) continue;
                     fitsAll++;
-                    if (w.Price > 0) names.Add(w.Name);
+                    if (w.Price > 0) names.Add(Loc.Tr(w.Name));
                 }
 
-                string fits = fitsAll == main.Count ? "mọi súng" : string.Join(", ", names);
+                string fits = fitsAll == main.Count ? Loc.Tr("mọi súng") : string.Join(", ", names);
                 list.Add(new BuyItem
                 {
                     Id = "sight:" + id,
-                    Name = s.Name,
+                    Name = Loc.Tr(s.Name),
                     Price = s.Price,
-                    Sub = "phóng " + Num(s.Zoom) + "x · " + (s.Scope ? "ống kính" : "kính phản xạ") + " · lắp cho " + fits,
+                    Sub = Loc.Tr("phóng {0}x", Num(s.Zoom)) + " · " + Loc.Tr(s.Scope ? "ống kính" : "kính phản xạ") + " · " + Loc.Tr("lắp cho {0}", fits),
                 });
             }
         }
@@ -300,17 +301,17 @@ namespace TenTides.UI
                     var fits = new List<string>();
                     foreach (WeaponDef w in main)
                     {
-                        if (w.Price > 0 && Fitting.AttachmentFits(id, w, catalog)) fits.Add(w.Name);
+                        if (w.Price > 0 && Fitting.AttachmentFits(id, w, catalog)) fits.Add(Loc.Tr(w.Name));
                     }
 
                     string desc = AttachmentDesc(a);
                     list.Add(new BuyItem
                     {
                         Id = "att:" + id,
-                        Name = a.Name,
+                        Name = Loc.Tr(a.Name),
                         Price = a.Price,
                         Section = BattleShopData.AttachmentSlotLabel(slot),
-                        Sub = desc + " · lắp cho " + (fits.Count > 5 ? fits.Count + " khẩu" : string.Join(", ", fits)),
+                        Sub = desc + " · " + Loc.Tr("lắp cho {0}", fits.Count > 5 ? Loc.Tr("{0} khẩu", fits.Count) : string.Join(", ", fits)),
                     });
                 }
             }
@@ -320,16 +321,16 @@ namespace TenTides.UI
         public static string AttachmentDesc(AttachmentDef a)
         {
             var parts = new List<string>();
-            if (a.RecoilV.HasValue && a.RecoilV.Value < 1) parts.Add("giảm " + Pct(1 - a.RecoilV.Value) + "% giật dọc");
-            if (a.RecoilH.HasValue && a.RecoilH.Value < 1) parts.Add("giảm " + Pct(1 - a.RecoilH.Value) + "% giật ngang");
-            if (a.Spread.HasValue && a.Spread.Value < 1) parts.Add("chụm hơn " + Pct(1 - a.Spread.Value) + "%");
-            if (a.MagBonus.HasValue && a.MagBonus.Value > 0) parts.Add("thêm khoảng " + Pct(a.MagBonus.Value) + "% đạn mỗi băng");
-            if (a.Reload.HasValue && a.Reload.Value < 1) parts.Add("thay đạn nhanh hơn " + Pct(1 - a.Reload.Value) + "%");
-            if (a.ProneRecoil.HasValue && a.ProneRecoil.Value < 1) parts.Add("nằm sấp giảm " + Pct(1 - a.ProneRecoil.Value) + "% giật");
-            if (a.Suppressed) parts.Add("tiếng súng nhỏ");
-            else if (a.Flashless) parts.Add("không loé lửa");
-            if (a.DualMag) parts.Add("lật băng nhanh gấp đôi");
-            return parts.Count == 0 ? "phụ kiện" : string.Join(", ", parts);
+            if (a.RecoilV.HasValue && a.RecoilV.Value < 1) parts.Add(Loc.Tr("giảm {0}% giật dọc", Pct(1 - a.RecoilV.Value)));
+            if (a.RecoilH.HasValue && a.RecoilH.Value < 1) parts.Add(Loc.Tr("giảm {0}% giật ngang", Pct(1 - a.RecoilH.Value)));
+            if (a.Spread.HasValue && a.Spread.Value < 1) parts.Add(Loc.Tr("chụm hơn {0}%", Pct(1 - a.Spread.Value)));
+            if (a.MagBonus.HasValue && a.MagBonus.Value > 0) parts.Add(Loc.Tr("thêm khoảng {0}% đạn mỗi băng", Pct(a.MagBonus.Value)));
+            if (a.Reload.HasValue && a.Reload.Value < 1) parts.Add(Loc.Tr("thay đạn nhanh hơn {0}%", Pct(1 - a.Reload.Value)));
+            if (a.ProneRecoil.HasValue && a.ProneRecoil.Value < 1) parts.Add(Loc.Tr("nằm sấp giảm {0}% giật", Pct(1 - a.ProneRecoil.Value)));
+            if (a.Suppressed) parts.Add(Loc.Tr("tiếng súng nhỏ"));
+            else if (a.Flashless) parts.Add(Loc.Tr("không loé lửa"));
+            if (a.DualMag) parts.Add(Loc.Tr("lật băng nhanh gấp đôi"));
+            return parts.Count == 0 ? Loc.Tr("phụ kiện") : string.Join(", ", parts);
         }
 
         private void BuildAmmo(List<WeaponDef> main, IReadOnlyList<BuyAmmoInfo> ammo)
@@ -342,15 +343,15 @@ namespace TenTides.UI
                 var users = new List<string>();
                 foreach (WeaponDef w in main)
                 {
-                    if (w.Ammo == a.Id) users.Add(w.Name);
+                    if (w.Ammo == a.Id) users.Add(Loc.Tr(w.Name));
                 }
 
                 list.Add(new BuyItem
                 {
                     Id = "ammo:" + a.Id,
-                    Name = a.Name,
+                    Name = Loc.Tr(a.Name),
                     Price = a.Price,
-                    Sub = a.Pack + " viên · dùng cho " + string.Join(", ", users),
+                    Sub = Loc.Tr("{0} viên · dùng cho {1}", a.Pack, string.Join(", ", users)),
                 });
             }
         }
@@ -364,10 +365,10 @@ namespace TenTides.UI
                 list.Add(new BuyItem
                 {
                     Id = "armor:" + a.Level,
-                    Name = a.Name,
+                    Name = Loc.Tr(a.Name),
                     Price = a.Price,
-                    Section = "Giáp và mũ",
-                    Sub = "chặn " + Pct(a.Absorb) + "% sát thương thân",
+                    Section = Loc.Tr("Giáp và mũ"),
+                    Sub = Loc.Tr("chặn {0}% sát thương thân", Pct(a.Absorb)),
                     EquipKind = "armor",
                     Level = a.Level,
                 });
@@ -379,10 +380,10 @@ namespace TenTides.UI
                 list.Add(new BuyItem
                 {
                     Id = "helmet:" + h.Level,
-                    Name = h.Name,
+                    Name = Loc.Tr(h.Name),
                     Price = h.Price,
-                    Section = "Giáp và mũ",
-                    Sub = "chặn " + Pct(h.Absorb) + "% sát thương đầu",
+                    Section = Loc.Tr("Giáp và mũ"),
+                    Sub = Loc.Tr("chặn {0}% sát thương đầu", Pct(h.Absorb)),
                     EquipKind = "helmet",
                     Level = h.Level,
                 });
@@ -390,7 +391,7 @@ namespace TenTides.UI
 
             foreach (BuyConsumable t in BattleShopData.Throwables)
             {
-                list.Add(new BuyItem { Id = t.Id, Name = t.Name, Price = t.Price, Section = "Ném, gài", Sub = "mang tối đa " + t.Max });
+                list.Add(new BuyItem { Id = t.Id, Name = Loc.Tr(t.Name), Price = t.Price, Section = Loc.Tr("Ném, gài"), Sub = Loc.Tr("mang tối đa {0}", t.Max) });
             }
 
             foreach (BuyConsumable h in BattleShopData.Heals)
@@ -398,10 +399,10 @@ namespace TenTides.UI
                 list.Add(new BuyItem
                 {
                     Id = h.Id,
-                    Name = h.Name,
+                    Name = Loc.Tr(h.Name),
                     Price = h.Price,
-                    Section = "Hồi máu",
-                    Sub = "+" + h.Amount + " máu (tối đa " + h.Cap + ") · " + Num(h.Seconds) + "s",
+                    Section = Loc.Tr("Hồi máu"),
+                    Sub = Loc.Tr("+{0} máu (tối đa {1})", h.Amount, h.Cap) + " · " + Num(h.Seconds) + "s",
                 });
             }
         }
@@ -411,7 +412,7 @@ namespace TenTides.UI
             List<BuyItem> list = ListOf(BuyTab.Outfit);
             foreach (KeyValuePair<string, string> o in BattleShopData.Outfits)
             {
-                list.Add(new BuyItem { Id = "outfit:" + o.Key, Name = o.Value, Price = 0 });
+                list.Add(new BuyItem { Id = "outfit:" + o.Key, Name = Loc.Tr(o.Value), Price = 0 });
             }
         }
 
@@ -472,7 +473,7 @@ namespace TenTides.UI
 
         public static string PriceLabel(int price)
         {
-            return price > 0 ? price.ToString(System.Globalization.CultureInfo.InvariantCulture) + "$" : "Miễn phí";
+            return price > 0 ? price.ToString(System.Globalization.CultureInfo.InvariantCulture) + "$" : Loc.Tr("Miễn phí");
         }
 
         /// <summary>Số tiền kiểu vi-VN: dấu chấm ngăn nghìn.</summary>

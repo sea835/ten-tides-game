@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.UI
 {
@@ -87,11 +88,11 @@ namespace TenTides.UI
         {
             switch (stage)
             {
-                case LoadStage.Waiting: return "Đang chuẩn bị trận…";
-                case LoadStage.Shaders: return "Đang làm nóng shader…";
-                case LoadStage.MapBuild: return "Đang dựng bản đồ…";
-                case LoadStage.MapAttach: return "Đang gắn cây, cỏ, ánh sáng…";
-                default: return "Sẵn sàng";
+                case LoadStage.Waiting: return Loc.Tr("Đang chuẩn bị trận…");
+                case LoadStage.Shaders: return Loc.Tr("Đang làm nóng shader…");
+                case LoadStage.MapBuild: return Loc.Tr("Đang dựng bản đồ…");
+                case LoadStage.MapAttach: return Loc.Tr("Đang gắn cây, cỏ, ánh sáng…");
+                default: return Loc.Tr("Sẵn sàng");
             }
         }
 
