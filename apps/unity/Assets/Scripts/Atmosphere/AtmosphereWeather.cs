@@ -22,6 +22,15 @@ namespace TenTides.AtmosphereView
         private const float RainSpeed = 26f;
         private const float RainHeight = 12f;
         private const float RainArea = 30f;
+        /// <summary>
+        /// Độ đục vật liệu mưa. Hạ từ 0,55 xuống 0,42: bão kéo dài vạch (lengthScale) và hạt chồng lên nhau nên tổng độ sáng đã
+        /// tăng theo Storm; alpha không tăng thêm theo Storm. Mưa xa vẫn thấy rõ (vạch dài ~1,6 m, đặc ở giữa).
+        /// </summary>
+        public const float RainAlpha = 0.42f;
+        /// <summary>Hạt mưa gần camera hơn khoảng này (m) mờ hẳn về 0: hạt Stretch sát ống kính phình theo phối cảnh thành vệt trắng chiếm màn hình.</summary>
+        public const float RainNearFadeDistance = 1.5f;
+        /// <summary>Hạt mưa xa camera hơn khoảng này (m) hiện đủ độ đục; giữa near và far mờ dần (smoothstep).</summary>
+        public const float RainFarFadeDistance = 4f;
         private const float DustLifetime = 4f;
         private const float DustArea = 35f;
         private const float SnowLifetime = 5.0f;
@@ -32,6 +41,7 @@ namespace TenTides.AtmosphereView
         private const int BoltVariants = 5;
 
         private ParticleSystem _rain;
+        private ParticleSystem.Particle[] _rainBuf;
         private ParticleSystem _dust;
         private ParticleSystem _snow;
         private ParticleSystem _breath;
@@ -83,7 +93,7 @@ namespace TenTides.AtmosphereView
             // Hạt mưa kéo dài theo vận tốc: ảnh vạch dọc (đặc ở giữa, mờ ở mép), không dùng đĩa mềm (sẽ mờ hết).
             _streak = MakeStreak(8, 32);
             Shader shader = ShaderLibrary.ResolveParticlesUnlit();
-            _rainMat = MakeMaterial("Atmo_Rain", shader, _streak, new Color(0.78f, 0.84f, 0.9f, 0.55f));
+            _rainMat = MakeMaterial("Atmo_Rain", shader, _streak, new Color(0.78f, 0.84f, 0.9f, RainAlpha));
             _dustMat = MakeMaterial("Atmo_Dust", shader, _soft, new Color(AtmosphereMath.DustColor.r, AtmosphereMath.DustColor.g, AtmosphereMath.DustColor.b, 0.3f));
 
             _rain = MakeSystem("Rain", ParticleSystemRenderMode.Stretch, _rainMat);
@@ -194,6 +204,7 @@ namespace TenTides.AtmosphereView
             var rainPsr = _rain.GetComponent<ParticleSystemRenderer>();
             if (rainPsr != null) rainPsr.lengthScale = 1f + 0.35f * w.Storm;
             _rain.transform.position = camPos + Vector3.up * RainHeight;
+            FadeRainNearCamera(camPos);
 
             // Bụi: nằm sát mặt đất quanh người, trôi theo gió.
             float dust = Mathf.Clamp01(w.Dust);
@@ -296,6 +307,7 @@ namespace TenTides.AtmosphereView
             Kill(_streak);
             _streak = null;
             _rain = null;
+            _rainBuf = null;
             _dust = null;
             _snow = null;
             _breath = null;
@@ -319,6 +331,28 @@ namespace TenTides.AtmosphereView
             if (o == null) return;
             if (Application.isPlaying) Destroy(o);
             else DestroyImmediate(o);
+        }
+
+        /// <summary>
+        /// Làm mờ hạt mưa theo khoảng cách tới camera (alpha 0 trong near, đủ từ far): không cần shader/keyword nên chạy cả ở
+        /// bản build (keyword _FADING_ON của URP Particles/Unlit bị cắt biến thể khi vật liệu tạo lúc chạy). Dùng mảng dựng sẵn,
+        /// không cấp phát mỗi khung. Hạt mới sinh cách camera ~12 m nên chỉ cần xử lý hạt hiện có.
+        /// </summary>
+        public void FadeRainNearCamera(Vector3 camPos)
+        {
+            if (_rain == null) return;
+            int n = _rain.particleCount;
+            if (n <= 0) return;
+            if (_rainBuf == null || _rainBuf.Length < rainMax) _rainBuf = new ParticleSystem.Particle[Mathf.Max(rainMax, n)];
+            n = _rain.GetParticles(_rainBuf);
+            float inv = 1f / Mathf.Max(0.01f, RainFarFadeDistance - RainNearFadeDistance);
+            for (int i = 0; i < n; i++)
+            {
+                float d = (_rainBuf[i].position - camPos).magnitude;
+                float t = Mathf.Clamp01((d - RainNearFadeDistance) * inv);
+                _rainBuf[i].startColor = new Color32(255, 255, 255, (byte)(255f * t * t * (3f - 2f * t)));
+            }
+            _rain.SetParticles(_rainBuf, n);
         }
 
         private void ConfigureRain()

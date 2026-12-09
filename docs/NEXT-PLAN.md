@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~04:50 (Claude tạm dừng, Kiro làm orchestrator; wave F gộp xong, chờ commit)
+## E. Trạng thái bàn giao — 2026-12-10 ~05:20 (Claude tạm dừng, Kiro làm orchestrator; wave G gộp xong, chờ commit)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -371,7 +371,7 @@ Patch + log: `~/tt-work/orch/wave-e/<tên>.patch|.out.txt`. Báo cáo: `~/tt-wor
 - Cổng sau gộp: EditMode 1335/1335 (trước 1310), Core 580, ns2.1 OK, typecheck OK, pnpm 785/1 skip (779/1), check-strings 1118 khoá (1096),
   `messages:unity`/`messages:unity:server`/vector serverMessages sinh lại giống hệt. Trận thật bão/đêm (server cũ cổng 2567): vào trận, HUD en, console 0 lỗi.
 
-### E-2d. Wave F — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~04:25–04:50)
+### E-2d. Wave F — đã commit `c1cf2c5` (Kiro orchestrator, 10/12 ~04:25–04:50)
 Base `fd83797` (= HEAD `7edfc73`, cây sạch). 1 agent sonnet-5.5 (credit gần ngưỡng 55%), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
 Patch + log: `~/tt-work/orch/wave-f/join-err.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-f.md`.
 - **join-err:** `apps/server/src/battle/joinErrors.ts` (`JOIN_ERRORS`, `joinError()` → `ServerError(num, message vi)`): 4230 `room.kicked`,
@@ -383,6 +383,19 @@ Patch + log: `~/tt-work/orch/wave-f/join-err.patch|.out.txt`. Báo cáo: `~/tt-w
   dựng lại `LocalizationTable.asset`.
 - Cổng sau gộp: EditMode 1347/1347 (trước 1335), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip (785/1), check-strings 1121 khoá (1118).
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-f/live_storm_night.png`.
+
+### E-2e. Wave G — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~04:55–05:20)
+Base `19f1ddb` (= HEAD `c1cf2c5`, cây sạch). 1 agent sonnet-5.5 (credit 54,2% lúc chạy), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
+Patch + log: `~/tt-work/orch/wave-g/rain-near.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-g.md`.
+- **rain-near:** `AtmosphereWeather.FadeRainNearCamera(camPos)` (gọi trong `SetLevels` sau khi đặt vị trí hệ mưa) đặt alpha từng hạt theo
+  khoảng cách tới camera, smoothstep từ `RainNearFadeDistance` 1,5 m (alpha 0) tới `RainFarFadeDistance` 4 m (đủ); mảng `_rainBuf` dựng sẵn.
+  `RainAlpha` 0,55→0,42, không tăng theo Storm. Bỏ camera fading của URP (`_FADING_ON` là shader_feature_local, `_CameraFadeParams` chỉ ShaderGUI
+  đặt → bị cắt trong build) và `maxParticleSize` (không giảm độ phủ hạt Stretch khi đo). Ảnh Edit mode: `~/tt-work/orch/wave-g/rain-near/*.png`
+  (vùng sáng ở cảnh dày đặc 9,1%→2,6%, cảnh thường 1,1%→0,7%). Test mới `Tests/EditMode/Atmosphere/RainNearTests.cs` (5); shot
+  `Scripts/Editor/Shots/RainNear/` có asmdef riêng `TenTides.Editor.RainNearShot` (ref AtmosphereView, Editor-only).
+- Cổng sau gộp: EditMode 1352/1352 (trước 1347), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1121 khoá.
+  Trận thật bão/đêm (server cũ cổng 2567): vào trận, 33 lính, 899 hạt mưa, vạch mưa mảnh, không còn vệt trắng to sát camera, console 0 lỗi.
+  Ảnh `~/tt-work/orch/wave-g/live_storm_night.png`.
 
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
 - Chuỗi còn tiếng Việt khi en (sau wave F): chỉ `IslandRoom.ts` (chế độ bỏ). Lỗi vào phòng có mã từ wave F nhưng CHƯA thử qua trận thật
@@ -398,14 +411,14 @@ Patch + log: `~/tt-work/orch/wave-f/join-err.patch|.out.txt`. Báo cáo: `~/tt-w
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi — wave G (chỉ bắt đầu khi wave F đã commit; credit Kiro 54,0% lúc gộp wave F xong, ≥55% thì KHÔNG chạy agent mới)
+### E-4. Hàng đợi — wave H (chỉ bắt đầu khi wave G đã commit; credit Kiro 54,4% lúc gộp wave G xong, ≥55% thì KHÔNG chạy agent mới)
 Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
 1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
 2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
 3. Nhỏ: gom helper khói xác (mã lỗi vào phòng xong ở wave F).
 4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
 
-- (Claude, 10/12 sau wave F) Mưa bão: giọt mưa sát camera vẽ thành vệt trắng rất to/sáng (ảnh trận thật) — giảm kích thước/độ sáng hạt gần camera hoặc fade theo khoảng cách gần.
+- ~~(Claude, 10/12 sau wave F) Mưa bão: giọt mưa sát camera vẽ thành vệt trắng rất to/sáng~~ → xong ở wave G (rain-near); nên xem lại bằng mắt ở 60 fps.
 
 ### E-5. Cần chủ dự án
 Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;
