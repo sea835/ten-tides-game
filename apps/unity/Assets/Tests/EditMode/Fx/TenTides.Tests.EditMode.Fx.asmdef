@@ -16,7 +16,8 @@
         "ColyseusSDK",
         "TenTides.Settings",
         "TenTides.Audio",
-        "TenTides.Core"
+        "TenTides.Core",
+        "TenTides.WreckSmoke"
     ],
     "includePlatforms": [
         "Editor"

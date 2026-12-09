@@ -4,6 +4,7 @@ using TenTides.Core;
 using TenTides.Core.Vehicles;
 using TenTides.Net.Schema;
 using TenTides.Settings;
+using TenTides.WreckSmoke;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -274,34 +275,7 @@ namespace TenTides.VehiclesView
         /// </summary>
         private static void StepWreckSmoke(VehicleVisualRefs refs, float size, float top, float burn, float t)
         {
-            ParticleSystem ps = refs.SmokePs;
-            if (ps == null || refs.SmokeParticles == null) return;
-            if (!ps.GetComponent<ParticleSystemRenderer>().enabled) return;
-            if (!ps.isPlaying) ps.Play(true);
-
-            ParticleSystem.Particle[] arr = refs.SmokeParticles;
-            for (int i = 0; i < arr.Length; i++)
-            {
-                float seed = refs.WreckSeeds[i];
-                float u = (t * 0.18f + (float)i / arr.Length + seed * 0.05f) % 1f;
-                float drift = u * u * 4f;
-                float s = (0.7f + u * 3.2f) * size * (0.6f + 0.4f * burn);
-                Color c = (i % 3 == 2) ? new Color(0.30f, 0.29f, 0.27f, 0.55f) : new Color(0.10f, 0.10f, 0.10f, 0.75f);
-                c.a *= Mathf.Clamp01(u / 0.1f) * Mathf.Clamp01((1f - u) / 0.3f);
-                ref ParticleSystem.Particle p = ref arr[i];
-                p.position = new Vector3(
-                    Mathf.Sin(i * 2.1f + t * 0.3f) * (0.3f + u) * size + drift * 0.6f,
-                    top + u * 14f * size,
-                    Mathf.Cos(i * 1.7f + t * 0.2f) * (0.3f + u) * size + drift * 0.3f);
-                p.velocity = Vector3.zero;
-                p.startSize = s * WreckQuadScale;
-                p.startColor = c;
-                p.rotation = seed * 360f + t * (i % 2 == 0 ? 5f : -5f);
-                p.randomSeed = (uint)(i * 7919 + 17);
-                p.startLifetime = 1000f;
-                p.remainingLifetime = 1000f;
-            }
-            ps.SetParticles(arr, arr.Length);
+            WreckSmokeParticles.Step(refs.SmokePs, refs.SmokeParticles, refs.WreckSeeds, size, top, burn, t, WreckQuadScale);
         }
 
         /// <summary>
@@ -311,52 +285,7 @@ namespace TenTides.VehiclesView
         private ParticleSystem BuildWreckSmoke(GameObject go, VehicleVisualRefs refs)
         {
             if (_smokeLitMat == null) return null;
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.maxParticles = WreckPuffCount;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.startSpeed = 0f;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-            var em = ps.emission;
-            em.enabled = false;
-            var shape = ps.shape;
-            shape.enabled = false;
-
-            // Khung flipbook cố định theo randomSeed của hạt (frameOverTime = 0): mỗi cụm một hình.
-            var tsa = ps.textureSheetAnimation;
-            tsa.enabled = true;
-            tsa.mode = ParticleSystemAnimationMode.Grid;
-            tsa.numTilesX = 4;
-            tsa.numTilesY = 4;
-            tsa.animation = ParticleSystemAnimationType.WholeSheet;
-            tsa.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
-            tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);
-            tsa.cycleCount = 1;
-
-            var psr = go.GetComponent<ParticleSystemRenderer>();
-            psr.renderMode = ParticleSystemRenderMode.Billboard;
-            psr.sharedMaterial = _smokeLitMat;
-            psr.sortMode = ParticleSystemSortMode.Distance;
-            psr.shadowCastingMode = ShadowCastingMode.Off;
-            psr.receiveShadows = true;
-            psr.maxParticleSize = 4f;
-            psr.minParticleSize = 0f;
-            psr.alignment = ParticleSystemRenderSpace.View;
-            psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
-            {
-                ParticleSystemVertexStream.Position,
-                ParticleSystemVertexStream.Normal,
-                ParticleSystemVertexStream.Tangent,
-                ParticleSystemVertexStream.Color,
-                ParticleSystemVertexStream.UV,
-                ParticleSystemVertexStream.UV2,
-                ParticleSystemVertexStream.AnimBlend,
-            });
+            var ps = WreckSmokeParticles.Build(go, _smokeLitMat, WreckPuffCount);
             refs.SmokeParticles = new ParticleSystem.Particle[WreckPuffCount];
             return ps;
         }

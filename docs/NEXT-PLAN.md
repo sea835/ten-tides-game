@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~05:20 (Claude tạm dừng, Kiro làm orchestrator; wave G gộp xong, chờ commit)
+## E. Trạng thái bàn giao — 2026-12-10 ~05:45 (Claude tạm dừng, Kiro làm orchestrator; wave H gộp xong, chờ commit)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -384,7 +384,7 @@ Patch + log: `~/tt-work/orch/wave-f/join-err.patch|.out.txt`. Báo cáo: `~/tt-w
 - Cổng sau gộp: EditMode 1347/1347 (trước 1335), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip (785/1), check-strings 1121 khoá (1118).
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-f/live_storm_night.png`.
 
-### E-2e. Wave G — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~04:55–05:20)
+### E-2e. Wave G — đã commit `46634f2` (Kiro orchestrator, 10/12 ~04:55–05:20)
 Base `19f1ddb` (= HEAD `c1cf2c5`, cây sạch). 1 agent sonnet-5.5 (credit 54,2% lúc chạy), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
 Patch + log: `~/tt-work/orch/wave-g/rain-near.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-g.md`.
 - **rain-near:** `AtmosphereWeather.FadeRainNearCamera(camPos)` (gọi trong `SetLevels` sau khi đặt vị trí hệ mưa) đặt alpha từng hạt theo
@@ -397,6 +397,17 @@ Patch + log: `~/tt-work/orch/wave-g/rain-near.patch|.out.txt`. Báo cáo: `~/tt-
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 33 lính, 899 hạt mưa, vạch mưa mảnh, không còn vệt trắng to sát camera, console 0 lỗi.
   Ảnh `~/tt-work/orch/wave-g/live_storm_night.png`.
 
+### E-2f. Wave H — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~05:25–05:45)
+Base `b5ee473` (= HEAD `46634f2`, cây sạch). 1 agent claude-haiku-5.5 (credit 54,5% lúc chạy), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
+Patch + log: `~/tt-work/orch/wave-h/wreck-smoke.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-h.md`.
+- **wreck-smoke:** `Scripts/Fx/WreckSmoke/WreckSmokeParticles.cs` (asmdef mới `TenTides.WreckSmoke`, không tham chiếu gì; VehiclesView, AirView và
+  test Fx thêm ref): `Build(go, mat, count)` (null khi thiếu vật liệu) và `Step(ps, arr, seeds, size, top, burn, t, quadScale, lightPhase = 2,
+  rotationScale = 360)`. Hai bản cũ khác nhau đúng 2 chỗ, giữ qua tham số: hạt xám sáng `i%3==2` (xe) / `==0` (máy bay), góc xoay seed×360 / ×36.
+  Orchestrator đã so 43 dòng cấu hình hệ hạt cũ của hai builder: giống hệt. Builders: 149 dòng xoá, 11 thêm. Test mới `Tests/EditMode/Fx/WreckSmokeSharedTests.cs` (7).
+- Cổng sau gộp: EditMode 1359/1359 (trước 1352), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1121 khoá.
+  Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa 900 hạt, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-h/live_storm_night.png`.
+  Chưa xem khói xác xe/máy bay trong trận (không có xác trong khung chụp).
+
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
 - Chuỗi còn tiếng Việt khi en (sau wave F): chỉ `IslandRoom.ts` (chế độ bỏ). Lỗi vào phòng có mã từ wave F nhưng CHƯA thử qua trận thật
   (kick rồi vào lại bằng mã, người thứ 7) vì server cổng 2567 là tiến trình cũ. Tên bot là tên riêng tiếng Việt (giữ).
@@ -404,18 +415,18 @@ Patch + log: `~/tt-work/orch/wave-g/rain-near.patch|.out.txt`. Báo cáo: `~/tt-
   của wave E) — cần khởi động lại server rồi bắn thử ở `-netsim p150/p200`, thử mua khi hết tiền / gọi UAV 2 lần ở en. Client gửi `t` được server cũ bỏ qua (zod bỏ khoá lạ), trận vẫn chạy.
 - Khói mới chưa xem trong trận (lựu đạn khói ngược sáng, sập nhà, khói xác xe/máy bay, cột pháo kích, mức Thấp). Khói xác máy bay (wave E)
   trông thưa/nhỏ hơn khối cầu cũ. Với xe, `VehicleFxPool` tắt renderer dưới `WreckFireRoot` nên khói builder không hiện (khói Shuriken của pool thay).
-  AirModelBuilder/VehicleModelBuilder có ~90 dòng hệ hạt trùng nhau (có thể gom helper).
+  (Phần hệ hạt trùng giữa AirModelBuilder/VehicleModelBuilder đã gom ở wave H.)
 - Perf: GC ~20 KB/khung, p95 14–19 ms ở Frontier đồi, khựng 100–190 ms 4 giây đầu.
 - `ServerHits.Resolve` chưa được client gọi lúc chạy (chỉ có test). Số mạng vẫn là mô phỏng.
 - Chưa kiểm trong trận: skin trên súng (cần DB), bảng voice Esc, phím 8/9, god rays + TAA, đổi ngôn ngữ giữa trận (cửa hàng dựng lại, hồ sơ).
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi — wave H (chỉ bắt đầu khi wave G đã commit; credit Kiro 54,4% lúc gộp wave G xong, ≥55% thì KHÔNG chạy agent mới)
+### E-4. Hàng đợi — wave I (chỉ bắt đầu khi wave H đã commit; credit Kiro 54,6% lúc gộp wave H xong, ≥55% thì KHÔNG chạy agent mới)
 Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
 1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
 2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
-3. Nhỏ: gom helper khói xác (mã lỗi vào phòng xong ở wave F).
+3. ~~Nhỏ: gom helper khói xác~~ → xong ở wave H.
 4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
 
 - ~~(Claude, 10/12 sau wave F) Mưa bão: giọt mưa sát camera vẽ thành vệt trắng rất to/sáng~~ → xong ở wave G (rain-near); nên xem lại bằng mắt ở 60 fps.

@@ -13,6 +13,7 @@
         "TenTides.Settings",
         "TenTides.TerrainView",
         "TenTides.Audio",
+        "TenTides.WreckSmoke",
         "TenTides.Camera",
         "ColyseusSDK",
         "Unity.InputSystem"
