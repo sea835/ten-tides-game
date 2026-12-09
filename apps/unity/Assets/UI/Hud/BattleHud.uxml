@@ -320,6 +320,7 @@
             <ui:VisualElement class="m-panel m-narrow">
                 <ui:Label text="TẠM DỪNG" class="m-title" />
                 <ui:Button name="pause-resume" text="Tiếp tục" class="m-btn m-btn-primary m-wide-btn" />
+                <ui:Button name="pause-settings" text="Cài đặt" class="m-btn m-wide-btn" />
                 <ui:Button name="pause-leave" text="Rời phòng" class="m-btn m-wide-btn" />
                 <ui:Label text="Esc: tiếp tục · Tab: bảng điểm" class="m-sub" />
             </ui:VisualElement>

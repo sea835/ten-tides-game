@@ -1092,6 +1092,7 @@ namespace TenTides.VehiclesView
             if (_input == null)
             {
                 _input = new TenTidesInput();
+                InputRebindStore.ApplySavedOverrides(_input);
                 _ownsInput = true;
             }
         }

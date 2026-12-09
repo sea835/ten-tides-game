@@ -1,0 +1,156 @@
+/* Chế độ mù màu (Xanh dương / Cam - Okabe-Ito) áp dụng khi gốc HUD có lớp .colorblind */
+
+.colorblind .blue-text {
+    color: rgb(138, 208, 255);
+}
+
+.colorblind .red-text {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .blue-fill {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .red-fill {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-flag.blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-flag.red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-flag-prog-fill.blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-flag-prog-fill.red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-capture-fill-blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-capture-fill-red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .b-feed-victim {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .b-hp-fill.low {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .b-lowhp {
+    border-color: rgba(242, 136, 28, 0.55);
+}
+
+.colorblind .b-killer {
+    border-color: rgba(242, 136, 28, 0.65);
+}
+
+.colorblind .b-killer-kicker {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .b-ammo-mag.empty {
+    color: rgb(255, 194, 110);
+}
+
+/* NavalHud */
+.colorblind .nv-card.blue {
+    border-top-color: rgb(42, 148, 255);
+}
+
+.colorblind .nv-card.red {
+    border-top-color: rgb(242, 136, 28);
+}
+
+.colorblind .nv-enemy {
+    background-color: rgba(242, 136, 28, 0.82);
+}
+
+.colorblind .nv-enemy.edge {
+    background-color: rgba(242, 136, 28, 0.50);
+}
+
+.colorblind .nv-gunlead {
+    border-color: rgb(242, 136, 28);
+}
+
+.colorblind .nv-gunlead-text {
+    color: rgb(255, 194, 110);
+}
+
+/* CommsHud */
+.colorblind .cm-sb-team-hdr.blue {
+    background-color: rgba(42, 148, 255, 0.24);
+    border-left-color: rgb(116, 196, 255);
+}
+
+.colorblind .cm-sb-team-hdr.red {
+    background-color: rgba(242, 136, 28, 0.24);
+    border-left-color: rgb(255, 194, 110);
+}
+
+.colorblind .cm-mark.enemy .cm-icon,
+.colorblind .cm-mark.seen .cm-icon {
+    border-color: rgb(242, 136, 28);
+    background-color: rgba(242, 136, 28, 0.42);
+}
+
+.colorblind .cm-mark.enemy .cm-label,
+.colorblind .cm-mark.seen .cm-label {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .cm-mark.enemy .cm-arrow-tip {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .cm-mark.spotted .cm-icon {
+    border-color: rgb(255, 152, 36);
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .cm-mark.spotted .cm-label {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .cm-mark.spotted .cm-arrow-tip {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .cm-kc-dot {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .cm-kc-tag-text {
+    color: rgb(255, 194, 110);
+}
+
+/* StreakHud */
+.colorblind .st-alert.bad {
+    background-color: rgba(74, 42, 10, 0.86);
+    border-color: rgba(242, 136, 28, 0.82);
+}
+
+.colorblind .st-uav {
+    color: rgb(255, 194, 110);
+}
+
+/* Lobby */
+.colorblind .lb-player.blue-text {
+    color: rgb(138, 208, 255);
+}
+
+.colorblind .lb-player.red-text {
+    color: rgb(255, 194, 110);
+}

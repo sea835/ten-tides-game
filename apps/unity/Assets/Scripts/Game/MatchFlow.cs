@@ -10,6 +10,7 @@ using TenTides.Input;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
+using TenTides.Settings;
 using TenTides.UI;
 using TenTides.Weapons;
 using UnityEngine;
@@ -124,6 +125,7 @@ namespace TenTides.Game
             BindElements();
 
             _keys = new TenTidesInput();
+            InputRebindStore.ApplySavedOverrides(_keys);
             _keys.Player.Enable();
             SetGameplay(false);
             ApplyScreen(_screen);
@@ -158,10 +160,22 @@ namespace TenTides.Game
 
             if (_keys.Player.Pause.WasPressedThisFrame() && MatchRules.CanPause(_screen))
             {
-                SetPause(!_pauseOpen);
+                if (SettingsMenuBridge.IsRebinding)
+                {
+                    // Đang chờ gán phím mới trong màn Cài đặt.
+                }
+                else if (SettingsMenuBridge.IsOpen)
+                {
+                    SettingsMenuBridge.RequestClose();
+                }
+                else
+                {
+                    SetPause(!_pauseOpen);
+                }
             }
             else if (_pauseOpen && !MatchRules.CanPause(_screen))
             {
+                SettingsMenuBridge.RequestClose();
                 SetPause(false);
             }
 
@@ -232,6 +246,10 @@ namespace TenTides.Game
         private void SetPause(bool open)
         {
             _pauseOpen = open;
+            if (!open && SettingsMenuBridge.IsOpen)
+            {
+                SettingsMenuBridge.RequestClose();
+            }
             SetShown(_pausePanel, open);
         }
 
@@ -412,6 +430,8 @@ namespace TenTides.Game
 
             _pausePanel = Q<VisualElement>("pause-panel");
             Q<Button>("pause-resume").clicked += () => SetPause(false);
+            Button pauseSettings = _root.Q<Button>("pause-settings");
+            if (pauseSettings != null) pauseSettings.clicked += SettingsMenuBridge.RequestOpen;
             Q<Button>("pause-leave").clicked += LeaveRoom;
 
             _statusPanel = Q<VisualElement>("status-panel");

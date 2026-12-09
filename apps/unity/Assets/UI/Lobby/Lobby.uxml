@@ -22,6 +22,7 @@
                 </ui:VisualElement>
 
                 <ui:Button name="resume-btn" text="Vào lại phòng cũ" class="lb-btn" />
+                <ui:Button name="lobby-entry-settings" text="Cài đặt" class="lb-btn" />
 
                 <ui:Label name="entry-status" class="lb-status" />
                 <ui:Label name="entry-error" class="lb-error" />
@@ -34,6 +35,7 @@
                 <ui:Button name="room-code" class="lb-code-btn" tooltip="Bấm để chép mã phòng" />
                 <ui:Label name="room-note" class="lb-note" />
                 <ui:VisualElement class="lb-grow" />
+                <ui:Button name="lobby-room-settings" text="Cài đặt" class="lb-btn lb-top-btn" />
                 <ui:Button name="leave-btn" text="Rời phòng" class="lb-btn danger" />
             </ui:VisualElement>
 

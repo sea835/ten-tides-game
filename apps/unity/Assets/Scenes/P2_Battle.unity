@@ -197,6 +197,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0fbeda3cfb9f34e5186c6814ff8b0f3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TenTides.VehiclesView::TenTides.VehiclesView.VehicleFxPool
+  smokeMat: {fileID: 2100000, guid: 7ef7768b693ad464e8852c36ef0a99a6, type: 2}
+  dustMat: {fileID: 2100000, guid: 6658dca51174b4fb392d6ebdbf89d7fd, type: 2}
+  fireMat: {fileID: 2100000, guid: b8f67d04edf3a4047b50318f91b66ff2, type: 2}
+  sparkMat: {fileID: 2100000, guid: d8e9eff417aa045cea18ab3640e71421, type: 2}
+  muzzleStarMat: {fileID: 2100000, guid: cc8dfe05380d147af99923db4d0b6269, type: 2}
+  shockwaveMat: {fileID: 2100000, guid: 3ce2ccbd974fd42619d225d9516cfda3, type: 2}
+  debrisLitMat: {fileID: 2100000, guid: 7e9ac7ab1b2be4a6f868977f383929cb, type: 2}
+  tracerMatAsset: {fileID: 2100000, guid: 68bf9bcbaf4d244f1b164b4c6fff74c2, type: 2}
+  debrisMesh: {fileID: 4300000, guid: 17c237e179bf34f1d9a684f231250f3c, type: 2}
 --- !u!4 &5908739
 Transform:
   m_ObjectHideFlags: 0
@@ -799,6 +808,46 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: dustMat
+      value: 
+      objectReference: {fileID: 2100000, guid: 6658dca51174b4fb392d6ebdbf89d7fd, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: smokeMat
+      value: 
+      objectReference: {fileID: 2100000, guid: 7ef7768b693ad464e8852c36ef0a99a6, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: sparkMat
+      value: 
+      objectReference: {fileID: 2100000, guid: d8e9eff417aa045cea18ab3640e71421, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: splashMat
+      value: 
+      objectReference: {fileID: 2100000, guid: 6a2285c38cd444abfb108158c4f58031, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: debrisMesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 17c237e179bf34f1d9a684f231250f3c, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: bloodMistMat
+      value: 
+      objectReference: {fileID: 2100000, guid: e84c18b08bda744bf829bd6d3ff089c1, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: debrisLitMat
+      value: 
+      objectReference: {fileID: 2100000, guid: 7e9ac7ab1b2be4a6f868977f383929cb, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: splinterMesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f497c7f4c87cb4080b3e690d659b0879, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: muzzleStarMat
+      value: 
+      objectReference: {fileID: 2100000, guid: cc8dfe05380d147af99923db4d0b6269, type: 2}
+    - target: {fileID: 342901248336696937, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
+      propertyPath: casingMeshAsset
+      value: 
+      objectReference: {fileID: 4300000, guid: 1c3c88acf218c43e8a4e7ee187b5905b, type: 2}
     - target: {fileID: 456203995067900844, guid: 3a35339033e964da3a79458dd0f7732c, type: 3}
       propertyPath: m_Name
       value: WeaponFxPool
@@ -1892,6 +1941,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c414492ad12e41c48fe01159233b1ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TenTides.AirView::TenTides.AirView.AirFxPool
+  smokeMat: {fileID: 2100000, guid: 7ef7768b693ad464e8852c36ef0a99a6, type: 2}
+  fireMat: {fileID: 2100000, guid: b8f67d04edf3a4047b50318f91b66ff2, type: 2}
+  sparkMat: {fileID: 2100000, guid: d8e9eff417aa045cea18ab3640e71421, type: 2}
+  muzzleStarMat: {fileID: 2100000, guid: cc8dfe05380d147af99923db4d0b6269, type: 2}
+  shockwaveMat: {fileID: 2100000, guid: 3ce2ccbd974fd42619d225d9516cfda3, type: 2}
+  debrisLitMat: {fileID: 2100000, guid: 7e9ac7ab1b2be4a6f868977f383929cb, type: 2}
+  tracerMatAsset: {fileID: 2100000, guid: 68bf9bcbaf4d244f1b164b4c6fff74c2, type: 2}
+  debrisMesh: {fileID: 4300000, guid: 17c237e179bf34f1d9a684f231250f3c, type: 2}
 --- !u!4 &1479923854
 Transform:
   m_ObjectHideFlags: 0
@@ -2526,6 +2583,79 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1985961144
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1985961147}
+  - component: {fileID: 1985961146}
+  - component: {fileID: 1985961145}
+  m_Layer: 0
+  m_Name: SettingsHud
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1985961145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985961144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2483dfe3c8258404285a9776dc30a4e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TenTides.UI.Settings::TenTides.UI.Settings.SettingsMenuController
+  uiDocument: {fileID: 1985961146}
+  settingsLayout: {fileID: 9197481963319205126, guid: b0141bd9b0f8245f2885fde2923dc411, type: 3}
+  panelSettings: {fileID: 11400000, guid: 45b9b0e3d3ef940c3bd30c184109df30, type: 2}
+  accessibilityStyleSheet: {fileID: 7433441132597879392, guid: 28add919522814b55a291e1ed28ba241, type: 3}
+  audioMixer: {fileID: 24100000, guid: 193233d996b9c4dfa8e5e75d587284d8, type: 2}
+--- !u!114 &1985961146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985961144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 45b9b0e3d3ef940c3bd30c184109df30, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: b0141bd9b0f8245f2885fde2923dc411, type: 3}
+  m_SortingOrder: 200
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1985961147
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985961144}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2556,3 +2686,4 @@ SceneRoots:
   - {fileID: 1188274457}
   - {fileID: 1640163287}
   - {fileID: 643250772}
+  - {fileID: 1985961147}

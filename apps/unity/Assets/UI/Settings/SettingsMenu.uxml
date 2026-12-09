@@ -1,0 +1,381 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="SettingsMenu.uss" />
+    <ui:VisualElement name="settings-overlay" class="st-overlay" picking-mode="Ignore">
+        <ui:VisualElement name="settings-modal" class="st-modal">
+            <!-- Header -->
+            <ui:VisualElement class="st-header">
+                <ui:VisualElement class="st-accent-bar" />
+                <ui:VisualElement class="st-title-col">
+                    <ui:Label text="CÀI ĐẶT" class="st-title" />
+                    <ui:Label text="Thay đổi được áp dụng ngay và tự động lưu" class="st-subtitle" />
+                </ui:VisualElement>
+                <ui:Label text="Q / E · LB / RB đổi mục  |  Esc đóng" class="st-hint-pill" />
+                <ui:Button name="settings-close-btn" text="✕" class="st-close-btn" />
+            </ui:VisualElement>
+
+            <!-- Tab Bar -->
+            <ui:VisualElement name="settings-tabs" class="st-tabs">
+                <ui:Button name="tab-controls" text="Điều khiển" class="st-tab on" />
+                <ui:Button name="tab-graphics" text="Đồ hoạ" class="st-tab" />
+                <ui:Button name="tab-audio" text="Âm thanh" class="st-tab" />
+                <ui:Button name="tab-keys" text="Phím" class="st-tab" />
+                <ui:Button name="tab-accessibility" text="Trợ năng" class="st-tab" />
+            </ui:VisualElement>
+
+            <!-- Conflict Banner (Phím tab) -->
+            <ui:VisualElement name="keys-conflict-banner" class="st-conflict-banner">
+                <ui:Label name="keys-conflict-text" text="Phát hiện trùng phím" class="st-conflict-text" />
+                <ui:Button name="keys-conflict-swap" text="Đổi chỗ" class="st-btn small" />
+                <ui:Button name="keys-conflict-clear" text="Xoá phím cũ" class="st-btn small" />
+                <ui:Button name="keys-conflict-keep" text="Giữ cả hai" class="st-btn small" />
+                <ui:Button name="keys-conflict-undo" text="Hoàn tác" class="st-btn small" />
+            </ui:VisualElement>
+
+            <!-- Body -->
+            <ui:ScrollView name="settings-scroll" class="st-scroll">
+                <!-- TAB 1: ĐIỀU KHIỂN -->
+                <ui:VisualElement name="page-controls" class="st-page on">
+                    <ui:Label text="CHUỘT &amp; NGẮM BẮN" class="st-section-head first" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Độ nhạy chuột" class="st-row-title" />
+                            <ui:Label text="Tốc độ xoay góc nhìn thường (chuột và cần gạt)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-sensitivity" low-value="0.1" high-value="3.0" class="st-slider" />
+                            <ui:Label name="ctrl-sensitivity-val" text="1.00×" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Độ nhạy khi ngắm (ADS)" class="st-row-title" />
+                            <ui:Label text="Nhân thêm khi ngắm đầu ruồi hoặc chấm đỏ" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-ads-sensitivity" low-value="0.1" high-value="2.0" class="st-slider" />
+                            <ui:Label name="ctrl-ads-sensitivity-val" text="0.85×" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Độ nhạy ống ngắm" class="st-row-title" />
+                            <ui:Label text="Áp dụng khi dùng ống ngắm phóng đại ≥ 3×" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-scope-sensitivity" low-value="0.1" high-value="3.0" class="st-slider" />
+                            <ui:Label name="ctrl-scope-sensitivity-val" text="1.10×" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Đảo trục dọc (Y)" class="st-row-title" />
+                            <ui:Label text="Kéo chuột xuống để ngẩng lên (kiểu máy bay)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="ctrl-invert-y" class="st-toggle" />
+                            <ui:Label name="ctrl-invert-y-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Bấm để ngắm (Toggle ADS)" class="st-row-title" />
+                            <ui:Label text="Bấm một lần để bật/tắt ngắm thay vì giữ chuột phải" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="ctrl-toggle-aim" class="st-toggle" />
+                            <ui:Label name="ctrl-toggle-aim-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="CAMERA" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Góc nhìn dọc (FOV)" class="st-row-title" />
+                            <ui:Label text="Góc nhìn camera 55°–100° dọc" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-fov" low-value="55" high-value="100" class="st-slider" />
+                            <ui:Label name="ctrl-fov-val" text="70°" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Làm mượt camera" class="st-row-title" />
+                            <ui:Label text="Giảm giật cục chuột (0% tắt hoàn toàn)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-smoothing" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="ctrl-smoothing-val" text="35%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Nhún camera khi di chuyển" class="st-row-title" />
+                            <ui:Label text="Độ lắc theo nhịp bước chân và tiếp đất" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="ctrl-headbob" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="ctrl-headbob-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- TAB 2: ĐỒ HOẠ -->
+                <ui:VisualElement name="page-graphics" class="st-page">
+                    <ui:Label text="CHẤT LƯỢNG &amp; MÀN HÌNH" class="st-section-head first" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Chất lượng đồ hoạ" class="st-row-title" />
+                            <ui:Label text="Mức đổ bóng, hậu kỳ và khoảng cách chi tiết" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:VisualElement class="st-chip-row">
+                                <ui:Button name="gfx-quality-low" text="Thấp" class="st-chip" />
+                                <ui:Button name="gfx-quality-medium" text="Trung bình" class="st-chip" />
+                                <ui:Button name="gfx-quality-high" text="Cao" class="st-chip" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Chế độ hiển thị" class="st-row-title" />
+                            <ui:Label text="Toàn màn hình viền, độc quyền hoặc cửa sổ" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:VisualElement class="st-chip-row">
+                                <ui:Button name="gfx-fs-borderless" text="Không viền" class="st-chip" />
+                                <ui:Button name="gfx-fs-exclusive" text="Toàn màn hình" class="st-chip" />
+                                <ui:Button name="gfx-fs-windowed" text="Cửa sổ" class="st-chip" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Độ phân giải" class="st-row-title" />
+                            <ui:Label text="Độ phân giải cửa sổ / màn hình (áp dụng ở bản build)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:VisualElement class="st-selector">
+                                <ui:Button name="gfx-res-prev" text="◀" class="st-step-btn" />
+                                <ui:Label name="gfx-res-val" text="Theo màn hình" class="st-selector-val" />
+                                <ui:Button name="gfx-res-next" text="▶" class="st-step-btn" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="KHUNG HÌNH &amp; URP" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Đồng bộ dọc (VSync)" class="st-row-title" />
+                            <ui:Label text="Khoá nhịp khung hình theo tần số quét màn hình" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-vsync" class="st-toggle" />
+                            <ui:Label name="gfx-vsync-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-fps-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Giới hạn FPS" class="st-row-title" />
+                            <ui:Label text="Đặt 0 (Không giới hạn) hoặc 30–360 FPS khi tắt VSync" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-fps-cap" low-value="0" high-value="360" class="st-slider" />
+                            <ui:Label name="gfx-fps-cap-val" text="60 FPS" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-render-scale-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Tỉ lệ kết xuất (Render Scale)" class="st-row-title" />
+                            <ui:Label text="Áp dụng ở mức Thấp / Trung bình; đặt dưới 50% để dùng mặc định" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="gfx-render-scale" low-value="0.45" high-value="1.0" class="st-slider" />
+                            <ui:Label name="gfx-render-scale-val" text="Mặc định" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="gfx-stp-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Nâng độ phân giải STP" class="st-row-title" />
+                            <ui:Label text="Temporal Upscaling của Unity 6 (chỉ áp dụng ở Thấp / Trung bình)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="gfx-stp" class="st-toggle" />
+                            <ui:Label name="gfx-stp-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- TAB 3: ÂM THANH -->
+                <ui:VisualElement name="page-audio" class="st-page">
+                    <ui:Label text="CHUNG" class="st-section-head first" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Tắt toàn bộ âm thanh" class="st-row-title" />
+                            <ui:Label text="Ngắt tiếng ngay trên kênh Master (-80 dB)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="aud-muted" class="st-toggle" />
+                            <ui:Label name="aud-muted-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Âm lượng tổng (Master)" class="st-row-title" />
+                            <ui:Label text="Điều chỉnh toàn bộ các kênh âm thanh" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="aud-master" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="aud-master-val" text="70%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="TỪNG KÊNH (TEN TIDES MIXER)" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Súng, bước chân &amp; hiệu ứng (SFX)" class="st-row-title" />
+                            <ui:Label text="Tiếng súng, cháy nổ, va chạm và giọng lính" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="aud-sfx" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="aud-sfx-val" text="85%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Môi trường, mưa gió (Ambience)" class="st-row-title" />
+                            <ui:Label text="Gió biển, mưa, tiếng động nền chiến trường" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="aud-ambience" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="aud-ambience-val" text="70%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Bật nhạc nền" class="st-row-title" />
+                            <ui:Label text="Bật hoặc tắt nhanh kênh Music" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="aud-music-enabled" class="st-toggle" />
+                            <ui:Label name="aud-music-enabled-val" text="Bật" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="aud-music-row" class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Âm lượng nhạc nền (Music)" class="st-row-title" />
+                            <ui:Label text="Nhạc sảnh chờ và nhạc cao trào" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="aud-music" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="aud-music-val" text="60%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Âm thanh giao diện (UI)" class="st-row-title" />
+                            <ui:Label text="Tiếng bấm nút, thông báo và phản hồi menu" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="aud-ui" low-value="0" high-value="1" class="st-slider" />
+                            <ui:Label name="aud-ui-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- TAB 4: PHÍM -->
+                <ui:VisualElement name="page-keys" class="st-page">
+                    <ui:VisualElement class="st-key-toolbar">
+                        <ui:Label text="Bấm vào ô phím để đổi (hỗ trợ bàn phím, chuột, tay cầm) · Esc để huỷ" class="st-key-info" />
+                        <ui:Button name="keys-reset-all-btn" text="Đặt lại tất cả phím" class="st-btn small" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="keys-list" class="st-col" />
+                </ui:VisualElement>
+
+                <!-- TAB 5: TRỢ NĂNG -->
+                <ui:VisualElement name="page-accessibility" class="st-page">
+                    <ui:Label text="HIỂN THỊ &amp; THỊ GIÁC" class="st-section-head first" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Chế độ mù màu (Xanh dương / Cam)" class="st-row-title" />
+                            <ui:Label text="Đổi màu phe Xanh/Đỏ sang cặp Xanh dương/Cam dễ phân biệt trên toàn HUD" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-colorblind" class="st-toggle" />
+                            <ui:Label name="acc-colorblind-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Cỡ chữ HUD" class="st-row-title" />
+                            <ui:Label text="Phóng to hoặc thu nhỏ chữ trên giao diện trận đấu (85%–135%)" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Slider name="acc-hud-font-scale" low-value="0.85" high-value="1.35" class="st-slider" />
+                            <ui:Label name="acc-hud-font-scale-val" text="100%" class="st-val-badge" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="acc-preview-box" class="st-preview-box">
+                        <ui:VisualElement class="st-swatch-row">
+                            <ui:VisualElement class="st-swatch">
+                                <ui:VisualElement class="st-swatch-dot ally" />
+                                <ui:Label text="Phe Xanh / Đồng minh" class="st-swatch-label" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="st-swatch">
+                                <ui:VisualElement class="st-swatch-dot enemy" />
+                                <ui:Label name="acc-enemy-swatch-label" text="Phe Đỏ / Địch" class="st-swatch-label" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label name="acc-font-preview" text="Xem trước cỡ chữ HUD" class="st-font-preview" />
+                    </ui:VisualElement>
+
+                    <ui:Label text="CẢM GIÁC &amp; CHUYỂN ĐỘNG" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Tắt rung màn hình" class="st-row-title" />
+                            <ui:Label text="Giảm say chuyển động bằng cách tắt rung camera và nhún đầu" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-no-shake" class="st-toggle" />
+                            <ui:Label name="acc-no-shake-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:ScrollView>
+
+            <!-- Footer -->
+            <ui:VisualElement class="st-footer">
+                <ui:Button name="settings-reset-tab-btn" text="Mặc định tab này" class="st-btn" />
+                <ui:Button name="settings-reset-all-btn" text="Mặc định tất cả" class="st-btn" />
+                <ui:VisualElement class="st-grow" />
+                <ui:Button name="settings-done-btn" text="Đóng (Esc)" class="st-btn primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

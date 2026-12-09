@@ -1,0 +1,22 @@
+{
+    "name": "TenTides.VFX.Editor",
+    "rootNamespace": "TenTides.VFX.Editor",
+    "references": [
+        "TenTides.Weapons",
+        "TenTides.VehiclesView",
+        "TenTides.AirView",
+        "TenTides.Settings",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -972,6 +972,7 @@ namespace TenTides.GadgetsView
             if (_input == null)
             {
                 _input = new TenTidesInput();
+                InputRebindStore.ApplySavedOverrides(_input);
                 _ownsInput = true;
             }
         }

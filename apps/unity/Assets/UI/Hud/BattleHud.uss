@@ -1291,3 +1291,68 @@ Label {
     font-size: 10.5px;
     opacity: 0.72;
 }
+
+/* Chế độ mù màu (Xanh dương / Cam) khi bật .colorblind ở gốc HUD */
+.colorblind .blue-text {
+    color: rgb(138, 208, 255);
+}
+
+.colorblind .red-text {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .blue-fill {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .red-fill {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-flag.blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-flag.red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-flag-prog-fill.blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-flag-prog-fill.red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .w-capture-fill-blue {
+    background-color: rgb(42, 148, 255);
+}
+
+.colorblind .w-capture-fill-red {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .b-feed-victim {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .b-hp-fill.low {
+    background-color: rgb(242, 136, 28);
+}
+
+.colorblind .b-lowhp {
+    border-color: rgba(242, 136, 28, 0.55);
+}
+
+.colorblind .b-killer {
+    border-color: rgba(242, 136, 28, 0.65);
+}
+
+.colorblind .b-killer-kicker {
+    color: rgb(255, 194, 110);
+}
+
+.colorblind .b-ammo-mag.empty {
+    color: rgb(255, 194, 110);
+}

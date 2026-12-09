@@ -104,6 +104,7 @@ namespace TenTides.Bench
             }
 
             _input = new TenTidesInput();
+            InputRebindStore.ApplySavedOverrides(_input);
             _toggleAction = _input.Player.ToggleStats;
         }
 

@@ -47,6 +47,12 @@ namespace TenTides.Settings
         public float renderScale;
         public bool stpUpscaling;
 
+        // --- Trợ năng (Accessibility) ---
+        public bool colorblindMode;
+        // 0 = mặc định (1.0x), giá trị hợp lệ trong [MinHudFontScale, MaxHudFontScale].
+        public float hudFontScale;
+        public bool screenShakeDisabled;
+
         public static GameSettingsData CreateDefault()
         {
             return new GameSettingsData
@@ -76,6 +82,10 @@ namespace TenTides.Settings
                 fpsCap = GameSettings.DefaultFpsCap,
                 renderScale = GameSettings.DefaultRenderScale,
                 stpUpscaling = GameSettings.DefaultStpUpscaling,
+
+                colorblindMode = GameSettings.DefaultColorblindMode,
+                hudFontScale = GameSettings.DefaultHudFontScale,
+                screenShakeDisabled = GameSettings.DefaultScreenShakeDisabled,
             };
         }
 
@@ -109,6 +119,7 @@ namespace TenTides.Settings
             c.resolutionHeight = c.resolutionHeight <= 0 ? 0 : Mathf.Clamp(c.resolutionHeight, GameSettings.MinResolutionHeight, GameSettings.MaxResolutionHeight);
             c.fpsCap = c.fpsCap <= 0 ? 0 : Mathf.Clamp(c.fpsCap, GameSettings.MinFpsCap, GameSettings.MaxFpsCap);
             c.renderScale = c.renderScale <= 0f ? 0f : ClampFinite(c.renderScale, GameSettings.MinRenderScale, GameSettings.MaxRenderScale, GameSettings.MaxRenderScale);
+            c.hudFontScale = c.hudFontScale <= 0f ? 0f : ClampFinite(c.hudFontScale, GameSettings.MinHudFontScale, GameSettings.MaxHudFontScale, GameSettings.DefaultHudFontScale);
             return c;
         }
 
@@ -145,7 +156,10 @@ namespace TenTides.Settings
                 && vsync == other.vsync
                 && fpsCap == other.fpsCap
                 && Mathf.Approximately(renderScale, other.renderScale)
-                && stpUpscaling == other.stpUpscaling;
+                && stpUpscaling == other.stpUpscaling
+                && colorblindMode == other.colorblindMode
+                && Mathf.Approximately(hudFontScale, other.hudFontScale)
+                && screenShakeDisabled == other.screenShakeDisabled;
         }
 
         public override bool Equals(object obj) => obj is GameSettingsData other && Equals(other);
@@ -165,6 +179,9 @@ namespace TenTides.Settings
                 hash = (hash * 397) ^ masterVolume.GetHashCode();
                 hash = (hash * 397) ^ quality.GetHashCode();
                 hash = (hash * 397) ^ fpsCap;
+                hash = (hash * 397) ^ colorblindMode.GetHashCode();
+                hash = (hash * 397) ^ hudFontScale.GetHashCode();
+                hash = (hash * 397) ^ screenShakeDisabled.GetHashCode();
                 return hash;
             }
         }
@@ -233,6 +250,13 @@ namespace TenTides.Settings
         public const int MinResolutionHeight = 360;
         public const int MaxResolutionHeight = 4320;
 
+        // Mặc định & giới hạn trợ năng (Accessibility)
+        public const bool DefaultColorblindMode = false;
+        public const float DefaultHudFontScale = 1f;
+        public const float MinHudFontScale = 0.85f;
+        public const float MaxHudFontScale = 1.35f;
+        public const bool DefaultScreenShakeDisabled = false;
+
         public static event Action<GameSettingsData> Changed;
 
         private static bool _loaded;
@@ -290,6 +314,10 @@ namespace TenTides.Settings
             public float renderScale = DefaultRenderScale;
             public bool stpUpscaling = DefaultStpUpscaling;
 
+            public bool colorblindMode = DefaultColorblindMode;
+            public float hudFontScale = DefaultHudFontScale;
+            public bool screenShakeDisabled = DefaultScreenShakeDisabled;
+
             public GameSettingsData ToData() => new GameSettingsData
             {
                 sensitivity = sensitivity,
@@ -315,6 +343,9 @@ namespace TenTides.Settings
                 fpsCap = fpsCap,
                 renderScale = renderScale,
                 stpUpscaling = stpUpscaling,
+                colorblindMode = colorblindMode,
+                hudFontScale = hudFontScale,
+                screenShakeDisabled = screenShakeDisabled,
             };
         }
 
@@ -481,6 +512,23 @@ namespace TenTides.Settings
         {
             float clamped = Mathf.Clamp01(smoothing);
             return clamped <= 0.001f ? 0f : 0.008f + clamped * 0.037f;
+        }
+
+        public static float GetEffectiveHudFontScale(in GameSettingsData data)
+        {
+            return data.hudFontScale <= 0f
+                ? DefaultHudFontScale
+                : Mathf.Clamp(data.hudFontScale, MinHudFontScale, MaxHudFontScale);
+        }
+
+        public static float GetEffectiveHeadBob(in GameSettingsData data)
+        {
+            return data.screenShakeDisabled ? 0f : data.headBob;
+        }
+
+        public static bool IsScreenShakeEnabled(in GameSettingsData data)
+        {
+            return !data.screenShakeDisabled;
         }
     }
 }

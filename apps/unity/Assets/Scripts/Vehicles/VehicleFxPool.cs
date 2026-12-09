@@ -13,8 +13,9 @@ namespace TenTides.VehiclesView
 {
     /// <summary>
     /// Pool toàn bộ hiệu ứng xe/ụ súng: chớp nòng, vệt đạn pháo & đại liên, quả đạn cối bay cầu vồng,
-    /// nổ BoomMessage, tia lửa đạn nảy / đứt xích (VehicleFxMessage) và vòng đánh dấu điểm rơi cối.
-    /// Cấp phát trước một lần trong Prewarm(); không Instantiate/Destroy trong vòng lặp chiến đấu.
+    /// nổ BoomMessage (cầu lửa + cột khói + mảnh văng + sóng bụi mặt đất + đèn chớp), khói/lửa xác xe cháy kéo dài,
+    /// tia lửa đạn nảy / đứt xích và vòng đánh dấu điểm rơi cối.
+    /// Cấp phát trước một lần trong Prewarm(); không Instantiate/Destroy và không cấp phát mỗi khung.
     /// </summary>
     public sealed class VehicleFxPool : MonoBehaviour
     {
@@ -22,6 +23,7 @@ namespace TenTides.VehiclesView
         public const int MaxTracers = 32;
         public const int MaxMortarShells = 12;
         public const int MaxBooms = 16;
+        public const int MaxBoomLights = 4;
 
         private struct FlashSlot
         {
@@ -65,24 +67,51 @@ namespace TenTides.VehiclesView
             public Color BaseColor;
         }
 
+        private struct BoomLightSlot
+        {
+            public bool Active;
+            public Light Light;
+            public float BornSec;
+            public float Duration;
+            public float PeakIntensity;
+        }
+
+        [Header("FX Assets (Serialized for Build)")]
+        [SerializeField] private Material smokeMat;
+        [SerializeField] private Material dustMat;
+        [SerializeField] private Material fireMat;
+        [SerializeField] private Material sparkMat;
+        [SerializeField] private Material muzzleStarMat;
+        [SerializeField] private Material shockwaveMat;
+        [SerializeField] private Material debrisLitMat;
+        [SerializeField] private Material tracerMatAsset;
+        [SerializeField] private Mesh debrisMesh;
+
         private readonly FlashSlot[] _flashes = new FlashSlot[MaxFlashes];
         private readonly TracerSlot[] _tracers = new TracerSlot[MaxTracers];
         private readonly MortarShellSlot[] _shells = new MortarShellSlot[MaxMortarShells];
         private readonly BoomSlot[] _booms = new BoomSlot[MaxBooms];
+        private readonly BoomLightSlot[] _boomLights = new BoomLightSlot[MaxBoomLights];
+        private readonly HashSet<int> _hiddenPrimitiveWreckIds = new HashSet<int>();
 
         private int _nextFlash;
         private int _nextTracer;
         private int _nextShell;
         private int _nextBoom;
+        private int _nextBoomLight;
 
         private Transform _flashesRoot;
         private Transform _tracersRoot;
         private Transform _shellsRoot;
         private Transform _boomsRoot;
+        private Transform _lightsRoot;
 
         private GameObject _mortarMarkGo;
-        private ParticleSystem _sparksPs;
+        private ParticleSystem _firePs;
         private ParticleSystem _smokePs;
+        private ParticleSystem _dustPs;
+        private ParticleSystem _sparksPs;
+        private ParticleSystem _debrisPs;
         private ParticleSystem.EmitParams _emitParams;
 
         private readonly List<UnityEngine.Object> _ownedAssets = new List<UnityEngine.Object>();
@@ -92,10 +121,20 @@ namespace TenTides.VehiclesView
         private Material _boomMat;
         private Material _particleMat;
         private Material _markMat;
+        private Material _debrisFallbackMat;
+        private MaterialPropertyBlock _boomMpb;
         private DecalPool _decalPool;
+        private Mesh _quadMesh;
+        private Mesh _debrisMeshRuntime;
         private Mesh _markRingMesh;
         private Mesh _markDotMesh;
+        private VehicleWorld _vehicleWorld;
+        private bool _checkedVehicleWorld;
+        private float _lastWreckEmitSec = -999f;
         private bool _prewarmed;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         public int ActiveFlashCount => CountActiveFlashes();
         public int ActiveTracerCount => CountActiveTracers();
@@ -104,6 +143,9 @@ namespace TenTides.VehiclesView
         public int TotalPooledCount => MaxFlashes + MaxTracers + MaxMortarShells + MaxBooms;
         public float LastWhistleTimeLeft { get; private set; }
         public Vector3 LastWhistleUnityPos { get; private set; }
+        public ParticleSystem FireParticleSystem => _firePs;
+        public ParticleSystem SmokeParticleSystem => _smokePs;
+        public ParticleSystem DebrisParticleSystem => _debrisPs;
 
         private void OnDestroy()
         {
@@ -125,6 +167,8 @@ namespace TenTides.VehiclesView
             _prewarmed = true;
 
             EnsureMaterials();
+            EnsureSharedMeshes();
+            _boomMpb = new MaterialPropertyBlock();
 
             var decalGo = new GameObject("Pool_Scorch");
             decalGo.transform.SetParent(transform, false);
@@ -135,15 +179,19 @@ namespace TenTides.VehiclesView
             _tracersRoot = CreateGroup("Pool_VehicleTracers");
             _shellsRoot = CreateGroup("Pool_MortarShells");
             _boomsRoot = CreateGroup("Pool_VehicleBooms");
+            _lightsRoot = CreateGroup("Pool_VehicleLights");
+
+            Material useFlash = muzzleStarMat != null ? muzzleStarMat : _flashMat;
+            Material useTracer = tracerMatAsset != null ? tracerMatAsset : _tracerMat;
+            Material useShock = shockwaveMat != null ? shockwaveMat : _boomMat;
 
             for (int i = 0; i < MaxFlashes; i++)
             {
-                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                go.name = $"VehFlash_{i}";
-                DestroyCollider(go.GetComponent<Collider>());
+                var go = new GameObject($"VehFlash_{i}");
                 go.transform.SetParent(_flashesRoot, false);
-                var mr = go.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = _flashMat;
+                go.AddComponent<MeshFilter>().sharedMesh = _quadMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = useFlash;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = false;
                 go.SetActive(false);
@@ -159,9 +207,9 @@ namespace TenTides.VehiclesView
                 lr.useWorldSpace = true;
                 lr.shadowCastingMode = ShadowCastingMode.Off;
                 lr.receiveShadows = false;
-                lr.sharedMaterial = _tracerMat;
-                lr.startColor = new Color(1f, 0.9f, 0.55f, 1f);
-                lr.endColor = new Color(1f, 0.65f, 0.2f, 0.1f);
+                lr.sharedMaterial = useTracer;
+                lr.startColor = new Color(1f, 0.92f, 0.62f, 1f);
+                lr.endColor = new Color(1f, 0.62f, 0.18f, 0.08f);
                 go.SetActive(false);
                 _tracers[i].Line = lr;
             }
@@ -182,21 +230,46 @@ namespace TenTides.VehiclesView
 
             for (int i = 0; i < MaxBooms; i++)
             {
-                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                go.name = $"Boom_{i}";
-                DestroyCollider(go.GetComponent<Collider>());
+                // Sóng xung kích trên mặt đất (quad xoay ngang dùng shockwaveMat).
+                var go = new GameObject($"Boom_{i}");
                 go.transform.SetParent(_boomsRoot, false);
-                var mr = go.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = _boomMat;
+                go.AddComponent<MeshFilter>().sharedMesh = _quadMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = useShock;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = false;
+                go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 go.SetActive(false);
                 _booms[i].Go = go;
                 _booms[i].Renderer = mr;
             }
 
-            _sparksPs = CreateParticleSystem("Pool_VehicleSparks", _particleMat, 256, 0.1f, 0.25f, 1.5f);
-            _smokePs = CreateParticleSystem("Pool_VehicleSmoke", _particleMat, 256, 0.45f, 1.6f, 0.25f);
+            for (int i = 0; i < MaxBoomLights; i++)
+            {
+                var go = new GameObject($"BoomLight_{i}");
+                go.transform.SetParent(_lightsRoot, false);
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(1f, 0.62f, 0.24f, 1f);
+                l.range = 32f;
+                l.intensity = 0f;
+                l.shadows = LightShadows.None;
+                go.SetActive(false);
+                _boomLights[i].Light = l;
+            }
+
+            Material useFire = fireMat != null ? fireMat : _particleMat;
+            Material useSmoke = smokeMat != null ? smokeMat : _particleMat;
+            Material useDust = dustMat != null ? dustMat : useSmoke;
+            Material useSpark = sparkMat != null ? sparkMat : _particleMat;
+            Material useDebrisLit = debrisLitMat != null ? debrisLitMat : _debrisFallbackMat;
+
+            _firePs = CreateBillboardPs("Pool_VehicleFire", useFire, 256, 0.8f, 2.8f, -0.35f, drag: 1.6f, gridX: 4, gridY: 4, growEndScale: 1.7f);
+            _smokePs = CreateBillboardPs("Pool_VehicleSmoke", useSmoke, 512, 0.8f, 3.0f, -0.18f, drag: 1.1f, gridX: 4, gridY: 4, growEndScale: 2.6f);
+            _dustPs = CreateBillboardPs("Pool_VehicleDustWave", useDust, 256, 0.9f, 2.2f, 0.05f, drag: 2.6f, gridX: 4, gridY: 4, growEndScale: 2.8f);
+            _sparksPs = CreateStretchedPs("Pool_VehicleSparks", useSpark, 384, 0.04f, 0.12f, 1.5f, lengthScale: 0.45f, velocityScale: 0.05f);
+            _debrisPs = CreateMeshPs("Pool_VehicleDebris", useDebrisLit, _debrisMeshRuntime, 256, 0.08f, 0.22f, 2.4f);
+
             BuildMortarImpactMark();
         }
 
@@ -208,13 +281,14 @@ namespace TenTides.VehiclesView
 
             if (msg.kind == VehicleFxMessage.KindValues.Ricochet)
             {
-                SpawnFlash(uPos, nowSec, scale: 0.42f, duration: 0.09f);
-                EmitBurst(_sparksPs, uPos, Vector3.up, 10, 2.5f, 7f, 0.06f, 0.12f, 0.18f, 0.35f, new Color(1f, 0.82f, 0.45f, 0.95f));
+                SpawnFlash(uPos, nowSec, scale: 0.50f, duration: 0.09f);
+                EmitSparksBurst(uPos, Vector3.up, 16, 4f, 11f, 0.04f, 0.09f, 0.18f, 0.42f, new Color(1f, 0.84f, 0.42f, 1f));
+                EmitFlipbookBurst(_smokePs, uPos, Vector3.up, 4, 0.8f, 2.5f, 0.25f, 0.55f, 0.45f, 0.9f, new Color(0.70f, 0.68f, 0.65f, 0.45f));
             }
             else
             {
-                // Đứt xích: khói bụi quanh dải xích.
-                EmitBurst(_smokePs, uPos, Vector3.up, 12, 1.0f, 3.5f, 0.35f, 0.75f, 0.6f, 1.2f, new Color(0.32f, 0.30f, 0.27f, 0.65f));
+                EmitFlipbookBurst(_smokePs, uPos, Vector3.up, 12, 1.2f, 3.8f, 0.45f, 0.95f, 0.8f, 1.6f, new Color(0.32f, 0.30f, 0.27f, 0.68f));
+                EmitDebrisBurst(uPos, Vector3.up, 6, 2.5f, 6.0f, 0.06f, 0.13f, 0.6f, 1.2f, new Color(0.28f, 0.25f, 0.22f, 1f));
             }
         }
 
@@ -231,8 +305,9 @@ namespace TenTides.VehiclesView
                 return;
             }
 
-            SpawnFlash(uPos, nowSec, scale: 0.55f, duration: 0.12f);
-            EmitBurst(_smokePs, uPos + Vector3.down * 0.5f, Vector3.up, 6, 0.8f, 2.2f, 0.35f, 0.7f, 0.5f, 1.0f, new Color(0.55f, 0.52f, 0.46f, 0.5f));
+            SpawnFlash(uPos, nowSec, scale: 0.65f, duration: 0.12f);
+            EmitFlipbookBurst(_smokePs, uPos + Vector3.down * 0.35f, Vector3.up, 8, 1.0f, 3.2f, 0.45f, 0.95f, 0.7f, 1.4f, new Color(0.58f, 0.55f, 0.50f, 0.58f));
+            EmitSparksBurst(uPos, Vector3.up, 8, 3f, 7f, 0.04f, 0.08f, 0.12f, 0.28f, new Color(1f, 0.75f, 0.35f, 1f));
 
             ref MortarShellSlot s = ref _shells[_nextShell];
             _nextShell = (_nextShell + 1) % MaxMortarShells;
@@ -256,22 +331,78 @@ namespace TenTides.VehiclesView
 
             if (msg.kind == BoomMessage.KindValues.Smoke)
             {
-                EmitBurst(_smokePs, uPos, Vector3.up, 18, 0.6f, 2.8f, 1.2f, 2.4f, 2.2f, 4.0f, new Color(0.65f, 0.65f, 0.65f, 0.55f));
+                EmitFlipbookBurst(_smokePs, uPos + Vector3.up * 0.4f, Vector3.up, 22, 0.8f, 3.2f, 1.3f, 2.5f, 2.8f, 4.8f, new Color(0.76f, 0.78f, 0.80f, 0.62f));
                 return;
             }
 
             if (msg.kind == BoomMessage.KindValues.Flash)
             {
-                SpawnBoomVisual(uPos, nowSec, 3.2f, 0.25f, new Color(1f, 0.98f, 0.85f, 0.9f));
+                SpawnBoomVisual(uPos, nowSec, 3.5f, 0.25f, new Color(1f, 0.98f, 0.88f, 0.9f));
+                SpawnBoomLight(uPos + Vector3.up * 1.2f, nowSec, 0.22f, 38f, 26f, new Color(1f, 0.97f, 0.90f));
+                EmitFlipbookBurst(_smokePs, uPos + Vector3.up * 0.3f, Vector3.up, 6, 1.2f, 3.0f, 0.6f, 1.1f, 1.4f, 2.2f, new Color(0.85f, 0.85f, 0.85f, 0.42f));
+                EmitSparksBurst(uPos + Vector3.up * 0.3f, Vector3.up, 12, 3f, 7f, 0.04f, 0.08f, 0.14f, 0.30f, Color.white);
                 return;
             }
 
             bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
-            float maxR = big ? 5.8f : 3.6f;
-            SpawnBoomVisual(uPos, nowSec, maxR, big ? 0.55f : 0.4f, new Color(1f, 0.52f, 0.14f, 0.85f));
+            float maxR = big ? 6.4f : 4.0f;
+            float scale = big ? 1.35f : 1.0f;
+
+            // 1. Sóng xung kích mặt đất + đèn chớp ngắn.
+            SpawnBoomVisual(uPos + Vector3.up * 0.14f, nowSec, maxR, big ? 0.45f : 0.35f, new Color(1f, 0.75f, 0.42f, 0.85f));
+            SpawnBoomLight(uPos + Vector3.up * 1.6f, nowSec, big ? 0.48f : 0.34f, big ? 48f : 30f, big ? 36f : 24f, new Color(1f, 0.60f, 0.22f));
             if (big) SpawnScorch(uPos, maxR);
-            EmitBurst(_sparksPs, uPos, Vector3.up, big ? 18 : 10, 4f, 12f, 0.10f, 0.24f, 0.25f, 0.45f, new Color(1f, 0.65f, 0.2f, 0.95f));
-            EmitBurst(_smokePs, uPos, Vector3.up, big ? 16 : 9, 1.5f, 5.5f, 0.65f, 1.4f, 0.9f, 1.8f, new Color(0.22f, 0.20f, 0.18f, 0.68f));
+
+            // 2. Quả cầu lửa ngắn nhiều tầng cuộn lên.
+            int fireCount = big ? 10 : 6;
+            for (int i = 0; i < fireCount; i++)
+            {
+                float angle = (i / (float)fireCount) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.3f, 0.3f);
+                float r = i == 0 ? 0f : UnityEngine.Random.Range(0.35f, 1.35f) * scale;
+                Vector3 offset = new Vector3(Mathf.Cos(angle) * r, 0.4f + UnityEngine.Random.Range(0f, 0.9f) * scale, Mathf.Sin(angle) * r);
+                _emitParams.position = uPos + offset;
+                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * r * 1.4f, UnityEngine.Random.Range(2.4f, 5.5f) * scale, Mathf.Sin(angle) * r * 1.4f);
+                _emitParams.startSize = (i == 0 ? 2.2f : UnityEngine.Random.Range(1.2f, 2.0f)) * scale;
+                _emitParams.startLifetime = UnityEngine.Random.Range(0.36f, big ? 0.72f : 0.55f);
+                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+                _emitParams.startColor = new Color(1f, 0.88f, 0.72f, 1f);
+                _firePs?.Emit(_emitParams, 1);
+            }
+
+            // 3. Cột khói đen cuộn bốc cao.
+            int smokeCount = big ? 20 : 12;
+            for (int i = 0; i < smokeCount; i++)
+            {
+                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float r = UnityEngine.Random.Range(0f, 1.1f) * scale;
+                float dark = UnityEngine.Random.Range(0.08f, 0.18f);
+                _emitParams.position = uPos + new Vector3(Mathf.Cos(angle) * r, 0.5f + UnityEngine.Random.Range(0f, 1.4f), Mathf.Sin(angle) * r);
+                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * UnityEngine.Random.Range(0.6f, 2.4f), UnityEngine.Random.Range(3.2f, 6.2f) * scale, Mathf.Sin(angle) * UnityEngine.Random.Range(0.6f, 2.4f));
+                _emitParams.startSize = UnityEngine.Random.Range(1.3f, 2.4f) * scale;
+                _emitParams.startLifetime = UnityEngine.Random.Range(2.0f, big ? 3.8f : 2.9f);
+                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+                _emitParams.startColor = new Color(dark, dark * 0.96f, dark * 0.92f, 0.78f);
+                _smokePs?.Emit(_emitParams, 1);
+            }
+
+            // 4. Sóng bụi toả sát mặt đất.
+            int dustCount = big ? 14 : 9;
+            for (int i = 0; i < dustCount; i++)
+            {
+                float angle = (i / (float)dustCount) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
+                float sp = UnityEngine.Random.Range(5.5f, 10.5f) * scale;
+                _emitParams.position = uPos + new Vector3(Mathf.Cos(angle) * 0.5f, 0.25f, Mathf.Sin(angle) * 0.5f);
+                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * sp, UnityEngine.Random.Range(0.3f, 1.1f), Mathf.Sin(angle) * sp);
+                _emitParams.startSize = UnityEngine.Random.Range(1.0f, 1.7f) * scale;
+                _emitParams.startLifetime = UnityEngine.Random.Range(1.4f, 2.5f);
+                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+                _emitParams.startColor = new Color(0.56f, 0.49f, 0.40f, 0.52f);
+                _dustPs?.Emit(_emitParams, 1);
+            }
+
+            // 5. Tia lửa văng + mảnh vỡ đất đá 3D (GPU instanced).
+            EmitSparksBurst(uPos + Vector3.up * 0.35f, Vector3.up, big ? 28 : 16, 6f, 15f * scale, 0.045f, 0.11f, 0.28f, 0.65f, new Color(1f, 0.72f, 0.24f, 1f));
+            EmitDebrisBurst(uPos + Vector3.up * 0.3f, Vector3.up, big ? 18 : 10, 4.5f, 11.5f * scale, 0.08f, 0.20f, 0.85f, 1.75f, new Color(0.28f, 0.23f, 0.18f, 1f));
         }
 
         public void SpawnFlash(Vector3 uPos, float nowSec, float scale = 0.6f, float duration = 0.08f)
@@ -286,6 +417,13 @@ namespace TenTides.VehiclesView
             slot.Go.transform.position = uPos;
             slot.Go.transform.localScale = Vector3.one * scale;
             slot.Go.SetActive(true);
+
+            // Chớp sáng & khói đầu nòng xe/pháo.
+            if (scale >= 0.55f)
+            {
+                SpawnBoomLight(uPos, nowSec, duration, 18f, 18f, new Color(1f, 0.78f, 0.38f));
+                EmitFlipbookBurst(_smokePs, uPos, Vector3.up, 3, 1.0f, 2.8f, 0.35f, 0.7f, 0.6f, 1.1f, new Color(0.75f, 0.74f, 0.70f, 0.42f));
+            }
         }
 
         public void SpawnTracer(Vector3 uOrigin, Vector3 uEnd, float speed, float width, float nowSec)
@@ -325,6 +463,9 @@ namespace TenTides.VehiclesView
         {
             if (!_prewarmed) return;
 
+            Camera cam = Camera.main;
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
+
             for (int i = 0; i < MaxFlashes; i++)
             {
                 ref FlashSlot f = ref _flashes[i];
@@ -337,7 +478,15 @@ namespace TenTides.VehiclesView
                 }
                 else
                 {
-                    float s = f.BaseScale * (1f + u * 0.6f) * (1f - u * 0.5f);
+                    if (cam != null)
+                    {
+                        Vector3 toCam = camPos - f.Go.transform.position;
+                        if (toCam.sqrMagnitude > 1e-4f)
+                        {
+                            f.Go.transform.rotation = Quaternion.LookRotation(-toCam.normalized) * Quaternion.Euler(0f, 0f, (i * 47f) % 360f);
+                        }
+                    }
+                    float s = f.BaseScale * (1.25f - 0.65f * u);
                     f.Go.transform.localScale = Vector3.one * s;
                 }
             }
@@ -398,13 +547,114 @@ namespace TenTides.VehiclesView
                 else
                 {
                     float ease = 1f - (1f - u) * (1f - u);
-                    float d = Mathf.Max(0.2f, b.MaxRadius * 2f * ease);
-                    b.Go.transform.localScale = new Vector3(d, d * 0.7f, d);
+                    float d = Mathf.Max(0.6f, b.MaxRadius * 2.6f * ease);
+                    b.Go.transform.localScale = new Vector3(d, d, 1f);
+                    if (b.Renderer != null && _boomMpb != null)
+                    {
+                        Color c = b.BaseColor;
+                        c.a = b.BaseColor.a * (1f - u);
+                        _boomMpb.SetColor(BaseColorId, c);
+                        _boomMpb.SetColor(ColorId, c);
+                        b.Renderer.SetPropertyBlock(_boomMpb);
+                    }
+                }
+            }
+
+            for (int i = 0; i < MaxBoomLights; i++)
+            {
+                ref BoomLightSlot l = ref _boomLights[i];
+                if (!l.Active) continue;
+                float age = nowSec - l.BornSec;
+                if (age >= l.Duration)
+                {
+                    l.Active = false;
+                    l.Light.intensity = 0f;
+                    l.Light.gameObject.SetActive(false);
+                }
+                else
+                {
+                    float fade = 1f - age / l.Duration;
+                    l.Light.intensity = l.PeakIntensity * fade * fade;
+                }
+            }
+
+            StepWreckBurningFx(nowSec);
+        }
+
+        private void StepWreckBurningFx(float nowSec)
+        {
+            if (!_checkedVehicleWorld)
+            {
+                _checkedVehicleWorld = true;
+                _vehicleWorld = GetComponent<VehicleWorld>();
+            }
+            if (_vehicleWorld == null) return;
+
+            if (nowSec - _lastWreckEmitSec < 0.09f) return;
+            _lastWreckEmitSec = nowSec;
+
+            foreach (var kv in _vehicleWorld.Entries)
+            {
+                VehicleWorld.VehicleEntry e = kv.Value;
+                if (e?.State == null || e.State.hp > 0 || e.Visuals?.Root == null) continue;
+
+                // Ẩn khối lửa/khói primitive cũ để hiển thị Shuriken fire & smoke đẹp hơn.
+                if (e.Visuals.WreckFireRoot != null)
+                {
+                    int fid = e.Visuals.WreckFireRoot.GetInstanceID();
+                    if (_hiddenPrimitiveWreckIds.Add(fid))
+                    {
+                        Renderer[] rs = e.Visuals.WreckFireRoot.GetComponentsInChildren<Renderer>(true);
+                        for (int r = 0; r < rs.Length; r++)
+                        {
+                            if (rs[r] != null) rs[r].enabled = false;
+                        }
+                    }
+                }
+
+                bool big = e.Kind == "tank";
+                float size = big ? 1.15f : 0.78f;
+                float top = big ? 2.0f : (e.Kind == "jeep" ? 1.3f : 0.9f);
+                Vector3 origin = e.Visuals.Root.transform.position + Vector3.up * top;
+
+                // Lửa bập bùng từ xác xe.
+                if (_firePs != null)
+                {
+                    _emitParams.position = origin + new Vector3(UnityEngine.Random.Range(-0.45f, 0.45f) * size, 0f, UnityEngine.Random.Range(-0.45f, 0.45f) * size);
+                    _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), UnityEngine.Random.Range(1.6f, 3.2f), UnityEngine.Random.Range(-0.35f, 0.35f));
+                    _emitParams.startSize = UnityEngine.Random.Range(0.75f, 1.35f) * size;
+                    _emitParams.startLifetime = UnityEngine.Random.Range(0.35f, 0.65f);
+                    _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+                    _emitParams.startColor = new Color(1f, 0.85f, 0.55f, 0.95f);
+                    _firePs.Emit(_emitParams, 1);
+                }
+
+                // Khói đen đặc bốc lên kéo dài.
+                if (_smokePs != null)
+                {
+                    float dark = UnityEngine.Random.Range(0.08f, 0.16f);
+                    _emitParams.position = origin + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f) * size, 0.4f, UnityEngine.Random.Range(-0.35f, 0.35f) * size);
+                    _emitParams.velocity = new Vector3(0.75f + UnityEngine.Random.Range(-0.3f, 0.3f), UnityEngine.Random.Range(2.4f, 4.2f), 0.45f + UnityEngine.Random.Range(-0.3f, 0.3f));
+                    _emitParams.startSize = UnityEngine.Random.Range(1.0f, 1.75f) * size;
+                    _emitParams.startLifetime = UnityEngine.Random.Range(2.4f, 3.8f);
+                    _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
+                    _emitParams.startColor = new Color(dark, dark * 0.96f, dark * 0.92f, 0.74f);
+                    _smokePs.Emit(_emitParams, 1);
+                }
+
+                // Thỉnh thoảng bắn tàn lửa nhỏ bay lên.
+                if (_sparksPs != null && UnityEngine.Random.value < 0.45f)
+                {
+                    _emitParams.position = origin;
+                    _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-1.2f, 1.8f), UnityEngine.Random.Range(3.2f, 6.0f), UnityEngine.Random.Range(-1.2f, 1.5f));
+                    _emitParams.startSize = UnityEngine.Random.Range(0.03f, 0.06f);
+                    _emitParams.startLifetime = UnityEngine.Random.Range(0.45f, 0.95f);
+                    _emitParams.startColor = new Color(1f, 0.65f, 0.18f, 1f);
+                    _sparksPs.Emit(_emitParams, 1);
                 }
             }
         }
 
-        /// <summary>Vết cháy đen decal trên mặt đất dưới điểm nổ (một tia nhìn xuống mỗi vụ nổ lớn).</summary>
         private void SpawnScorch(Vector3 uPos, float maxRadius)
         {
             if (_decalPool == null || !_decalPool.IsReady) return;
@@ -424,13 +674,29 @@ namespace TenTides.VehiclesView
             slot.MaxRadius = maxRadius;
             slot.BaseColor = color;
             slot.Go.transform.position = uPos;
-            slot.Go.transform.localScale = Vector3.one * 0.4f;
+            slot.Go.transform.localScale = Vector3.one * 0.6f;
             slot.Go.SetActive(true);
         }
 
-        private void EmitBurst(ParticleSystem ps, Vector3 uPos, Vector3 dir, int count, float minSpeed, float maxSpeed, float minSize, float maxSize, float minLife, float maxLife, Color color)
+        private void SpawnBoomLight(Vector3 uPos, float nowSec, float duration, float peakIntensity, float range, Color color)
+        {
+            ref BoomLightSlot slot = ref _boomLights[_nextBoomLight];
+            _nextBoomLight = (_nextBoomLight + 1) % MaxBoomLights;
+            slot.Active = true;
+            slot.BornSec = nowSec;
+            slot.Duration = Mathf.Max(0.05f, duration);
+            slot.PeakIntensity = peakIntensity;
+            slot.Light.color = color;
+            slot.Light.range = range;
+            slot.Light.intensity = peakIntensity;
+            slot.Light.transform.position = uPos;
+            slot.Light.gameObject.SetActive(true);
+        }
+
+        private void EmitFlipbookBurst(ParticleSystem ps, Vector3 uPos, Vector3 dir, int count, float minSpeed, float maxSpeed, float minSize, float maxSize, float minLife, float maxLife, Color color)
         {
             if (ps == null) return;
+            if (!ps.isPlaying) ps.Play(false);
             for (int i = 0; i < count; i++)
             {
                 Vector3 vel = (dir + UnityEngine.Random.insideUnitSphere * 0.85f).normalized * UnityEngine.Random.Range(minSpeed, maxSpeed);
@@ -438,8 +704,43 @@ namespace TenTides.VehiclesView
                 _emitParams.velocity = vel;
                 _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
                 _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
+                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
                 _emitParams.startColor = color;
                 ps.Emit(_emitParams, 1);
+            }
+        }
+
+        private void EmitSparksBurst(Vector3 uPos, Vector3 dir, int count, float minSpeed, float maxSpeed, float minSize, float maxSize, float minLife, float maxLife, Color color)
+        {
+            if (_sparksPs == null) return;
+            if (!_sparksPs.isPlaying) _sparksPs.Play(false);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 vel = (dir * 0.6f + UnityEngine.Random.insideUnitSphere).normalized * UnityEngine.Random.Range(minSpeed, maxSpeed);
+                _emitParams.position = uPos;
+                _emitParams.velocity = vel;
+                _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
+                _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
+                _emitParams.startColor = color;
+                _sparksPs.Emit(_emitParams, 1);
+            }
+        }
+
+        private void EmitDebrisBurst(Vector3 uPos, Vector3 dir, int count, float minSpeed, float maxSpeed, float minSize, float maxSize, float minLife, float maxLife, Color baseColor)
+        {
+            if (_debrisPs == null) return;
+            if (!_debrisPs.isPlaying) _debrisPs.Play(false);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 vel = (dir * 0.9f + UnityEngine.Random.insideUnitSphere * 0.75f).normalized * UnityEngine.Random.Range(minSpeed, maxSpeed);
+                float shade = UnityEngine.Random.Range(0.75f, 1.15f);
+                _emitParams.position = uPos;
+                _emitParams.velocity = vel;
+                _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
+                _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
+                _emitParams.rotation3D = new Vector3(UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f));
+                _emitParams.startColor = new Color(baseColor.r * shade, baseColor.g * shade, baseColor.b * shade, 1f);
+                _debrisPs.Emit(_emitParams, 1);
             }
         }
 
@@ -506,14 +807,14 @@ namespace TenTides.VehiclesView
             return go.transform;
         }
 
-        private ParticleSystem CreateParticleSystem(string name, Material mat, int maxParticles, float minSize, float maxSize, float gravity)
+        private ParticleSystem CreateBillboardPs(string name, Material mat, int maxParticles, float minSize, float maxSize, float gravity, float drag, int gridX, int gridY, float growEndScale)
         {
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.playOnAwake = false;
-            main.loop = false;
+            main.loop = true;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = maxParticles;
             main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
@@ -524,10 +825,140 @@ namespace TenTides.VehiclesView
             var shape = ps.shape;
             shape.enabled = false;
 
+            if (drag > 0f)
+            {
+                var limitVel = ps.limitVelocityOverLifetime;
+                limitVel.enabled = true;
+                limitVel.dampen = Mathf.Clamp01(drag * 0.08f);
+                limitVel.limit = 16f;
+                limitVel.drag = drag;
+            }
+
+            if (gridX > 1 || gridY > 1)
+            {
+                var texSheet = ps.textureSheetAnimation;
+                texSheet.enabled = true;
+                texSheet.mode = ParticleSystemAnimationMode.Grid;
+                texSheet.numTilesX = gridX;
+                texSheet.numTilesY = gridY;
+                texSheet.animation = ParticleSystemAnimationType.WholeSheet;
+                texSheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 1f);
+            }
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.72f, 1f, growEndScale));
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(1f, 0.14f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+
             var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
             psr.sharedMaterial = mat;
             psr.shadowCastingMode = ShadowCastingMode.Off;
             psr.receiveShadows = false;
+            if (gridX > 1 || gridY > 1)
+            {
+                psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+                {
+                    ParticleSystemVertexStream.Position,
+                    ParticleSystemVertexStream.Normal,
+                    ParticleSystemVertexStream.Color,
+                    ParticleSystemVertexStream.UV,
+                    ParticleSystemVertexStream.UV2,
+                    ParticleSystemVertexStream.AnimBlend
+                });
+            }
+            ps.Clear(false);
+            ps.Play(false);
+            return ps;
+        }
+
+        private ParticleSystem CreateStretchedPs(string name, Material mat, int maxParticles, float minSize, float maxSize, float gravity, float lengthScale, float velocityScale)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = maxParticles;
+            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+            main.gravityModifier = gravity;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Stretch;
+            psr.lengthScale = lengthScale;
+            psr.velocityScale = velocityScale;
+            psr.sharedMaterial = mat;
+            psr.shadowCastingMode = ShadowCastingMode.Off;
+            psr.receiveShadows = false;
+            ps.Clear(false);
+            ps.Play(false);
+            return ps;
+        }
+
+        private ParticleSystem CreateMeshPs(string name, Material mat, Mesh mesh, int maxParticles, float minSize, float maxSize, float gravity)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = maxParticles;
+            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+            main.gravityModifier = gravity;
+            main.startRotation3D = true;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.separateAxes = true;
+            rot.x = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            rot.y = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            rot.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
+
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f),
+                new Keyframe(0.75f, 1f),
+                new Keyframe(1f, 0f)));
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Mesh;
+            psr.mesh = mesh;
+            psr.enableGPUInstancing = true;
+            psr.sharedMaterial = mat;
+            psr.shadowCastingMode = ShadowCastingMode.Off;
+            psr.receiveShadows = false;
+            ps.Clear(false);
+            ps.Play(false);
             return ps;
         }
 
@@ -535,18 +966,41 @@ namespace TenTides.VehiclesView
         {
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
             Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? unlit;
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? unlit;
 
-            _flashMat = CreateTransparentMat("VehFx_Flash", unlit, new Color(1f, 0.85f, 0.35f, 0.9f));
-            _tracerMat = CreateTransparentMat("VehFx_Tracer", unlit, new Color(1f, 0.9f, 0.55f, 0.95f));
+            _flashMat = CreateTransparentMat("VehFx_Flash", particleShader, new Color(1f, 0.85f, 0.35f, 0.9f));
+            _tracerMat = CreateTransparentMat("VehFx_Tracer", particleShader, new Color(1f, 0.9f, 0.55f, 0.95f));
             _shellMat = CreateOpaqueMat("VehFx_MortarShell", unlit, new Color(0.23f, 0.24f, 0.21f, 1f));
-            _boomMat = CreateTransparentMat("VehFx_Boom", unlit, new Color(1f, 0.52f, 0.14f, 0.72f));
+            _boomMat = CreateTransparentMat("VehFx_Boom", particleShader, new Color(1f, 0.52f, 0.14f, 0.72f));
             _particleMat = CreateTransparentMat("VehFx_Particles", particleShader, Color.white);
             _markMat = CreateTransparentMat("VehFx_MortarMark", unlit, new Color(1f, 0.35f, 0.24f, 0.75f));
+            _debrisFallbackMat = CreateOpaqueMat("VehFx_Debris", litShader, Color.white);
+        }
+
+        private void EnsureSharedMeshes()
+        {
+            if (_quadMesh == null)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                _quadMesh = q.GetComponent<MeshFilter>().sharedMesh;
+                DestroyImmediate(q);
+            }
+            if (debrisMesh != null)
+            {
+                _debrisMeshRuntime = debrisMesh;
+            }
+            else if (_debrisMeshRuntime == null)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _debrisMeshRuntime = Instantiate(c.GetComponent<MeshFilter>().sharedMesh);
+                _ownedAssets.Add(_debrisMeshRuntime);
+                DestroyImmediate(c);
+            }
         }
 
         private Material CreateOpaqueMat(string name, Shader shader, Color color)
         {
-            var mat = new Material(shader) { name = name };
+            var mat = new Material(shader) { name = name, enableInstancing = true };
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             else mat.color = color;
             _ownedAssets.Add(mat);
@@ -555,7 +1009,7 @@ namespace TenTides.VehiclesView
 
         private Material CreateTransparentMat(string name, Shader shader, Color color)
         {
-            var mat = new Material(shader) { name = name };
+            var mat = new Material(shader) { name = name, enableInstancing = true };
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
             if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -576,32 +1030,9 @@ namespace TenTides.VehiclesView
             DestroyImmediate(col);
         }
 
-        private int CountActiveFlashes()
-        {
-            int c = 0;
-            for (int i = 0; i < MaxFlashes; i++) if (_flashes[i].Active) c++;
-            return c;
-        }
-
-        private int CountActiveTracers()
-        {
-            int c = 0;
-            for (int i = 0; i < MaxTracers; i++) if (_tracers[i].Active) c++;
-            return c;
-        }
-
-        private int CountActiveShells()
-        {
-            int c = 0;
-            for (int i = 0; i < MaxMortarShells; i++) if (_shells[i].Active) c++;
-            return c;
-        }
-
-        private int CountActiveBooms()
-        {
-            int c = 0;
-            for (int i = 0; i < MaxBooms; i++) if (_booms[i].Active) c++;
-            return c;
-        }
+        private int CountActiveFlashes() { int c = 0; for (int i = 0; i < MaxFlashes; i++) if (_flashes[i].Active) c++; return c; }
+        private int CountActiveTracers() { int c = 0; for (int i = 0; i < MaxTracers; i++) if (_tracers[i].Active) c++; return c; }
+        private int CountActiveShells() { int c = 0; for (int i = 0; i < MaxMortarShells; i++) if (_shells[i].Active) c++; return c; }
+        private int CountActiveBooms() { int c = 0; for (int i = 0; i < MaxBooms; i++) if (_booms[i].Active) c++; return c; }
     }
 }

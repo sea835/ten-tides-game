@@ -1,0 +1,29 @@
+{
+    "name": "TenTides.Tests.EditMode.Settings",
+    "rootNamespace": "TenTides.Tests.EditMode.Settings",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Settings",
+        "TenTides.Input",
+        "TenTides.Audio",
+        "TenTides.UI",
+        "TenTides.UI.Settings",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

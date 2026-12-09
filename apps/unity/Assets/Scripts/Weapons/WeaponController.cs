@@ -660,10 +660,8 @@ namespace TenTides.Weapons
                 ? viewModel.WorldMuzzlePos
                 : muzzleWeb;
 
-            if (!_stance.FirstPerson && !eff.Flashless)
-            {
-                fxPool.SpawnWorldFlash(muzzleWeb, nowSec);
-            }
+            Vector3 muzzleDir = mainCamera != null ? mainCamera.transform.forward : Vector3.forward;
+            fxPool.SpawnMuzzleFx(tracerFrom, muzzleDir, def.Class, _stance.FirstPerson, eff.Flashless, nowSec);
 
             float lead = _stance.Aiming ? 9f : 0f;
             if (def.Explosive == null)
@@ -693,12 +691,7 @@ namespace TenTides.Weapons
 
                     if (!hitPerson)
                     {
-                        Vector3 segDir = (endUnity - muzzleWeb).normalized;
-                        if (Physics.Raycast(endUnity - segDir * 0.2f, segDir, out RaycastHit surfHit, 0.5f, _shotWorld.WorldMask, QueryTriggerInteraction.Ignore))
-                        {
-                            fxPool.SpawnDecal(surfHit.point, surfHit.normal, def.Class == "sniper" ? 0.16f : 0.12f, BulletDecalFor(surfHit.collider));
-                            fxPool.SpawnImpactSparks(surfHit.point, surfHit.normal, 4);
-                        }
+                        SpawnSurfaceImpactAndAudio(muzzleWeb, endUnity, def.Class == "sniper" ? 0.16f : 0.12f, playAudio: Application.isPlaying);
                     }
                 }
             }
@@ -777,10 +770,6 @@ namespace TenTides.Weapons
 
             float nowSec = Time.realtimeSinceStartup;
             Vector3 origin = new Vector3((float)-m.o[0], (float)m.o[1], (float)m.o[2]);
-            if (m.s == 0)
-            {
-                fxPool.SpawnWorldFlash(origin, nowSec);
-            }
 
             float speed = 900f;
             Boost? boost = null;
@@ -791,7 +780,21 @@ namespace TenTides.Weapons
                 boost = wd.Boost;
             }
 
+            Vector3 shotFwd = Vector3.forward;
+            if (m.e.Length > 0 && m.e[0] != null && m.e[0].Length >= 3)
+            {
+                Vector3 firstEnd = new Vector3((float)-m.e[0][0], (float)m.e[0][1], (float)m.e[0][2]);
+                Vector3 d = firstEnd - origin;
+                if (d.sqrMagnitude > 1e-4f) shotFwd = d.normalized;
+            }
+            fxPool.SpawnMuzzleFx(origin, shotFwd, wd != null ? wd.Class : "ar", firstPerson: false, flashless: m.s != 0, nowSec);
+
             if (Application.isPlaying) AudioEngine.Instance?.PlayGunshot(m.w, origin, isLocal: false, suppressed: m.s != 0, weaponClass: wd != null ? wd.Class : null);
+
+            Vector3 listenerPos = AudioEngine.Instance != null
+                ? AudioEngine.Instance.ListenerPosition
+                : (mainCamera != null ? mainCamera.transform.position : Vector3.zero);
+            bool whizzed = false;
 
             for (int i = 0; i < m.e.Length; i++)
             {
@@ -799,7 +802,118 @@ namespace TenTides.Weapons
                 if (ep == null || ep.Length < 3) continue;
                 Vector3 end = new Vector3((float)-ep[0], (float)ep[1], (float)ep[2]);
                 fxPool.SpawnTracer(origin, end, speed, nowSec, mine: false, boost);
+
+                if (!whizzed && TryComputeWhiz(origin, end, listenerPos, speed, m.s != 0, out Vector3 closest, out float miss, out float crackDelay))
+                {
+                    if (Application.isPlaying)
+                    {
+                        AudioEngine.Instance?.PlayBulletWhiz(closest, miss, crackDelay, supersonic: true);
+                    }
+                    whizzed = true;
+                }
+
+                float endDist = Vector3.Distance(end, listenerPos);
+                if (endDist > 0.9f && endDist < 140f)
+                {
+                    SpawnSurfaceImpactAndAudio(origin, end, wd != null && wd.Class == "sniper" ? 0.16f : 0.12f, playAudio: Application.isPlaying);
+                }
             }
+        }
+
+        private void SpawnSurfaceImpactAndAudio(Vector3 origin, Vector3 endUnity, float decalSize, bool playAudio)
+        {
+            if (TryGetWaterHit(origin, endUnity, out Vector3 waterPoint))
+            {
+                fxPool.SpawnSurfaceImpact(waterPoint, Vector3.up, WeaponImpactSurface.Water);
+                if (playAudio) AudioEngine.Instance?.PlayImpact(waterPoint, "impact_water");
+                return;
+            }
+
+            Vector3 segDir = (endUnity - origin).normalized;
+            if (segDir.sqrMagnitude > 1e-6f &&
+                Physics.Raycast(endUnity - segDir * 0.25f, segDir, out RaycastHit surfHit, 0.55f, _shotWorld.WorldMask, QueryTriggerInteraction.Ignore))
+            {
+                DecalKind decalKind = BulletDecalFor(surfHit.collider);
+                fxPool.SpawnDecal(surfHit.point, surfHit.normal, decalSize, decalKind);
+                WeaponImpactSurface surf = WeaponFxPool.SurfaceForDecal(decalKind);
+                fxPool.SpawnSurfaceImpact(surfHit.point, surfHit.normal, surf);
+                if (playAudio) AudioEngine.Instance?.PlayImpact(surfHit.point, WeaponFxPool.AudioGroupForSurface(surf));
+            }
+        }
+
+        private bool TryGetWaterHit(Vector3 origin, Vector3 end, out Vector3 waterPoint)
+        {
+            LoadedMap map = roomMapLoader != null ? roomMapLoader.CurrentMap : null;
+            if (map != null && map.WaterObject != null && map.Meta != null)
+            {
+                float seaLevel = map.Meta.seaLevel;
+                if (origin.y > seaLevel + 0.02f && end.y <= seaLevel + 0.05f && origin.y > end.y + 1e-4f)
+                {
+                    float t = Mathf.Clamp01((seaLevel - origin.y) / (end.y - origin.y));
+                    waterPoint = Vector3.Lerp(origin, end, t);
+                    return true;
+                }
+            }
+            waterPoint = default;
+            return false;
+        }
+
+        public static bool ComputeBulletApproach(
+            Vector3 origin,
+            Vector3 end,
+            Vector3 listenerPos,
+            out Vector3 closestPoint,
+            out float along,
+            out float missDistance,
+            out float length)
+        {
+            Vector3 seg = end - origin;
+            length = seg.magnitude;
+            if (length <= 1e-4f)
+            {
+                closestPoint = origin;
+                along = 0f;
+                missDistance = Vector3.Distance(origin, listenerPos);
+                return false;
+            }
+
+            Vector3 dir = seg / length;
+            along = Mathf.Clamp(Vector3.Dot(listenerPos - origin, dir), 0f, length);
+            closestPoint = origin + dir * along;
+            missDistance = Vector3.Distance(closestPoint, listenerPos);
+            return true;
+        }
+
+        public static bool TryComputeWhiz(
+            Vector3 origin,
+            Vector3 end,
+            Vector3 listenerPos,
+            float bulletSpeed,
+            bool suppressed,
+            out Vector3 closestPoint,
+            out float missDistance,
+            out float crackDelay)
+        {
+            crackDelay = 0f;
+            if (!ComputeBulletApproach(origin, end, listenerPos, out closestPoint, out float along, out missDistance, out float len))
+            {
+                return false;
+            }
+
+            bool supersonic = bulletSpeed > AudioMath.SpeedOfSound && !suppressed;
+            bool intoMe = Vector3.Distance(end, listenerPos) < 0.9f;
+            bool passes = along < len - 0.5f;
+            if (!supersonic || intoMe || !passes || along <= 4f || missDistance > 12f)
+            {
+                return false;
+            }
+
+            float shooterDist = Vector3.Distance(origin, listenerPos);
+            float reportDelay = Mathf.Min(1.1f, shooterDist / AudioMath.SpeedOfSound);
+            crackDelay = Mathf.Min(
+                along / Mathf.Max(1f, bulletSpeed) + missDistance / AudioMath.SpeedOfSound,
+                Mathf.Max(0f, reportDelay - 0.02f));
+            return true;
         }
 
         private void HandleServerRejected(RejectedMessage m)

@@ -1,0 +1,19 @@
+{
+    "name": "TenTides.UI.Settings",
+    "rootNamespace": "TenTides.UI.Settings",
+    "references": [
+        "TenTides.Settings",
+        "TenTides.Input",
+        "TenTides.Audio",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

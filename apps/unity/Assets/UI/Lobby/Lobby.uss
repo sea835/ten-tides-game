@@ -141,6 +141,11 @@ Label {
     border-color: rgba(255, 154, 146, 0.45);
 }
 
+.lb-btn.lb-top-btn {
+    margin-top: 0;
+    margin-right: 8px;
+}
+
 .lb-btn.big {
     height: 44px;
     margin-top: 0;

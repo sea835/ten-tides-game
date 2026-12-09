@@ -131,6 +131,7 @@ namespace TenTides.Player
             if (_input == null)
             {
                 _input = new TenTidesInput();
+                InputRebindStore.ApplySavedOverrides(_input);
             }
             _input.Player.Enable();
 
