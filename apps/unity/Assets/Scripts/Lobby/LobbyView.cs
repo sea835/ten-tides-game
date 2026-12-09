@@ -377,7 +377,7 @@ namespace TenTides.Lobby
             {
                 Debug.LogWarning($"[Lobby] vào phòng lỗi: {NetLog.Scrub(e.Message)}");
                 _entryStatus.text = "";
-                _entryError.text = LobbyRules.ErrorText(e.Message);
+                _entryError.text = LobbyRules.ErrorText(JoinErrorText.CodeOf(e), e.Message);
             }
             finally
             {

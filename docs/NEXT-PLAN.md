@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~04:20 (Claude tạm dừng, Kiro làm orchestrator; wave E gộp xong, chờ commit)
+## E. Trạng thái bàn giao — 2026-12-10 ~04:50 (Claude tạm dừng, Kiro làm orchestrator; wave F gộp xong, chờ commit)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -354,7 +354,7 @@ Base `80b1220` (= HEAD `8339f90`, cây sạch). 5 agent, gộp bằng `merge_wt.
 - Cổng sau gộp: EditMode 1310/1310 (trước 1270), Core 580 (577), ns2.1 OK, typecheck OK, pnpm 779/1 skip (763/1), generate --check 237 OK,
   check-strings 1096 khoá (862), vector protocol/netSlack + `messages:unity` sinh lại giống hệt. Trận thật bão/đêm: vào trận, HUD en đúng.
 
-### E-2c. Wave E — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~03:50–04:20)
+### E-2c. Wave E — đã commit `7edfc73` (Kiro orchestrator, 10/12 ~03:50–04:20)
 Base `0c2dd78` (= HEAD `9115207`, cây sạch). 2 agent sonnet-5.5, gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh `oc/*` đã gỡ.
 Patch + log: `~/tt-work/orch/wave-e/<tên>.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-e.md`.
 - **loc-3:** `HeliController` (gợi ý lên trực thăng, phím phi công/xạ thủ/hành khách, tên camera), `AirGeometry.HeliSeatName(i)`,
@@ -371,9 +371,22 @@ Patch + log: `~/tt-work/orch/wave-e/<tên>.patch|.out.txt`. Báo cáo: `~/tt-wor
 - Cổng sau gộp: EditMode 1335/1335 (trước 1310), Core 580, ns2.1 OK, typecheck OK, pnpm 785/1 skip (779/1), check-strings 1118 khoá (1096),
   `messages:unity`/`messages:unity:server`/vector serverMessages sinh lại giống hệt. Trận thật bão/đêm (server cũ cổng 2567): vào trận, HUD en, console 0 lỗi.
 
+### E-2d. Wave F — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~04:25–04:50)
+Base `fd83797` (= HEAD `7edfc73`, cây sạch). 1 agent sonnet-5.5 (credit gần ngưỡng 55%), gộp bằng `merge_wt.sh` không xung đột; worktree + nhánh đã gỡ.
+Patch + log: `~/tt-work/orch/wave-f/join-err.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-f.md`.
+- **join-err:** `apps/server/src/battle/joinErrors.ts` (`JOIN_ERRORS`, `joinError()` → `ServerError(num, message vi)`): 4230 `room.kicked`,
+  4231 `room.full` (onAuth), 4232 `room.noCode` (uniqueRoomCode). Dải 4230–4249 cho lỗi vào phòng; test kiểm không trùng mã Colyseus/4021.
+  Client `Net/JoinErrorText.cs`: `CodeOf(Exception)` đọc `MatchMakeException.Code` (cả Inner/Aggregate) → mã chuỗi → khoá `server.<code>`
+  (qua `RejectedText.KeyOf`). `LobbyRules.ErrorText(code, message)`; nhánh cuối `Loc.Tr(m)` thay vì trả nguyên câu vi. `LobbyView.cs:380` truyền mã.
+  Test: 6 vitest (`joinErrors.test.ts` có vòng qua mạng thật, `joinErrorsNoCode.test.ts`), 12 EditMode (`Tests/EditMode/Lobby/JoinErrTests.cs`).
+- Orchestrator khi gộp: nhập `pending/join-err.csv` (3 dòng), xoá pending, sửa số dòng nguồn `lobby.err.noServer/generic` (→ LobbyRules.cs:160/161),
+  dựng lại `LocalizationTable.asset`.
+- Cổng sau gộp: EditMode 1347/1347 (trước 1335), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip (785/1), check-strings 1121 khoá (1118).
+  Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-f/live_storm_night.png`.
+
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
-- Chuỗi còn tiếng Việt khi en (sau wave E): lỗi vào phòng `throw new Error` (`BattleRoom.ts` ~685/687/2057; "Không tạo được mã phòng mới"
-  chưa dịch), `IslandRoom.ts:788` (chế độ bỏ). Tên bot là tên riêng tiếng Việt (giữ).
+- Chuỗi còn tiếng Việt khi en (sau wave F): chỉ `IslandRoom.ts` (chế độ bỏ). Lỗi vào phòng có mã từ wave F nhưng CHƯA thử qua trận thật
+  (kick rồi vào lại bằng mã, người thứ 7) vì server cổng 2567 là tiến trình cũ. Tên bot là tên riêng tiếng Việt (giữ).
 - Server trận thật chạy cổng 2567 là tiến trình có từ trước (không do orchestrator mở) nên CHƯA chạy code server mới (`t` của wave D, `code`
   của wave E) — cần khởi động lại server rồi bắn thử ở `-netsim p150/p200`, thử mua khi hết tiền / gọi UAV 2 lần ở en. Client gửi `t` được server cũ bỏ qua (zod bỏ khoá lạ), trận vẫn chạy.
 - Khói mới chưa xem trong trận (lựu đạn khói ngược sáng, sập nhà, khói xác xe/máy bay, cột pháo kích, mức Thấp). Khói xác máy bay (wave E)
@@ -385,12 +398,14 @@ Patch + log: `~/tt-work/orch/wave-e/<tên>.patch|.out.txt`. Báo cáo: `~/tt-wor
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
 
-### E-4. Hàng đợi — wave F (chỉ bắt đầu khi wave E đã commit; credit Kiro 53,6% lúc gộp xong, ≥55% thì KHÔNG chạy agent mới)
+### E-4. Hàng đợi — wave G (chỉ bắt đầu khi wave F đã commit; credit Kiro 54,0% lúc gộp wave F xong, ≥55% thì KHÔNG chạy agent mới)
 Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
 1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
 2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7, B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
-3. Nhỏ: mã lỗi cho lỗi vào phòng (E-3); gom helper khói xác.
+3. Nhỏ: gom helper khói xác (mã lỗi vào phòng xong ở wave F).
 4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
+
+- (Claude, 10/12 sau wave F) Mưa bão: giọt mưa sát camera vẽ thành vệt trắng rất to/sáng (ảnh trận thật) — giảm kích thước/độ sáng hạt gần camera hoặc fade theo khoảng cách gần.
 
 ### E-5. Cần chủ dự án
 Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;

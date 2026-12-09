@@ -1180,11 +1180,11 @@ MonoBehaviour:
     vi: "Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c t\u1EDBi server. Server \u0111\xE3
       ch\u1EA1y ch\u01B0a?"
     en: Cannot reach the server. Is it running?
-    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:147
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:160
   - key: lobby.err.generic
     vi: "C\xF3 l\u1ED7i, th\u1EED l\u1EA1i sau."
     en: Something went wrong. Try again later.
-    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:148
+    source: apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:161
   - key: lobby.err.nameLength
     vi: "T\xEAn ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 20 k\xFD t\u1EF1."
     en: Name must be 1 to 20 characters.
@@ -4718,3 +4718,15 @@ MonoBehaviour:
     vi: "Kh\xF4ng c\xF3 ch\u1ED7 tr\u1ED1ng \u0111\u1EC3 th\u1EA3 d\xF9 \u1EDF \u0111\xF3."
     en: No clear space to parachute a drop there.
     source: apps/server/src/battle/rejects.ts:21
+  - key: server.room.kicked
+    vi: "Ch\u1EE7 ph\xF2ng \u0111\xE3 m\u1EDDi b\u1EA1n ra kh\u1ECFi ph\xF2ng n\xE0y."
+    en: The host has removed you from this room.
+    source: apps/server/src/battle/joinErrors.ts:13
+  - key: server.room.full
+    vi: "Ph\xF2ng \u0111\xE3 \u0111\u1EE7 ng\u01B0\u1EDDi."
+    en: The room is full.
+    source: apps/server/src/battle/joinErrors.ts:14
+  - key: server.room.noCode
+    vi: "Kh\xF4ng t\u1EA1o \u0111\u01B0\u1EE3c m\xE3 ph\xF2ng m\u1EDBi"
+    en: Could not create a new room code.
+    source: apps/server/src/battle/joinErrors.ts:15

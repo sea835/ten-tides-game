@@ -144,13 +144,21 @@ namespace TenTides.Lobby
         }
 
         /// <summary>Lỗi vào phòng thành câu dễ hiểu (như describeJoinError bên web).</summary>
-        public static string ErrorText(string message)
+        public static string ErrorText(string message) => ErrorText(null, message);
+
+        /// <summary>
+        /// Như <see cref="ErrorText(string)"/> nhưng ưu tiên mã lỗi server (<c>room.kicked</c>, ... xem <c>JoinErrorText</c>): có mã và bảng có khoá
+        /// <c>server.&lt;code&gt;</c> thì dùng chuỗi đó. Không có mã thì xét message như cũ; message tiếng Việt của server được dịch qua bảng vi→en.
+        /// </summary>
+        public static string ErrorText(string code, string message)
         {
+            string coded = TenTides.Net.JoinErrorText.Resolve(code);
+            if (coded != null) return coded;
             string m = message ?? "";
             if (Has(m, "not found", "invalid")) return Loc.Tr("Không tìm thấy phòng với mã này.");
             if (Has(m, "full", "locked")) return Loc.Tr("Phòng đã đủ người hoặc ván đã bắt đầu.");
             if (Has(m, "connect", "network", "refused", "timed out", "timeout")) return Loc.Tr("Không kết nối được tới server. Server đã chạy chưa?");
-            return string.IsNullOrEmpty(m) ? Loc.Tr("Có lỗi, thử lại sau.") : m;
+            return string.IsNullOrEmpty(m) ? Loc.Tr("Có lỗi, thử lại sau.") : Loc.Tr(m);
         }
 
         // Gói cấu hình: chỉ đặt đúng một trường, như CommandCenter bên web (server giữ các trường còn lại).

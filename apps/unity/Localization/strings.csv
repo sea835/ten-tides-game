@@ -285,8 +285,8 @@ lobby.map.elAlamein,Sa Mạc El Alamein,Sa Mạc El Alamein,apps/unity/Assets/Sc
 lobby.map.phaDin,Sống Núi Pha Đin,Sống Núi Pha Đin,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:127
 lobby.err.notFound,Không tìm thấy phòng với mã này.,Room not found for this code.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:145
 lobby.err.full,Phòng đã đủ người hoặc ván đã bắt đầu.,Room is full or the match has started.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:146
-lobby.err.noServer,Không kết nối được tới server. Server đã chạy chưa?,Cannot reach the server. Is it running?,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:147
-lobby.err.generic,"Có lỗi, thử lại sau.",Something went wrong. Try again later.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:148
+lobby.err.noServer,Không kết nối được tới server. Server đã chạy chưa?,Cannot reach the server. Is it running?,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:160
+lobby.err.generic,"Có lỗi, thử lại sau.",Something went wrong. Try again later.,apps/unity/Assets/Scripts/Lobby/LobbyRules.cs:161
 lobby.err.nameLength,Tên phải từ 1 đến 20 ký tự.,Name must be 1 to 20 characters.,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:210
 lobby.room.creating,Đang tạo phòng...,Creating room...,apps/unity/Assets/Scripts/Lobby/LobbyView.cs:217
 lobby.err.codeFormat,"Mã phòng gồm 4 ký tự (chữ và số, không có O, 0, I, 1, L).","Room code is 4 characters (letters and digits; no O, 0, I, 1 or L).",apps/unity/Assets/Scripts/Lobby/LobbyView.cs:225
@@ -1117,3 +1117,6 @@ server.streak.uavActive,UAV của phe mình đang bay.,Your team already has a U
 server.streak.tooClose,Quá gần vị trí của mình (tối thiểu {0} m).,Too close to your own position (minimum {0} m).,apps/server/src/battle/rejects.ts:19
 server.streak.dropTooFar,Chỗ thả quá xa (tối đa {0} m).,Drop point is too far (maximum {0} m).,apps/server/src/battle/rejects.ts:20
 server.streak.noDropSpace,Không có chỗ trống để thả dù ở đó.,No clear space to parachute a drop there.,apps/server/src/battle/rejects.ts:21
+server.room.kicked,Chủ phòng đã mời bạn ra khỏi phòng này.,The host has removed you from this room.,apps/server/src/battle/joinErrors.ts:13
+server.room.full,Phòng đã đủ người.,The room is full.,apps/server/src/battle/joinErrors.ts:14
+server.room.noCode,Không tạo được mã phòng mới,Could not create a new room code.,apps/server/src/battle/joinErrors.ts:15

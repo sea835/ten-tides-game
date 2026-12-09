@@ -4,6 +4,7 @@ import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessa
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
+import { JOIN_ERRORS, joinError } from "./joinErrors.ts";
 import { rejection, REJECTS, type RejectDef } from "./rejects.ts";
 import { Gadgets, SANDBAG_SLOTS } from "./gadgets.ts";
 import {
@@ -683,9 +684,9 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const auth = JoinOptions.parse(options);
     // Có phiên đăng nhập hợp lệ thì gắn với tài khoản (id u<id>, tên tài khoản, skin), không thì là khách như cũ.
     const { playerId, name, skins, progress } = await resolveIdentity(auth);
-    if (this.kicked.has(playerId)) throw new Error("Chủ phòng đã mời bạn ra khỏi phòng này.");
+    if (this.kicked.has(playerId)) throw joinError(JOIN_ERRORS.kicked);
     const humans = [...this.state.players.values()].filter((p) => !p.bot).length;
-    if (!this.state.players.has(playerId) && humans >= MAX_PLAYERS) throw new Error("Phòng đã đủ người.");
+    if (!this.state.players.has(playerId) && humans >= MAX_PLAYERS) throw joinError(JOIN_ERRORS.full);
     return { name, playerId, skins, progress };
   }
 
@@ -2055,7 +2056,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const code = randomRoomCode();
       if (!(await matchMaker.getRoomById(code))) return code;
     }
-    throw new Error("Không tạo được mã phòng mới");
+    throw joinError(JOIN_ERRORS.noCode);
   }
 }
 
