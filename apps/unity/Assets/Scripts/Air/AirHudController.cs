@@ -2,9 +2,9 @@ using System;
 using TenTides.Core.Air;
 using UnityEngine;
 using UnityEngine.UIElements;
+using TenTides.Localization;
 #if UNITY_EDITOR
 using UnityEditor;
-using TenTides.Localization;
 #endif
 
 namespace TenTides.AirView
