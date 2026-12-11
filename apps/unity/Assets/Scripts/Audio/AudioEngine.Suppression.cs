@@ -11,7 +11,8 @@
 //  - Áp lên tiếng đang phát, không chỉ tiếng mới:
 //      · voice định vị: SuppressionFactor nhân vào TargetGain (UpdateVoiceSpatial), rồi lerp như cũ;
 //      · voice không định vị: SuppressionTick đặt src.volume = TargetGain · gain mỗi khi gain đổi.
-//    Loop (SampleLoop) tự ghi âm lượng mỗi khung nên chưa chịu giảm; ngoài vùng tệp của lượt này.
+//      · loop (SampleLoop): âm lượng thực = gain hiện tại · SuppressionGain nếu bus chịu giảm (SampleLoop.SuppressionFactorFor);
+//        fade-out khi Stop và điều kiện dừng sớm vẫn tính trên gain chưa nhân duck.
 // Hook trong AudioEngine.cs: SuppressionTick(now, dt) trong Tick; SuppressionMark(slot, bus) sau gán mixer group trong
 // PlayClipInternal; SuppressionFactor(v) trong UpdateVoiceSpatial.
 using System;

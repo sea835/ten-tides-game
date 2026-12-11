@@ -542,6 +542,7 @@ namespace TenTides.UI
 
             _overlays = new HudOverlays();
             _overlays.Attach(_hudRoot);
+            BuildXpFeed();
 
             _isBound = true;
         }
@@ -734,6 +735,7 @@ namespace TenTides.UI
             UpdateReticleAndHitmarker(m);
             UpdateVitalsAndWeapons(m);
             UpdateAlerts(m);
+            UpdateXpFeed(m);
             if (_overlays != null)
             {
                 Rect hudRect = _hudRoot.layout;

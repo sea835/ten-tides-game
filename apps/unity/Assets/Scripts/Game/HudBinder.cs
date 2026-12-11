@@ -53,6 +53,7 @@ namespace TenTides.Game
             {
                 netClient.OnHitReceived += HandleHit;
                 netClient.OnHurtReceived += HandleHurt;
+                netClient.OnXpReceived += HandleXp;
             }
         }
 
@@ -62,6 +63,7 @@ namespace TenTides.Game
             {
                 netClient.OnHitReceived -= HandleHit;
                 netClient.OnHurtReceived -= HandleHurt;
+                netClient.OnXpReceived -= HandleXp;
             }
         }
 
@@ -104,6 +106,12 @@ namespace TenTides.Game
             if (h == null || hudView == null || netClient == null) return;
             if (!netClient.TryGetMyServerPlayer(out PlayerState me) || me == null) return;
             hudView.Model.Hurts.Add(HurtTracker.AngleOf(h.x, h.z, me.x, me.z), (float)h.amount);
+        }
+
+        /// <summary>Server cộng XP (chỉ người đã đăng nhập): dòng "+100 XP · Hạ gục"; mốc quân hàm đầu tiên lấy từ badge của mình.</summary>
+        private void HandleXp(XpMessage m)
+        {
+            hudView?.Model.XpFeed.Add(m.kind, m.amount, m.rank, Time.unscaledTimeAsDouble, netClient.TryGetMyServerPlayer(out PlayerState me) && me?.badge != null ? me.badge.rank : 0);
         }
 
         /// <summary>Phần đổi theo state (vài lần mỗi giây): cờ, đội, vòng bo, kill feed, tiếp cận cờ.</summary>
@@ -159,7 +167,9 @@ namespace TenTides.Game
                 FillWeapons(m, me.kit, weapon.Tables, weapon.ActiveWeaponId, weapon.ActiveMag);
                 m.SpreadRad = (float)weapon.FireState.Spread;
                 m.IsScoped = playerMotor != null && playerMotor.IsAiming && weapon.Stance.Scoped;
+                TenTides.RainGlass.RainGlassInputs.Scoped = m.IsScoped;
                 FillScope(m.Scope, m.IsScoped, weapon.Tables, weapon.ActiveWeaponId, ActiveSight(me.kit), weapon.Stance.Zero, weapon.Stance.AdsT);
+                m.Scope.StepBreath(Time.deltaTime, m.Scope.Active && playerMotor != null && playerMotor.Input != null && playerMotor.Input.Player.Sprint.IsPressed()); // B-GUN-6: nín thở = giữ Shift (web Shooter.tsx:740)
                 if (m.Scope.Active)
                 {
                     Camera cam = Camera.main;

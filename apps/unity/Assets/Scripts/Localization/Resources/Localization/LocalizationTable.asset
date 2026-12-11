@@ -4730,3 +4730,7 @@ MonoBehaviour:
     vi: "Kh\xF4ng t\u1EA1o \u0111\u01B0\u1EE3c m\xE3 ph\xF2ng m\u1EDBi"
     en: Could not create a new room code.
     source: apps/server/src/battle/joinErrors.ts:15
+  - key: hud.xp.rankup
+    vi: "L\xEAn qu\xE2n h\xE0m {0}!"
+    en: Promoted to {0}!
+    source: apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:17

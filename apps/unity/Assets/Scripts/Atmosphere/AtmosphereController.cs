@@ -206,6 +206,7 @@ namespace TenTides.AtmosphereView
                 if (_sunFlare != null) _baseFlareIntensity = _sunFlare.intensity;
             }
             if (viewCamera == null) viewCamera = Camera.main;
+            TenTides.RainGlass.RainGlassHook.Register(ShaderLibrary.Find(TenTides.RainGlass.RainGlassHook.ShaderName));
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
             if (terrainSnowShader == null) terrainSnowShader = ShaderLibrary.Find(ShaderLibrary.SnowLitName);
             if (lightningShader == null) lightningShader = ShaderLibrary.Find(ShaderLibrary.LightningBoltName);
@@ -299,6 +300,7 @@ namespace TenTides.AtmosphereView
             if (!_manual) ReadState();
             Step(Time.deltaTime);
             Apply(Current, _levels, _exposure);
+            TenTides.RainGlass.RainGlassHook.Tick(Mathf.Clamp01(_levels.Rain), viewCamera, Time.unscaledDeltaTime);
         }
 
         /// <summary>Đặt giờ/thời tiết thủ công (không có phòng, hoặc test), áp ngay không làm mượt.</summary>

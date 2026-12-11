@@ -92,6 +92,7 @@ namespace TenTides.Character
         // Trạng thái hoạt ảnh.
         private double _phase;
         private SoldierFootsteps _footsteps; // AUD-STEPS: tiếng bước chân (Character/SoldierFootsteps.cs)
+        private ScopeGlint _glint; // B-GUN-6: chớp kính ống địch (Character/ScopeGlint.cs)
         private float _amount;
         private float _spdS;
         private float _sit;
@@ -1032,6 +1033,7 @@ namespace TenTides.Character
 
             // 13. Vượt vật cản: hai tay chống lên mép (B-MOV-5).
             UpdateVault(dt, airborne || _motion.Climbing || _motion.Swimming || proning || sliding || diving, withGun, torsoQ_w);
+            (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch
         }
 
         /// <summary>

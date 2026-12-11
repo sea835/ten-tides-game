@@ -92,6 +92,7 @@ namespace TenTides.Net
         private Action _unbindShot;
         private Action _unbindHit;
         private Action _unbindHurt;
+        private Action _unbindXp;
         private Action _unbindRejected;
         private readonly List<Action> _unbindExtra = new List<Action>();
         private bool _quitting;
@@ -154,6 +155,7 @@ namespace TenTides.Net
         public event Action<ShotMessage> OnShotReceived;
         public event Action<HitMessage> OnHitReceived;
         public event Action<HurtMessage> OnHurtReceived;
+        public event Action<XpMessage> OnXpReceived;
         public event Action<RejectedMessage> OnRejectedReceived;
         public event Action<BoomMessage> OnBoomReceived;
         public event Action<VehicleFxMessage> OnVehicleFxReceived;
@@ -509,6 +511,7 @@ namespace TenTides.Net
             _unbindShot = room.OnMessage<ShotMessage>("shot", m => { if (m != null) OnShotReceived?.Invoke(m); });
             _unbindHit = room.OnMessage<HitMessage>("hit", m => { if (m != null) OnHitReceived?.Invoke(m); });
             _unbindHurt = room.OnMessage<HurtMessage>("hurt", m => { if (m != null) OnHurtReceived?.Invoke(m); });
+            _unbindXp = room.OnMessage<XpMessage>(ServerMessageNames.Xp, m => { if (m != null) OnXpReceived?.Invoke(m); });
             _unbindRejected = room.OnMessage<RejectedMessage>("rejected", m =>
             {
                 if (m != null)
@@ -550,6 +553,8 @@ namespace TenTides.Net
             _unbindHit = null;
             _unbindHurt?.Invoke();
             _unbindHurt = null;
+            _unbindXp?.Invoke();
+            _unbindXp = null;
             _unbindRejected?.Invoke();
             _unbindRejected = null;
             foreach (Action unbind in _unbindExtra)

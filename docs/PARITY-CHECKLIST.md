@@ -99,7 +99,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Làm mượt camera (smoothing) | `game/settings.ts` (smoothing) | `Settings/GameSettings.ComputeSmoothingTau` | done | `smoothing`, `tau` | Unity có. |
 | Quán tính súng / chin lắc (ViewModel) | `battle/ViewModel.tsx` (inertia, bob) | `Core/Weapons/ViewInertia.cs` | done | `inertia`, `bob`, `ViewInertia` | Unity có quán tính, lắc theo bước. |
 | Hít thở nín thở khi ngắm (Shift) | `battle/Shooter.tsx` (updateSteady) | `Core/Weapons/WeaponRules.cs` | done | `holding`, `breath`, `Shift` | Unity có nín thở. |
-| Giật màn hình khi bị bắn (hitStop) | `battle/runtime.ts` (hitStop) | — | missing | `hitStop`, `stopHit` | Vẫn thiếu. grep hitStop, hitstop, Time.timeScale trong Scripts không ra mã nào (U3a, A-HUD chưa làm). |
+| Giật màn hình khi bị bắn (hitStop) | `battle/runtime.ts` (hitStop) | Weapons/HitStopClock.cs, Weapons/WeaponController.HitStop.cs | done | `hitStop`, `stopHit` | Wave J (hitstop): AWM/kar98k hạ gục → dt súng trên tay ×0,15 trong 40 ms; stopHit(90/45) scale 1 như web. Chỉ viewmodel (hiệu ứng/nhân vật khác chưa nhân). |
 
 ## Xe cłt (đất)
 
@@ -170,7 +170,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Đầu lâu hạ dưới tâm (viền vàng khi trúng đầu) | `game/battle/KillSkulls.tsx` (29), `game/battle/BattleHud.tsx` (1207) | UI/HudEffects.cs:259–274 (KillSkullTracker); UI/HudOverlayElements.cs:353–381 | done | `KillSkulls`, `skull` | A14. |
 | Hướng bị bắn (hurtBox, b-hurt) | `battle/BattleHud.tsx` (hurts) | UI/HudOverlayElements.cs:131 (HurtArrowsElement); UI/HudEffects.cs:176 (HurtTracker) | done | `hurts`, `hurtBox`, `b-hurt` | Mũi tên hướng bị bắn trên HUD (A-HUD). |
 | Máu thấp (b-lowhp) | `battle/BattleHud.tsx` | `UI/HudView.cs` (lowhp-vignette) | done | `lowHp`, `b-lowhp` | Vignette hiện khi HP < 30 (HudView.cs:1325–1335), cùng ngưỡng web (BattleHud.tsx:308). |
-| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | UI/HudEffects.cs:12–112 (SuppressionState, SuppressionBus, giảm theo exp(-3,2t)) | partial | `suppression`, `suppressed` | HUD áp chế có. Giảm âm thế giới: wave I, Audio/AudioEngine.Suppression.cs (loop SampleLoop chưa giảm). |
+| Áp chế khi đạn sượt (mép tối, mờ) | `game/battle/Suppression.tsx`, gắn ở `game/battle/BattleHud.tsx` (1209) | UI/HudEffects.cs:12–112 (SuppressionState, SuppressionBus, giảm theo exp(-3,2t)) | partial | `suppression`, `suppressed` | HUD áp chế có (wave J: chỉ khi còn sống). Giảm âm thế giới: wave I, Audio/AudioEngine.Suppression.cs; loop SampleLoop giảm theo ở wave J. Chưa có rung màn hình khi đạn sượt. |
 | La bàn (Compass) | `battle/BattleHud.tsx` (Compass) | `UI/HudView.cs` | done | `compass`, `Compass` | Unity có la bàn B/Đ/N/T. |
 | Bản đồ nhỏ (BattleMinimap) | `battle/BattleHud.tsx` (BattleMinimap) | `UI/MinimapElement.cs` | done | `BattleMinimap`, `b-map`, `minimap` | Unity có bản đồ nhỏ, cờ, đồng đội, xe, airdrop. |
 | Bản đồ lớn (M) | `battle/BattleHud.tsx` (bigMap) | `UI/MinimapElement.cs` | done | `bigMap`, `M` | Unity có bản đồ lớn. |
@@ -183,7 +183,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Killcam (chiếu lại kẻ hạ) | `battle/battle/Killcam.tsx` | `Comms/KillcamController.cs`, `Core/Comms/ReplayBuffer.cs` | done | `Killcam`, `killcamSkip`, `ReplayBuffer` | Unity có killcam. |
 | Xem trận (spectator, free cam Q/E/Space) | `battle/battle/Spectator.tsx` | `Comms/SpectatorController.cs` | done | `Spectator`, `freeCam`, `cycleSpectate` | Unity có xem trận. |
 | Băng rôn kẻ hạ (KillerBanner) | `progress/BattleProgress.tsx` (KillerBanner) | `UI/HudView.cs` (_killerBanner) | done | `KillerBanner`, `b-killer` | Hiện khi đã chết, có tên kẻ hạ và cấp bậc (HudView.cs:1593–1623); dữ liệu từ HudBinder.cs:118. |
-| Dòng XP (+100 XP, lên quân hàm) | `progress/BattleProgress.tsx` (XpFeed) | Account/Meta/ServiceRecordScreen.cs:21–23 (bậc quân hàm, XP theo loại) | partial | `XpFeed`, `b-xp`, `rankup` | Hồ sơ quân nhân có XP. Chưa có dòng cộng XP trong trận (không thấy XpFeed hay mã cộng XP trong UI). |
+| Dòng XP (+100 XP, lên quân hàm) | `progress/BattleProgress.tsx` (XpFeed) | UI/XpFeedState.cs, UI/HudView.XpFeed.cs, Net/NetClient.cs (OnXpReceived) | done | `XpFeed`, `b-xp`, `rankup` | Wave J (xp-feed): "+N XP · loại" 1,8 s, "Lên quân hàm X!" 3,2 s, giữ 4 dòng. Chưa có huy hiệu quân hàm ở dòng rankup, chưa lưu XP trận (noteXp). Chưa thử với tài khoản thật. |
 | Squad HUD (máu đội, vai trò, lệnh Y/I/H) | `battle/SquadHud.tsx` | `UI/HudView.cs` (squad-panel) | done | `SquadHud`, `b-squad`, `ORDER_LABEL` | Unity có squad HUD. |
 | Nhập xác máy (1–5, F) | `battle/SquadHud.tsx` (possess) | `Core/Comms/Squad.cs` | done | `possess`, `Messages.possess` | Unity có. |
 | Tank HUD | `battle/SquadHud.tsx` (TankHud) | `Vehicles/VehicleHudController.cs` | done | `TankHud`, `tankHud` | Unity có. |
@@ -234,7 +234,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Sương mù / thời tiết | `game/Weather.tsx` | `Atmosphere/AtmosphereWeather.cs` | done | `weather`, `fog`, `storm` | Unity có. |
 | Nước / biển | `game/Water.tsx` | `Naval/NavalOcean.cs` | done | `water`, `NavalOcean` | Unity có nước/biển. |
 | Mặt đáy tàu / boong đi theo tàu | `game/naval/navalRuntime.ts` (carryAt, deckOfState) | `Core/Naval/NavalDeck.cs` | done | `carryAt`, `deckOfState`, `shipUnder` | Unity có người đứng trên boong tàu. |
-| Giọt mưa trên kính (trong xe, trực thăng) | `game/RainGlass.tsx`, gắn ở `game/Game.tsx` (346) | — | missing | `RainGlass`, `raindrop` | Vẫn thiếu. Không có mã giọt mưa trên kính trong Atmosphere, Vehicles, Air, UI (A17, B-VIS-4). |
+| Giọt mưa trên kính (trong xe, trực thăng) | `game/RainGlass.tsx`, gắn ở `game/Game.tsx` (346) | Fx/RainGlass/ (RainGlassSim, RainGlassHook, RainGlass.shader) | done | `RainGlass`, `raindrop` | Wave J (rain-glass): 48 giọt, pass URP AfterRenderingPostProcessing chỉ khi còn giọt; tắt khi trong nhà/dưới nước/ngắm ống. Như web: khi dầm mưa ngoài trời (không riêng trong xe). |
 | Tia nắng (god rays) | `game/GodRays.tsx`, `game/postFx.ts` (118) | Atmosphere/GodRaysPass.cs; Atmosphere/GodRaysMath.cs; Shaders/Sky/TenTidesGodRays.shader | done | `GodRays`, `godRay` | A18. Chưa đo GPU. |
 
 ## Âm thanh
@@ -286,16 +286,13 @@ khi có. Mục khác là ước lượng, ghi "(ước lượng)".
 | ID | Thiếu gì | Ước lượng |
 |---|---|---|
 | A10 / B-AUD-14 | Nhạc nền theo nhịp trận, phím N, stinger thắng và thua (CHƯA) | M |
-| A17 / B-VIS-4 | Giọt mưa trên kính trong xe và trực thăng (CHƯA) | M |
 | B-VIS-4 | Vũng nước và gợn mưa ở chỗ phẳng (MỘT PHẦN, wetness đã có) | M |
 | B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA) | M (ước lượng) |
 | B-REL-1 | Build Windows, IL2CPP cần máy Windows (CHƯA) | M |
-| B-GUN-6 | Bóng mép ống, lệch tâm theo nín thở, glint theo góc dưới 10° (MỘT PHẦN) | M |
-| B-GUN-7 | Giảm âm thế giới khi bị áp chế: xong ở wave I trừ loop SampleLoop (còi, lửa xác, động cơ) (MỘT PHẦN) | S |
+| B-GUN-6 | Wave J có mã (bóng mép, nín thở Shift chỉ ở HUD, glint địch < 10°); còn: nín thở thật giảm lắc camera, kiểm trong trận (MỘT PHẦN) | S |
 | B-AUD-0 | Số đo Profiler (0 voice bị ảo hoá với 40 bot) và độ trễ loopback trước và sau (MỘT PHẦN) | S |
 | B-PERF-3 | Đo AudioEngine.Tick ≤ 0,3 ms và raycast ≤ 16 mỗi khung trong 50v50 (MỘT PHẦN) | S |
-| U3a: hitStop | Khựng súng trên tay khi hạ bằng súng khoá nòng, web ViewModel.tsx:284–285 (CHƯA) | S (ước lượng) |
-| Dòng XP trong trận | Cộng XP +100 và báo lên quân hàm trong trận, hồ sơ đã có (MỘT PHẦN) | S (ước lượng) |
+| Dòng XP trong trận | Wave J có dòng XP; còn huy hiệu ở dòng rankup và XP trận cho màn cuối (MỘT PHẦN) | S (ước lượng) |
 | U4 (phụ đề, mù màu) | Phụ đề, chỉ báo âm thanh, mù màu. Đổi ngôn ngữ đã xong (MỘT PHẦN) | M (ước lượng) |
 | U6 | Đo 50v50 ≥ 120 FPS sau khi thêm âm thanh và hiệu ứng (MỘT PHẦN) | L (ước lượng) |
 | U1 | Không xác định được trạng thái, cần Claude xác nhận | — |

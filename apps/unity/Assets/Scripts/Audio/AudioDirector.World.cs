@@ -235,6 +235,8 @@ namespace TenTides.Audio
                 || _acousticKind == Acoustic.Indoor;
             _indoorSmooth = Approach(_indoorSmooth, indoorNow ? 1f : 0f, dt, 0.35f);
             s.Indoor = _indoorSmooth;
+            TenTides.RainGlass.RainGlassInputs.Indoor = _indoorSmooth;
+            TenTides.RainGlass.RainGlassInputs.Underwater = audioEngine.IsUnderwater;
 
             IslandState st = netClient != null && netClient.Room != null ? netClient.Room.State : null;
             if (st != null)

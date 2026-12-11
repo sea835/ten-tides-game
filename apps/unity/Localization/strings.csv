@@ -1120,3 +1120,4 @@ server.streak.noDropSpace,Không có chỗ trống để thả dù ở đó.,No 
 server.room.kicked,Chủ phòng đã mời bạn ra khỏi phòng này.,The host has removed you from this room.,apps/server/src/battle/joinErrors.ts:13
 server.room.full,Phòng đã đủ người.,The room is full.,apps/server/src/battle/joinErrors.ts:14
 server.room.noCode,Không tạo được mã phòng mới,Could not create a new room code.,apps/server/src/battle/joinErrors.ts:15
+hud.xp.rankup,Lên quân hàm {0}!,Promoted to {0}!,apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:17

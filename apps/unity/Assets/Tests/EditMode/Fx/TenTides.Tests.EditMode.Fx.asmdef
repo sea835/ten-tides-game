@@ -2,6 +2,7 @@
     "name": "TenTides.Tests.EditMode.Fx",
     "rootNamespace": "TenTides.Tests.EditMode.Fx",
     "references": [
+        "TenTides.RainGlass",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Weapons",

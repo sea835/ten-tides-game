@@ -1,0 +1,25 @@
+{
+    "name": "TenTides.Editor.RainGlassShots",
+    "rootNamespace": "TenTides.EditorTools.RainGlassShots",
+    "references": [
+        "TenTides.RainGlass",
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.GrassView",
+        "TenTides.TerrainView",
+        "TenTides.Settings",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

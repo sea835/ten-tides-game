@@ -402,7 +402,7 @@ namespace TenTides.Weapons
 
             viewModel.UpdateViewModel(
                 nowMs,
-                Time.deltaTime,
+                HitStopDt(nowMs, Time.deltaTime), // hitstop: WeaponController.HitStop.cs
                 alive,
                 playerMotor.EffectiveFirstPerson,
                 def,
@@ -759,6 +759,7 @@ namespace TenTides.Weapons
                 if (snd.HasValue) AudioEngine.Instance?.PlayHitFeedback(snd.Value);
             }
 
+            OnHitStopServerHit(h); // hitstop súng khoá nòng: WeaponController.HitStop.cs
             OnHitConfirmed?.Invoke(h.kind ?? "body", dmg);
         }
 
