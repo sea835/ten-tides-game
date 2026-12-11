@@ -10,7 +10,10 @@
         "TenTides.Weapons",
         "TenTides.Game",
         "TenTides.Camera",
-        "TenTides.Settings"
+        "TenTides.Settings",
+        "TenTides.AccountView",
+        "TenTides.Localization",
+        "TenTides.Editor.SkinsShots"
     ],
     "includePlatforms": [
         "Editor"

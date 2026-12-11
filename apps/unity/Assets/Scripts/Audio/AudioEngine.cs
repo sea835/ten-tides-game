@@ -21,7 +21,7 @@ namespace TenTides.Audio
         public const int DefaultLoopPoolSize = 32;
         public const int DefaultMaxRaycastsPerFrame = 16;
 
-        private sealed class PooledVoice : IVoiceSlot
+        private sealed partial class PooledVoice : IVoiceSlot
         {
             public readonly AudioSource Source;
             public readonly AudioLowPassFilter LowPass;
@@ -194,7 +194,7 @@ namespace TenTides.Audio
         [SerializeField] private bool muted;
         [SerializeField] private bool musicEnabled = true;
 
-        private readonly List<PooledVoice> _pool = new List<PooledVoice>(VoiceLimiter.MAX_VOICES);
+        private readonly List<PooledVoice> _pool = new List<PooledVoice>(OneShotVoices); // AUD-FIX: 48 (AudioEngine.Voices.cs)
         private readonly List<PooledLoopSlot> _loopPool = new List<PooledLoopSlot>(DefaultLoopPoolSize);
         private readonly List<SampleLoop> _loops = new List<SampleLoop>(DefaultLoopPoolSize);
         private readonly Dictionary<Bus, AudioMixerGroup> _busGroups = new Dictionary<Bus, AudioMixerGroup>();
@@ -253,7 +253,7 @@ namespace TenTides.Audio
             }
         }
 
-        public VoiceLimiter Voices { get; } = new VoiceLimiter(VoiceLimiter.MAX_VOICES);
+        public VoiceLimiter Voices { get; } = new VoiceLimiter(VoiceCap); // AUD-FIX: 40 trên 48 nguồn (AudioEngine.Voices.cs)
         public int PoolSize => _pool.Count;
         public int LoopPoolSize => _loopPool.Count;
         public int TotalPooledAudioSources => _pool.Count + _loopPool.Count + (_uiSource != null ? 1 : 0);
@@ -478,6 +478,7 @@ namespace TenTides.Audio
                 }
             }
 
+            FixTickVoices(now, dt); // AUD-FIX (AudioEngine.Voices.cs): mờ dần voice bị thay trong chuỗi cùng nguồn
             UpdateMixerSnapshot(now);
             LastTickRaycastCount = _raycastsThisFrame;
         }
@@ -1280,11 +1281,7 @@ namespace TenTides.Audio
                 AudioMath.ComputeDirectionalDots(position.Value, listenerPos, listenerFwd, listenerRight, listenerUp, out float frontDot, out float rightDot, out float upDot);
 
                 float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
-                if (_worldProbe != null && d > 1.5f && _raycastsThisFrame < _maxRaycastsPerFrame)
-                {
-                    occlusionLoss = _worldProbe.MeasureOcclusionLoss(listenerPos, position.Value);
-                    _raycastsThisFrame++;
-                }
+                if (_worldProbe != null && d > 1.5f) occlusionLoss = OcclusionAtSpawn(listenerPos, position.Value); // AUD-FIX (AudioEngine.Occlusion.cs)
 
                 float occGain = AudioMath.OcclusionGain(occlusionLoss);
                 gain *= distGain * dirGain * occGain;
@@ -1312,15 +1309,22 @@ namespace TenTides.Audio
             Admission admission = Voices.Admit(prio, gain, now);
             if (!admission.Ok)
             {
+                FixDiagRejected(prio); // AUD-FIX (AudioEngine.Diagnostics.cs)
                 return true;
             }
 
             PooledVoice victimVoice = admission.Victim as PooledVoice;
-            PooledVoice slot = AcquireSlot(victimVoice);
+            PooledVoice slot = FixAcquireSlot(victimVoice); // AUD-FIX: còn nguồn dự phòng thì nạn nhân mờ dần thay vì Stop()
             if (slot == null)
             {
+                FixDiagRejected(prio); // AUD-FIX
                 return true;
             }
+
+            // AUD-FIX: cướp (dừng voice bị cướp) TRƯỚC khi dựng lại nguồn. Trước đây Add chạy sau Play nên Kill() của nạn nhân
+            // (chính là `slot`) tắt luôn tiếng vừa phát: mọi lần cướp đều thành im lặng.
+            FixDiagAdmitted(prio, victimVoice);
+            Voices.Add(slot, slot == victimVoice ? admission.Victim : null);
 
             double duration = clip.length / Math.Max(0.1, Math.Abs(pitch));
             double safeDelay = Math.Max(0f, delay);
@@ -1382,6 +1386,7 @@ namespace TenTides.Audio
             }
 
             GunHookBeforePlay(slot); // AUD-GUNS: lớp phụ tiếng súng (AudioEngine.Guns.cs)
+            FixBeforePlay(slot, prio, now); // AUD-FIX (AudioEngine.Voices.cs): ưu tiên Unity, chuỗi cùng nguồn, bỏ đoạn im đầu
             if (safeDelay > 0.0)
             {
                 src.PlayDelayed((float)safeDelay);
@@ -1391,7 +1396,6 @@ namespace TenTides.Audio
                 src.Play();
             }
 
-            Voices.Add(slot, admission.Victim);
             return true;
         }
 
@@ -1422,7 +1426,7 @@ namespace TenTides.Audio
                     PooledVoice v = _pool[idx];
                     if (v.Active && v.IsPositional)
                     {
-                        v.OcclusionLoss = _worldProbe.MeasureOcclusionLoss(listenerPos, v.WorldPosition);
+                        OcclusionRefresh(v, listenerPos); // AUD-FIX: hết tia thì giữ giá trị cũ (AudioEngine.Occlusion.cs)
                         _raycastsThisFrame++;
                     }
                 }
@@ -1431,8 +1435,7 @@ namespace TenTides.Audio
                     SampleLoop loop = _loops[idx - oneShotCount];
                     if (loop != null && loop.IsPositional)
                     {
-                        float loss = _worldProbe.MeasureOcclusionLoss(listenerPos, loop.WorldPosition);
-                        loop.SetOcclusionLoss(loss);
+                        if (_worldProbe.TryMeasureOcclusionLoss(listenerPos, loop.WorldPosition, out float loss)) loop.SetOcclusionLoss(loss); // AUD-FIX
                         _raycastsThisFrame++;
                     }
                 }
@@ -1459,11 +1462,11 @@ namespace TenTides.Audio
 
             AudioMath.ComputeDirectionalDots(v.WorldPosition, listenerPos, listenerFwd, listenerRight, listenerUp, out float frontDot, out float rightDot, out float upDot);
             float dirGain = AudioMath.DirectionalGainFactor(frontDot, upDot);
-            float occGain = AudioMath.OcclusionGain(v.OcclusionLoss);
+            float occLoss = OcclusionSmooth(v, dt, out float occGain); // AUD-FIX: che khuất làm mượt τ 0,1 s + trễ ngưỡng (AudioEngine.Occlusion.cs)
 
             v.TargetGain = v.BaseVolume * distGain * dirGain * occGain * SuppressionFactor(v); // B-GUN-7 (AudioEngine.Suppression.cs)
             v.TargetPan = AudioMath.StereoPan(v.WorldPosition, listenerPos, listenerRight);
-            v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, v.OcclusionLoss, v.UseDistantCutoff);
+            v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, occLoss, v.UseDistantCutoff);
             v.TargetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
             v.TargetItdSeconds = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
 
@@ -1585,9 +1588,10 @@ namespace TenTides.Audio
                 case "scar":
                     return _bank.Pick("gun_556", ScarIds) ?? _bank.Pick("gun_556");
                 case "m249":
-                    return _bank.Pick("gun_lmg") ?? _bank.Pick("gun_556");
                 case "minigun":
-                    return _bank.Pick("gun_minigun") ?? _bank.Pick("gun_556");
+                    // AUD-FIX: như web (GUN_SAMPLE: m249/minigun → gun_556). gun_lmg / gun_minigun là bản ghi cả loạt nhiều phát
+                    // (gun_lmg_339976 im 0,75 s rồi mới nổ loạt, RMS đầu −34 dB) nên mỗi phát lại phát nguyên một loạt.
+                    return _bank.Pick("gun_556");
                 case "akm":
                 case "dp28":
                     return _bank.Pick("gun_762", AkmIds) ?? _bank.Pick("gun_762");
@@ -1607,7 +1611,7 @@ namespace TenTides.Audio
                 case "pistol": return _bank.Pick("gun_9mm");
                 case "smg": return _bank.Pick("gun_45") ?? _bank.Pick("gun_9mm");
                 case "shotgun": return _bank.Pick("gun_12g");
-                case "lmg": return _bank.Pick("gun_lmg") ?? _bank.Pick("gun_762");
+                case "lmg": return _bank.Pick("gun_556") ?? _bank.Pick("gun_762"); // AUD-FIX: không dùng bản ghi cả loạt gun_lmg
                 case "dmr": return _bank.Pick("gun_762");
                 case "sniper": return _bank.Pick("gun_bolt");
                 case "launcher": return _bank.Pick("gun_cannon");
@@ -1755,6 +1759,7 @@ namespace TenTides.Audio
             }
 
             Voices.Remove(voice);
+            FixOnRelease(voice); // AUD-FIX (AudioEngine.Voices.cs)
             voice.ResetSource();
         }
 
@@ -1765,7 +1770,7 @@ namespace TenTides.Audio
                 return;
             }
 
-            for (int i = 0; i < VoiceLimiter.MAX_VOICES; i++)
+            for (int i = 0; i < OneShotVoices; i++) // AUD-FIX
             {
                 CreatePooledVoiceObject($"Voice_{i:00}", out AudioSource src, out AudioLowPassFilter lp, out AudioItdFilter itd);
                 src.gameObject.SetActive(false);

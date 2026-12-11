@@ -1121,3 +1121,31 @@ server.room.kicked,Chủ phòng đã mời bạn ra khỏi phòng này.,The host
 server.room.full,Phòng đã đủ người.,The room is full.,apps/server/src/battle/joinErrors.ts:14
 server.room.noCode,Không tạo được mã phòng mới,Could not create a new room code.,apps/server/src/battle/joinErrors.ts:15
 hud.xp.rankup,Lên quân hàm {0}!,Promoted to {0}!,apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:17
+settings.access.colorblind,Chế độ mù màu,Colorblind mode,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:473
+settings.access.colorblindDesc,"Đổi màu phe, hitmarker và minimap sang bảng màu an toàn cho người mù màu; địch và đồng minh còn khác nhau về hình","Switches team colors, hitmarkers and the minimap to a colorblind-safe palette; enemies and allies also differ by shape",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:474
+settings.access.colorblindKind,Kiểu mù màu,Colorblind type,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:484
+settings.access.colorblindKindDesc,Deuteranopia: thiếu nón lục. Protanopia: thiếu nón đỏ. Cả hai khó phân biệt đỏ và lục. Tritanopia: khó phân biệt xanh dương và vàng,Deuteranopia: missing green cones. Protanopia: missing red cones. Both confuse red and green. Tritanopia: confuses blue and yellow,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:485
+settings.section.sound,PHỤ ĐỀ & CHỈ BÁO ÂM THANH,SOUND CAPTIONS & INDICATORS,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:521
+settings.access.captions,Phụ đề âm thanh,Sound captions,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:525
+settings.access.captionsDesc,"Hiện dòng chữ ở giữa phía dưới màn hình khi có tiếng súng, tiếng nổ, đạn sượt hoặc bước chân, kèm mũi tên hướng","Shows text at the bottom center for gunfire, explosions, passing bullets and footsteps, with a direction arrow",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:526
+settings.access.direction,Chỉ báo hướng âm thanh,Sound direction indicator,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:536
+settings.access.directionDesc,Vòng cung quanh tâm ngắm sáng về phía phát ra âm thanh; càng gần càng đậm,An arc around the crosshair lights up toward the sound; closer sounds are brighter,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:537
+hud.access.gunNear,Tiếng súng gần,Gunfire nearby,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:34
+hud.access.gunFar,Tiếng súng xa,Distant gunfire,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:25
+hud.access.gunSuppressed,Tiếng súng giảm thanh,Suppressed gunshot,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:26
+hud.access.explosion,Tiếng nổ,Explosion,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:27
+hud.access.flashbang,Lựu đạn choáng nổ,Flashbang,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:28
+hud.access.mortar,Đạn cối đang rơi,Incoming mortar,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:29
+hud.access.whiz,Đạn sượt qua,Bullet whizzing by,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:30
+hud.access.vehicle,Xe đang chạy,Vehicle,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:31
+hud.access.footsteps,Tiếng bước chân,Footsteps,apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:33
+hud.tac.reloading,ĐANG NẠP ĐẠN,RELOADING,apps/unity/Assets/Scripts/UI/HudText.cs:18
+hud.tac.empty,HẾT ĐẠN · R,EMPTY · R,apps/unity/Assets/Scripts/UI/HudText.cs:19
+hud.tac.poor,KHÔNG ĐỦ TIỀN,NOT ENOUGH,apps/unity/Assets/Scripts/UI/HudText.cs:20
+hud.tac.owned,ĐANG DÙNG,EQUIPPED,apps/unity/Assets/Scripts/UI/HudText.cs:21
+hud.tac.colPlayer,NGƯỜI CHƠI,PLAYER,apps/unity/Assets/Scripts/UI/HudText.cs:22
+hud.tac.colClass,LỚP,CLASS,apps/unity/Assets/Scripts/UI/HudText.cs:23
+hud.tac.colKills,HẠ,K,apps/unity/Assets/Scripts/UI/HudText.cs:24
+hud.tac.noTeam,KHÔNG ĐỘI,NO TEAM,apps/unity/Assets/Scripts/UI/ScoreboardView.cs:92
+hud.tac.matchXp,XP TRẬN NÀY,MATCH XP,apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:150
+hud.tac.matchXpGuest,Đăng nhập để nhận XP và lên quân hàm,Sign in to earn XP and rank up,apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:153

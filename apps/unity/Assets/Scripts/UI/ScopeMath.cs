@@ -65,7 +65,7 @@ namespace TenTides.UI
 
     /// <summary>
     /// Hơi thở khi nhìn qua ống: giữ phím thì nín thở (hình ống gần như đứng yên) tới khi cạn hơi; cạn thì thở dốc, ống lắc mạnh
-    /// cho tới khi hồi đủ 40%. Chỉ là trạng thái hiển thị của HUD, không ảnh hưởng đường đạn.
+    /// cho tới khi hồi đủ 40%. Hệ số lắc <see cref="SwayK"/> cũng được WeaponController đọc (qua <see cref="CurrentSwayK"/>) để giảm/tăng lắc camera thật qua ống (<see cref="ScopeSway"/>).
     /// // TS: apps/client/src/game/battle/Shooter.tsx dòng 738–757 (updateSteady): 4 s nín, hồi 2 s (3 s khi cạn), mở lại ở 40%,
     /// hệ số lắc 0,12 / 1 / 1,7 trộn theo dt·6.
     /// </summary>
@@ -111,12 +111,43 @@ namespace TenTides.UI
             Time = 0f;
         }
 
+        private static ScopeBreath _latest;
+        private static int _latestFrame = int.MinValue;
+
+        /// <summary>Số khung tối đa kể từ lần <see cref="Step"/> cuối mà <see cref="CurrentSwayK"/> còn tin được (HUD dừng cập nhật thì về 1).</summary>
+        public const int LatestMaxAgeFrames = 3;
+
+        /// <summary>
+        /// Hệ số lắc của hơi thở ĐANG chạy (cái HUD vừa <see cref="Step"/> ở khung <paramref name="frame"/> hoặc vài khung trước): 0,12 khi nín
+        /// thở, 1 thường, 1,7 khi cạn hơi. Hệ khác (WeaponController, không tham chiếu HUD) đọc để giảm lắc camera thật.
+        /// Không có hơi thở nào chạy gần đây thì trả 1.
+        /// </summary>
+        public static float CurrentSwayK(int frame)
+        {
+            if (_latest == null || frame - _latestFrame > LatestMaxAgeFrames || frame < _latestFrame)
+            {
+                return 1f;
+            }
+
+            return _latest.SwayK;
+        }
+
+        /// <summary>Quên hơi thở đang chạy (test, đổi cảnh).</summary>
+        public static void ForgetLatest()
+        {
+            _latest = null;
+            _latestFrame = int.MinValue;
+        }
+
         public void Step(float dt, bool scoped, bool holdKey)
         {
             if (dt <= 0f)
             {
                 return;
             }
+
+            _latest = this;
+            _latestFrame = UnityEngine.Time.frameCount;
 
             bool want = scoped && holdKey && !Exhausted;
             Holding = want && Level > 0f;
@@ -149,6 +180,30 @@ namespace TenTides.UI
             Time += dt;
             float target = Holding ? SwayHeld : Exhausted ? SwayExhausted : 1f;
             SwayK += (target - SwayK) * Mathf.Min(1f, dt * BlendRate);
+        }
+    }
+
+    /// <summary>
+    /// Lắc tay khi nhìn qua ống (độ lớn theo tư thế, nhân hệ số hơi thở của <see cref="ScopeBreath"/>): nằm sấp vững nhất, di chuyển lắc
+    /// nhiều, nín thở còn 12%, cạn hơi 170%. Kết quả là hai góc xoay (rad) cho camera, như <c>stance.swayYaw/swayPitch</c> của web.
+    /// // TS: apps/client/src/game/battle/Shooter.tsx dòng 750–756 (amp, swayYaw, swayPitch); LocalPlayer.tsx dòng 1105–1108 (xoay camera).
+    /// </summary>
+    public static class ScopeSway
+    {
+        /// <summary>Biên độ gốc (rad) khi đứng, hệ số hơi thở 1.</summary>
+        public const float BaseAmplitudeRad = 0.0014f;
+
+        /// <summary>Biên độ lắc (rad): web <c>0,0014 · k · (nằm sấp 0,3 | ngồi 0,65 | 1) · (đang di chuyển 2,2 | 1)</c>.</summary>
+        public static float Amplitude(float swayK, bool prone, bool crouching, bool moving)
+        {
+            return BaseAmplitudeRad * Mathf.Max(0f, swayK) * (prone ? 0.3f : crouching ? 0.65f : 1f) * (moving ? 2.2f : 1f);
+        }
+
+        /// <summary>Hai góc lắc (rad) tại thời điểm <paramref name="tSec"/> với biên độ <paramref name="amp"/> (tổng hai sóng, tỉ số tần số lệch nhau để không lặp).</summary>
+        public static void Angles(float tSec, float amp, out float yawRad, out float pitchRad)
+        {
+            yawRad = amp * (Mathf.Sin(tSec * 1.27f) + 0.45f * Mathf.Sin(tSec * 3.1f + 1.3f));
+            pitchRad = amp * (0.8f * Mathf.Sin(tSec * 0.93f + 2f) + 0.5f * Mathf.Sin(tSec * 2.7f + 0.4f));
         }
     }
 

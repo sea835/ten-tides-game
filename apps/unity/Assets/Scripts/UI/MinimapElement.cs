@@ -4,19 +4,24 @@ using UnityEngine.UIElements;
 
 namespace TenTides.UI
 {
+    /// <summary>Hình điểm đánh dấu trên minimap (U4-ACCESS): đồng đội / phe mình tròn, địch tam giác, trung lập vuông.</summary>
+    public enum MinimapGlyph
+    {
+        Circle = 0,
+        Triangle = 1,
+        Square = 2
+    }
+
     /// <summary>
     /// Renders the tactical minimap (flags, safe zone, teammates, and player heading arrow) using UI Toolkit Painter2D.
+    /// Màu phe / đồng đội / mũi tên người chơi lấy từ <see cref="ColorblindPalette.Current"/>; ngoài màu còn có hình
+    /// (<see cref="GlyphFor"/>) ở tâm mỗi cờ để người mù màu phân biệt phe mình và địch.
     /// </summary>
     public sealed class MinimapElement : VisualElement
     {
         private static readonly Color GridColor = new Color(1f, 1f, 1f, 0.07f);
         private static readonly Color ZoneStrokeColor = new Color(0.247f, 0.549f, 1f, 0.95f); // #3f8cff
         private static readonly Color NextZoneStrokeColor = new Color(1f, 1f, 1f, 0.65f);
-        private static readonly Color BlueTeamColor = new Color(0.184f, 0.420f, 1f, 1f); // #2f6bff
-        private static readonly Color RedTeamColor = new Color(0.878f, 0.200f, 0.169f, 1f); // #e0332b
-        private static readonly Color NeutralFlagColor = new Color(0.784f, 0.784f, 0.745f, 1f);
-        private static readonly Color TeammateFillColor = new Color(0.239f, 0.545f, 1f, 1f); // #3d8bff
-        private static readonly Color PlayerArrowFillColor = new Color(1f, 0.824f, 0.227f, 1f); // #ffd23a
 
         private readonly List<Label> _flagLabels = new List<Label>(HudModel.MaxFlags);
         private readonly string[] _cachedFlagTexts = new string[HudModel.MaxFlags];
@@ -30,6 +35,16 @@ namespace TenTides.UI
         private float _lastZoneR = float.NaN;
         private float _lastWidth = float.NaN;
         private float _lastHeight = float.NaN;
+        private int _lastPaletteVersion = -1;
+        private TeamSide _lastMySide = TeamSide.None;
+
+        /// <summary>Hình đánh dấu của chủ cờ: phe mình tròn, phe kia tam giác, không ai giữ thì vuông. Chưa biết phe mình thì coi phe Xanh là phe mình.</summary>
+        public static MinimapGlyph GlyphFor(TeamSide owner, TeamSide mySide)
+        {
+            if (owner == TeamSide.None) return MinimapGlyph.Square;
+            TeamSide mine = mySide == TeamSide.None ? TeamSide.Blue : mySide;
+            return owner == mine ? MinimapGlyph.Circle : MinimapGlyph.Triangle;
+        }
 
         public MinimapElement()
         {
@@ -73,7 +88,9 @@ namespace TenTides.UI
                 !Mathf.Approximately(_model.MinimapSpan, _lastSpan) ||
                 !Mathf.Approximately(_model.ZoneRadius, _lastZoneR) ||
                 !Mathf.Approximately(w, _lastWidth) ||
-                !Mathf.Approximately(h, _lastHeight);
+                !Mathf.Approximately(h, _lastHeight) ||
+                _lastPaletteVersion != ColorblindPalette.Version ||
+                _lastMySide != _model.MySide;
 
             if (!changed)
             {
@@ -88,6 +105,8 @@ namespace TenTides.UI
             _lastZoneR = _model.ZoneRadius;
             _lastWidth = w;
             _lastHeight = h;
+            _lastPaletteVersion = ColorblindPalette.Version;
+            _lastMySide = _model.MySide;
 
             SyncFlagLabels(w > 1f ? w : 240f, h > 1f ? h : 240f);
             MarkDirtyRepaint();
@@ -160,6 +179,7 @@ namespace TenTides.UI
             }
 
             Painter2D painter = mgc.painter2D;
+            PaletteColors pal = ColorblindPalette.Current;
             float span = GetEffectiveSpan(_model);
             float scale = Mathf.Min(width, height) / span;
             float cx = GetCenterX(_model, span);
@@ -193,7 +213,7 @@ namespace TenTides.UI
                 float fy = halfH + (flag.WorldZ - cz) * scale;
                 float r = Mathf.Clamp(flag.Radius * scale, 10f, 34f);
 
-                Color baseCol = GetTeamColor(flag.Owner);
+                Color baseCol = pal.TeamColor(flag.Owner);
                 Color fillCol = new Color(baseCol.r, baseCol.g, baseCol.b, 0.30f);
 
                 painter.BeginPath();
@@ -204,6 +224,9 @@ namespace TenTides.UI
                 painter.strokeColor = baseCol;
                 painter.lineWidth = 2f;
                 painter.Stroke();
+
+                // Huy hiệu hình ở mép trên vòng cờ (tâm cờ đã có chữ cái).
+                DrawGlyph(painter, GlyphFor(flag.Owner, _model.MySide), fx, fy - r, 5.5f, baseCol);
             }
 
             // Teammate dots
@@ -220,7 +243,7 @@ namespace TenTides.UI
                 painter.BeginPath();
                 painter.Arc(new Vector2(mx, my), 5f, 0f, 360f);
                 painter.ClosePath();
-                painter.fillColor = TeammateFillColor;
+                painter.fillColor = pal.Squad;
                 painter.Fill();
                 painter.strokeColor = Color.white;
                 painter.lineWidth = 1.5f;
@@ -232,7 +255,7 @@ namespace TenTides.UI
             {
                 float px = halfW + (_model.PlayerX - cx) * scale;
                 float py = halfH + (_model.PlayerZ - cz) * scale;
-                DrawPlayerArrow(painter, px, py, -_model.PlayerYawRad);
+                DrawPlayerArrow(painter, px, py, -_model.PlayerYawRad, pal.Accent);
             }
         }
 
@@ -285,7 +308,7 @@ namespace TenTides.UI
             painter.Stroke();
         }
 
-        private static void DrawPlayerArrow(Painter2D painter, float px, float py, float angleRad)
+        private static void DrawPlayerArrow(Painter2D painter, float px, float py, float angleRad, Color fill)
         {
             float cos = Mathf.Cos(angleRad);
             float sin = Mathf.Sin(angleRad);
@@ -301,7 +324,7 @@ namespace TenTides.UI
             painter.LineTo(notch);
             painter.LineTo(left);
             painter.ClosePath();
-            painter.fillColor = PlayerArrowFillColor;
+            painter.fillColor = fill;
             painter.Fill();
             painter.strokeColor = Color.black;
             painter.lineWidth = 1.5f;
@@ -330,17 +353,35 @@ namespace TenTides.UI
             return span >= model.MapHalfSize * 1.98f ? 0f : model.PlayerZ;
         }
 
-        private static Color GetTeamColor(TeamSide side)
+        private static void DrawGlyph(Painter2D painter, MinimapGlyph glyph, float x, float y, float size, Color fill)
         {
-            switch (side)
+            painter.BeginPath();
+            switch (glyph)
             {
-                case TeamSide.Blue:
-                    return BlueTeamColor;
-                case TeamSide.Red:
-                    return RedTeamColor;
+                case MinimapGlyph.Triangle:
+                    painter.MoveTo(new Vector2(x, y - size * 1.15f));
+                    painter.LineTo(new Vector2(x + size, y + size * 0.8f));
+                    painter.LineTo(new Vector2(x - size, y + size * 0.8f));
+                    painter.ClosePath();
+                    break;
+                case MinimapGlyph.Square:
+                    painter.MoveTo(new Vector2(x - size * 0.8f, y - size * 0.8f));
+                    painter.LineTo(new Vector2(x + size * 0.8f, y - size * 0.8f));
+                    painter.LineTo(new Vector2(x + size * 0.8f, y + size * 0.8f));
+                    painter.LineTo(new Vector2(x - size * 0.8f, y + size * 0.8f));
+                    painter.ClosePath();
+                    break;
                 default:
-                    return NeutralFlagColor;
+                    painter.Arc(new Vector2(x, y), size * 0.9f, 0f, 360f);
+                    painter.ClosePath();
+                    break;
             }
+
+            painter.fillColor = fill;
+            painter.Fill();
+            painter.strokeColor = Color.white;
+            painter.lineWidth = 1.5f;
+            painter.Stroke();
         }
     }
 }

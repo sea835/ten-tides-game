@@ -4734,3 +4734,127 @@ MonoBehaviour:
     vi: "L\xEAn qu\xE2n h\xE0m {0}!"
     en: Promoted to {0}!
     source: apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:17
+  - key: settings.access.colorblind
+    vi: "Ch\u1EBF \u0111\u1ED9 m\xF9 m\xE0u"
+    en: Colorblind mode
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:473
+  - key: settings.access.colorblindDesc
+    vi: "\u0110\u1ED5i m\xE0u phe, hitmarker v\xE0 minimap sang b\u1EA3ng m\xE0u
+      an to\xE0n cho ng\u01B0\u1EDDi m\xF9 m\xE0u; \u0111\u1ECBch v\xE0 \u0111\u1ED3ng
+      minh c\xF2n kh\xE1c nhau v\u1EC1 h\xECnh"
+    en: Switches team colors, hitmarkers and the minimap to a colorblind-safe palette;
+      enemies and allies also differ by shape
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:474
+  - key: settings.access.colorblindKind
+    vi: "Ki\u1EC3u m\xF9 m\xE0u"
+    en: Colorblind type
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:484
+  - key: settings.access.colorblindKindDesc
+    vi: "Deuteranopia: thi\u1EBFu n\xF3n l\u1EE5c. Protanopia: thi\u1EBFu n\xF3n
+      \u0111\u1ECF. C\u1EA3 hai kh\xF3 ph\xE2n bi\u1EC7t \u0111\u1ECF v\xE0 l\u1EE5c.
+      Tritanopia: kh\xF3 ph\xE2n bi\u1EC7t xanh d\u01B0\u01A1ng v\xE0 v\xE0ng"
+    en: 'Deuteranopia: missing green cones. Protanopia: missing red cones. Both confuse
+      red and green. Tritanopia: confuses blue and yellow'
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:485
+  - key: settings.section.sound
+    vi: "PH\u1EE4 \u0110\u1EC0 & CH\u1EC8 B\xC1O \xC2M THANH"
+    en: SOUND CAPTIONS & INDICATORS
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:521
+  - key: settings.access.captions
+    vi: "Ph\u1EE5 \u0111\u1EC1 \xE2m thanh"
+    en: Sound captions
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:525
+  - key: settings.access.captionsDesc
+    vi: "Hi\u1EC7n d\xF2ng ch\u1EEF \u1EDF gi\u1EEFa ph\xEDa d\u01B0\u1EDBi m\xE0n
+      h\xECnh khi c\xF3 ti\u1EBFng s\xFAng, ti\u1EBFng n\u1ED5, \u0111\u1EA1n s\u01B0\u1EE3t
+      ho\u1EB7c b\u01B0\u1EDBc ch\xE2n, k\xE8m m\u0169i t\xEAn h\u01B0\u1EDBng"
+    en: Shows text at the bottom center for gunfire, explosions, passing bullets
+      and footsteps, with a direction arrow
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:526
+  - key: settings.access.direction
+    vi: "Ch\u1EC9 b\xE1o h\u01B0\u1EDBng \xE2m thanh"
+    en: Sound direction indicator
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:536
+  - key: settings.access.directionDesc
+    vi: "V\xF2ng cung quanh t\xE2m ng\u1EAFm s\xE1ng v\u1EC1 ph\xEDa ph\xE1t ra \xE2m
+      thanh; c\xE0ng g\u1EA7n c\xE0ng \u0111\u1EADm"
+    en: An arc around the crosshair lights up toward the sound; closer sounds are
+      brighter
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:537
+  - key: hud.access.gunNear
+    vi: "Ti\u1EBFng s\xFAng g\u1EA7n"
+    en: Gunfire nearby
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:34
+  - key: hud.access.gunFar
+    vi: "Ti\u1EBFng s\xFAng xa"
+    en: Distant gunfire
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:25
+  - key: hud.access.gunSuppressed
+    vi: "Ti\u1EBFng s\xFAng gi\u1EA3m thanh"
+    en: Suppressed gunshot
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:26
+  - key: hud.access.explosion
+    vi: "Ti\u1EBFng n\u1ED5"
+    en: Explosion
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:27
+  - key: hud.access.flashbang
+    vi: "L\u1EF1u \u0111\u1EA1n cho\xE1ng n\u1ED5"
+    en: Flashbang
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:28
+  - key: hud.access.mortar
+    vi: "\u0110\u1EA1n c\u1ED1i \u0111ang r\u01A1i"
+    en: Incoming mortar
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:29
+  - key: hud.access.whiz
+    vi: "\u0110\u1EA1n s\u01B0\u1EE3t qua"
+    en: Bullet whizzing by
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:30
+  - key: hud.access.vehicle
+    vi: "Xe \u0111ang ch\u1EA1y"
+    en: Vehicle
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:31
+  - key: hud.access.footsteps
+    vi: "Ti\u1EBFng b\u01B0\u1EDBc ch\xE2n"
+    en: Footsteps
+    source: apps/unity/Assets/Scripts/UI/Access/SoundCaptionText.cs:33
+  - key: hud.tac.reloading
+    vi: "\u0110ANG N\u1EA0P \u0110\u1EA0N"
+    en: RELOADING
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:18
+  - key: hud.tac.empty
+    vi: "H\u1EBET \u0110\u1EA0N \xB7 R"
+    en: "EMPTY \xB7 R"
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:19
+  - key: hud.tac.poor
+    vi: "KH\xD4NG \u0110\u1EE6 TI\u1EC0N"
+    en: NOT ENOUGH
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:20
+  - key: hud.tac.owned
+    vi: "\u0110ANG D\xD9NG"
+    en: EQUIPPED
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:21
+  - key: hud.tac.colPlayer
+    vi: "NG\u01AF\u1EDCI CH\u01A0I"
+    en: PLAYER
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:22
+  - key: hud.tac.colClass
+    vi: "L\u1EDAP"
+    en: CLASS
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:23
+  - key: hud.tac.colKills
+    vi: "H\u1EA0"
+    en: K
+    source: apps/unity/Assets/Scripts/UI/HudText.cs:24
+  - key: hud.tac.noTeam
+    vi: "KH\xD4NG \u0110\u1ED8I"
+    en: NO TEAM
+    source: apps/unity/Assets/Scripts/UI/ScoreboardView.cs:92
+  - key: hud.tac.matchXp
+    vi: "XP TR\u1EACN N\xC0Y"
+    en: MATCH XP
+    source: apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:150
+  - key: hud.tac.matchXpGuest
+    vi: "\u0110\u0103ng nh\u1EADp \u0111\u1EC3 nh\u1EADn XP v\xE0 l\xEAn qu\xE2n
+      h\xE0m"
+    en: Sign in to earn XP and rank up
+    source: apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:153

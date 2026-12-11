@@ -1,4 +1,18 @@
-/* Battleground HUD stylesheet ported from apps/client/src/game/battle/battle.css */
+/* Battleground HUD — ngôn ngữ thị giác "tactical FPS" (UI-GAME-HUD, wave K).
+   Bố cục port từ apps/client/src/game/battle/battle.css; kiểu dáng mới: khung vát góc 45° (lớp tt-frame, vẽ bằng UI/TacticalFrame.cs),
+   nền tối bán trong suốt + viền 1 px sáng nhẹ, vạch nhấn màu phe, nhãn CHỮ HOA giãn chữ, số lớn đậm (lớp tt-num; font HUD Helvetica Neue/Arial có chữ số đều rộng).
+   Màu phe/trạng thái CHỈ qua biến dưới đây (agent trợ năng ghi đè chúng cho chế độ mù màu; UI/HudPalette.cs giữ cùng giá trị mặc định). */
+
+:root {
+    --tt-friend: rgb(110, 168, 255);
+    --tt-enemy: rgb(255, 120, 104);
+    --tt-squad: rgb(126, 214, 138);
+    --tt-neutral: rgb(196, 200, 192);
+    --tt-hit: rgb(255, 232, 196);
+    --tt-kill: rgb(255, 84, 64);
+    --tt-warn: rgb(255, 178, 64);
+    --tt-accent: rgb(238, 184, 82);
+}
 
 .battle-hud {
     position: absolute;
@@ -6,14 +20,14 @@
     right: 0;
     top: 0;
     bottom: 0;
-    color: rgb(243, 241, 234);
+    color: rgb(238, 240, 234);
 }
 
 Label {
     margin: 0;
     padding: 0;
-    color: rgb(243, 241, 234);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    color: rgb(238, 240, 234);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 .center-row {
@@ -24,7 +38,51 @@ Label {
     justify-content: center;
 }
 
-/* Overlays */
+/* Khung vát dùng chung: thông số đọc bởi TacticalFrame.cs. Phần tử có tt-frame không đặt background-color/border (khung tự vẽ). */
+.tt-frame {
+    --tt-cut: 7;
+    --tt-fill: rgba(8, 11, 14, 0.80);
+    --tt-line: rgba(255, 255, 255, 0.18);
+    --tt-stripe: 0;
+    --tt-tick: 0;
+    -unity-background-image-tint-color: var(--tt-accent);
+}
+
+/* Vạch nhấn trái theo phe (màu qua -unity-background-image-tint-color để chế độ mù màu ghi đè được). */
+.tt-side-blue {
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-friend);
+}
+
+.tt-side-red {
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-enemy);
+}
+
+/* Nhãn phụ: CHỮ HOA, giãn chữ, nhỏ. */
+.tt-cap {
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.5px;
+    color: rgb(184, 190, 180);
+}
+
+/* Hoạt ảnh vào ngắn (≤ 200 ms): HudView thêm lớp tt-enter khi hiện rồi gỡ ở khung sau; ra: mờ dần theo đồng hồ của toast. */
+.b-toast,
+.b-killer,
+.b-outside {
+    transition-property: opacity, translate, scale;
+    transition-duration: 0.16s, 0.16s, 0.16s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic, ease-out-cubic;
+}
+
+.tt-enter {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 1.04 1.04;
+}
+
+/* Overlays (máu thấp: quầng đỏ nhịp, vẽ bằng VignetteElement con, HudView đổi opacity) */
 .b-lowhp {
     position: absolute;
     left: 0;
@@ -32,8 +90,6 @@ Label {
     top: 0;
     bottom: 0;
     display: none;
-    border-width: 14px;
-    border-color: rgba(170, 0, 0, 0.42);
 }
 
 .b-outside-tint {
@@ -43,8 +99,8 @@ Label {
     top: 0;
     bottom: 0;
     display: none;
-    border-width: 14px;
-    border-color: rgba(40, 90, 255, 0.28);
+    border-width: 10px;
+    border-color: rgba(40, 90, 255, 0.24);
 }
 
 /* Compass */
@@ -54,10 +110,11 @@ Label {
 
 .b-compass {
     width: 420px;
-    height: 32px;
+    height: 34px;
     overflow: hidden;
-    background-color: rgba(0, 0, 0, 0.38);
-    border-radius: 6px;
+    --tt-cut: 6;
+    --tt-fill: rgba(8, 11, 14, 0.66);
+    --tt-tick: 6;
 }
 
 .b-compass-marks {
@@ -70,17 +127,17 @@ Label {
 
 .b-compass-mark {
     position: absolute;
-    top: 2px;
+    top: 3px;
     width: 30px;
     font-size: 12px;
     -unity-text-align: middle-center;
-    opacity: 0.8;
+    color: rgb(214, 218, 210);
 }
 
 .b-compass-mark.card {
     -unity-font-style: bold;
-    color: rgb(255, 210, 122);
-    opacity: 1;
+    font-size: 14px;
+    color: var(--tt-accent);
 }
 
 .b-compass-readout {
@@ -89,13 +146,15 @@ Label {
     right: 0;
     bottom: 1px;
     font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
     -unity-text-align: middle-center;
-    opacity: 0.75;
+    color: rgb(238, 240, 234);
 }
 
 /* Top bar: War & Battle */
 .topbar-row {
-    top: 46px;
+    top: 50px;
 }
 
 .w-top {
@@ -106,47 +165,45 @@ Label {
 .w-tickets {
     flex-direction: row;
     align-items: center;
-    padding: 4px 8px;
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.45);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.08);
-    margin-left: 5px;
-    margin-right: 5px;
+    height: 32px;
+    padding: 0 10px 0 12px;
+    margin-left: 4px;
+    margin-right: 4px;
 }
 
 .w-tickets.mine {
-    border-color: rgba(255, 255, 255, 0.55);
+    --tt-line: rgba(255, 255, 255, 0.55);
+    --tt-tick: 7;
 }
 
 .w-side-label {
-    font-size: 12.5px;
+    font-size: 11px;
     -unity-font-style: bold;
+    letter-spacing: 1.2px;
 }
 
 .w-tickets-val {
-    min-width: 30px;
-    font-size: 16px;
+    min-width: 42px;
+    font-size: 21px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
 
 .blue-text {
-    color: rgb(143, 180, 255);
+    color: var(--tt-friend);
 }
 
 .red-text {
-    color: rgb(255, 154, 146);
+    color: var(--tt-enemy);
 }
 
 .w-bar-track {
     width: 110px;
-    height: 6px;
-    border-radius: 3px;
-    background-color: rgba(255, 255, 255, 0.15);
+    height: 5px;
+    background-color: rgba(255, 255, 255, 0.14);
     overflow: hidden;
-    margin-left: 6px;
-    margin-right: 6px;
+    margin-left: 8px;
+    margin-right: 8px;
     flex-direction: row;
 }
 
@@ -160,11 +217,11 @@ Label {
 }
 
 .blue-fill {
-    background-color: rgb(47, 107, 255);
+    background-color: var(--tt-friend);
 }
 
 .red-fill {
-    background-color: rgb(224, 51, 43);
+    background-color: var(--tt-enemy);
 }
 
 .w-flags {
@@ -174,13 +231,13 @@ Label {
     margin-right: 4px;
 }
 
+/* Cờ: ô vuông viền mảnh, nền màu phe; chữ tối trên nền phe để đọc được. */
 .w-flag {
     width: 24px;
-    height: 24px;
-    border-radius: 12px;
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.35);
-    background-color: rgba(0, 0, 0, 0.5);
+    height: 26px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.28);
+    background-color: rgba(8, 11, 14, 0.80);
     align-items: center;
     justify-content: center;
     margin-left: 2px;
@@ -189,26 +246,34 @@ Label {
 }
 
 .w-flag.blue {
-    background-color: rgb(47, 107, 255);
+    background-color: var(--tt-friend);
 }
 
 .w-flag.red {
-    background-color: rgb(224, 51, 43);
+    background-color: var(--tt-enemy);
 }
 
 .w-flag.neutral {
-    background-color: rgba(200, 200, 190, 0.35);
+    background-color: rgba(8, 11, 14, 0.80);
+    border-color: var(--tt-neutral);
 }
 
 .w-flag.ours {
+    border-width: 2px;
     border-color: rgb(255, 255, 255);
 }
 
 .w-flag-letter {
-    font-size: 12px;
+    font-size: 13px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-center;
+}
+
+.w-flag.blue .w-flag-letter,
+.w-flag.red .w-flag-letter {
+    color: rgb(12, 14, 16);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 .w-flag-prog-track {
@@ -225,27 +290,28 @@ Label {
 }
 
 .w-flag-prog-fill.blue {
-    background-color: rgb(47, 107, 255);
+    background-color: var(--tt-friend);
 }
 
 .w-flag-prog-fill.red {
-    background-color: rgb(224, 51, 43);
+    background-color: var(--tt-enemy);
 }
 
 .b-clock-pill {
-    padding: 4px 10px;
-    border-radius: 14px;
-    background-color: rgba(0, 0, 0, 0.52);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.14);
+    height: 32px;
+    justify-content: center;
+    padding: 0 12px;
     margin-left: 4px;
     margin-right: 4px;
+    --tt-fill: rgba(8, 11, 14, 0.88);
+    --tt-line: rgba(238, 184, 82, 0.55);
 }
 
 .b-clock-text {
-    font-size: 13.5px;
+    font-size: 19px;
     -unity-font-style: bold;
-    color: rgb(255, 210, 122);
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
 }
 
 /* Battle mode top bar */
@@ -257,9 +323,9 @@ Label {
 
 .b-count,
 .b-zone {
-    padding: 5px 11px;
-    border-radius: 14px;
-    background-color: rgba(0, 0, 0, 0.45);
+    height: 32px;
+    justify-content: center;
+    padding: 0 12px;
     margin-left: 4px;
     margin-right: 4px;
 }
@@ -268,28 +334,32 @@ Label {
 .b-zone-text {
     font-size: 13px;
     -unity-font-style: bold;
+    letter-spacing: 0.6px;
 }
 
 .b-zone.shrinking {
-    background-color: rgba(40, 90, 200, 0.6);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-friend);
+    --tt-line: rgba(110, 168, 255, 0.6);
 }
 
 .b-zone.prep {
-    background-color: rgba(200, 120, 20, 0.55);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-warn);
+    --tt-line: rgba(255, 178, 64, 0.6);
 }
 
-/* Capture bar */
+/* Capture bar: khung vát, thanh tiến độ vát, vạch giữa */
 .capture-row {
-    top: 92px;
+    top: 94px;
 }
 
 .w-capture {
     display: none;
-    width: 320px;
-    padding: 6px 12px 8px 12px;
-    border-radius: 10px;
-    background-color: rgba(8, 14, 20, 0.62);
+    width: 340px;
+    padding: 6px 14px 8px 14px;
     align-items: center;
+    --tt-tick: 8;
 }
 
 .w-capture-head {
@@ -301,50 +371,57 @@ Label {
 .w-capture-badge {
     width: 20px;
     height: 20px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.2);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.5);
+    background-color: rgba(255, 255, 255, 0.12);
     font-size: 12px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    margin-right: 6px;
+    margin-right: 8px;
 }
 
 .w-capture-title {
     font-size: 12.5px;
     -unity-font-style: bold;
+    letter-spacing: 0.5px;
+}
+
+.w-capture.contested {
+    --tt-line: rgba(255, 178, 64, 0.75);
 }
 
 .w-capture.contested .w-capture-title {
-    color: rgb(255, 210, 58);
+    color: var(--tt-warn);
 }
 
 .w-capture-bar {
     position: relative;
     width: 100%;
-    height: 8px;
+    height: 10px;
     margin-top: 6px;
     margin-bottom: 4px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.15);
     overflow: hidden;
+    --tt-cut: 4;
+    --tt-fill: rgba(255, 255, 255, 0.10);
+    --tt-line: rgba(255, 255, 255, 0.30);
 }
 
 .w-capture-fill-blue {
     position: absolute;
     left: 50%;
-    top: 0;
-    bottom: 0;
+    top: 2px;
+    bottom: 2px;
     width: 0%;
-    background-color: rgb(47, 107, 255);
+    background-color: var(--tt-friend);
 }
 
 .w-capture-fill-red {
     position: absolute;
     right: 50%;
-    top: 0;
-    bottom: 0;
+    top: 2px;
+    bottom: 2px;
     width: 0%;
-    background-color: rgb(224, 51, 43);
+    background-color: var(--tt-enemy);
 }
 
 .w-capture-mid {
@@ -354,29 +431,33 @@ Label {
     bottom: 0;
     width: 2px;
     margin-left: -1px;
-    background-color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0.85);
 }
 
 .w-capture-count {
-    font-size: 11.5px;
-    opacity: 0.85;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: rgb(200, 204, 196);
 }
 
 /* Outside zone warning */
 .outside-row {
-    top: 84px;
+    top: 88px;
 }
 
 .b-outside {
     display: none;
-    padding: 6px 14px;
-    border-radius: 8px;
-    background-color: rgba(30, 70, 190, 0.75);
+    padding: 7px 16px 7px 18px;
+    --tt-stripe: 4;
+    -unity-background-image-tint-color: var(--tt-warn);
+    --tt-line: rgba(255, 178, 64, 0.7);
+    --tt-fill: rgba(10, 14, 22, 0.88);
 }
 
 .b-outside-text {
     font-size: 13px;
     -unity-font-style: bold;
+    color: var(--tt-warn);
 }
 
 /* Top right: Minimap & Killfeed */
@@ -391,9 +472,8 @@ Label {
 .b-map {
     width: 240px;
     height: 240px;
-    border-radius: 10px;
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.30);
     background-color: rgb(23, 58, 77);
     overflow: hidden;
     margin-bottom: 8px;
@@ -417,14 +497,21 @@ Label {
 .b-feed-row {
     flex-direction: row;
     align-items: center;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.45);
+    height: 24px;
+    padding: 0 10px 0 10px;
     margin-bottom: 3px;
+    --tt-cut: 5;
+    --tt-fill: rgba(8, 11, 14, 0.76);
+    --tt-line: rgba(255, 255, 255, 0.10);
 }
 
+/* Dòng có mình: vạch nhấn + viền màu nhấn + nền ấm hơn. */
 .b-feed-row.me {
-    background-color: rgba(200, 120, 20, 0.55);
+    --tt-fill: rgba(40, 32, 16, 0.90);
+    --tt-line: rgba(238, 184, 82, 0.85);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
+    padding-left: 12px;
 }
 
 .b-feed-killer {
@@ -434,15 +521,21 @@ Label {
 }
 
 .b-feed-weapon {
-    font-size: 12.5px;
-    opacity: 0.85;
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 0.6px;
+    color: rgb(184, 190, 180);
     margin-right: 6px;
 }
 
 .b-feed-victim {
     font-size: 12.5px;
     -unity-font-style: bold;
-    color: rgb(255, 154, 138);
+    color: var(--tt-enemy);
+}
+
+.b-feed-row.me .b-feed-killer {
+    color: var(--tt-accent);
 }
 
 /* Squad panel (top left) */
@@ -450,18 +543,20 @@ Label {
     position: absolute;
     left: 14px;
     top: 96px;
-    width: 230px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background-color: rgba(8, 14, 20, 0.55);
+    width: 236px;
+    padding: 8px 12px 9px 13px;
     display: none;
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-squad);
+    --tt-fill: rgba(8, 11, 14, 0.74);
 }
 
 .b-squad-title {
-    font-size: 12.5px;
+    font-size: 11px;
     -unity-font-style: bold;
-    color: rgb(143, 198, 255);
-    margin-bottom: 4px;
+    letter-spacing: 1.2px;
+    color: var(--tt-squad);
+    margin-bottom: 5px;
 }
 
 .b-squad-list {
@@ -471,11 +566,11 @@ Label {
 .b-mate-row {
     flex-direction: column;
     margin-top: 2px;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
 }
 
 .b-mate-row.dead {
-    opacity: 0.4;
+    opacity: 0.45;
 }
 
 .b-mate-top {
@@ -485,10 +580,10 @@ Label {
 }
 
 .b-mate-role {
-    width: 16px;
+    width: 18px;
     font-size: 11px;
     -unity-font-style: bold;
-    color: rgb(143, 198, 255);
+    color: var(--tt-squad);
 }
 
 .b-mate-name {
@@ -498,20 +593,21 @@ Label {
 
 .b-mate-hp-text {
     font-size: 11px;
-    opacity: 0.75;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(200, 204, 196);
 }
 
 .b-mate-track {
     height: 3px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.14);
     overflow: hidden;
 }
 
 .b-mate-fill {
     height: 100%;
     width: 100%;
-    background-color: rgb(111, 208, 111);
+    background-color: var(--tt-squad);
 }
 
 /* Center reticle */
@@ -538,9 +634,12 @@ Label {
     bottom: 0;
 }
 
+/* Vạch tâm trắng có viền tối mảnh để nổi trên trời sáng / tuyết. */
 .b-cross-tick {
     position: absolute;
     background-color: rgb(255, 255, 255);
+    border-width: 0.5px;
+    border-color: rgba(0, 0, 0, 0.6);
 }
 
 .b-cross.ads .b-cross-tick {
@@ -567,6 +666,8 @@ Label {
     height: 4px;
     border-radius: 2px;
     background-color: rgb(255, 255, 255);
+    border-width: 0.5px;
+    border-color: rgba(0, 0, 0, 0.6);
 }
 
 .b-hitmark-frame {
@@ -582,38 +683,43 @@ Label {
     left: 0;
     right: 0;
     top: 40px;
-    font-size: 15px;
+    font-size: 16px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    color: rgb(255, 233, 201);
+    color: var(--tt-hit);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     display: none;
 }
 
 .b-dmg.head {
-    color: rgb(255, 204, 77);
-    font-size: 19px;
+    color: var(--tt-accent);
+    font-size: 20px;
 }
 
 .b-dmg.armor {
-    color: rgb(159, 180, 199);
+    color: rgb(170, 190, 208);
     font-size: 13px;
 }
 
-/* Alerts */
+/* Alerts: thông báo giữa màn */
 .toast-row {
     top: 30%;
 }
 
 .b-toast {
     display: none;
-    padding: 6px 14px;
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.62);
+    padding: 8px 18px 8px 20px;
+    --tt-stripe: 4;
+    -unity-background-image-tint-color: var(--tt-accent);
+    --tt-fill: rgba(8, 11, 14, 0.86);
+    --tt-line: rgba(238, 184, 82, 0.45);
+    --tt-tick: 8;
 }
 
 .b-toast-text {
-    font-size: 14px;
+    font-size: 15px;
     -unity-font-style: bold;
+    letter-spacing: 0.6px;
 }
 
 .progress-row {
@@ -622,13 +728,14 @@ Label {
 
 .b-progress {
     display: none;
-    padding: 4px 12px;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.58);
+    padding: 5px 14px;
+    --tt-line: rgba(255, 255, 255, 0.32);
 }
 
 .b-progress-text {
-    font-size: 13px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
 }
 
 .killer-row {
@@ -637,30 +744,33 @@ Label {
 
 .b-killer {
     display: none;
-    padding: 12px 18px;
-    border-radius: 10px;
-    background-color: rgba(18, 12, 16, 0.88);
-    border-width: 1px;
-    border-color: rgba(255, 90, 74, 0.55);
-    min-width: 280px;
+    padding: 12px 20px 12px 22px;
+    min-width: 300px;
+    --tt-cut: 10;
+    --tt-stripe: 4;
+    -unity-background-image-tint-color: var(--tt-kill);
+    --tt-fill: rgba(14, 9, 10, 0.90);
+    --tt-line: rgba(255, 84, 64, 0.55);
+    --tt-tick: 10;
 }
 
 .b-killer-kicker {
-    font-size: 10.5px;
+    font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(255, 130, 115);
+    letter-spacing: 2px;
+    color: var(--tt-kill);
     margin-bottom: 2px;
 }
 
 .b-killer-name {
-    font-size: 20px;
+    font-size: 22px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
 }
 
 .b-killer-sub {
     font-size: 12.5px;
-    opacity: 0.9;
+    color: rgb(214, 218, 210);
     margin-top: 2px;
 }
 
@@ -670,62 +780,79 @@ Label {
     left: 18px;
     bottom: 22px;
     flex-direction: column;
+    padding: 6px 14px 7px 15px;
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
 }
 
 .b-money-val {
-    font-size: 22px;
+    font-size: 26px;
     -unity-font-style: bold;
-    color: rgb(159, 232, 112);
-    margin-bottom: 2px;
+    color: rgb(168, 232, 122);
+    margin-bottom: 1px;
 }
 
 .b-money-hint {
-    font-size: 12px;
-    opacity: 0.85;
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.2px;
+    color: rgb(184, 190, 180);
 }
 
 /* Bottom center: vitals */
 .vitals-row {
-    bottom: 22px;
+    bottom: 20px;
 }
 
 .b-vitals {
-    width: 360px;
+    width: 480px;
     flex-direction: column;
+    padding: 7px 12px 8px 12px;
+    --tt-cut: 9;
+    --tt-tick: 8;
+}
+
+.b-vitals.tt-hp-low {
+    --tt-line: rgba(255, 84, 64, 0.85);
+    --tt-fill: rgba(30, 8, 8, 0.86);
 }
 
 .b-gear {
     flex-direction: row;
-    justify-content: center;
+    justify-content: flex-start;
     margin-bottom: 5px;
 }
 
 .b-armor {
-    padding: 2px 8px 5px 8px;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.45);
+    padding: 2px 9px 5px 9px;
     opacity: 0.55;
-    margin-left: 4px;
-    margin-right: 4px;
+    margin-right: 6px;
+    --tt-cut: 4;
+    --tt-fill: rgba(255, 255, 255, 0.05);
 }
 
 .b-armor.on {
     opacity: 1;
 }
 
+.b-armor.lv3 {
+    --tt-line: rgba(238, 184, 82, 0.6);
+}
+
 .b-armor.lv3 .b-armor-label {
-    color: rgb(255, 210, 122);
+    color: var(--tt-accent);
 }
 
 .b-armor-label {
-    font-size: 12.5px;
+    font-size: 10.5px;
     -unity-font-style: bold;
+    letter-spacing: 1px;
 }
 
 .b-armor-track {
     position: absolute;
-    left: 4px;
-    right: 4px;
+    left: 5px;
+    right: 5px;
     bottom: 2px;
     height: 2px;
 }
@@ -733,62 +860,92 @@ Label {
 .b-armor-fill {
     height: 100%;
     width: 100%;
-    background-color: rgb(143, 208, 255);
+    background-color: rgb(150, 206, 255);
     display: none;
 }
 
+.b-hp-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.b-hp-cap {
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.5px;
+    color: rgb(184, 190, 180);
+    margin-right: 6px;
+}
+
+.b-hp-text {
+    min-width: 52px;
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(255, 255, 255);
+    margin-right: 10px;
+}
+
+.b-vitals.tt-hp-low .b-hp-text {
+    color: var(--tt-kill);
+}
+
 .b-hp {
-    height: 16px;
-    border-radius: 4px;
-    background-color: rgba(0, 0, 0, 0.55);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.25);
+    flex-grow: 1;
+    height: 14px;
     overflow: hidden;
-    margin-bottom: 5px;
+    --tt-cut: 5;
+    --tt-fill: rgba(255, 255, 255, 0.08);
+    --tt-line: rgba(255, 255, 255, 0.35);
 }
 
 .b-hp-fill {
     position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
+    left: 2px;
+    top: 2px;
+    bottom: 2px;
     width: 100%;
-    background-color: rgb(232, 232, 224);
+    max-width: 99%;
+    background-color: rgb(236, 238, 230);
 }
 
 .b-hp-fill.low {
-    background-color: rgb(230, 56, 46);
+    background-color: var(--tt-kill);
 }
 
-.b-hp-text {
+/* Vạch chia 25 % trên thanh máu. */
+.b-hp-ticks {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 25%;
+    width: 50%;
     top: 0;
     bottom: 0;
-    font-size: 12px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: rgb(17, 17, 17);
-    text-shadow: none;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-color: rgba(0, 0, 0, 0.45);
 }
 
 .b-items {
     flex-direction: row;
-    justify-content: center;
+    justify-content: space-between;
 }
 
 .b-item-pill {
-    padding: 1px 6px;
-    border-radius: 5px;
-    background-color: rgba(0, 0, 0, 0.4);
-    font-size: 11px;
-    margin-left: 3px;
-    margin-right: 3px;
+    padding: 2px 5px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 0.4px;
+    color: rgb(214, 218, 210);
+    --tt-cut: 4;
+    --tt-fill: rgba(255, 255, 255, 0.05);
+    --tt-line: rgba(255, 255, 255, 0.14);
 }
 
 .b-item-pill.on {
-    background-color: rgba(230, 150, 30, 0.72);
+    color: rgb(255, 255, 255);
+    --tt-fill: rgba(238, 184, 82, 0.30);
+    --tt-line: rgba(238, 184, 82, 0.95);
 }
 
 /* Bottom right: weapons & ammo */
@@ -803,17 +960,21 @@ Label {
 .b-slot {
     flex-direction: row;
     align-items: center;
-    min-width: 170px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.4);
-    opacity: 0.7;
-    margin-bottom: 4px;
+    min-width: 190px;
+    height: 26px;
+    padding: 0 10px;
+    opacity: 0.75;
+    margin-bottom: 3px;
+    --tt-cut: 5;
+    --tt-fill: rgba(8, 11, 14, 0.68);
 }
 
 .b-slot.on {
     opacity: 1;
-    background-color: rgba(230, 150, 30, 0.55);
+    --tt-fill: rgba(8, 11, 14, 0.88);
+    --tt-line: rgba(238, 184, 82, 0.8);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
 }
 
 .b-slot.empty .b-slot-label {
@@ -822,26 +983,38 @@ Label {
 
 .b-kbd {
     min-width: 18px;
-    padding: 0 5px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.14);
+    height: 16px;
+    padding: 0 4px;
+    background-color: rgba(255, 255, 255, 0.10);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.25);
-    font-size: 11px;
+    border-color: rgba(255, 255, 255, 0.30);
+    font-size: 10.5px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    text-shadow: none;
-    margin-right: 8px;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    margin-right: 9px;
+}
+
+.b-slot.on .b-kbd {
+    background-color: var(--tt-accent);
+    border-color: var(--tt-accent);
+    color: rgb(16, 14, 8);
 }
 
 .b-slot-label {
-    font-size: 13px;
+    font-size: 12.5px;
+    -unity-font-style: bold;
+    letter-spacing: 0.4px;
 }
 
 .b-ammo {
     flex-direction: column;
     align-items: flex-end;
     margin-top: 4px;
+    min-width: 190px;
+    padding: 4px 12px 7px 12px;
+    --tt-cut: 9;
+    --tt-tick: 8;
 }
 
 .b-ammo-numbers {
@@ -850,24 +1023,77 @@ Label {
 }
 
 .b-ammo-mag {
-    font-size: 34px;
+    font-size: 46px;
     -unity-font-style: bold;
+    color: rgb(255, 255, 255);
     margin-right: 6px;
 }
 
 .b-ammo-mag.empty {
-    color: rgb(255, 106, 90);
+    color: var(--tt-kill);
+}
+
+.b-ammo.tt-ammo-low .b-ammo-mag {
+    color: var(--tt-warn);
+}
+
+.b-ammo.tt-ammo-empty {
+    --tt-line: rgba(255, 84, 64, 0.85);
+}
+
+.b-ammo.tt-reloading {
+    --tt-line: rgba(255, 178, 64, 0.85);
+}
+
+.b-ammo.tt-reloading .b-ammo-mag {
+    color: var(--tt-warn);
+    opacity: 0.6;
 }
 
 .b-ammo-reserve {
-    font-size: 18px;
-    opacity: 0.8;
-    margin-bottom: 3px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(200, 204, 196);
+    margin-bottom: 6px;
+}
+
+.b-ammo-state {
+    display: none;
+    padding: 1px 6px;
+    margin-bottom: 2px;
+    font-size: 10.5px;
+    -unity-font-style: bold;
+    letter-spacing: 1.6px;
+    color: rgb(16, 12, 10);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--tt-warn);
+}
+
+.b-ammo.tt-ammo-empty .b-ammo-state {
+    display: flex;
+    background-color: var(--tt-kill);
+    color: rgb(255, 255, 255);
+}
+
+.b-ammo.tt-reloading .b-ammo-state {
+    display: flex;
+    background-color: var(--tt-warn);
+    color: rgb(16, 12, 10);
 }
 
 .b-ammo-meta {
-    font-size: 10.5px;
-    opacity: 0.72;
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.2px;
+    color: rgb(184, 190, 180);
+    transition-property: color, scale;
+    transition-duration: 0.18s, 0.18s;
+}
+
+/* Đổi chế độ bắn: dòng chế độ loé màu nhấn ~0,6 s. */
+.b-ammo-meta.tt-flash {
+    color: var(--tt-accent);
+    scale: 1.08 1.08;
 }
 
 /* Màn trận (match-root trong BattleHud.uxml): bảng điểm, hồi sinh, sảnh, tổng kết, tạm dừng. */
@@ -891,21 +1117,21 @@ Label {
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(0, 0, 0, 0.45);
 }
 
 .m-panel {
     flex-direction: column;
     width: 560px;
-    padding: 20px 22px;
-    background-color: rgba(14, 16, 14, 0.94);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
+    padding: 18px 22px 20px 22px;
+    --tt-cut: 14;
+    --tt-fill: rgba(9, 12, 15, 0.94);
+    --tt-line: rgba(255, 255, 255, 0.20);
+    --tt-tick: 14;
 }
 
 .m-panel.m-wide {
-    width: 820px;
+    width: 860px;
 }
 
 .m-panel.m-narrow {
@@ -913,23 +1139,45 @@ Label {
 }
 
 .m-panel.m-score {
-    width: 760px;
-    background-color: rgba(10, 12, 10, 0.86);
+    width: 820px;
+    --tt-fill: rgba(9, 12, 15, 0.90);
 }
 
 .m-panel.m-deploy {
     width: 620px;
 }
 
+.m-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.18);
+}
+
+.m-head .m-title {
+    margin-bottom: 0;
+}
+
+.m-head-meta {
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1.4px;
+    color: rgb(184, 190, 180);
+}
+
 .m-title {
     font-size: 20px;
     -unity-font-style: bold;
+    letter-spacing: 2px;
     margin-bottom: 8px;
 }
 
 .m-sub {
     font-size: 13px;
-    color: rgb(200, 198, 188);
+    color: rgb(200, 204, 196);
     margin-top: 4px;
     margin-bottom: 4px;
 }
@@ -964,15 +1212,130 @@ Label {
 .m-entry {
     flex-direction: row;
     align-items: center;
-    height: 22px;
+    height: 24px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
+/* Dòng của mình: nền ấm + vạch nhấn trái. */
 .m-entry.me {
-    background-color: rgba(255, 255, 255, 0.09);
+    background-color: rgba(238, 184, 82, 0.14);
+    border-left-width: 3px;
+    border-left-color: var(--tt-accent);
+}
+
+.m-entry.me .m-cell {
+    color: rgb(255, 236, 196);
+    -unity-font-style: bold;
 }
 
 .m-entry.dead {
     opacity: 0.55;
+}
+
+/* Bảng điểm Tab (UI/ScoreboardView.cs) */
+.tt-sb-teams {
+    flex-direction: row;
+}
+
+.tt-sb-col {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    margin-right: 10px;
+}
+
+.tt-sb-col.last {
+    margin-right: 0;
+}
+
+.tt-sb-team {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 30px;
+    padding: 0 10px 0 12px;
+    margin-top: 6px;
+    margin-bottom: 2px;
+    --tt-cut: 6;
+    --tt-fill: rgba(255, 255, 255, 0.06);
+    --tt-line: rgba(255, 255, 255, 0.14);
+}
+
+.tt-sb-team-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.6px;
+}
+
+.tt-sb-team-blue {
+    color: var(--tt-friend);
+}
+
+.tt-sb-team-red {
+    color: var(--tt-enemy);
+}
+
+.tt-sb-team-info {
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(200, 204, 196);
+}
+
+.tt-sb-head {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px 0 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.18);
+}
+
+.tt-sb-head Label {
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.4px;
+    color: rgb(170, 176, 166);
+}
+
+.tt-sb-row {
+    padding: 0 8px 0 10px;
+}
+
+.tt-sb-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+.tt-sb-cls {
+    width: 92px;
+    font-size: 11.5px;
+    color: rgb(200, 204, 196);
+}
+
+.tt-num-col {
+    width: 56px;
+    -unity-text-align: middle-right;
+}
+
+.tt-sb-status {
+    width: 22px;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.tt-sb-dot {
+    width: 7px;
+    height: 7px;
+    background-color: var(--tt-squad);
+}
+
+.tt-sb-status.dead .tt-sb-dot {
+    background-color: var(--tt-kill);
 }
 
 .m-btn {
@@ -980,17 +1343,19 @@ Label {
     height: 36px;
     margin: 4px 4px 4px 0;
     padding: 0 14px;
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
-    color: rgb(243, 241, 234);
-    background-color: rgba(255, 255, 255, 0.08);
+    letter-spacing: 1px;
+    color: rgb(238, 240, 234);
+    background-color: rgba(255, 255, 255, 0.06);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.22);
-    border-radius: 4px;
+    border-color: rgba(255, 255, 255, 0.26);
+    border-radius: 0;
 }
 
 .m-btn:hover {
-    background-color: rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.5);
 }
 
 .m-btn:disabled {
@@ -998,22 +1363,22 @@ Label {
 }
 
 .m-btn.on {
-    background-color: rgb(196, 140, 40);
-    border-color: rgb(255, 200, 80);
-    color: rgb(24, 18, 8);
+    background-color: rgba(238, 184, 82, 0.26);
+    border-color: var(--tt-accent);
+    color: rgb(255, 255, 255);
 }
 
 .m-btn-primary {
-    background-color: rgb(78, 128, 52);
-    border-color: rgb(140, 200, 100);
+    background-color: rgb(76, 116, 52);
+    border-color: rgb(150, 206, 108);
 }
 
 .m-btn-primary:hover {
-    background-color: rgb(96, 150, 66);
+    background-color: rgb(94, 140, 64);
 }
 
 .m-btn-primary:disabled {
-    background-color: rgba(78, 128, 52, 0.35);
+    background-color: rgba(76, 116, 52, 0.35);
 }
 
 .m-wide-btn {
@@ -1036,16 +1401,15 @@ Label {
 .v-prompt {
     display: none;
     padding: 5px 14px;
-    border-radius: 8px;
-    background-color: rgba(8, 14, 20, 0.72);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.22);
+    --tt-fill: rgba(8, 11, 14, 0.82);
+    --tt-line: rgba(238, 184, 82, 0.6);
 }
 
 .v-prompt-text {
     font-size: 13.5px;
     -unity-font-style: bold;
-    color: rgb(255, 232, 160);
+    color: var(--tt-accent);
+    letter-spacing: 0.6px;
 }
 
 .v-hud {
@@ -1117,11 +1481,12 @@ Label {
     width: 220px;
     margin-left: -110px;
     padding: 3px 10px;
-    border-radius: 6px;
-    background-color: rgba(220, 120, 40, 0.78);
     font-size: 12px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+    background-color: var(--tt-warn);
+    color: rgb(16, 12, 10);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 .v-panel {
@@ -1131,22 +1496,20 @@ Label {
     width: 480px;
     margin-left: -240px;
     padding: 10px 14px;
-    border-radius: 10px;
-    background-color: rgba(8, 14, 20, 0.72);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.14);
     flex-direction: column;
+    --tt-cut: 10;
+    --tt-fill: rgba(8, 11, 14, 0.82);
+    --tt-tick: 9;
 }
 
 .v-tracks-warn {
     display: none;
     margin-bottom: 6px;
     padding: 3px 8px;
-    border-radius: 5px;
-    background-color: rgba(220, 70, 40, 0.82);
     font-size: 12px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+    background-color: var(--tt-kill);
 }
 
 .v-header {
@@ -1159,7 +1522,8 @@ Label {
 .v-title {
     font-size: 14px;
     -unity-font-style: bold;
-    color: rgb(255, 232, 160);
+    color: var(--tt-accent);
+    letter-spacing: 1.2px;
 }
 
 .v-speed {
@@ -1245,7 +1609,6 @@ Label {
 .v-bar-track {
     flex-grow: 1;
     height: 8px;
-    border-radius: 4px;
     background-color: rgba(255, 255, 255, 0.15);
     overflow: hidden;
     margin-left: 6px;
@@ -1292,69 +1655,12 @@ Label {
     opacity: 0.72;
 }
 
-/* Chế độ mù màu (Xanh dương / Cam) khi bật .colorblind ở gốc HUD */
-.colorblind .blue-text {
-    color: rgb(138, 208, 255);
-}
-
-.colorblind .red-text {
-    color: rgb(255, 194, 110);
-}
-
-.colorblind .blue-fill {
-    background-color: rgb(42, 148, 255);
-}
-
-.colorblind .red-fill {
-    background-color: rgb(242, 136, 28);
-}
-
-.colorblind .w-flag.blue {
-    background-color: rgb(42, 148, 255);
-}
-
-.colorblind .w-flag.red {
-    background-color: rgb(242, 136, 28);
-}
-
-.colorblind .w-flag-prog-fill.blue {
-    background-color: rgb(42, 148, 255);
-}
-
-.colorblind .w-flag-prog-fill.red {
-    background-color: rgb(242, 136, 28);
-}
-
-.colorblind .w-capture-fill-blue {
-    background-color: rgb(42, 148, 255);
-}
-
-.colorblind .w-capture-fill-red {
-    background-color: rgb(242, 136, 28);
-}
-
-.colorblind .b-feed-victim {
-    color: rgb(255, 194, 110);
-}
-
-.colorblind .b-hp-fill.low {
-    background-color: rgb(242, 136, 28);
-}
-
-.colorblind .b-lowhp {
-    border-color: rgba(242, 136, 28, 0.55);
-}
-
-.colorblind .b-killer {
-    border-color: rgba(242, 136, 28, 0.65);
-}
-
-.colorblind .b-killer-kicker {
-    color: rgb(255, 194, 110);
-}
-
-.colorblind .b-ammo-mag.empty {
-    color: rgb(255, 194, 110);
+/* Chế độ mù màu (lớp .colorblind ở gốc HUD): chỉ ghi đè biến; mọi luật màu phe ăn theo. Okabe-Ito xanh dương / cam. */
+.colorblind {
+    --tt-friend: rgb(96, 176, 255);
+    --tt-enemy: rgb(255, 170, 64);
+    --tt-kill: rgb(255, 150, 40);
+    --tt-warn: rgb(255, 224, 90);
 }
 
 /* ---------------------------------------------------------------- Cửa hàng trong trận (phím B), port battle.css .b-buy */
@@ -1366,37 +1672,45 @@ Label {
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.18);
+    background-color: rgba(0, 0, 0, 0.30);
 }
 
 .b-buy {
-    width: 760px;
+    width: 820px;
     max-width: 94%;
-    max-height: 84%;
-    padding: 16px 18px;
-    background-color: rgba(10, 14, 20, 0.92);
-    border-width: 1px;
-    border-color: rgba(70, 200, 230, 0.55);
-    border-radius: 14px;
+    max-height: 86%;
+    padding: 16px 20px 14px 20px;
     flex-direction: column;
+    --tt-cut: 14;
+    --tt-fill: rgba(9, 12, 15, 0.95);
+    --tt-line: rgba(255, 255, 255, 0.22);
+    --tt-tick: 14;
 }
 
 .b-buy-header {
     flex-direction: row;
     align-items: center;
+    padding-bottom: 8px;
     margin-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.18);
 }
 
 .b-buy-title {
-    font-size: 19px;
+    font-size: 20px;
     -unity-font-style: bold;
+    letter-spacing: 2px;
 }
 
 .b-buy-money {
-    margin-left: 10px;
-    font-size: 19px;
+    margin-left: 14px;
+    padding: 2px 10px;
+    font-size: 20px;
     -unity-font-style: bold;
-    color: rgb(159, 232, 112);
+    color: rgb(168, 232, 122);
+    --tt-cut: 5;
+    --tt-fill: rgba(168, 232, 122, 0.08);
+    --tt-line: rgba(168, 232, 122, 0.45);
 }
 
 .b-buy-close {
@@ -1405,14 +1719,15 @@ Label {
     height: 30px;
     padding: 0;
     background-color: rgba(255, 255, 255, 0.06);
-    border-width: 0;
-    border-radius: 8px;
-    color: rgb(243, 241, 234);
-    font-size: 16px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+    border-radius: 0;
+    color: rgb(238, 240, 234);
+    font-size: 15px;
 }
 
 .b-buy-close:hover {
-    background-color: rgba(255, 90, 70, 0.5);
+    background-color: rgba(255, 84, 64, 0.45);
 }
 
 .b-buy-tabs {
@@ -1423,17 +1738,29 @@ Label {
 
 .b-buy-tab {
     margin: 0 6px 6px 0;
-    padding: 6px 12px;
-    background-color: rgba(255, 255, 255, 0.05);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.15);
-    border-radius: 8px;
-    color: rgb(243, 241, 234);
-    font-size: 14px;
+    padding: 6px 14px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 0;
+    color: rgb(214, 218, 210);
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    --tt-cut: 6;
+    --tt-fill: rgba(255, 255, 255, 0.05);
+    --tt-line: rgba(255, 255, 255, 0.16);
+}
+
+.b-buy-tab:hover {
+    --tt-fill: rgba(255, 255, 255, 0.12);
 }
 
 .b-buy-tab.on {
-    background-color: rgba(230, 150, 30, 0.6);
+    color: rgb(255, 255, 255);
+    --tt-fill: rgba(238, 184, 82, 0.24);
+    --tt-line: rgba(238, 184, 82, 0.95);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
 }
 
 .b-buy-body {
@@ -1445,9 +1772,13 @@ Label {
 
 .b-buy-section {
     margin: 8px 0 6px 0;
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: rgba(243, 241, 234, 0.7);
+    padding-bottom: 3px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1.8px;
+    color: rgb(184, 190, 180);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.10);
 }
 
 .b-buy-grid {
@@ -1459,24 +1790,43 @@ Label {
     width: 49%;
     min-height: 58px;
     margin: 0 1% 6px 0;
-    padding: 6px 10px;
+    padding: 6px 12px 6px 14px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: rgba(255, 255, 255, 0.05);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
-    border-radius: 9px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 0;
     -unity-text-align: middle-left;
-    color: rgb(243, 241, 234);
+    color: rgb(238, 240, 234);
+    --tt-cut: 8;
+    --tt-fill: rgba(255, 255, 255, 0.05);
+    --tt-line: rgba(255, 255, 255, 0.16);
 }
 
 .b-buy-item:hover {
-    background-color: rgba(230, 150, 30, 0.25);
+    --tt-fill: rgba(238, 184, 82, 0.16);
+    --tt-line: rgba(238, 184, 82, 0.85);
 }
 
 .b-buy-item:disabled {
-    opacity: 0.4;
+    opacity: 1;
+}
+
+/* Không đủ tiền: mờ phần tên, giá đỏ, nhãn trạng thái. */
+.b-buy-item.tt-poor .b-buy-left {
+    opacity: 0.5;
+}
+
+.b-buy-item.tt-poor .b-buy-price {
+    color: var(--tt-kill);
+}
+
+/* Đang mặc / đã có: viền màu nhấn + vạch trái. */
+.b-buy-item.tt-owned {
+    --tt-line: rgba(238, 184, 82, 0.85);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
 }
 
 .b-buy-left {
@@ -1493,34 +1843,66 @@ Label {
 
 .b-buy-sub {
     font-size: 11px;
-    color: rgba(243, 241, 234, 0.7);
+    color: rgb(184, 190, 180);
     white-space: normal;
 }
 
+.b-buy-right {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
 .b-buy-price {
-    font-size: 14px;
+    font-size: 17px;
     -unity-font-style: bold;
-    color: rgb(159, 232, 112);
+    color: rgb(168, 232, 122);
+}
+
+.b-buy-state {
+    margin-top: 2px;
+    padding: 0 5px;
+    font-size: 9.5px;
+    -unity-font-style: bold;
+    letter-spacing: 1.2px;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.b-buy-state.poor {
+    color: rgb(255, 255, 255);
+    background-color: rgba(255, 84, 64, 0.55);
+}
+
+.b-buy-state.owned {
+    color: rgb(16, 14, 8);
+    background-color: var(--tt-accent);
 }
 
 .b-buy-note {
     margin-top: 8px;
     font-size: 12px;
-    color: rgba(243, 241, 234, 0.75);
+    color: rgb(200, 204, 196);
     white-space: normal;
 }
 
 .b-buy-msg {
     margin-top: 6px;
+    padding: 4px 10px 4px 12px;
     font-size: 13px;
-    color: rgb(255, 154, 138);
+    -unity-font-style: bold;
+    color: rgb(255, 196, 184);
     white-space: normal;
+    border-left-width: 3px;
+    border-left-color: var(--tt-kill);
+    background-color: rgba(255, 84, 64, 0.12);
 }
 
 .b-buy-footer {
     margin-top: 8px;
-    font-size: 12px;
-    color: rgba(243, 241, 234, 0.7);
+    font-size: 10.5px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(170, 176, 166);
 }
 
 .b-buy-outfit {
@@ -1529,21 +1911,172 @@ Label {
     padding: 8px;
     flex-direction: row;
     align-items: center;
-    background-color: rgba(255, 255, 255, 0.05);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
-    border-radius: 9px;
-    color: rgb(243, 241, 234);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 0;
+    color: rgb(238, 240, 234);
+    --tt-cut: 8;
+    --tt-fill: rgba(255, 255, 255, 0.05);
+    --tt-line: rgba(255, 255, 255, 0.16);
 }
 
 .b-buy-outfit.on {
-    border-color: rgb(242, 180, 65);
-    background-color: rgba(230, 150, 30, 0.25);
+    --tt-fill: rgba(238, 184, 82, 0.18);
+    --tt-line: rgba(238, 184, 82, 0.95);
+    --tt-stripe: 3;
+    -unity-background-image-tint-color: var(--tt-accent);
 }
 
 .b-buy-swatch {
     width: 26px;
     height: 26px;
     margin-right: 8px;
-    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ---------------------------------------------------------------- Dòng XP / lên quân hàm (HudView.XpFeed.cs) */
+.tt-xp-rankup {
+    padding: 7px 18px 7px 14px;
+    --tt-cut: 9;
+    --tt-fill: rgba(40, 28, 6, 0.90);
+    --tt-line: rgba(238, 184, 82, 0.95);
+    --tt-stripe: 4;
+    -unity-background-image-tint-color: var(--tt-accent);
+    --tt-tick: 9;
+}
+
+.tt-xp-line {
+    padding: 2px 12px 3px 12px;
+    --tt-cut: 5;
+    --tt-fill: rgba(8, 11, 14, 0.62);
+    --tt-line: rgba(238, 184, 82, 0.35);
+}
+
+/* ---------------------------------------------------------------- Màn cuối trận (Account/Meta/MatchSummaryView.cs) */
+.tt-xp-strip {
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px 0 16px;
+    margin-bottom: 10px;
+    --tt-cut: 9;
+    --tt-fill: rgba(40, 28, 6, 0.70);
+    --tt-line: rgba(238, 184, 82, 0.75);
+    --tt-stripe: 4;
+    -unity-background-image-tint-color: var(--tt-accent);
+    --tt-tick: 9;
+}
+
+.tt-xp-cap {
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1.8px;
+    color: rgb(214, 200, 168);
+    margin-right: 14px;
+}
+
+.tt-xp-value {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--tt-accent);
+    margin-right: 14px;
+}
+
+.tt-xp-hint {
+    font-size: 12.5px;
+    color: rgb(214, 218, 210);
+}
+
+.tt-xp-rank {
+    margin-left: auto;
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1.4px;
+    color: rgb(238, 240, 234);
+}
+
+.tt-mvp-col {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 8px;
+    padding: 6px 8px 8px 8px;
+    --tt-cut: 9;
+    --tt-fill: rgba(255, 255, 255, 0.05);
+    --tt-line: rgba(255, 255, 255, 0.18);
+}
+
+.tt-mvp-col.tall {
+    padding-top: 12px;
+    --tt-fill: rgba(238, 184, 82, 0.10);
+    --tt-line: rgba(238, 184, 82, 0.85);
+    --tt-tick: 9;
+}
+
+.tt-mvp-title {
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1.6px;
+    color: rgb(214, 218, 210);
+    margin-bottom: 5px;
+}
+
+.tt-mvp-col.tall .tt-mvp-title {
+    color: var(--tt-accent);
+}
+
+.tt-mvp-value {
+    font-size: 16px;
+    -unity-font-style: bold;
+    margin-top: 6px;
+}
+
+.tt-mvp-line {
+    font-size: 11px;
+    color: rgb(184, 190, 180);
+}
+
+.tt-sum-head {
+    border-bottom-color: rgba(255, 255, 255, 0.22);
+}
+
+.tt-col-head {
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1.4px;
+    color: rgb(170, 176, 166);
+}
+
+.tt-team-dot {
+    width: 3px;
+    height: 14px;
+    margin-right: 7px;
+}
+
+.tt-dot-blue {
+    background-color: var(--tt-friend);
+}
+
+.tt-dot-red {
+    background-color: var(--tt-enemy);
+}
+
+.tt-dot-none {
+    background-color: var(--tt-neutral);
+}
+
+.tt-mvp-tag {
+    margin-left: 6px;
+    padding: 0 4px;
+    font-size: 9.5px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(16, 14, 8);
+    background-color: var(--tt-accent);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.tt-score {
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
 }

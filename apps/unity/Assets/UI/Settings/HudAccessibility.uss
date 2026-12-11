@@ -1,156 +1,318 @@
-/* Chế độ mù màu (Xanh dương / Cam - Okabe-Ito) áp dụng khi gốc HUD có lớp .colorblind */
+/*
+ * Chế độ mù màu cho các HUD còn dùng màu cứng theo phe (U4-ACCESS). Lớp ở gốc HUD do HudAccessibilityApplier đặt:
+ *   .colorblind         = Deuteranopia / Protanopia (Xanh da trời #56B4E9 / Cam đỏ #E8650A, theo Okabe-Ito)
+ *   .colorblind-tritan  = Tritanopia (Ngọc lam #3FD0E0 / Đỏ #FF4A3D)
+ * Màu khớp ColorblindPalette; phần HUD đã chuyển sang biến --tt-* thì lấy màu từ Assets/UI/Access/Resources/Access/Colorblind-*.uss.
+ */
 
 .colorblind .blue-text {
-    color: rgb(138, 208, 255);
+    color: rgb(160, 214, 245);
 }
 
 .colorblind .red-text {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 .colorblind .blue-fill {
-    background-color: rgb(42, 148, 255);
+    background-color: rgb(86, 180, 233);
 }
 
 .colorblind .red-fill {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .w-flag.blue {
-    background-color: rgb(42, 148, 255);
+    background-color: rgb(86, 180, 233);
 }
 
 .colorblind .w-flag.red {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .w-flag-prog-fill.blue {
-    background-color: rgb(42, 148, 255);
+    background-color: rgb(86, 180, 233);
 }
 
 .colorblind .w-flag-prog-fill.red {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .w-capture-fill-blue {
-    background-color: rgb(42, 148, 255);
+    background-color: rgb(86, 180, 233);
 }
 
 .colorblind .w-capture-fill-red {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .b-feed-victim {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 .colorblind .b-hp-fill.low {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .b-lowhp {
-    border-color: rgba(242, 136, 28, 0.55);
+    border-color: rgba(232, 101, 10, 0.55);
 }
 
 .colorblind .b-killer {
-    border-color: rgba(242, 136, 28, 0.65);
+    border-color: rgba(232, 101, 10, 0.65);
 }
 
 .colorblind .b-killer-kicker {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 .colorblind .b-ammo-mag.empty {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 /* NavalHud */
 .colorblind .nv-card.blue {
-    border-top-color: rgb(42, 148, 255);
+    border-top-color: rgb(86, 180, 233);
 }
 
 .colorblind .nv-card.red {
-    border-top-color: rgb(242, 136, 28);
+    border-top-color: rgb(232, 101, 10);
 }
 
 .colorblind .nv-enemy {
-    background-color: rgba(242, 136, 28, 0.82);
+    background-color: rgba(232, 101, 10, 0.82);
 }
 
 .colorblind .nv-enemy.edge {
-    background-color: rgba(242, 136, 28, 0.50);
+    background-color: rgba(232, 101, 10, 0.50);
 }
 
 .colorblind .nv-gunlead {
-    border-color: rgb(242, 136, 28);
+    border-color: rgb(232, 101, 10);
 }
 
 .colorblind .nv-gunlead-text {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 /* CommsHud */
 .colorblind .cm-sb-team-hdr.blue {
-    background-color: rgba(42, 148, 255, 0.24);
-    border-left-color: rgb(116, 196, 255);
+    background-color: rgba(86, 180, 233, 0.24);
+    border-left-color: rgb(140, 206, 240);
 }
 
 .colorblind .cm-sb-team-hdr.red {
-    background-color: rgba(242, 136, 28, 0.24);
-    border-left-color: rgb(255, 194, 110);
+    background-color: rgba(232, 101, 10, 0.24);
+    border-left-color: rgb(255, 176, 120);
 }
 
 .colorblind .cm-mark.enemy .cm-icon,
 .colorblind .cm-mark.seen .cm-icon {
-    border-color: rgb(242, 136, 28);
-    background-color: rgba(242, 136, 28, 0.42);
+    border-color: rgb(232, 101, 10);
+    background-color: rgba(232, 101, 10, 0.42);
 }
 
 .colorblind .cm-mark.enemy .cm-label,
 .colorblind .cm-mark.seen .cm-label {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 .colorblind .cm-mark.enemy .cm-arrow-tip {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .cm-mark.spotted .cm-icon {
-    border-color: rgb(255, 152, 36);
-    background-color: rgb(242, 136, 28);
+    border-color: rgb(245, 120, 40);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .cm-mark.spotted .cm-label {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 .colorblind .cm-mark.spotted .cm-arrow-tip {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .cm-kc-dot {
-    background-color: rgb(242, 136, 28);
+    background-color: rgb(232, 101, 10);
 }
 
 .colorblind .cm-kc-tag-text {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 /* StreakHud */
 .colorblind .st-alert.bad {
-    background-color: rgba(74, 42, 10, 0.86);
-    border-color: rgba(242, 136, 28, 0.82);
+    background-color: rgba(74, 30, 8, 0.86);
+    border-color: rgba(232, 101, 10, 0.82);
 }
 
 .colorblind .st-uav {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
 }
 
 /* Lobby */
 .colorblind .lb-player.blue-text {
-    color: rgb(138, 208, 255);
+    color: rgb(160, 214, 245);
 }
 
 .colorblind .lb-player.red-text {
-    color: rgb(255, 194, 110);
+    color: rgb(255, 176, 120);
+}
+
+/* ---- Tritanopia ---- */
+
+.colorblind-tritan .blue-text {
+    color: rgb(150, 232, 242);
+}
+
+.colorblind-tritan .red-text {
+    color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .blue-fill {
+    background-color: rgb(63, 208, 224);
+}
+
+.colorblind-tritan .red-fill {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .w-flag.blue {
+    background-color: rgb(63, 208, 224);
+}
+
+.colorblind-tritan .w-flag.red {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .w-flag-prog-fill.blue {
+    background-color: rgb(63, 208, 224);
+}
+
+.colorblind-tritan .w-flag-prog-fill.red {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .w-capture-fill-blue {
+    background-color: rgb(63, 208, 224);
+}
+
+.colorblind-tritan .w-capture-fill-red {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .b-feed-victim {
+    color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .b-hp-fill.low {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .b-lowhp {
+    border-color: rgba(255, 74, 61, 0.55);
+}
+
+.colorblind-tritan .b-killer {
+    border-color: rgba(255, 74, 61, 0.65);
+}
+
+.colorblind-tritan .b-killer-kicker {
+    color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .b-ammo-mag.empty {
+    color: rgb(255, 150, 140);
+}
+
+/* NavalHud */
+.colorblind-tritan .nv-card.blue {
+    border-top-color: rgb(63, 208, 224);
+}
+
+.colorblind-tritan .nv-card.red {
+    border-top-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .nv-enemy {
+    background-color: rgba(255, 74, 61, 0.82);
+}
+
+.colorblind-tritan .nv-enemy.edge {
+    background-color: rgba(255, 74, 61, 0.50);
+}
+
+.colorblind-tritan .nv-gunlead {
+    border-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .nv-gunlead-text {
+    color: rgb(255, 150, 140);
+}
+
+/* CommsHud */
+.colorblind-tritan .cm-sb-team-hdr.blue {
+    background-color: rgba(63, 208, 224, 0.24);
+    border-left-color: rgb(126, 224, 236);
+}
+
+.colorblind-tritan .cm-sb-team-hdr.red {
+    background-color: rgba(255, 74, 61, 0.24);
+    border-left-color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .cm-mark.enemy .cm-icon,
+.colorblind-tritan .cm-mark.seen .cm-icon {
+    border-color: rgb(255, 74, 61);
+    background-color: rgba(255, 74, 61, 0.42);
+}
+
+.colorblind-tritan .cm-mark.enemy .cm-label,
+.colorblind-tritan .cm-mark.seen .cm-label {
+    color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .cm-mark.enemy .cm-arrow-tip {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .cm-mark.spotted .cm-icon {
+    border-color: rgb(255, 110, 96);
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .cm-mark.spotted .cm-label {
+    color: rgb(255, 150, 140);
+}
+
+.colorblind-tritan .cm-mark.spotted .cm-arrow-tip {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .cm-kc-dot {
+    background-color: rgb(255, 74, 61);
+}
+
+.colorblind-tritan .cm-kc-tag-text {
+    color: rgb(255, 150, 140);
+}
+
+/* StreakHud */
+.colorblind-tritan .st-alert.bad {
+    background-color: rgba(74, 16, 12, 0.86);
+    border-color: rgba(255, 74, 61, 0.82);
+}
+
+.colorblind-tritan .st-uav {
+    color: rgb(255, 150, 140);
+}
+
+/* Lobby */
+.colorblind-tritan .lb-player.blue-text {
+    color: rgb(150, 232, 242);
+}
+
+.colorblind-tritan .lb-player.red-text {
+    color: rgb(255, 150, 140);
 }

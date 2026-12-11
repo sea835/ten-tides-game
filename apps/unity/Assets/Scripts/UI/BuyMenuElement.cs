@@ -22,6 +22,10 @@ namespace TenTides.UI
     public sealed class BuyMenuElement : VisualElement
     {
         public const string RootName = "buy-menu";
+        /// <summary>Lớp trên ô món khi không đủ tiền.</summary>
+        public const string PoorClass = "tt-poor";
+        /// <summary>Lớp trên ô món đang mặc / đang dùng.</summary>
+        public const string OwnedClass = "tt-owned";
 
         private static readonly Color[] OutfitSwatch =
         {
@@ -61,6 +65,7 @@ namespace TenTides.UI
             _panel.AddToClassList("b-buy");
             _panel.pickingMode = PickingMode.Position;
             _panel.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
+            TacticalFrame.Attach(_panel);
             Add(_panel);
 
             var header = new VisualElement();
@@ -73,6 +78,8 @@ namespace TenTides.UI
             _moneyLabel.name = "buy-money";
             _moneyLabel.AddToClassList("b-buy-money");
             _moneyLabel.pickingMode = PickingMode.Ignore;
+            _moneyLabel.AddToClassList("tt-num");
+            TacticalFrame.Attach(_moneyLabel);
             var close = new Button(() => CloseRequested?.Invoke()) { text = "✕", name = "buy-close" };
             close.AddToClassList("b-buy-close");
             header.Add(title);
@@ -88,6 +95,7 @@ namespace TenTides.UI
                 BuyTab captured = t;
                 var b = new Button(() => SetTab(captured)) { text = BattleShopData.TabLabel(t), name = "buy-tab-" + (int)t };
                 b.AddToClassList("b-buy-tab");
+                TacticalFrame.Attach(b);
                 _tabRow.Add(b);
                 _tabButtons.Add(b);
             }
@@ -257,7 +265,9 @@ namespace TenTides.UI
             var b = new Button(() => BuyClicked?.Invoke(captured));
             b.AddToClassList("b-buy-item");
             b.name = "buy-" + item.Id;
-            b.SetEnabled(BuyRules.CanBuy(item, _kit.Money));
+            bool canBuy = BuyRules.CanBuy(item, _kit.Money);
+            b.SetEnabled(canBuy);
+            TacticalFrame.Attach(b);
 
             var left = new VisualElement();
             left.AddToClassList("b-buy-left");
@@ -268,6 +278,7 @@ namespace TenTides.UI
             left.Add(nm);
 
             string sub = item.Sub;
+            bool owned = (item.EquipKind == "armor" && _kit.Armor == item.Level) || (item.EquipKind == "helmet" && _kit.Helmet == item.Level);
             if (item.EquipKind == "armor" && _kit.Armor == item.Level) sub += " · đang mặc";
             else if (item.EquipKind == "helmet" && _kit.Helmet == item.Level) sub += " · đang đội";
             if (!string.IsNullOrEmpty(sub))
@@ -278,11 +289,29 @@ namespace TenTides.UI
                 left.Add(s);
             }
 
+            // Cột phải: giá (số lớn, canh phải) + nhãn trạng thái (không đủ tiền / đang dùng).
+            var right = new VisualElement { name = "buy-right" };
+            right.AddToClassList("b-buy-right");
+            right.pickingMode = PickingMode.Ignore;
             var price = new Label(BuyRules.PriceLabel(item.Price));
             price.AddToClassList("b-buy-price");
+            price.AddToClassList("tt-num");
             price.pickingMode = PickingMode.Ignore;
+            right.Add(price);
+            bool poor = !canBuy && item.Price > _kit.Money;
+            b.EnableInClassList(PoorClass, poor);
+            b.EnableInClassList(OwnedClass, owned);
+            if (poor || owned)
+            {
+                var state = new Label(owned ? HudText.Owned : HudText.NotEnoughMoney) { name = "buy-state" };
+                state.AddToClassList("b-buy-state");
+                state.AddToClassList(owned ? "owned" : "poor");
+                state.pickingMode = PickingMode.Ignore;
+                right.Add(state);
+            }
+
             b.Add(left);
-            b.Add(price);
+            b.Add(right);
             return b;
         }
 
@@ -294,6 +323,8 @@ namespace TenTides.UI
             b.name = "buy-" + item.Id;
             bool on = !string.IsNullOrEmpty(_kit.Outfit) && item.Id == "outfit:" + _kit.Outfit;
             b.EnableInClassList("on", on);
+            b.EnableInClassList(OwnedClass, on);
+            TacticalFrame.Attach(b);
 
             var sw = new VisualElement();
             sw.AddToClassList("b-buy-swatch");

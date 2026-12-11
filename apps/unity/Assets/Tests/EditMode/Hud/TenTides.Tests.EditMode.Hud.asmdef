@@ -18,7 +18,8 @@
         "TenTides.Camera",
         "TenTides.CommsView",
         "ColyseusSDK",
-        "Unity.Cinemachine"
+        "Unity.Cinemachine",
+        "TenTides.AccountView"
     ],
     "includePlatforms": [
         "Editor"

@@ -44,30 +44,31 @@ namespace TenTides.Settings
 
         /// <summary>
         /// Hồ sơ rung vai theo súng. Lớp súng cho giá trị gốc; vài súng nặng/nhẹ riêng đè lên (DP-28, AWM, Deagle, Minigun).
-        /// SMG gần như không rung; sniper/shotgun/launcher mạnh nhất.
+        /// SMG nhẹ nhất nhưng vẫn cảm nhận được; sniper/shotgun/launcher mạnh nhất.
         /// </summary>
         public static GunKickProfile GunKickFor(string weaponId, string weaponClass)
         {
+            // Cường độ rung (số thứ hai) tăng ở wave K (gun-recoil): trước đó sniper 0,16–0,26, SMG 0,01, đọc như không rung.
             switch (weaponId)
             {
-                case "dp28": return new GunKickProfile(0.75f, 0.16f);
-                case "awm": return new GunKickProfile(1.35f, 0.26f);
-                case "deagle": return new GunKickProfile(0.70f, 0.10f);
-                case "minigun": return new GunKickProfile(0.10f, 0.03f);
-                case "akm": return new GunKickProfile(0.38f, 0.08f);
+                case "dp28": return new GunKickProfile(0.75f, 0.30f);
+                case "awm": return new GunKickProfile(1.35f, 0.42f);
+                case "deagle": return new GunKickProfile(0.70f, 0.22f);
+                case "minigun": return new GunKickProfile(0.10f, 0.05f);
+                case "akm": return new GunKickProfile(0.38f, 0.15f);
             }
 
             switch (weaponClass)
             {
-                case "pistol": return new GunKickProfile(0.35f, 0.04f);
-                case "smg": return new GunKickProfile(0.08f, 0.01f);
-                case "ar": return new GunKickProfile(0.30f, 0.06f);
-                case "lmg": return new GunKickProfile(0.40f, 0.09f);
-                case "dmr": return new GunKickProfile(0.65f, 0.12f);
-                case "shotgun": return new GunKickProfile(1.00f, 0.20f);
-                case "sniper": return new GunKickProfile(1.10f, 0.16f);
-                case "launcher": return new GunKickProfile(1.20f, 0.30f);
-                default: return new GunKickProfile(0.30f, 0.05f);
+                case "pistol": return new GunKickProfile(0.35f, 0.10f);
+                case "smg": return new GunKickProfile(0.08f, 0.05f);
+                case "ar": return new GunKickProfile(0.30f, 0.12f);
+                case "lmg": return new GunKickProfile(0.40f, 0.17f);
+                case "dmr": return new GunKickProfile(0.65f, 0.24f);
+                case "shotgun": return new GunKickProfile(1.00f, 0.36f);
+                case "sniper": return new GunKickProfile(1.10f, 0.32f);
+                case "launcher": return new GunKickProfile(1.20f, 0.50f);
+                default: return new GunKickProfile(0.30f, 0.08f);
             }
         }
 
@@ -95,6 +96,47 @@ namespace TenTides.Settings
 
             float ads = Mathf.Lerp(1f, AdsKickScale, Mathf.Clamp01(adsT));
             return GunKickFor(weaponId, weaponClass).KickDegrees * ads * s.feelGunKickAmount;
+        }
+
+        // ------------------------------------------------------------------ B-GUN-7: rung khi đạn sượt
+
+        /// <summary>Đạn sượt sát (zone "snap", dưới 1 m): cộng thêm chừng này vào rung màn hình.</summary>
+        public const float WhizSnapShake = 0.16f;
+        /// <summary>Rung do "snap" không vượt mức này.</summary>
+        public const float WhizSnapCap = 0.5f;
+        /// <summary>Đạn rít qua (zone "whiz") và trượt dưới <see cref="WhizNearMeters"/>: cộng chừng này.</summary>
+        public const float WhizNearShake = 0.04f;
+        /// <summary>Rung do "whiz" không vượt mức này.</summary>
+        public const float WhizNearCap = 0.4f;
+        /// <summary>Zone "whiz" chỉ rung khi trượt dưới khoảng cách này (m).</summary>
+        public const float WhizNearMeters = 2f;
+
+        /// <summary>
+        /// Lượng rung màn hình cộng thêm khi đạn người khác sượt qua mình, và mức trần của lượng rung cộng dồn.
+        /// Trả 0 nếu đã chết, "tắt rung màn hình", hoặc đạn không đủ gần. <paramref name="snap"/>: zone Snap; <paramref name="whiz"/>: zone Whiz.
+        /// // TS: apps/client/src/game/battle/Effects.tsx dòng 929–939
+        /// </summary>
+        public static float WhizShakeFor(bool snap, bool whiz, float missMeters, bool alive, in GameSettingsData s, out float cap)
+        {
+            cap = 0f;
+            if (!alive || !GameSettings.IsScreenShakeEnabled(in s) || float.IsNaN(missMeters))
+            {
+                return 0f;
+            }
+
+            if (snap)
+            {
+                cap = WhizSnapCap;
+                return WhizSnapShake;
+            }
+
+            if (whiz && missMeters < WhizNearMeters)
+            {
+                cap = WhizNearCap;
+                return WhizNearShake;
+            }
+
+            return 0f;
         }
 
         // ------------------------------------------------------------------ B-VIS-7: hậu kỳ phản hồi
@@ -217,6 +259,76 @@ namespace TenTides.Settings
 
             float t = Mathf.Clamp01((x - a) / (b - a));
             return t * t * (3f - 2f * t);
+        }
+    }
+
+    /// <summary>
+    /// Lò xo thiếu giảm chấn (có quá đà nhẹ) bước bằng nghiệm chính xác nên ổn định ở mọi độ dài khung. Tham số là hệ số tắt σ (1/s) và
+    /// tần số có giảm chấn ωd (rad/s): x(t) = V/ωd · e^(−σt) · sin(ωd·t) khi đá một xung vận tốc V từ trạng thái nghỉ.
+    /// Dùng cho cú giật trên tay súng (đỉnh nhanh rồi hồi) và cú giật ngắn của camera; thuần số, không biết đối tượng nào.
+    /// </summary>
+    public struct FeelSpring
+    {
+        public float X;
+        public float V;
+
+        /// <summary>Thời điểm đỉnh (s) của đáp ứng xung: atan(ωd/σ)/ωd.</summary>
+        public static float PeakTime(float sigma, float wd)
+        {
+            return Mathf.Atan2(wd, sigma) / wd;
+        }
+
+        /// <summary>Đỉnh của đáp ứng xung đơn vị V = 1: e^(−σ·tp)·sin(ωd·tp)/ωd.</summary>
+        public static float UnitPeak(float sigma, float wd)
+        {
+            float tp = PeakTime(sigma, wd);
+            return Mathf.Exp(-sigma * tp) * Mathf.Sin(wd * tp) / wd;
+        }
+
+        /// <summary>Đá một xung sao cho đỉnh (nếu đứng yên) đúng <paramref name="peak"/>.</summary>
+        public void Kick(float peak, float sigma, float wd)
+        {
+            V += peak / UnitPeak(sigma, wd);
+        }
+
+        /// <summary>Bước <paramref name="dt"/> giây; kẹp |X| ≤ <paramref name="clampAbs"/> (≤ 0: không kẹp), chạm biên thì bỏ vận tốc hướng ra ngoài.</summary>
+        public void Step(float dt, float sigma, float wd, float clampAbs)
+        {
+            dt = Mathf.Clamp(dt, 0f, 0.1f);
+            if (dt > 0f)
+            {
+                float e = Mathf.Exp(-sigma * dt);
+                float c = Mathf.Cos(wd * dt);
+                float sn = Mathf.Sin(wd * dt);
+                float b = (V + sigma * X) / wd;
+                float nx = e * (X * c + b * sn);
+                float nv = e * (V * c - ((sigma * V + (sigma * sigma + wd * wd) * X) / wd) * sn);
+                X = nx;
+                V = nv;
+            }
+
+            if (clampAbs > 0f)
+            {
+                if (X > clampAbs)
+                {
+                    X = clampAbs;
+                    if (V > 0f) V = 0f;
+                }
+                else if (X < -clampAbs)
+                {
+                    X = -clampAbs;
+                    if (V < 0f) V = 0f;
+                }
+            }
+        }
+
+        /// <summary>Đã về nghỉ (vị trí và vận tốc dưới ngưỡng cho trước, tính theo đơn vị của người dùng).</summary>
+        public bool IsResting(float posEps, float velEps) => Mathf.Abs(X) < posEps && Mathf.Abs(V) < velEps;
+
+        public void Reset()
+        {
+            X = 0f;
+            V = 0f;
         }
     }
 

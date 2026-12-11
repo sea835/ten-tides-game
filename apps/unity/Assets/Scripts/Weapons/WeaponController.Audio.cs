@@ -116,6 +116,7 @@ namespace TenTides.Weapons
             // Còn sống: ngoại tuyến luôn coi là sống, trực tuyến theo state máy chủ (TS: Effects.tsx dòng 917–938, `if (!alive) continue`).
             bool alive = netClient == null || !netClient.IsConnected || (netClient.TryGetMyServerPlayer(out PlayerState me) && me != null && me.alive);
             if (alive) TenTides.UI.SuppressionBus.NotifyWhiz((float)a.Miss, (float)plan.CrackDelay); // B-GUN-7: HUD áp chế chỉ khi còn sống
+            if (alive) FeelWhizShake(plan.Zone, (float)a.Miss, (float)plan.CrackDelay); // B-GUN-7: rung màn hình khi đạn sượt (WeaponController.WhizShake.cs)
             if (alive && plan.Zone == FlybyZone.Snap) AudioEngine.Instance?.NotifySuppressed((float)a.Miss, (float)plan.CrackDelay); // B-GUN-7: chỉ sượt và còn sống (TS: Effects.tsx dòng 929–937)
             return true;
         }

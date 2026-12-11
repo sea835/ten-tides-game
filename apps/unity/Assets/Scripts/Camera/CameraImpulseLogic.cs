@@ -165,5 +165,148 @@ namespace TenTides.CameraSystem
 
             return 1f;
         }
+
+        // ------------------------------------------------------------------ rung khi tự bắn: pitch-up ngắn + rung tần số cao
+
+        /// <summary>Góc ngóc lên tối thiểu của camera mỗi phát (độ) khi có rung.</summary>
+        public const float FirePitchBaseDeg = 0.25f;
+        /// <summary>Độ ngóc thêm theo cường độ rung (độ trên mỗi đơn vị cường độ).</summary>
+        public const float FirePitchPerStrength = 2.6f;
+        /// <summary>Trần góc ngóc của một phát (độ).</summary>
+        public const float FirePitchMaxDeg = 1.8f;
+        /// <summary>Biên độ rung tần số cao tối thiểu (độ) và phần cộng theo cường độ.</summary>
+        public const float FireBuzzBaseDeg = 0.05f;
+        public const float FireBuzzPerStrength = 0.45f;
+
+        /// <summary>
+        /// Góc ngóc lên (độ) của camera cho một phát có cường độ <paramref name="strength"/> (0 khi "tắt rung màn hình" hoặc cường độ 0).
+        /// Cường độ đã theo lớp súng (<see cref="FeelMath.ComputeFireStrength"/>), nên sniper/shotgun ngóc nhiều, SMG nhẹ nhưng vẫn thấy.
+        /// </summary>
+        public static float ComputeFirePitchUpDeg(float strength, in GameSettingsData settings)
+        {
+            if (!GameSettings.IsScreenShakeEnabled(in settings) || strength <= 0f || float.IsNaN(strength))
+            {
+                return 0f;
+            }
+
+            return Mathf.Min(FirePitchMaxDeg, FirePitchBaseDeg + FirePitchPerStrength * strength);
+        }
+
+        /// <summary>Biên độ (độ) rung tần số cao vài chục ms của một phát (0 khi tắt rung hoặc cường độ 0).</summary>
+        public static float ComputeFireBuzzDeg(float strength, in GameSettingsData settings)
+        {
+            if (!GameSettings.IsScreenShakeEnabled(in settings) || strength <= 0f || float.IsNaN(strength))
+            {
+                return 0f;
+            }
+
+            return FireBuzzBaseDeg + FireBuzzPerStrength * strength;
+        }
+    }
+
+    /// <summary>
+    /// Cú giật camera của một phát bắn (tự bắn): ngóc lên ngắn (lò xo thiếu giảm chấn, đỉnh ~22 ms, hồi ~150 ms) cộng một nhịp rung
+    /// tần số cao (~75 Hz, tắt trong ~30 ms) lên pitch và roll. CameraDirector đọc <see cref="PitchDeg"/>/<see cref="RollDeg"/> mỗi khung
+    /// rồi xoay camera lính. Thuần số, cộng dồn khi bắn liên thanh (kẹp <see cref="MaxPitchDeg"/>).
+    /// </summary>
+    public sealed class FireJolt
+    {
+        public const float Sigma = 36f;
+        public const float Wd = 36f;
+        public const float BuzzHz = 75f;
+        public const float BuzzDecaySeconds = 0.03f;
+        public const float MaxPitchDeg = 3f;
+
+        private FeelSpring _pitch;
+        private float _buzzAmp;
+        private float _buzzTime;
+        private float _buzzSign = 1f;
+
+        /// <summary>Góc ngóc lên đang áp (độ, dương = nhìn lên), kèm rung.</summary>
+        public float PitchDeg { get; private set; }
+        public float RollDeg { get; private set; }
+
+        public bool IsResting => Mathf.Abs(_pitch.X) < 0.002f && Mathf.Abs(_pitch.V) < 0.05f && _buzzAmp < 0.002f;
+
+        /// <summary>Thêm một phát: <paramref name="pitchUpDeg"/> là đỉnh ngóc, <paramref name="buzzDeg"/> biên độ rung, <paramref name="sign"/> ±1 (pha ngẫu nhiên).</summary>
+        public void Kick(float pitchUpDeg, float buzzDeg, float sign)
+        {
+            if (pitchUpDeg > 0f)
+            {
+                _pitch.Kick(pitchUpDeg, Sigma, Wd);
+            }
+
+            if (buzzDeg > 0f)
+            {
+                _buzzAmp = Mathf.Min(MaxPitchDeg, _buzzAmp + buzzDeg);
+                _buzzTime = 0f;
+                _buzzSign = sign >= 0f ? 1f : -1f;
+            }
+        }
+
+        public void Step(float dt)
+        {
+            dt = Mathf.Clamp(dt, 0f, 0.1f);
+            _pitch.Step(dt, Sigma, Wd, MaxPitchDeg);
+            _buzzTime += dt;
+            float env = _buzzAmp * Mathf.Exp(-_buzzTime / BuzzDecaySeconds);
+            if (env < 0.002f)
+            {
+                _buzzAmp = 0f;
+                env = 0f;
+            }
+
+            float s = Mathf.Sin(_buzzTime * BuzzHz * 2f * Mathf.PI) * env * _buzzSign;
+            PitchDeg = _pitch.X + s;
+            RollDeg = Mathf.Cos(_buzzTime * BuzzHz * 2f * Mathf.PI * 0.8f) * env * 0.6f * _buzzSign;
+        }
+
+        public void Reset()
+        {
+            _pitch.Reset();
+            _buzzAmp = 0f;
+            _buzzTime = 0f;
+            PitchDeg = 0f;
+            RollDeg = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Lượng rung màn hình cộng dồn có trần và tan dần theo e^(−7t), như <c>shake.amount</c> của web (LocalPlayer.tsx dòng 1113–1124).
+    /// Dùng cho rung khi đạn sượt: mỗi lần cộng trả về phần ĐÃ cộng được (sau khi kẹp), CameraDirector phát đúng phần đó thành Impulse.
+    /// // TS: apps/client/src/game/battle/Effects.tsx dòng 933, 939 (min(trần, amount + delta)); LocalPlayer.tsx dòng 1123 (decay).
+    /// </summary>
+    public sealed class ShakeBank
+    {
+        public const float DecayRate = 7f;
+        public const float Floor = 0.005f;
+
+        public float Amount { get; private set; }
+
+        /// <summary>Cộng <paramref name="delta"/> nhưng không để tổng vượt <paramref name="cap"/>; trả phần thực sự cộng thêm (≥ 0).</summary>
+        public float Add(float delta, float cap)
+        {
+            if (delta <= 0f || cap <= 0f)
+            {
+                return 0f;
+            }
+
+            float next = Mathf.Min(cap, Amount + delta);
+            float applied = Mathf.Max(0f, next - Amount);
+            Amount = Mathf.Max(Amount, next);
+            return applied;
+        }
+
+        public void Step(float dt)
+        {
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            Amount = Amount > Floor ? Amount * Mathf.Exp(-dt * DecayRate) : 0f;
+        }
+
+        public void Reset() => Amount = 0f;
     }
 }

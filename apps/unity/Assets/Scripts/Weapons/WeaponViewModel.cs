@@ -21,18 +21,6 @@ namespace TenTides.Weapons
     {
         public const int DefaultViewLayer = 7;
 
-        private struct Spring
-        {
-            public float X;
-            public float V;
-
-            public void Step(float dt, float k, float c)
-            {
-                V += (-k * X - c * V) * dt;
-                X += V * dt;
-            }
-        }
-
         [Header("References")]
         [SerializeField] private Camera mainCamera;
         [SerializeField] private Camera viewCamera;
@@ -64,7 +52,11 @@ namespace TenTides.Weapons
         private readonly ViewInspect _inspect = new ViewInspect();
         private ViewInspect.Pose _inspectPose;
 
-        private Spring _back, _rise, _side, _roll;
+        // Giật súng trên tay: lùi về vai, nâng nòng, lắc ngang, nghiêng (RecoilFeel.cs; trước là bốn lò xo k=300/220/200/170).
+        private readonly RecoilViewSim _recoil = new RecoilViewSim();
+
+        /// <summary>Trạng thái giật của súng trên tay (cho ảnh chụp và test).</summary>
+        public RecoilViewSim RecoilSim => _recoil;
         private float _aim;
         private float _bob;
         private float _wall;
@@ -207,6 +199,7 @@ namespace TenTides.Weapons
                 HasValidMuzzle = false;
                 HasValidEject = false;
                 _lastFiredCount = fireState.Recoil.Fired;
+                _recoil.Reset();
                 ViewInertia.ResetInertia(_inertia, -viewYawDeg * Mathf.Deg2Rad, viewPitchDeg * Mathf.Deg2Rad);
                 _hadPos = false;
                 if (_inspect.IsActive) _inspect.Cancel();
@@ -282,11 +275,8 @@ namespace TenTides.Weapons
             {
                 int n = fireState.Recoil.Fired - _lastFiredCount;
                 _lastFiredCount = fireState.Recoil.Fired;
-                float p = (float)fireState.Recoil.Power * n * (1f - _aim * 0.3f);
-                _back.V += 2.4f * p;
-                _rise.V += 4.6f * p;
-                _side.V += (UnityEngine.Random.value - 0.5f) * 2.4f * p;
-                _roll.V += (UnityEngine.Random.value - 0.5f) * 6f * p;
+                RecoilProfile recoilProfile = RecoilFeel.ProfileFor(_weaponClass);
+                _recoil.Fire(in recoilProfile, _aim, n, UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.value);
                 _actionAtMs = nowMs;
                 _flashUntilMs = nowMs + 45.0;
 
@@ -299,10 +289,8 @@ namespace TenTides.Weapons
                 }
             }
 
-            _back.Step(dt, 300f, 24f);
-            _rise.Step(dt, 220f, 20f);
-            _side.Step(dt, 200f, 20f);
-            _roll.Step(dt, 170f, 17f);
+            RecoilProfile stepProfile = RecoilFeel.ProfileFor(_weaponClass);
+            _recoil.Step(in stepProfile, dt);
 
             // Quán tính súng.
             Vector3 velCam = Quaternion.Inverse(camT.rotation) * velWorld;
@@ -335,15 +323,15 @@ namespace TenTides.Weapons
             bool isPistol = _weaponClass == "pistol";
 
             // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
-            float gx = 0.24f * hip + bobX + _side.X * 0.025f - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
+            float gx = 0.24f * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
             float gy = -0.25f * hip - _sightHeight * _aim + bobY - _wall * 0.06f - _sprint * 0.03f + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
-            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _back.X * 0.07f + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
             _gunG.localPosition = new Vector3(gx, gy, -gzThree);
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
-            float rx = _rise.X * 0.11f + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
-            float ry = _side.X * 0.05f + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
-            float rz = _roll.X * 0.07f + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
+            float rx = _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
+            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
+            float rz = _recoil.RollDeg * Mathf.Deg2Rad + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
             _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);

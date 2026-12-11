@@ -342,7 +342,7 @@ namespace TenTides.Tests.EditMode.Audio
                 engine.SetListener(Vector3.zero, Vector3.forward, Vector3.right, Vector3.up);
 
                 int initialChildren = go.transform.childCount;
-                Assert.AreEqual(VoiceLimiter.MAX_VOICES + AudioEngine.DefaultLoopPoolSize + 1, initialChildren);
+                Assert.AreEqual(AudioEngine.OneShotVoices + AudioEngine.DefaultLoopPoolSize + 1, initialChildren); // AUD-FIX: pool 48
                 Assert.AreEqual(initialChildren, engine.TotalPooledAudioSources);
 
                 // Activate 32 one-shots + 8 loops = 40 concurrent positional sources

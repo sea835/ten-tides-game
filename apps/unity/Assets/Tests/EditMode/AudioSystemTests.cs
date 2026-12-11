@@ -192,7 +192,9 @@ namespace TenTides.Tests.EditMode
                 engine.InitializeForTesting(library, mixer, new System.Random(7));
                 engine.SetListener(Vector3.zero, Vector3.right);
 
-                Assert.AreEqual(VoiceLimiter.MAX_VOICES, engine.PoolSize);
+                // AUD-FIX: pool 48 nguồn, trần VoiceLimiter 40 (8 nguồn dự phòng để nạn nhân bị cướp mờ dần).
+                Assert.AreEqual(AudioEngine.OneShotVoices, engine.PoolSize);
+                Assert.AreEqual(AudioEngine.VoiceCap, engine.Voices.Cap);
 
                 // Verify default volume math (AudioMixer.SetFloat only updates DSP graph in PlayMode)
                 Assert.AreEqual(AudioMath.LinearToDb(AudioDefaults.BaseSfx * AudioDefaults.DefaultSfxVolume), engine.GetBusDb(Bus.Sfx), 0.05f);
@@ -240,20 +242,20 @@ namespace TenTides.Tests.EditMode
                 // Unknown group returns false
                 Assert.IsFalse(engine.PlaySample("no_such_group"));
 
-                // Fill remaining 31 slots with distant prio 3, then steal with 4 prio 0 shots
-                for (int i = 0; i < 31; i++)
+                // Fill remaining Cap - 1 slots with distant prio 3, then steal with 4 prio 0 shots
+                for (int i = 0; i < engine.Voices.Cap - 1; i++)
                 {
                     Assert.IsTrue(engine.PlaySample("gun_distant", Vector3.zero, volume: 0.5f, priority: VoicePriority.Distant));
                 }
 
-                Assert.AreEqual(VoiceLimiter.MAX_VOICES, engine.Voices.Count);
+                Assert.AreEqual(engine.Voices.Cap, engine.Voices.Count);
 
                 for (int i = 0; i < 4; i++)
                 {
                     Assert.IsTrue(engine.PlaySample("gun_9mm", null, volume: 0.8f, priority: VoicePriority.Self));
                 }
 
-                Assert.AreEqual(VoiceLimiter.MAX_VOICES, engine.Voices.Count);
+                Assert.AreEqual(engine.Voices.Cap, engine.Voices.Count);
                 Assert.AreEqual(4, engine.Voices.Stolen);
 
                 // SampleLoop test

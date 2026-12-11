@@ -17,6 +17,16 @@ namespace TenTides.Audio
         /// <see cref="OcclusionSample.Loss"/> theo vật liệu và độ dày.
         /// </summary>
         float MeasureOcclusionLoss(Vector3 listenerPos, Vector3 sourcePos) => CountWallBlockers(listenerPos, sourcePos);
+
+        /// <summary>
+        /// AUD-FIX: như MeasureOcclusionLoss nhưng báo được hay không. false = hết ngân sách tia và chưa từng đo chỗ này: bên gọi
+        /// phải GIỮ giá trị cũ (trước đây 0 = "hở" làm tiếng sau tường bật to/sáng rồi mới bí lại). Mặc định luôn đo được.
+        /// </summary>
+        bool TryMeasureOcclusionLoss(Vector3 listenerPos, Vector3 sourcePos, out float loss)
+        {
+            loss = MeasureOcclusionLoss(listenerPos, sourcePos);
+            return true;
+        }
         AcousticEnvironment ProbeEnvironment(Vector3 listenerPos, float roofProbeDistance, float wallProbeDistance);
     }
 
@@ -368,9 +378,21 @@ namespace TenTides.Audio
             return Sample(listenerPos, sourcePos).Loss;
         }
 
-        /// <summary>Đo (hoặc lấy từ bộ nhớ) che khuất giữa tai và nguồn, tôn trọng ngân sách tia.</summary>
-        public OcclusionSample Sample(Vector3 listenerPos, Vector3 sourcePos)
+        /// <summary>AUD-FIX: false khi hết tia và chưa có kết quả nào cho ô nguồn (không đoán "hở").</summary>
+        public bool TryMeasureOcclusionLoss(Vector3 listenerPos, Vector3 sourcePos, out float loss)
         {
+            OcclusionSample s = Sample(listenerPos, sourcePos, out bool measured);
+            loss = s.Loss;
+            return measured;
+        }
+
+        /// <summary>Đo (hoặc lấy từ bộ nhớ) che khuất giữa tai và nguồn, tôn trọng ngân sách tia.</summary>
+        public OcclusionSample Sample(Vector3 listenerPos, Vector3 sourcePos) => Sample(listenerPos, sourcePos, out _);
+
+        /// <summary>Như Sample; `measured` = false khi hết tia và chưa từng đo ô này (kết quả trả về là mặc định 0).</summary>
+        public OcclusionSample Sample(Vector3 listenerPos, Vector3 sourcePos, out bool measured)
+        {
+            measured = true;
             SyncFrame();
             double now = _clock();
             long key = CellKey(sourcePos);
@@ -388,6 +410,7 @@ namespace TenTides.Audio
             int left = allowed - RaysThisFrame;
             if (left < 1)
             {
+                measured = known;
                 return known ? e.Sample : default;
             }
 

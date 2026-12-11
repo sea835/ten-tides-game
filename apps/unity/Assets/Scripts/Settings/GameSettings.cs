@@ -10,6 +10,14 @@ namespace TenTides.Settings
         High = 2
     }
 
+    /// <summary>Kiểu mù màu khi bật "Chế độ mù màu" (U4-ACCESS): bảng màu riêng cho từng kiểu, xem TenTides.UI.ColorblindPalette.</summary>
+    public enum ColorblindKind
+    {
+        Deuteranopia = 0,
+        Protanopia = 1,
+        Tritanopia = 2
+    }
+
     /// <summary>
     /// Toàn bộ cài đặt điều khiển, âm thanh và đồ hoạ của người chơi, lưu vào PlayerPrefs dạng JSON
     /// và đồng bộ thông số mặc định/giới hạn với bản web (settings.ts, sound/engine.ts, graphics.ts).
@@ -50,7 +58,12 @@ namespace TenTides.Settings
         public bool taaEnabled;
 
         // --- Trợ năng (Accessibility) ---
+        // Công tắc "Chế độ mù màu"; kiểu cụ thể nằm ở colorblindKind (tắt công tắc = bảng màu gốc).
         public bool colorblindMode;
+        public ColorblindKind colorblindKind;
+        // Phụ đề âm thanh và chỉ báo hướng âm thanh (U4-ACCESS), mặc định tắt.
+        public bool captionsEnabled;
+        public bool soundDirectionEnabled;
         // 0 = mặc định (1.0x), giá trị hợp lệ trong [MinHudFontScale, MaxHudFontScale].
         public float hudFontScale;
         public bool screenShakeDisabled;
@@ -103,6 +116,9 @@ namespace TenTides.Settings
                 taaEnabled = GameSettings.DefaultTaaEnabled,
 
                 colorblindMode = GameSettings.DefaultColorblindMode,
+                colorblindKind = GameSettings.DefaultColorblindKind,
+                captionsEnabled = GameSettings.DefaultCaptionsEnabled,
+                soundDirectionEnabled = GameSettings.DefaultSoundDirectionEnabled,
                 hudFontScale = GameSettings.DefaultHudFontScale,
                 screenShakeDisabled = GameSettings.DefaultScreenShakeDisabled,
 
@@ -140,6 +156,11 @@ namespace TenTides.Settings
             if (!Enum.IsDefined(typeof(GraphicsQuality), c.quality))
             {
                 c.quality = GameSettings.DefaultQuality;
+            }
+
+            if (!Enum.IsDefined(typeof(ColorblindKind), c.colorblindKind))
+            {
+                c.colorblindKind = GameSettings.DefaultColorblindKind;
             }
 
             if (!Enum.IsDefined(typeof(FullScreenMode), c.fullscreenMode))
@@ -197,6 +218,9 @@ namespace TenTides.Settings
                 && stpUpscaling == other.stpUpscaling
                 && taaEnabled == other.taaEnabled
                 && colorblindMode == other.colorblindMode
+                && colorblindKind == other.colorblindKind
+                && captionsEnabled == other.captionsEnabled
+                && soundDirectionEnabled == other.soundDirectionEnabled
                 && Mathf.Approximately(hudFontScale, other.hudFontScale)
                 && screenShakeDisabled == other.screenShakeDisabled
                 && feelBarrelHeat == other.feelBarrelHeat
@@ -231,6 +255,9 @@ namespace TenTides.Settings
                 hash = (hash * 397) ^ quality.GetHashCode();
                 hash = (hash * 397) ^ fpsCap;
                 hash = (hash * 397) ^ colorblindMode.GetHashCode();
+                hash = (hash * 397) ^ (int)colorblindKind;
+                hash = (hash * 397) ^ captionsEnabled.GetHashCode();
+                hash = (hash * 397) ^ soundDirectionEnabled.GetHashCode();
                 hash = (hash * 397) ^ hudFontScale.GetHashCode();
                 hash = (hash * 397) ^ screenShakeDisabled.GetHashCode();
                 hash = (hash * 397) ^ feelBarrelHeat.GetHashCode();
@@ -310,6 +337,9 @@ namespace TenTides.Settings
 
         // Mặc định & giới hạn trợ năng (Accessibility)
         public const bool DefaultColorblindMode = false;
+        public const ColorblindKind DefaultColorblindKind = ColorblindKind.Deuteranopia;
+        public const bool DefaultCaptionsEnabled = false;
+        public const bool DefaultSoundDirectionEnabled = false;
         public const float DefaultHudFontScale = 1f;
         public const float MinHudFontScale = 0.85f;
         public const float MaxHudFontScale = 1.35f;
@@ -380,6 +410,9 @@ namespace TenTides.Settings
             public bool taaEnabled = DefaultTaaEnabled;
 
             public bool colorblindMode = DefaultColorblindMode;
+            public ColorblindKind colorblindKind = DefaultColorblindKind;
+            public bool captionsEnabled = DefaultCaptionsEnabled;
+            public bool soundDirectionEnabled = DefaultSoundDirectionEnabled;
             public float hudFontScale = DefaultHudFontScale;
             public bool screenShakeDisabled = DefaultScreenShakeDisabled;
 
@@ -423,6 +456,9 @@ namespace TenTides.Settings
                 stpUpscaling = stpUpscaling,
                 taaEnabled = taaEnabled,
                 colorblindMode = colorblindMode,
+                colorblindKind = colorblindKind,
+                captionsEnabled = captionsEnabled,
+                soundDirectionEnabled = soundDirectionEnabled,
                 hudFontScale = hudFontScale,
                 screenShakeDisabled = screenShakeDisabled,
                 feelBarrelHeat = feelBarrelHeat,

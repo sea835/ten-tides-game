@@ -41,6 +41,7 @@ namespace TenTides.TerrainView
         private void OnDisable()
         {
             if (mapLoader != null) mapLoader.MapLoaded -= Apply;
+            TerrainPuddleLayers.Clear();
         }
 
         private void OnDestroy()
@@ -63,6 +64,7 @@ namespace TenTides.TerrainView
         {
             Terrain terrain = map?.Terrain;
             TerrainData td = map?.TerrainData;
+            TerrainPuddleLayers.Clear();
             if (terrain == null || td == null || map.Meta == null) return;
 
             string biome = map.Meta.biome;
@@ -115,6 +117,8 @@ namespace TenTides.TerrainView
             td.terrainLayers = layers.ToArray();
             td.SetAlphamaps(0, 0, alpha);
             ApplyHeightBlend(terrain);
+            // Vũng nước khi mưa (B-VIS-4): shader địa hình tra splat theo toạ độ thế giới, cỏ không đọng vũng.
+            TerrainPuddleLayers.Push(terrain, TerrainPuddleLayers.Vector(slots, channelOf));
             foreach (TerrainLayer old in previous)
             {
                 if (old != null) Destroy(old);

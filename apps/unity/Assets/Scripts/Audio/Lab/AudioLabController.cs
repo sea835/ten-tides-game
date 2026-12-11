@@ -328,7 +328,7 @@ namespace TenTides.Audio.Lab
             int oneShots = audioEngine.Voices.Count;
             var cfg = AudioSettings.GetConfiguration();
             GUI.Label(new Rect(x + 8f, ry, w - 16f, 20f),
-                "Voice: tiếng lẻ " + oneShots + "/" + VoiceLimiter.MAX_VOICES + " · loop " + audioEngine.ActiveLoopCount + "/" + audioEngine.LoopPoolSize +
+                "Voice: tiếng lẻ " + oneShots + "/" + audioEngine.PoolSize + " · loop " + audioEngine.ActiveLoopCount + "/" + audioEngine.LoopPoolSize +
                 " · Unity phát " + _meters.PlayingSources + " (ảo hoá " + _meters.VirtualSources + ") · thật tối đa " + cfg.numRealVoices +
                 " · DSP " + cfg.dspBufferSize, _label);
         }

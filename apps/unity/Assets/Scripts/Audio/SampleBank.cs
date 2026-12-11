@@ -47,6 +47,13 @@ namespace TenTides.Audio
         private readonly List<int> _readyScratch = new List<int>(32);
         private readonly List<int> _choiceScratch = new List<int>(32);
         private readonly System.Random _rng;
+        private readonly Dictionary<(string, int), int> _lastByKey = new Dictionary<(string, int), int>();
+
+        /// <summary>
+        /// AUD-FIX: khoá nguồn cho luật "không lặp mẫu vừa phát" (0: dùng chung cả nhóm như web). Trước đây LastIndex là của cả
+        /// nhóm nên 40 bot cùng rút gun_556 làm súng mình lặp lại đúng mẫu vừa bắn (19/30 phát liền trùng trong bàn đo).
+        /// </summary>
+        public int RepeatKey { get; set; }
 
         public int GroupCount => _groups.Count;
         public IEnumerable<string> GroupNames => _groups.Keys;
@@ -160,13 +167,16 @@ namespace TenTides.Audio
             }
 
             List<int> pool;
+            int key = RepeatKey;
+            int last = state.LastIndex;
+            if (key != 0 && !_lastByKey.TryGetValue((group, key), out last)) last = -1;
             if (_readyScratch.Count > 1)
             {
                 _choiceScratch.Clear();
                 for (int i = 0; i < _readyScratch.Count; i++)
                 {
                     int idx = _readyScratch[i];
-                    if (idx != state.LastIndex)
+                    if (idx != last)
                     {
                         _choiceScratch.Add(idx);
                     }
@@ -181,6 +191,11 @@ namespace TenTides.Audio
 
             int picked = pool[_rng.Next(pool.Count)];
             state.LastIndex = picked;
+            if (key != 0)
+            {
+                if (_lastByKey.Count >= 1024) _lastByKey.Clear();
+                _lastByKey[(group, key)] = picked;
+            }
             return entries[picked].Clip;
         }
 

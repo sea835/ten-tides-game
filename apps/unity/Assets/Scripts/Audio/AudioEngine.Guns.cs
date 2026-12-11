@@ -262,6 +262,10 @@ namespace TenTides.Audio
                 ? VoicePriority.Self
                 : (d3 > VoiceLimiter.DISTANT_GUNFIRE ? VoicePriority.Distant : VoicePriority.Combat);
             bool hadClip = false;
+            // AUD-FIX: khoá chuỗi theo nguồn (súng mình / ô 2 m của người bắn) để phát mới thay mờ dần phát cũ cùng lớp; cũng là
+            // khoá "không lặp mẫu vừa phát" của SampleBank cho riêng nguồn này.
+            int source = isLocal ? 1 : FixRemoteSource(position.Value);
+            _bank.RepeatKey = source; // trả về 0 ngay trước return cuối hàm
 
             // 1. Thân súng gần: mẫu của khẩu (hoặc giảm thanh), cơ khí của mình, thump, phản xạ sớm, dội vách.
             if (nearW > 1e-3)
@@ -285,6 +289,9 @@ namespace TenTides.Audio
                         rep.Thump = true;
                     }
                     if (nearHost) AddRoomTaps(mix, walls, isLocal, level);
+                    // AUD-FIX: chuẩn độ to mẫu trong bộ mẫu của khẩu (GunNormGain) và bỏ đoạn im đầu mẫu.
+                    _gunSpec.HostGain = GunNormGain(body, wId, cls, suppressed, false);
+                    FixPrepareLayer(isLocal ? ChainLocalBody : FixRemoteChain(position.Value, 1), isLocal ? ChainCapLocalBody : ChainCapRemoteBody, source, -1, skipLead: true);
                     PooledVoice v = PlayGunLayer(body, position, (float)(level * scale / gU), (float)mix.RecRate, prio, hearing, delay, !isLocal);
                     if (v != null)
                     {
@@ -308,6 +315,8 @@ namespace TenTides.Audio
                 {
                     _gunSpec.Clear();
                     if (!nearHost) AddRoomTaps(mix, walls, false, level);
+                    _gunSpec.HostGain = GunNormGain(far, wId, cls, false, true); // AUD-FIX
+                    FixPrepareLayer(FixRemoteChain(position.Value, 2), ChainCapFar, source, -1, skipLead: true);
                     PooledVoice v = PlayGunLayer(far, position, (float)(level * scale / gU), (float)mix.RecRate, VoicePriority.Distant, hearing, delay, true);
                     if (v != null)
                     {
@@ -334,7 +343,9 @@ namespace TenTides.Audio
                     bool hill = mix.HillEcho && _gunSpec.AddTap(
                         Mathf.Min((float)mix.HillDelay, GunLayerFx.MaxTapDelaySeconds),
                         (float)(mix.HillLevel / tailLevel), 0f, 1500f);
-                    PooledVoice v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), VoicePriority.Distant, hearing, delay + 0.004f, true);
+                    // AUD-FIX: đuôi của súng mình là Vital (súng địch không cướp mất đuôi giữa loạt → lúc có đuôi lúc không).
+                    FixPrepareLayer(isLocal ? ChainLocalTail : FixRemoteChain(position.Value, 3), ChainCapTail, source, -1);
+                    PooledVoice v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), isLocal ? VoicePriority.Vital : VoicePriority.Distant, hearing, delay + 0.004f, true);
                     if (v != null)
                     {
                         rep.Tail = true;
@@ -347,6 +358,7 @@ namespace TenTides.Audio
             }
 
             // Như PlaySample: true khi đã phát hoặc bị cắt có chủ đích (giới hạn voice, tắt tiếng); false khi thiếu mẫu.
+            _bank.RepeatKey = 0;
             return hadClip;
         }
 
@@ -411,6 +423,7 @@ namespace TenTides.Audio
         {
             _gunLastVoice = null;
             _gunSpecPending = true;
+            bool started = false;
             try
             {
                 PlayClipInternal(clip, pos, volume, Bus.Weapons, rate, prio, hearing, delay,
@@ -419,8 +432,9 @@ namespace TenTides.Audio
             finally
             {
                 _gunSpecPending = false;
+                started = FixFinishLayer(); // AUD-FIX: xoá thông số chuỗi đang chờ dù tiếng bị bỏ
             }
-            return _gunLastVoice;
+            return started ? _gunLastVoice : null;
         }
 
         // ------------------------------------------------------------------ đạn bay ngang tai

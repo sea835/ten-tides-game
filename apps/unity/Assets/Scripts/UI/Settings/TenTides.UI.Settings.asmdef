@@ -3,6 +3,7 @@
     "rootNamespace": "TenTides.UI.Settings",
     "references": [
         "TenTides.Settings",
+        "TenTides.UI",
         "TenTides.Input",
         "TenTides.Audio",
         "TenTides.Localization",

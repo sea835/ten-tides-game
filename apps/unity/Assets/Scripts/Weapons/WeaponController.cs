@@ -146,6 +146,7 @@ namespace TenTides.Weapons
                 netClient.OnHitReceived += HandleServerHit;
                 netClient.OnShotReceived += HandleRemoteShot;
                 netClient.OnRejectedReceived += HandleServerRejected;
+                BindCaptionFeed(netClient); // U4-ACCESS: WeaponController.Captions.cs
             }
         }
 
@@ -601,7 +602,7 @@ namespace TenTides.Weapons
 
             ShotResult res = FireShot.Fire(_fireState, _shotRequest, () => _rng.NextDouble());
             ShotsFired++;
-            FeelOnFired(nowMs, def); // gun-feel: WeaponController.Feel.cs (đá camera, rung vai, nòng nóng)
+            FeelOnFired(nowMs, def, res); // gun-feel: WeaponController.Feel.cs (đá camera, rung vai, nòng nóng, khuếch giật ngắm)
 
             // Server chỉ tính sát thương trong pha battle (BattleRoom.shootRays): phát bắn ở prep vẫn được gửi cho người khác
             // thấy, nhưng không báo trúng và không hiện dấu trúng ở máy mình.
@@ -812,6 +813,8 @@ namespace TenTides.Weapons
                     QueueSurfaceImpact(nowSec, wd, i, origin, end, wd != null && wd.Class == "sniper" ? 0.16f : 0.12f); // B-GUN-1/2 (WeaponController.Impacts.cs)
                 }
             }
+
+            ReportRemoteShotCaption(m, origin, listenerPos, whizzed); // U4-ACCESS: WeaponController.Captions.cs
         }
 
         private void SpawnSurfaceImpactAndAudio(Vector3 origin, Vector3 endUnity, float decalSize, bool playAudio)

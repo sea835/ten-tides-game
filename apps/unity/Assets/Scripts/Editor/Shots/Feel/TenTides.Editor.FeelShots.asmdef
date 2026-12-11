@@ -5,6 +5,7 @@
         "TenTides.Core",
         "TenTides.Weapons",
         "TenTides.Settings",
+        "TenTides.Camera",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
     ],

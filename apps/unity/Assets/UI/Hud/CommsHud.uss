@@ -1,5 +1,24 @@
 /* Comms HUD stylesheet matching apps/client/src/game/battle/comms.css and battle.css */
 
+/* Biến màu HUD tactical (giữ khớp BattleHud.uss :root; tài liệu này nằm trong UIDocument riêng nên khai báo lại). */
+:root {
+    --tt-friend: rgb(110, 168, 255);
+    --tt-enemy: rgb(255, 120, 104);
+    --tt-squad: rgb(126, 214, 138);
+    --tt-neutral: rgb(196, 200, 192);
+    --tt-hit: rgb(255, 232, 196);
+    --tt-kill: rgb(255, 84, 64);
+    --tt-warn: rgb(255, 178, 64);
+    --tt-accent: rgb(238, 184, 82);
+}
+
+.colorblind {
+    --tt-friend: rgb(96, 176, 255);
+    --tt-enemy: rgb(255, 170, 64);
+    --tt-kill: rgb(255, 150, 40);
+    --tt-warn: rgb(255, 224, 90);
+}
+
 .comms-hud {
     position: absolute;
     left: 0;
@@ -101,13 +120,13 @@
 .cm-mark.spot .cm-label { color: rgb(74, 168, 255); }
 .cm-mark.spot .cm-arrow-tip { background-color: rgb(74, 168, 255); }
 
-.cm-mark.enemy .cm-icon { border-color: rgb(255, 59, 48); background-color: rgba(255, 59, 48, 0.38); border-radius: 2px; rotate: 45deg; }
-.cm-mark.enemy .cm-label { color: rgb(255, 90, 80); }
-.cm-mark.enemy .cm-arrow-tip { background-color: rgb(255, 59, 48); }
+.cm-mark.enemy .cm-icon { border-color: var(--tt-enemy); background-color: rgba(255, 59, 48, 0.38); border-radius: 2px; rotate: 45deg; }
+.cm-mark.enemy .cm-label { color: var(--tt-enemy); }
+.cm-mark.enemy .cm-arrow-tip { background-color: var(--tt-enemy); }
 
-.cm-mark.spotted .cm-icon { border-color: rgb(255, 42, 26); background-color: rgb(255, 42, 26); border-radius: 2px; rotate: 45deg; }
-.cm-mark.spotted .cm-label { color: rgb(255, 72, 60); }
-.cm-mark.spotted .cm-arrow-tip { background-color: rgb(255, 42, 26); }
+.cm-mark.spotted .cm-icon { border-color: var(--tt-kill); background-color: var(--tt-kill); border-radius: 2px; rotate: 45deg; }
+.cm-mark.spotted .cm-label { color: var(--tt-kill); }
+.cm-mark.spotted .cm-arrow-tip { background-color: var(--tt-kill); }
 
 .cm-mark.danger .cm-icon { border-color: rgb(255, 154, 31); background-color: rgba(255, 154, 31, 0.55); border-radius: 3px; }
 .cm-mark.danger .cm-label { color: rgb(255, 174, 66); }
@@ -157,7 +176,7 @@
 }
 
 .cm-feed-row.mine {
-    border-left-color: rgb(255, 210, 58);
+    border-left-color: var(--tt-accent);
 }
 
 .cm-feed-text {
@@ -190,7 +209,7 @@
 }
 
 .cm-chat-row.mine {
-    border-left-color: rgb(255, 210, 122);
+    border-left-color: var(--tt-accent);
 }
 
 .cm-chat-text {
@@ -576,13 +595,13 @@
 .cm-sb-team-hdr.blue {
     background-color: rgba(47, 107, 255, 0.22);
     border-left-width: 3px;
-    border-left-color: rgb(110, 162, 255);
+    border-left-color: var(--tt-friend);
 }
 
 .cm-sb-team-hdr.red {
     background-color: rgba(224, 51, 43, 0.22);
     border-left-width: 3px;
-    border-left-color: rgb(255, 130, 122);
+    border-left-color: var(--tt-enemy);
 }
 
 .cm-sb-team-name {
@@ -591,11 +610,11 @@
 }
 
 .blue-text {
-    color: rgb(143, 180, 255);
+    color: var(--tt-friend);
 }
 
 .red-text {
-    color: rgb(255, 154, 146);
+    color: var(--tt-enemy);
 }
 
 .cm-sb-team-info {
@@ -637,7 +656,7 @@
 }
 
 .cm-sb-row.me Label {
-    color: rgb(255, 210, 122);
+    color: var(--tt-accent);
 }
 
 .cm-sb-row.dead {

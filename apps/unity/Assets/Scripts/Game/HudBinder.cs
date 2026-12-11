@@ -337,6 +337,8 @@ namespace TenTides.Game
             m.AmmoTypeName = def != null && tables != null && tables.Ammo.TryGetValue(def.Ammo ?? "", out AmmoDef ammo) ? ammo.Name : (def?.Ammo ?? string.Empty);
             m.MagAmmo = def != null ? activeMag : 0;
             m.ReserveAmmo = def != null && kit.ammo != null && kit.ammo.TryGetValue(def.Ammo ?? "", out ushort reserve) ? reserve : 0;
+            m.IsReloading = kit.reloading; // wave K ui-game-hud: nhãn "ĐANG NẠP ĐẠN"
+            m.MagCapacity = def?.Mag ?? 0; // wave K ui-game-hud: báo sắp hết đạn
         }
 
         private static WeaponSlotData SlotData(string weaponId, int mag, WeaponTables tables, bool active)

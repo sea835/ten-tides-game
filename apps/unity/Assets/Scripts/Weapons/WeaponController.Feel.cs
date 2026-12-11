@@ -1,3 +1,4 @@
+using TenTides.Core.Fire;
 using TenTides.Core.Weapons;
 using TenTides.Net.Schema;
 using TenTides.Settings;
@@ -41,7 +42,8 @@ namespace TenTides.Weapons
     }
 
     /// <summary>
-    /// Phần "cảm giác" của WeaponController (B-GUN-4, B-GUN-5, B-VIS-7). Chỉ là cảm giác, không đổi độ giật thật:
+    /// Phần "cảm giác" của WeaponController (B-GUN-4, B-GUN-5, B-VIS-7). Chỉ là cảm giác, không đổi độ giật thật của Core
+    /// (riêng độ giật ngắm được khuếch thêm theo lớp súng ở tầng Unity, xem <see cref="RecoilFeel.AmplifyAimKick"/>):
     ///  - view-kick: lò xo đá camera lên một chút mỗi phát, theo lớp súng (<see cref="FeelMath.GunKickFor"/>), cộng Impulse rung vai
     ///    qua CameraDirector (qua <see cref="FeelBus.FireShake"/>); tắt theo "tắt rung màn hình" và công tắc riêng;
     ///  - tư thế nhắm SẠCH: đạn bắn theo tư thế camera trước khi cộng đá/rung giả, nên rung (kể cả rung nổ, trúng đạn) không làm
@@ -70,6 +72,7 @@ namespace TenTides.Weapons
         /// </summary>
         private void FeelApplyView(Camera cam, float dt)
         {
+            ScopeSwayApplyView(cam); // B-GUN-6: lắc tay qua ống theo hơi thở (WeaponController.Sway.cs), TRƯỚC khi ghi tư thế nhắm
             Transform t = cam.transform;
             _feelAim.Capture(t.position, t.rotation, Time.frameCount);
 
@@ -105,9 +108,15 @@ namespace TenTides.Weapons
         }
 
         /// <summary>Gọi ngay sau khi phát bắn của người chơi cục bộ đã được tính: đá camera, rung vai, nòng nóng.</summary>
-        private void FeelOnFired(double nowMs, WeaponDef def)
+        private void FeelOnFired(double nowMs, WeaponDef def, ShotResult res)
         {
             if (def == null) return;
+            // Độ giật ngắm: khuếch theo lớp súng ở tầng Unity (không sửa số trong Core), hồi về tâm theo đường cũ của Core.
+            if (res != null)
+            {
+                RecoilFeel.AmplifyAimKick(_fireState.Recoil, res.Kick, def.Class);
+            }
+
             GameSettingsData s = GameSettings.Current;
             float ads = (float)_stance.AdsT;
 

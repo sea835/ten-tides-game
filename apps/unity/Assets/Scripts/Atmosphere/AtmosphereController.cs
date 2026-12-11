@@ -81,6 +81,8 @@ namespace TenTides.AtmosphereView
         // Môi trường (B-VIS-2..5): gió, độ ướt, sương theo độ cao, vật liệu ướt/cây lắc của bản đồ đang chơi.
         private readonly WetSurfaces _wetSurfaces = new WetSurfaces();
         private readonly VegetationWind _vegetationWind = new VegetationWind();
+        private readonly PuddleState _puddles = new PuddleState();
+        private readonly RainOcclusion _rainOcclusion = new RainOcclusion();
         private LoadedMap _manualMap;
         private bool _hasManualMap;
         private bool _fogHooked;
@@ -127,6 +129,10 @@ namespace TenTides.AtmosphereView
         /// <summary>Vật liệu bản đồ đang được làm ướt (bản sao).</summary>
         public WetSurfaces WetSurfaces => _wetSurfaces;
         public VegetationWind VegetationWind => _vegetationWind;
+        /// <summary>Vũng nước và gợn mưa (mức đầy theo thời gian mưa, giá trị toàn cục đã đẩy).</summary>
+        public PuddleState Puddles => _puddles;
+        /// <summary>Mái che mưa của bản đồ đang gắn (sàn trong nhà, gầm cầu không có vũng).</summary>
+        public RainOcclusion RainOcclusion => _rainOcclusion;
         /// <summary>Sương theo độ cao đang thay sương Linear cho vật đục (pass Render Graph đã cắm).</summary>
         public bool HeightFogActive => _fogHooked && HeightFogHook.Enabled;
         /// <summary>Tia nắng đã cắm vào URP (độ mạnh theo giờ/thời tiết/hướng nhìn: <see cref="GodRaysHook.LastStrength"/>).</summary>
@@ -161,6 +167,7 @@ namespace TenTides.AtmosphereView
             _raysTried = false;
             _wetSurfaces.Restore();
             _vegetationWind.Restore();
+            _rainOcclusion.Release();
         }
 
         /// <summary>
@@ -209,6 +216,7 @@ namespace TenTides.AtmosphereView
             TenTides.RainGlass.RainGlassHook.Register(ShaderLibrary.Find(TenTides.RainGlass.RainGlassHook.ShaderName));
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
             if (terrainSnowShader == null) terrainSnowShader = ShaderLibrary.Find(ShaderLibrary.SnowLitName);
+            if (_wetSurfaces.PuddleShader == null) _wetSurfaces.PuddleShader = PuddleSurfaces.ResolveShader();
             if (lightningShader == null) lightningShader = ShaderLibrary.Find(ShaderLibrary.LightningBoltName);
             // Vòm trời: shader TenTides/Sky 1-pass (gradient, mặt trời, mây 2D cuộn, trăng/sao).
             if (_sky == null)
@@ -314,9 +322,22 @@ namespace TenTides.AtmosphereView
             _levels = AtmosphereMath.LevelsFor(weatherName, biome);
             _snowCover = _levels.Snow > 0.5f ? 1f : 0f;
             _wetness = WetnessMath.Target(in _levels);
+            _puddles.Set(PuddleMath.Cap(PuddleMath.RainFor(in _levels)));
             _exposure = AtmosphereMath.ComputeWith(clock, _levels).ExposureTarget;
             Current = AtmosphereMath.ComputeWith(clock, _levels);
             ApplyInternal(Current, _levels, _exposure, forceProbes: true);
+        }
+
+        /// <summary>
+        /// Đặt thẳng độ ướt và mức đầy vũng (dựng ảnh "mưa 10 s", "tạnh 60 s"…; trận thật thì Step tự tiến), áp ngay.
+        /// </summary>
+        public void SetSurfaceWater(float wetness, float puddleFill)
+        {
+            Wire();
+            _wetness = Mathf.Clamp01(wetness);
+            _puddles.Set(puddleFill);
+            ApplyInternal(Current, _levels, _exposure, forceProbes: false);
+            _wetSurfaces.Apply(_wetness, true);
         }
 
         /// <summary>Đặt lượng tuyết phủ mặt đất (0–1) phục vụ test và dựng cảnh.</summary>
@@ -436,6 +457,7 @@ namespace TenTides.AtmosphereView
 
             LoadedMap map = CurrentMap();
             _wetSurfaces.Bind(map);
+            _rainOcclusion.Bind(map);
             _vegetationWind.Bind(map);
             float seaLevel = map != null && map.Meta != null ? map.Meta.seaLevel : 0f;
             _fog = AtmosphereFog.Build(in s, in w, seaLevel);
@@ -538,6 +560,8 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalFloat(WetnessId, _wetness);
             Shader.SetGlobalFloat(RainId, Mathf.Clamp01(w.Rain));
             _wetSurfaces.Apply(_wetness, forceProbes);
+            // Vũng + gợn (B-VIS-4): mức chất lượng đọc từ GameSettings, "trong nhà" từ RainGlassInputs (AudioDirector ghi).
+            _puddles.Push(PuddleMath.RainFor(in w), TenTides.RainGlass.RainGlassInputs.Indoor, GameSettings.Current.quality);
 
             if (weather != null)
             {
@@ -589,6 +613,7 @@ namespace TenTides.AtmosphereView
             _cloudDrift += dt * (0.012f + 0.05f * _levels.Storm);
             _snowCover = AtmosphereMath.SnowCoverStep(_snowCover, _levels.Snow, dt);
             _wetness = WetnessMath.Step(_wetness, WetnessMath.Target(in _levels), dt);
+            _puddles.Step(PuddleMath.RainFor(in _levels), dt);
             _windTime += dt;
 
             float now = Application.isPlaying ? Time.time : Time.realtimeSinceStartup;

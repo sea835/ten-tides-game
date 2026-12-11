@@ -141,6 +141,15 @@ namespace TenTides.UI.Settings
         // Accessibility tab
         private Toggle _colorblindToggle;
         private Label _colorblindVal;
+        private Button _cbDeutBtn;
+        private Button _cbProtBtn;
+        private Button _cbTritBtn;
+        private VisualElement _accAllyDot;
+        private VisualElement _accEnemyDot;
+        private Toggle _captionsToggle;
+        private Label _captionsVal;
+        private Toggle _soundDirToggle;
+        private Label _soundDirVal;
         private Slider _hudFontScaleSlider;
         private Label _hudFontScaleVal;
         private VisualElement _accPreviewBox;
@@ -499,6 +508,9 @@ namespace TenTides.UI.Settings
                     GameSettings.Update((ref GameSettingsData cur) =>
                     {
                         cur.colorblindMode = d.colorblindMode;
+                        cur.colorblindKind = d.colorblindKind;
+                        cur.captionsEnabled = d.captionsEnabled;
+                        cur.soundDirectionEnabled = d.soundDirectionEnabled;
                         cur.hudFontScale = d.hudFontScale;
                         cur.screenShakeDisabled = d.screenShakeDisabled;
                     });
@@ -586,6 +598,7 @@ namespace TenTides.UI.Settings
         private void ApplyAudioAndAccessibility(in GameSettingsData data)
         {
             AudioMixerVolume.ApplyToMixer(audioMixer, in data);
+            AccessSettingsBridge.Apply(in data); // U4-ACCESS: bảng màu + phụ đề + chỉ báo hướng (trạng thái tĩnh của TenTides.UI)
             ApplyAccessibilityToSceneHuds(in data, scaleFonts: true);
         }
 
@@ -803,15 +816,30 @@ namespace TenTides.UI.Settings
         {
             _colorblindToggle = _overlay.Q<Toggle>("acc-colorblind");
             _colorblindVal = _overlay.Q<Label>("acc-colorblind-val");
+            _cbDeutBtn = _overlay.Q<Button>("acc-cb-deut");
+            _cbProtBtn = _overlay.Q<Button>("acc-cb-prot");
+            _cbTritBtn = _overlay.Q<Button>("acc-cb-trit");
+            _captionsToggle = _overlay.Q<Toggle>("acc-captions");
+            _captionsVal = _overlay.Q<Label>("acc-captions-val");
+            _soundDirToggle = _overlay.Q<Toggle>("acc-sound-direction");
+            _soundDirVal = _overlay.Q<Label>("acc-sound-direction-val");
             _hudFontScaleSlider = _overlay.Q<Slider>("acc-hud-font-scale");
             _hudFontScaleVal = _overlay.Q<Label>("acc-hud-font-scale-val");
             _accPreviewBox = _overlay.Q<VisualElement>("acc-preview-box");
+            _accAllyDot = _accPreviewBox?.Q<VisualElement>(className: "ally");
+            _accEnemyDot = _accPreviewBox?.Q<VisualElement>(className: "enemy");
             _accEnemySwatchLabel = _overlay.Q<Label>("acc-enemy-swatch-label");
             _accFontPreview = _overlay.Q<Label>("acc-font-preview");
             _noShakeToggle = _overlay.Q<Toggle>("acc-no-shake");
             _noShakeVal = _overlay.Q<Label>("acc-no-shake-val");
 
             RegisterToggle(_colorblindToggle, (ref GameSettingsData d, bool v) => d.colorblindMode = v);
+            RegisterToggle(_captionsToggle, (ref GameSettingsData d, bool v) => d.captionsEnabled = v);
+            RegisterToggle(_soundDirToggle, (ref GameSettingsData d, bool v) => d.soundDirectionEnabled = v);
+            // Bấm một kiểu mù màu thì chọn kiểu đó và bật chế độ luôn; công tắc phía trên tắt / bật lại mà giữ kiểu đã chọn.
+            if (_cbDeutBtn != null) _cbDeutBtn.clicked += () => UpdateColorblindKind(ColorblindKind.Deuteranopia);
+            if (_cbProtBtn != null) _cbProtBtn.clicked += () => UpdateColorblindKind(ColorblindKind.Protanopia);
+            if (_cbTritBtn != null) _cbTritBtn.clicked += () => UpdateColorblindKind(ColorblindKind.Tritanopia);
             RegisterFloatSlider(_hudFontScaleSlider, 0.05f, (ref GameSettingsData d, float v) => d.hudFontScale = v);
             RegisterToggle(_noShakeToggle, (ref GameSettingsData d, bool v) => d.screenShakeDisabled = v);
         }
@@ -949,10 +977,20 @@ namespace TenTides.UI.Settings
                 float fontScale = GameSettings.GetEffectiveHudFontScale(in data);
                 SetSlider(_hudFontScaleSlider, fontScale);
                 if (_hudFontScaleVal != null) _hudFontScaleVal.text = $"{Mathf.RoundToInt(fontScale * 100f)}%";
-                _accPreviewBox?.EnableInClassList("cb", data.colorblindMode);
+                _cbDeutBtn?.EnableInClassList("on", data.colorblindMode && data.colorblindKind == ColorblindKind.Deuteranopia);
+                _cbProtBtn?.EnableInClassList("on", data.colorblindMode && data.colorblindKind == ColorblindKind.Protanopia);
+                _cbTritBtn?.EnableInClassList("on", data.colorblindMode && data.colorblindKind == ColorblindKind.Tritanopia);
+                SetToggle(_captionsToggle, _captionsVal, data.captionsEnabled);
+                SetToggle(_soundDirToggle, _soundDirVal, data.soundDirectionEnabled);
+                ColorblindMode cbMode = AccessSettingsBridge.ModeOf(in data);
+                PaletteColors cbPal = ColorblindPalette.For(cbMode);
+                _accPreviewBox?.EnableInClassList("cb", cbMode != ColorblindMode.Off);
+                if (_accAllyDot != null) _accAllyDot.style.backgroundColor = cbPal.Friend;
+                if (_accEnemyDot != null) _accEnemyDot.style.backgroundColor = cbPal.Enemy;
                 if (_accEnemySwatchLabel != null)
                 {
-                    _accEnemySwatchLabel.text = data.colorblindMode ? Loc.Tr("Phe Cam / Địch") : Loc.Tr("Phe Đỏ / Địch");
+                    bool orange = cbMode == ColorblindMode.Deuteranopia || cbMode == ColorblindMode.Protanopia;
+                    _accEnemySwatchLabel.text = orange ? Loc.Tr("Phe Cam / Địch") : Loc.Tr("Phe Đỏ / Địch");
                 }
                 if (_accFontPreview != null)
                 {
@@ -1301,6 +1339,15 @@ namespace TenTides.UI.Settings
         private static void UpdateQuality(GraphicsQuality q)
         {
             GameSettings.Update((ref GameSettingsData d) => d.quality = q);
+        }
+
+        private static void UpdateColorblindKind(ColorblindKind kind)
+        {
+            GameSettings.Update((ref GameSettingsData d) =>
+            {
+                d.colorblindKind = kind;
+                d.colorblindMode = true;
+            });
         }
 
         private static void UpdateFullscreenMode(FullScreenMode mode)

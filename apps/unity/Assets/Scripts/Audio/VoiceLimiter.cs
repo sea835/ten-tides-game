@@ -111,6 +111,19 @@ namespace TenTides.Audio
             _slots.Add(slot);
         }
 
+        /// <summary>
+        /// AUD-FIX: tính `victim` là bị cướp và bỏ khỏi danh sách nhưng KHÔNG Kill: AudioEngine cho nó mờ dần 30 ms trên một
+        /// AudioSource dự phòng thay vì Stop() đột ngột (tiếng "tách" khi cướp). Trả false nếu victim không còn trong danh sách.
+        /// </summary>
+        public bool MarkStolen(IVoiceSlot victim)
+        {
+            int idx = victim != null ? _slots.IndexOf(victim) : -1;
+            if (idx < 0) return false;
+            _slots.RemoveAt(idx);
+            Stolen++;
+            return true;
+        }
+
         public void Remove(IVoiceSlot slot)
         {
             int idx = _slots.IndexOf(slot);

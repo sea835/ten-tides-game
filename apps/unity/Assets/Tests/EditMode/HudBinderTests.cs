@@ -100,6 +100,20 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void FillWeapons_CopiesReloadingAndMagCapacity()
+        {
+            WeaponTables tables = WeaponTables.LoadDefault();
+            Assert.IsTrue(tables.Catalog.Weapons.TryGetValue("m416", out WeaponDef def), "m416 missing from weapon tables");
+            var kit = new KitState { primary1 = "m416", mag1 = 4, active = "primary1", reloading = true };
+            var m = new HudModel();
+
+            HudBinder.FillWeapons(m, kit, tables, "m416", 4);
+
+            Assert.IsTrue(m.IsReloading);
+            Assert.AreEqual(def.Mag, m.MagCapacity);
+        }
+
+        [Test]
         public void FillZone_CopiesCircleAndShrinkState()
         {
             var s = new IslandState { zone = new ZoneState { x = 1, z = 2, r = 300, nx = 3, nz = 4, nr = 150, shrinking = true, timeLeft = 40 } };

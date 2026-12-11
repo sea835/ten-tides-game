@@ -1,0 +1,11 @@
+/* Bảng màu mù màu Tritanopia (U4-ACCESS). Sinh từ ColorblindPalette.ToUss; khớp bởi test ColorblindPaletteTests. */
+.tt-cb-tritanopia {
+    --tt-friend: rgb(63, 208, 224);
+    --tt-enemy: rgb(255, 74, 61);
+    --tt-squad: rgb(184, 255, 240);
+    --tt-neutral: rgb(200, 200, 190);
+    --tt-hit: rgb(255, 255, 255);
+    --tt-kill: rgb(255, 46, 99);
+    --tt-warn: rgb(255, 176, 0);
+    --tt-accent: rgb(255, 210, 58);
+}

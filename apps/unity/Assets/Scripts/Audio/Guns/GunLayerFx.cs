@@ -35,8 +35,15 @@ namespace TenTides.Audio
         /// <summary>Độ rộng nguồn 3D (AudioSource.spread, độ): đuôi vang tới từ nhiều phía.</summary>
         public float Spread;
 
+        /// <summary>
+        /// AUD-FIX: nhân riêng tiếng của mẫu chủ (và tiếng dội của nó), không nhân lớp trộn thêm: chuẩn độ to biến thể mẫu
+        /// (AudioEngine.GunNormGain) mà không đụng mức cơ khí / thump, và không bị AudioSource.volume kẹp ở 1.
+        /// </summary>
+        public float HostGain = 1f;
+
         public void Clear()
         {
+            HostGain = 1f;
             TapCount = 0;
             OverlayCount = 0;
             PostCut = 0f;
@@ -88,6 +95,7 @@ namespace TenTides.Audio
             }
             PostCut = o.PostCut;
             Spread = o.Spread;
+            HostGain = o.HostGain;
         }
     }
 
@@ -216,7 +224,9 @@ namespace TenTides.Audio
             int taps = s.TapCount;
             int ovs = s.OverlayCount;
             bool post = _postA < 1f;
-            if (taps == 0 && ovs == 0 && !post) return;
+            float hostGain = s.HostGain;
+            bool scale = hostGain != 1f;
+            if (taps == 0 && ovs == 0 && !post && !scale) return;
 
             float[] ring = _ring;
             int frames = data.Length / channels;
@@ -224,6 +234,10 @@ namespace TenTides.Audio
             for (int f = 0; f < frames; f++)
             {
                 int i = f * channels;
+                if (scale)
+                {
+                    for (int c = 0; c < channels; c++) data[i + c] *= hostGain;
+                }
                 float inMono = 0f;
                 for (int c = 0; c < channels; c++) inMono += data[i + c];
                 inMono *= invCh;

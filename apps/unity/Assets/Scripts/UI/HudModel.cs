@@ -138,6 +138,10 @@ namespace TenTides.UI
         public string AmmoTypeName = string.Empty;
         public int MagAmmo;
         public int ReserveAmmo;
+        /// <summary>Sức chứa băng của súng đang cầm (0 = chưa biết): dùng để báo "sắp hết đạn" (≤ 25 %).</summary>
+        public int MagCapacity;
+        /// <summary>Đang thay đạn (kit.reloading của mình): số đạn đổi màu + nhãn "ĐANG NẠP ĐẠN".</summary>
+        public bool IsReloading;
 
         // --- Crosshair & aiming ---
         public float SpreadRad = 0.012f;

@@ -151,7 +151,7 @@ Shader "TenTides/Water/River"
                 GerstnerSlope(posWS.xz, t, Rotate(wdir, 1.7), 0.045 * s * near, 1.4, tangent, binormal);
                 float3 n = normalize(cross(binormal, tangent));
                 float2 rip = RippleGrad(posWS.xz, t) * near * chop;
-                rip += TT_RainRipples(posWS.xz, t, _TT_Rain) * (1.0 - smoothstep(8.0, 45.0, dist)) * 1.6;
+                rip += TT_RainRipples(posWS.xz, t, _TT_RippleRain) * (1.0 - smoothstep(8.0, 45.0, dist)) * 1.6;
                 n = normalize(float3(n.x + rip.x, n.y, n.z + rip.y));
 
                 // Độ sâu thật dưới mặt nước (từ depth texture), rồi khúc xạ đáy theo pháp tuyến.

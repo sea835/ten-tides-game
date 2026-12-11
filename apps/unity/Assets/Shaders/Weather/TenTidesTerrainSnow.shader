@@ -1,6 +1,7 @@
 // Địa hình có lớp tuyết đọng toàn cục (_SnowCover): kế thừa toàn bộ ForwardLit của URP Terrain/Lit, chỉ phủ trắng
 // mặt ngửa dần theo thời gian tuyết mà không sửa dữ liệu bản đồ. Khi mưa (_TT_Wetness, B-VIS-4): mọi TerrainLayer
-// tối màu và bóng lên, chỗ phẳng đọng vũng nước có gợn mưa.
+// tối màu và bóng lên, chỗ phẳng đọng vũng nước có gợn mưa (TenTidesWet.hlsl: _TT_Puddle, _TT_RippleRain; kênh cỏ không
+// đọng vũng theo _TT_TerrainPuddle). Biến mới đều là biến toàn cục, CBUFFER của URP Terrain/Lit giữ nguyên.
 Shader "TenTides/Terrain/SnowLit"
 {
     Properties
@@ -129,18 +130,21 @@ Shader "TenTides/Terrain/SnowLit"
                     half porosity = 1.0h - smoothness;
                     albedo *= 1.0h - wet * (0.18h + 0.30h * porosity);
                     smoothness = lerp(smoothness, max(smoothness, 0.80h), wet * 0.85h);
-                    half puddle = (half)TT_PuddleMask(inputData.positionWS, inputData.normalWS, wet);
-                    if (puddle > 0.001h)
+                }
+                // Vũng nước (B-VIS-4): chỉ ở chỗ phẳng, theo kênh splat (cỏ không đọng vũng, đường/bùn đọng nhiều).
+                // Khô dần theo _TT_Puddle (tuyến tính 120 s) độc lập với độ ướt; tuyết phủ thì không có vũng.
+                if (_TT_Puddle > 0.001)
+                {
+                    float accept = 1.0;
+                    if (_TT_TerrainRect.z > 0.0)
                     {
-                        // Vũng: gần như gương, màu đất chìm dưới nước, pháp tuyến phẳng + gợn hạt mưa.
-                        float2 rip = TT_RainRipples(inputData.positionWS.xz, _Time.y, _TT_Rain);
-                        float3 flatN = normalize(float3(rip.x, 1.0, rip.y));
-                        inputData.normalWS = normalize(lerp(inputData.normalWS, flatN, puddle));
-                        albedo *= 1.0h - 0.35h * puddle;
-                        smoothness = lerp(smoothness, 0.97h, puddle);
-                        metallic = lerp(metallic, 0.0h, puddle);
-                        occlusion = lerp(occlusion, 1.0h, puddle * 0.5h);
+                        // Cùng phép đổi uv → tâm texel như TerrainLitPasses (splatUV).
+                        float2 tuv = saturate((inputData.positionWS.xz - _TT_TerrainRect.xy) * _TT_TerrainRect.zw);
+                        float2 cuv = (tuv * (_Control_TexelSize.zw - 1.0) + 0.5) * _Control_TexelSize.xy;
+                        accept = TT_TerrainPuddleAccept(SAMPLE_TEXTURE2D(_Control, sampler_Control, cuv));
                     }
+                    accept *= 1.0 - saturate(_SnowCover);
+                    TT_ApplyPuddle(inputData.positionWS, inputData.normalWS, albedo, smoothness, metallic, occlusion, accept);
                 }
                 return UniversalFragmentPBR(inputData, albedo, metallic, specular, smoothness, occlusion, emission, alpha);
             }

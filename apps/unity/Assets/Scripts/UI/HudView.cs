@@ -259,6 +259,7 @@ namespace TenTides.UI
 
         private void OnDestroy()
         {
+            UnbindTactical();
             if (_runtimePanelSettings != null)
             {
                 if (Application.isPlaying)
@@ -543,6 +544,8 @@ namespace TenTides.UI
             _overlays = new HudOverlays();
             _overlays.Attach(_hudRoot);
             BuildXpFeed();
+            BindTactical(root);
+            BuildAccess(); // U4-ACCESS (HudView.Access.cs)
 
             _isBound = true;
         }
@@ -736,6 +739,8 @@ namespace TenTides.UI
             UpdateVitalsAndWeapons(m);
             UpdateAlerts(m);
             UpdateXpFeed(m);
+            UpdateTactical(m);
+            UpdateAccess(m); // U4-ACCESS (HudView.Access.cs)
             if (_overlays != null)
             {
                 Rect hudRect = _hudRoot.layout;

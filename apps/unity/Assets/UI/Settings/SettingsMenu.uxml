@@ -470,12 +470,26 @@
 
                     <ui:VisualElement class="st-row">
                         <ui:VisualElement class="st-row-label-col">
-                            <ui:Label text="Chế độ mù màu (Xanh dương / Cam)" class="st-row-title" />
-                            <ui:Label text="Đổi màu phe Xanh/Đỏ sang cặp Xanh dương/Cam dễ phân biệt trên toàn HUD" class="st-row-desc" />
+                            <ui:Label text="Chế độ mù màu" class="st-row-title" />
+                            <ui:Label text="Đổi màu phe, hitmarker và minimap sang bảng màu an toàn cho người mù màu; địch và đồng minh còn khác nhau về hình" class="st-row-desc" />
                         </ui:VisualElement>
                         <ui:VisualElement class="st-row-ctrl">
                             <ui:Toggle name="acc-colorblind" class="st-toggle" />
                             <ui:Label name="acc-colorblind-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Kiểu mù màu" class="st-row-title" />
+                            <ui:Label text="Deuteranopia: thiếu nón lục. Protanopia: thiếu nón đỏ. Cả hai khó phân biệt đỏ và lục. Tritanopia: khó phân biệt xanh dương và vàng" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:VisualElement class="st-chip-row">
+                                <ui:Button name="acc-cb-deut" text="Deuteranopia" class="st-chip" />
+                                <ui:Button name="acc-cb-prot" text="Protanopia" class="st-chip" />
+                                <ui:Button name="acc-cb-trit" text="Tritanopia" class="st-chip" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -502,6 +516,30 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:Label name="acc-font-preview" text="Xem trước cỡ chữ HUD" class="st-font-preview" />
+                    </ui:VisualElement>
+
+                    <ui:Label text="PHỤ ĐỀ &amp; CHỈ BÁO ÂM THANH" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Phụ đề âm thanh" class="st-row-title" />
+                            <ui:Label text="Hiện dòng chữ ở giữa phía dưới màn hình khi có tiếng súng, tiếng nổ, đạn sượt hoặc bước chân, kèm mũi tên hướng" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-captions" class="st-toggle" />
+                            <ui:Label name="acc-captions-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Chỉ báo hướng âm thanh" class="st-row-title" />
+                            <ui:Label text="Vòng cung quanh tâm ngắm sáng về phía phát ra âm thanh; càng gần càng đậm" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-sound-direction" class="st-toggle" />
+                            <ui:Label name="acc-sound-direction-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:Label text="CẢM GIÁC &amp; CHUYỂN ĐỘNG" class="st-section-head" />

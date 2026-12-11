@@ -22,31 +22,43 @@ namespace TenTides.Audio.Mix
 
         private readonly double[] _at = new double[Capacity];
         private readonly float[] _db = new float[Capacity];
+        private readonly int[] _src = new int[Capacity];
         private int _next;
 
         public int Culled { get; private set; }
         public int Ducked { get; private set; }
 
         /// <summary>Đỉnh (dB) trong cửa sổ quanh `now`; float.NegativeInfinity khi không có tiếng nào.</summary>
-        public float TopDb(double now)
+        public float TopDb(double now) => TopDb(now, 0);
+
+        /// <summary>
+        /// Như TopDb nhưng bỏ qua tiếng của cùng nguồn `source` (≠ 0): đuôi / phát kế tiếp của một khẩu không bị chính phát trước
+        /// của nó đè xuống (AUD-FIX).
+        /// </summary>
+        public float TopDb(double now, int source)
         {
             float top = float.NegativeInfinity;
             for (int i = 0; i < Capacity; i++)
             {
                 double t = _at[i];
                 if (t <= 0 || t > now || now - t > WindowSeconds) continue;
+                if (source != 0 && _src[i] == source) continue;
                 if (_db[i] > top) top = _db[i];
             }
             return top;
         }
 
         /// <summary>Ghi một tiếng vào cửa sổ. `startsAt` là lúc tiếng thực sự tới tai (đã cộng trễ tốc độ âm thanh).</summary>
-        public void Register(float gain, double startsAt)
+        public void Register(float gain, double startsAt) => Register(gain, startsAt, 0);
+
+        /// <summary>Như Register, kèm khoá nguồn (0: không rõ nguồn).</summary>
+        public void Register(float gain, double startsAt, int source)
         {
             float db = ToDb(gain);
             if (db < FloorDb) return;
             _at[_next] = startsAt;
             _db[_next] = db;
+            _src[_next] = source;
             _next = (_next + 1) % Capacity;
         }
 
@@ -54,14 +66,26 @@ namespace TenTides.Audio.Mix
         /// Hệ số nhân cho tiếng mới (độ to `gain`, ưu tiên `prio`) lúc `startsAt`. cull = true: bỏ tiếng. Self/Vital không bao giờ
         /// bị giảm hay bỏ.
         /// </summary>
-        public float Evaluate(VoicePriority prio, float gain, double startsAt, out bool cull)
+        public float Evaluate(VoicePriority prio, float gain, double startsAt, out bool cull) => Evaluate(prio, gain, startsAt, 0, out cull);
+
+        /// <summary>
+        /// Như Evaluate, bỏ qua đỉnh của cùng nguồn `source`. AUD-FIX: chỉ Distant (súng &gt; 150 m, đuôi vang, nền) mới bị bỏ;
+        /// Combat (súng địch &lt; 150 m, va chạm, bước chân 12–25 m) chỉ bị giảm tối đa MaxDuckDb — trước đây tiếng địch sau
+        /// 2–4 lớp tường trong 150 m bị bỏ hẳn mỗi khi súng mình nổ (thấp hơn đỉnh ≥ 42 dB).
+        /// </summary>
+        public float Evaluate(VoicePriority prio, float gain, double startsAt, int source, out bool cull)
         {
             cull = false;
             if (prio == VoicePriority.Self || prio == VoicePriority.Vital) return 1f;
-            float top = TopDb(startsAt);
+            float top = TopDb(startsAt, source);
             if (float.IsNegativeInfinity(top)) return 1f;
             float below = top - ToDb(gain);
             if (below <= DuckStartDb) return 1f;
+            if (below >= CullBelowDb && prio == VoicePriority.Combat)
+            {
+                Ducked++;
+                return (float)Math.Pow(10.0, -MaxDuckDb / 20.0);
+            }
             if (below >= CullBelowDb)
             {
                 cull = true;
@@ -77,6 +101,7 @@ namespace TenTides.Audio.Mix
         {
             Array.Clear(_at, 0, Capacity);
             Array.Clear(_db, 0, Capacity);
+            Array.Clear(_src, 0, Capacity);
             _next = 0;
             Culled = 0;
             Ducked = 0;

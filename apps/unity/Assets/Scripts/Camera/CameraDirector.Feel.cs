@@ -7,7 +7,8 @@ using UnityEngine;
 namespace TenTides.CameraSystem
 {
     /// <summary>
-    /// Phần "cảm giác" của CameraDirector (B-GUN-5, B-VIS-7): rung vai khi tự bắn bằng một Impulse riêng, và chuyển xung
+    /// Phần "cảm giác" của CameraDirector (B-GUN-5, B-GUN-7, B-VIS-7): rung vai khi tự bắn bằng một Impulse riêng cộng cú ngóc lên
+    /// ngắn và rung tần số cao (<see cref="FireJolt"/>), rung màn hình khi đạn sượt (<see cref="FeelBus.NotifyWhizShake"/>), và chuyển xung
     /// trúng đạn/nổ gần cùng chế độ camera sang <see cref="FeelBus"/> cho hậu kỳ phản hồi (FeelPostFx). Chỉ là cảm giác:
     /// không đổi độ giật thật (Core Recoil). Móc trong CameraDirector.cs: <c>FeelStep()</c> (StepCameraDirector) và
     /// <c>FeelDisable()</c> (OnDisable). Không có TS tương ứng (Unity thuần).
@@ -17,6 +18,17 @@ namespace TenTides.CameraSystem
         private CinemachineImpulseSource _fireImpulseSource;
         private NetClient _feelNet;
         private bool _feelShakeSubscribed;
+        private readonly FireJolt _fireJolt = new FireJolt();
+        private readonly ShakeBank _whizBank = new ShakeBank();
+
+        /// <summary>Số cú rung do đạn sượt đã phát (cho test/chẩn đoán).</summary>
+        public int WhizImpulseCount { get; private set; }
+
+        /// <summary>Lượng rung do đạn sượt đang cộng dồn (tan theo e^(−7t), như web).</summary>
+        public float WhizShakeAmount => _whizBank.Amount;
+
+        /// <summary>Cú ngóc lên + rung tần số cao của phát bắn gần nhất (cho test/chẩn đoán).</summary>
+        public FireJolt FireJoltState => _fireJolt;
 
         /// <summary>Số lần rung vai đã phát (cho test/chẩn đoán).</summary>
         public int FireImpulseCount { get; private set; }
@@ -46,6 +58,64 @@ namespace TenTides.CameraSystem
 
             FeelBus.OnFoot = _currentMode == CameraMode.Soldier;
             FeelBus.ViewCamera = mainCamera;
+
+            FeelStepShakes(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>
+        /// Mỗi khung: trừ độ trễ và phát các cú rung đạn-sượt đến hạn, tan lượng rung cộng dồn, rồi áp cú ngóc lên/rung tần số cao của
+        /// phát bắn lên camera lính (trước brain.ManualUpdate; camera lính được đồng bộ lại từ Main Camera mỗi khung nên không cộng dồn).
+        /// </summary>
+        private void FeelStepShakes(float dt)
+        {
+            FeelBus.AdvanceWhiz(dt);
+            while (FeelBus.TryPopDueWhiz(out float amount, out float cap))
+            {
+                EmitWhizShake(amount, cap);
+            }
+
+            _whizBank.Step(dt);
+            _fireJolt.Step(dt);
+            if (soldierCamera != null && _currentMode == CameraMode.Soldier && brain != null && !brain.IsBlending
+                && (_fireJolt.PitchDeg != 0f || _fireJolt.RollDeg != 0f))
+            {
+                // Góc X âm = nhìn lên trong Unity.
+                soldierCamera.transform.Rotate(-_fireJolt.PitchDeg, 0f, _fireJolt.RollDeg, Space.Self);
+            }
+        }
+
+        /// <summary>
+        /// Rung màn hình khi đạn người khác sượt qua mình (B-GUN-7), gọi khi tiếng nứt tới. Cộng dồn có trần như <c>shake.amount</c> của web
+        /// rồi phát phần đã cộng thành Impulse (cùng nguồn với trúng đạn). Không làm gì khi "tắt rung màn hình".
+        /// // TS: apps/client/src/game/battle/Effects.tsx dòng 929–939
+        /// </summary>
+        public void EmitWhizShake(float amount, float cap)
+        {
+            if (!this)
+            {
+                FeelDisable();
+                return;
+            }
+
+            if (!GameSettings.IsScreenShakeEnabled(GameSettings.Current))
+            {
+                return;
+            }
+
+            float applied = _whizBank.Add(amount, cap);
+            if (applied <= 0f)
+            {
+                return;
+            }
+
+            EnsureImpulseSources();
+            if (hurtImpulseSource != null)
+            {
+                Vector3 camPos = mainCamera != null ? mainCamera.transform.position : transform.position;
+                hurtImpulseSource.GenerateImpulseAtPositionWithVelocity(camPos, Vector3.down * applied);
+                ImpulseCount++;
+                WhizImpulseCount++;
+            }
         }
 
         private void FeelDisable()
@@ -97,6 +167,14 @@ namespace TenTides.CameraSystem
             {
                 return;
             }
+
+            // Cú ngóc lên ngắn + rung tần số cao: thêm vào Impulse, theo lớp súng qua cường độ. Qua ống phóng đại giảm mạnh (cùng góc to hơn trên màn hình).
+            GameSettingsData settings = GameSettings.Current;
+            float scopeDamp = FeelBus.Scoped && FeelBus.AdsT > 0.5f ? 0.3f : 1f;
+            _fireJolt.Kick(
+                CameraImpulseLogic.ComputeFirePitchUpDeg(strength, in settings) * scopeDamp,
+                CameraImpulseLogic.ComputeFireBuzzDeg(strength, in settings) * scopeDamp,
+                UnityEngine.Random.value < 0.5f ? -1f : 1f);
 
             EnsureImpulseSources();
             if (_fireImpulseSource == null)

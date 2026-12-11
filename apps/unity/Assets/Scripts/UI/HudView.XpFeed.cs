@@ -1,4 +1,5 @@
 using System;
+using TenTides.Account.Meta;
 using TenTides.Core.Meta;
 using TenTides.Localization;
 using UnityEngine;
@@ -21,11 +22,15 @@ namespace TenTides.UI
             public VisualElement Root;
             public Label Amount;
             public Label Text;
+            /// <summary>Phù hiệu quân hàm mới (chỉ hiện ở dòng lên quân hàm; TS: BattleProgress.tsx dòng 96 &lt;RankBadge size={30}/&gt;).</summary>
+            public RankBadgeElement Badge;
         }
 
         private static readonly Color XpGold = new Color(1f, 0.878f, 0.541f, 1f);
-        // Nền dòng lên quân hàm: trung bình hai đầu của gradient web (rgba(120,80,0,.75) → rgba(200,140,20,.75)); USS inline không có gradient.
-        private static readonly Color XpRankUpBg = new Color(0.627f, 0.431f, 0.039f, 0.75f);
+        /// <summary>Lớp USS của dòng lên quân hàm (khung vát vàng, BattleHud.uss .tt-xp-rankup).</summary>
+        public const string XpRankUpClass = "tt-xp-rankup";
+        /// <summary>Lớp USS của dòng "+N XP" (khung vát tối nhẹ để đọc được trên tuyết).</summary>
+        public const string XpLineClass = "tt-xp-line";
 
         private VisualElement _xpRoot;
         private readonly XpRowRefs[] _xpRows = new XpRowRefs[XpFeedState.MaxLines];
@@ -37,6 +42,9 @@ namespace TenTides.UI
 
         /// <summary>Hộp chứa các dòng XP (null khi chưa gắn UXML).</summary>
         public VisualElement XpFeedRoot => _xpRoot;
+
+        /// <summary>Phù hiệu quân hàm của hàng thứ index (null nếu chưa dựng); chỉ hiện ở dòng lên quân hàm.</summary>
+        public RankBadgeElement XpRowBadge(int index) => index >= 0 && index < _xpRows.Length ? _xpRows[index]?.Badge : null;
 
         /// <summary>Số dòng XP đang hiện trên màn hình.</summary>
         public int XpVisibleRows => _xpShownCount;
@@ -69,11 +77,17 @@ namespace TenTides.UI
                 row.style.marginTop = i == 0 ? 0f : 2f;
                 row.style.display = DisplayStyle.None;
                 Label amount = XpLabel(15f, XpGold);
+                amount.AddToClassList("tt-num");
                 Label text = XpLabel(13f, XpGold);
+                var badge = new RankBadgeElement(0, 30f) { name = "xp-rank-badge" };
+                badge.style.marginRight = 8f;
+                badge.style.display = DisplayStyle.None;
+                row.Add(badge);
                 row.Add(amount);
                 row.Add(text);
                 _xpRoot.Add(row);
-                _xpRows[i] = new XpRowRefs { Root = row, Amount = amount, Text = text };
+                TacticalFrame.Attach(row);
+                _xpRows[i] = new XpRowRefs { Root = row, Amount = amount, Text = text, Badge = badge };
             }
 
             _xpShownVersion = -1;
@@ -135,18 +149,13 @@ namespace TenTides.UI
 
                 XpFeedLine line = feed.Lines[i];
                 r.Root.style.display = DisplayStyle.Flex;
-                if (line.RankUp > 0)
+                bool rankUp = line.RankUp > 0;
+                r.Root.EnableInClassList(XpRankUpClass, rankUp);
+                r.Root.EnableInClassList(XpLineClass, !rankUp);
+                r.Root.MarkDirtyRepaint();
+                if (rankUp)
                 {
-                    IStyle rs = r.Root.style;
-                    rs.backgroundColor = XpRankUpBg;
-                    rs.paddingTop = 6f;
-                    rs.paddingBottom = 6f;
-                    rs.paddingLeft = 14f;
-                    rs.paddingRight = 14f;
-                    rs.borderTopLeftRadius = 10f;
-                    rs.borderTopRightRadius = 10f;
-                    rs.borderBottomLeftRadius = 10f;
-                    rs.borderBottomRightRadius = 10f;
+                    r.Badge.SetRank(line.RankUp);
                     r.Amount.style.display = DisplayStyle.None;
                     r.Text.style.fontSize = 17f;
                     r.Text.style.color = Color.white;
@@ -154,16 +163,7 @@ namespace TenTides.UI
                 }
                 else
                 {
-                    IStyle rs = r.Root.style;
-                    rs.backgroundColor = StyleKeyword.None;
-                    rs.paddingTop = 0f;
-                    rs.paddingBottom = 0f;
-                    rs.paddingLeft = 0f;
-                    rs.paddingRight = 0f;
-                    rs.borderTopLeftRadius = 0f;
-                    rs.borderTopRightRadius = 0f;
-                    rs.borderBottomLeftRadius = 0f;
-                    rs.borderBottomRightRadius = 0f;
+                    r.Badge.SetRank(0);
                     r.Amount.style.display = DisplayStyle.Flex;
                     r.Text.style.fontSize = 13f;
                     r.Text.style.color = XpGold;

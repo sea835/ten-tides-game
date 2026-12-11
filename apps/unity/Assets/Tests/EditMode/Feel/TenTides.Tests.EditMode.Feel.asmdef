@@ -12,6 +12,7 @@
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Settings",
+        "TenTides.UI",
         "TenTides.Weapons",
         "TenTides.UI.Settings"
     ],
