@@ -237,38 +237,48 @@ namespace TenTides.CommsView
 
         public static void BuildReplayPlayers(IslandState state, List<ReplayPlayer> dest)
         {
-            dest.Clear();
-            if (state?.players == null) return;
-
-            foreach (KeyValuePair<string, PlayerState> kv in state.players)
+            // Dùng lại các ReplayPlayer đã có trong dest (KillcamBuffer.Record chỉ chép số và tham chiếu chuỗi, không giữ đối tượng):
+            // trước đây mỗi khung `new ReplayPlayer` cho từng lính = 31 lần cấp phát/khung ở trận 31 lính (wave-l perf-gfx, GcSweep).
+            int n = 0;
+            if (state?.players != null)
             {
-                PlayerState p = kv.Value;
-                if (p == null) continue;
-                KitState k = p.kit;
-                dest.Add(new ReplayPlayer
+                foreach (KeyValuePair<string, PlayerState> kv in state.players)
                 {
-                    Id = kv.Key,
-                    X = p.x,
-                    Y = p.y,
-                    Z = p.z,
-                    RotY = p.rotY,
-                    AimPitch = p.aimPitch,
-                    Lean = p.lean,
-                    Shots = p.shots,
-                    Crouching = p.crouching,
-                    Prone = p.prone,
-                    Aiming = p.aiming,
-                    Moving = p.moving,
-                    Alive = p.alive,
-                    Vehicle = p.vehicle ?? "",
-                    Color = p.color ?? "#ffffff",
-                    KitActive = k != null ? (k.active ?? "") : "",
-                    Primary1 = k != null ? (k.primary1 ?? "") : "",
-                    Primary2 = k != null ? (k.primary2 ?? "") : "",
-                    Pistol = k != null ? (k.pistol ?? "") : "",
-                    Outfit = k != null ? (k.outfit ?? "") : "",
-                });
+                    PlayerState p = kv.Value;
+                    if (p == null) continue;
+                    ReplayPlayer r;
+                    if (n < dest.Count) r = dest[n];
+                    else
+                    {
+                        r = new ReplayPlayer();
+                        dest.Add(r);
+                    }
+                    n++;
+                    KitState k = p.kit;
+                    r.Id = kv.Key;
+                    r.X = p.x;
+                    r.Y = p.y;
+                    r.Z = p.z;
+                    r.RotY = p.rotY;
+                    r.AimPitch = p.aimPitch;
+                    r.Lean = p.lean;
+                    r.Shots = p.shots;
+                    r.Crouching = p.crouching;
+                    r.Prone = p.prone;
+                    r.Aiming = p.aiming;
+                    r.Moving = p.moving;
+                    r.Alive = p.alive;
+                    r.Vehicle = p.vehicle ?? "";
+                    r.Color = p.color ?? "#ffffff";
+                    r.KitActive = k != null ? (k.active ?? "") : "";
+                    r.Primary1 = k != null ? (k.primary1 ?? "") : "";
+                    r.Primary2 = k != null ? (k.primary2 ?? "") : "";
+                    r.Pistol = k != null ? (k.pistol ?? "") : "";
+                    r.Outfit = k != null ? (k.outfit ?? "") : "";
+                }
             }
+
+            if (dest.Count > n) dest.RemoveRange(n, dest.Count - n);
         }
 
         /// <summary>Tên tiếng Việt của vật phẩm dưới đất, khớp packages/content/src/battleItems.ts (lootLabel).</summary>

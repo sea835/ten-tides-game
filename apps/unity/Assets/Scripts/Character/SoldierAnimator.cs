@@ -67,6 +67,7 @@ namespace TenTides.Character
         }
 
         private SoldierRig _rig;
+        private SoldierGear _gear; // VIS-SOLDIER: trang bị chiến thuật
         private RemoteSoldierMotion _motion = new RemoteSoldierMotion { Speed = -1f, Hp = -1f, Reload = -1f };
 
         // Trạng thái dùng lại, không cấp phát mỗi khung hình.
@@ -400,6 +401,7 @@ namespace TenTides.Character
                 _rig = gameObject.AddComponent<SoldierRig>();
             }
             _rig.EnsureBound();
+            _gear = SoldierGear.Attach(gameObject, _rig); // VIS-SOLDIER
 
             int id = GetInstanceID();
             uint h = (uint)id * 2654435761u;
@@ -419,6 +421,7 @@ namespace TenTides.Character
         {
             EnsureInitialized();
             if (!_rig.AllBonesValid) return;
+            if (_gear != null) _gear.Sync(_motion.Team, _motion.Weapon); // VIS-SOLDIER
 
             float span = rawDt > 0f ? rawDt : 1f / 60f;
             float dt = Mathf.Min(rawDt > 0f ? rawDt : 1f / 60f, 0.05f);

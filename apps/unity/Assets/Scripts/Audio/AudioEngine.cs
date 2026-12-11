@@ -164,17 +164,7 @@ namespace TenTides.Audio
             }
         }
 
-        private static readonly int[] SmallDistantIds = { 201671 };
-        private static readonly int[] SniperDistantIds = { 815476 };
-        private static readonly int[] RifleDistantIds = { 201669, 541164 };
-        private static readonly int[] SmallSuppressedIds = { 828790, 827945 };
-        private static readonly int[] RifleSuppressedIds = { 737570 };
-        private static readonly int[] M416Ids = { 427596, 427598 };
-        private static readonly int[] ScarIds = { 702225 };
-        private static readonly int[] AkmIds = { 812210, 812211, 156073 };
-        private static readonly int[] SksIds = { 696023 };
-        private static readonly int[] Kar98Ids = { 802675 };
-        private static readonly int[] AwmIds = { 737570, 696023, 431838 };
+        // AUD-OVERHAUL: bảng id mẫu cũ (xoay vòng 2–4 mẫu mỗi khẩu) đã thay bằng Guns/GunSampleTable.cs.
 
         private static AudioEngine _instance;
 
@@ -478,6 +468,7 @@ namespace TenTides.Audio
                 }
             }
 
+            OvTickVoices(now, dt); // AUD-OVERHAUL (AudioEngine.Overhaul.cs): thu hồi voice dưới −50 dBFS
             FixTickVoices(now, dt); // AUD-FIX (AudioEngine.Voices.cs): mờ dần voice bị thay trong chuỗi cùng nguồn
             UpdateMixerSnapshot(now);
             LastTickRaycastCount = _raycastsThisFrame;
@@ -911,7 +902,7 @@ namespace TenTides.Audio
             // Add outdoor / distant echo tail when unsuppressed
             if (played && !suppressed && (dist3D > 45f || (isLocal && _currentEnvironment == AcousticEnvironment.Outdoor)))
             {
-                AudioClip tailClip = PickDistantGunshotClip(cls) ?? _bank.Pick("explosion_far");
+                AudioClip tailClip = PickDistantGunshotClip(wId, cls); // AUD-OVERHAUL: không còn lùi về explosion_far
                 if (tailClip != null)
                 {
                     float tailVol = shotVolume * (isLocal ? 0.24f : (pickedDistantSample ? 0.28f : 0.42f));
@@ -939,6 +930,13 @@ namespace TenTides.Audio
         /// Plays an explosion (frag, mine, shell, flash, smoke) with speed-of-sound delay,
         /// distant variant (> 120 m), echo tail, debris, and close stun/tinnitus.
         /// </summary>
+        /// <summary>AUD-OVERHAUL: mẫu nổ xa (một voice) và mẫu vọng của nổ gần.</summary>
+        public const string ExplosionFarClip = "explosion_far_251401";
+        public const string ExplosionEchoClip = "explosion_far_475780";
+        /// <summary>Nổ gần: một mẫu (explosion_frag_609588 mỏng, nhỏ hơn 5 dB, bỏ) và hạ 2 dB để không át súng mình (bảng Mix/MixBalance.cs).</summary>
+        public const string ExplosionNearClip = "explosion_frag_530163";
+        public const float ExplosionNearGain = 0.8f;
+
         public bool PlayExplosion(Vector3 position, string kind = "frag", float volume = 1f)
         {
             EnsureInitialized();
@@ -975,52 +973,63 @@ namespace TenTides.Audio
                 return PlaySample("smoke_hiss", position, volume * 0.7f, Bus.Sfx, null, null, VoicePriority.Combat, 80f, delay);
             }
 
+            // AUD-OVERHAUL: nổ xa chỉ MỘT voice (explosion_far_251401, đã có vọng sẵn trong bản ghi); trước đây phát thêm bản vọng
+            // explosion_far 4–6 s nữa nên mỗi vụ nổ xa giữ 2 voice cả 6 s ở âm lượng 0,01–0,14 (đo trong trận: 17/25 voice).
+            // Nổ gần: nổ + vọng (explosion_far_475780, rền trầm) + mảnh vụn; cả ba thuộc nhóm ngân sách Explosion (≤ 4 voice).
             bool isFar = dist3D > AudioDefaults.DistantExplosionThreshold;
-            AudioClip blastClip = _bank.Pick(isFar ? "explosion_far" : "explosion_frag")
-                ?? _bank.Pick("explosion_frag")
-                ?? _bank.Pick("explosion_far");
+            AudioClip blastClip = isFar
+                ? (_bank.PickNamed("explosion_far", ExplosionFarClip) ?? _bank.Pick("explosion_far"))
+                : (_bank.PickNamed("explosion_frag", ExplosionNearClip) ?? _bank.Pick("explosion_frag") ?? _bank.Pick("explosion_far"));
             if (blastClip == null)
             {
                 return false;
             }
 
-            bool played = PlayClipInternal(
-                blastClip,
-                position,
-                volume,
-                Bus.Sfx,
-                rate: AudioMath.RandomPitch(_rng) * 0.97f,
-                priority: dist3D < 40f ? VoicePriority.Vital : VoicePriority.Combat,
-                hearing: hearing,
-                delay: delay,
-                useGunshotCurve: true,
-                useDistantCutoff: true,
-                refDistance: 28f);
-
-            // Echo tail for explosion
-            AudioClip echoClip = _bank.Pick("explosion_far") ?? blastClip;
-            if (played && echoClip != null)
+            bool played;
+            _ovExplosionPending = true;
+            try
             {
-                float tailDelay = delay + 0.18f + Mathf.Min(0.35f, dist3D * 0.0012f);
-                PlayClipInternal(
-                    echoClip,
+                played = PlayClipInternal(
+                    blastClip,
                     position,
-                    volume * 0.48f,
+                    volume * (isFar ? 1f : ExplosionNearGain),
                     Bus.Sfx,
-                    rate: 0.86f,
-                    priority: VoicePriority.Distant,
+                    rate: AudioMath.RandomPitch(_rng) * 0.97f,
+                    priority: dist3D < 40f ? VoicePriority.Vital : VoicePriority.Combat,
                     hearing: hearing,
-                    delay: tailDelay,
+                    delay: delay,
                     useGunshotCurve: true,
                     useDistantCutoff: true,
-                    refDistance: 40f,
-                    maxCutoffOverride: 1350f);
-            }
+                    refDistance: 28f);
 
-            // Close debris & ear ringing
-            if (played && dist3D < 40f)
+                AudioClip echoClip = isFar ? null : (_bank.PickNamed("explosion_far", ExplosionEchoClip) ?? _bank.Pick("explosion_far"));
+                if (played && echoClip != null)
+                {
+                    float tailDelay = delay + 0.18f + Mathf.Min(0.35f, dist3D * 0.0012f);
+                    PlayClipInternal(
+                        echoClip,
+                        position,
+                        volume * 0.48f,
+                        Bus.Sfx,
+                        rate: 0.86f,
+                        priority: VoicePriority.Distant,
+                        hearing: hearing,
+                        delay: tailDelay,
+                        useGunshotCurve: true,
+                        useDistantCutoff: true,
+                        refDistance: 40f,
+                        maxCutoffOverride: 1350f);
+                }
+
+                // Close debris & ear ringing
+                if (played && dist3D < 40f)
+                {
+                    PlaySample("explosion_debris", position, volume * 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 55f, delay + 0.15f);
+                }
+            }
+            finally
             {
-                PlaySample("explosion_debris", position, volume * 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 55f, delay + 0.15f);
+                _ovExplosionPending = false;
             }
 
             if (dist3D < 8f)
@@ -1047,7 +1056,15 @@ namespace TenTides.Audio
         public bool PlayImpact(Vector3 position, string surfaceGroup)
         {
             string group = string.IsNullOrEmpty(surfaceGroup) ? "impact_concrete" : surfaceGroup;
-            return PlaySample(group, position, 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 60f, 0f);
+            _ovImpactPending = true; // AUD-OVERHAUL: nhóm ngân sách Impact
+            try
+            {
+                return PlaySample(group, position, 0.55f, Bus.Sfx, null, null, VoicePriority.Combat, 60f, 0f);
+            }
+            finally
+            {
+                _ovImpactPending = false;
+            }
         }
 
         /// <summary>
@@ -1306,6 +1323,7 @@ namespace TenTides.Audio
             double now = Clock();
             VoicePriority prio = priority ?? VoiceLimiter.DefaultPriority(bus, dist);
             if (!MixAdmit(bus, dist, ref prio, ref volume, ref gain, now, delay)) return true; // AUD-MIX (AudioEngine.Mix.cs)
+            if (!OvAdmit(clip, bus, prio, gain, now)) return true; // AUD-OVERHAUL (AudioEngine.Overhaul.cs): ngưỡng nghe + ngân sách nhóm
             Admission admission = Voices.Admit(prio, gain, now);
             if (!admission.Ok)
             {
@@ -1387,6 +1405,7 @@ namespace TenTides.Audio
 
             GunHookBeforePlay(slot); // AUD-GUNS: lớp phụ tiếng súng (AudioEngine.Guns.cs)
             FixBeforePlay(slot, prio, now); // AUD-FIX (AudioEngine.Voices.cs): ưu tiên Unity, chuỗi cùng nguồn, bỏ đoạn im đầu
+            OvBeforePlay(slot); // AUD-OVERHAUL (AudioEngine.Overhaul.cs)
             if (safeDelay > 0.0)
             {
                 src.PlayDelayed((float)safeDelay);
@@ -1555,18 +1574,17 @@ namespace TenTides.Audio
 
         private AudioClip PickGunshotClip(string weaponId, string cls, bool suppressed, bool useDistant, out bool pickedDistantSample)
         {
+            // AUD-OVERHAUL (B): mỗi khẩu đúng một mẫu thân / xa / giảm thanh (Guns/GunSampleTable.cs), không xoay vòng mẫu.
             pickedDistantSample = false;
-            bool small = cls == "pistol" || cls == "smg";
-
+            GunSampleChoice c = GunSampleTable.For(weaponId, cls);
             if (suppressed)
             {
-                return _bank.Pick("gun_suppressed", small ? SmallSuppressedIds : RifleSuppressedIds)
-                    ?? _bank.Pick("gun_suppressed");
+                return _bank.PickNamed(GunSampleTable.SuppressedGroup, c.SuppressedClip) ?? _bank.PickIndex(GunSampleTable.SuppressedGroup, 0);
             }
 
             if (useDistant)
             {
-                AudioClip distClip = PickDistantGunshotClip(cls);
+                AudioClip distClip = PickDistantGunshotClip(weaponId, cls);
                 if (distClip != null)
                 {
                     pickedDistantSample = true;
@@ -1574,56 +1592,16 @@ namespace TenTides.Audio
                 }
             }
 
-            switch (weaponId)
-            {
-                case "p92":
-                case "vector":
-                    return _bank.Pick("gun_9mm");
-                case "deagle":
-                    return _bank.Pick("gun_magnum");
-                case "ump45":
-                    return _bank.Pick("gun_45");
-                case "m416":
-                    return _bank.Pick("gun_556", M416Ids) ?? _bank.Pick("gun_556");
-                case "scar":
-                    return _bank.Pick("gun_556", ScarIds) ?? _bank.Pick("gun_556");
-                case "m249":
-                case "minigun":
-                    // AUD-FIX: như web (GUN_SAMPLE: m249/minigun → gun_556). gun_lmg / gun_minigun là bản ghi cả loạt nhiều phát
-                    // (gun_lmg_339976 im 0,75 s rồi mới nổ loạt, RMS đầu −34 dB) nên mỗi phát lại phát nguyên một loạt.
-                    return _bank.Pick("gun_556");
-                case "akm":
-                case "dp28":
-                    return _bank.Pick("gun_762", AkmIds) ?? _bank.Pick("gun_762");
-                case "sks":
-                    return _bank.Pick("gun_762", SksIds) ?? _bank.Pick("gun_762");
-                case "s686":
-                case "s1897":
-                    return _bank.Pick("gun_12g");
-                case "kar98k":
-                    return _bank.Pick("gun_bolt", Kar98Ids) ?? _bank.Pick("gun_bolt");
-                case "awm":
-                    return _bank.Pick("gun_bolt", AwmIds) ?? _bank.Pick("gun_bolt");
-            }
-
-            switch (cls)
-            {
-                case "pistol": return _bank.Pick("gun_9mm");
-                case "smg": return _bank.Pick("gun_45") ?? _bank.Pick("gun_9mm");
-                case "shotgun": return _bank.Pick("gun_12g");
-                case "lmg": return _bank.Pick("gun_556") ?? _bank.Pick("gun_762"); // AUD-FIX: không dùng bản ghi cả loạt gun_lmg
-                case "dmr": return _bank.Pick("gun_762");
-                case "sniper": return _bank.Pick("gun_bolt");
-                case "launcher": return _bank.Pick("gun_cannon");
-                default: return _bank.Pick("gun_556") ?? _bank.Pick("gun_762");
-            }
+            return _bank.PickNamed(c.BodyGroup, c.BodyClip) ?? _bank.PickIndex(c.BodyGroup, 0);
         }
 
-        private AudioClip PickDistantGunshotClip(string cls)
+        private AudioClip PickDistantGunshotClip(string cls) => PickDistantGunshotClip(null, cls);
+
+        /// <summary>Mẫu súng xa của khẩu (AUD-OVERHAUL: một mẫu cố định, không bao giờ là mẫu nổ).</summary>
+        private AudioClip PickDistantGunshotClip(string weaponId, string cls)
         {
-            bool small = cls == "pistol" || cls == "smg";
-            int[] ids = small ? SmallDistantIds : (cls == "sniper" || cls == "dmr" ? SniperDistantIds : RifleDistantIds);
-            return _bank.Pick("gun_distant", ids) ?? _bank.Pick("gun_distant");
+            string name = string.IsNullOrEmpty(weaponId) ? GunSampleTable.FarClipFor(cls) : GunSampleTable.For(weaponId, cls).FarClip;
+            return _bank.PickNamed(GunSampleTable.FarGroup, name) ?? _bank.PickIndex(GunSampleTable.FarGroup, 0);
         }
 
         private static string InferWeaponClass(string weaponId)

@@ -64,6 +64,7 @@ namespace TenTides.Weapons
             EmitSparksBurst(point, dir, 7, 9f, 18f, 0.014f, 0.024f, 0.10f, 0.25f, new Color(1f, 0.80f, 0.42f, 1f));
             if (length > 0.5f && speed > 1f)
             {
+                _tracerGateArmed = false; // viên nảy luôn vẽ, không qua lọc viên vạch
                 SpawnTracer(point + dir * 0.05f, point + dir * length, speed, nowSec, mine: false);
             }
         }

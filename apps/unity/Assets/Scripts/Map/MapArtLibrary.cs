@@ -13,6 +13,11 @@ namespace TenTides.Map
     {
         public Material[] surfaces = Array.Empty<Material>();
         public GameObject[] props = Array.Empty<GameObject>();
+        /// <summary>
+        /// Vật liệu xuất hiện sau khi vào trận (lính, súng, hiệu ứng…) để MapPrewarm vẽ trên bàn mẫu khi màn tải còn che,
+        /// tạo trước shader/PSO (wave-l perf-gfx). Điền bằng TenTides.EditorTools.Shots.PerfGfx.PrewarmLibrarySetup.Install.
+        /// </summary>
+        public Material[] prewarm = Array.Empty<Material>();
 
         public Dictionary<string, Material> SurfaceMap() => ByName(surfaces);
         public Dictionary<string, GameObject> PropMap() => ByName(props);

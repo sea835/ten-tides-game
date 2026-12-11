@@ -10,6 +10,23 @@ namespace TenTides.Audio
     /// </summary>
     public sealed class VehicleEngineVoices
     {
+        /// <summary>AUD-OVERHAUL: Doppler trực thăng chỉ bật trên tốc độ này (m/s) và với mức này (0–1).</summary>
+        public const float HeliDopplerMinSpeed = 20f;
+        public const float HeliDopplerAmount = 0.7f;
+        /// <summary>Tầm nghe trực thăng (m).</summary>
+        public const float HeliHearing = 1200f;
+
+        /// <summary>Mức trực thăng theo khoảng cách: (1 + d/40)^−1 · (1 − (d/R)³) — 30 m: −4,9 dB, 300 m: −18,6 dB, 800 m: −28 dB.</summary>
+        public static float HeliDistanceGain(float d)
+        {
+            if (d <= 0f) return 1f;
+            if (d >= HeliHearing) return 0f;
+            float t = d / HeliHearing;
+            return (1f / (1f + d / 40f)) * (1f - t * t * t);
+        }
+        /// <summary>Bù mức: bộ tổng hợp ra RMS ≈ −15 dBFS ở độ quay đủ (mẫu cũ eng_heli_blade −8,5 dB, nhưng chói).</summary>
+        public const float HeliSynthGain = 1.8f;
+
         private sealed class Voice
         {
             public string Key;
@@ -18,6 +35,10 @@ namespace TenTides.Audio
             public readonly EngineCandidate Cand = new EngineCandidate();
             public EngineDetail Detail;
             public SampleLoop Basic, Idle, Rev, Track;
+            /// <summary>AUD-OVERHAUL: trực thăng dùng một vòng tổng hợp (HeliRotorSynth) thay cả bản ghi lẫn hai lớp mẫu.</summary>
+            public SampleLoop Synth;
+            public HeliRotorFx SynthFx;
+            public bool SynthFresh;
             public int Stamp;
             public Vector3 Position;
             public EngineFrame Frame;
@@ -61,6 +82,7 @@ namespace TenTides.Audio
             if (Alive(v.Idle)) { into.Add(v.Idle); n++; }
             if (Alive(v.Rev)) { into.Add(v.Rev); n++; }
             if (Alive(v.Track)) { into.Add(v.Track); n++; }
+            if (Alive(v.Synth)) { into.Add(v.Synth); n++; }
             return n;
         }
 
@@ -182,14 +204,40 @@ namespace TenTides.Audio
 
         private static int CountLoops(Voice v)
         {
-            return (Alive(v.Basic) ? 1 : 0) + (Alive(v.Idle) ? 1 : 0) + (Alive(v.Rev) ? 1 : 0) + (Alive(v.Track) ? 1 : 0);
+            return (Alive(v.Basic) ? 1 : 0) + (Alive(v.Idle) ? 1 : 0) + (Alive(v.Rev) ? 1 : 0) + (Alive(v.Track) ? 1 : 0) + (Alive(v.Synth) ? 1 : 0);
         }
 
         private static bool Alive(SampleLoop l) => l != null && !l.IsDisposed && !l.IsStopped;
 
+        /// <summary>Trực thăng tổng hợp: có thì true (đồng thời tắt các vòng mẫu cũ).</summary>
+        public static bool UseHeliSynth = true;
+
+        /// <summary>HeliRotorFx của trực thăng `key` (test, chẩn đoán).</summary>
+        public HeliRotorFx HeliFxOf(string key) => _voices.TryGetValue(key, out Voice v) && Alive(v.Synth) ? v.SynthFx : null;
+
         private void ApplyDetail(Voice v, EngineDetail want, int budgetLoops)
         {
             VehicleEngineProfile p = v.Model.Profile;
+            if (p.Kind == EngineKind.Heli && UseHeliSynth)
+            {
+                StopLoop(ref v.Basic);
+                StopLoop(ref v.Idle);
+                StopLoop(ref v.Rev);
+                StopLoop(ref v.Track);
+                if (want == EngineDetail.None)
+                {
+                    StopLoop(ref v.Synth);
+                }
+                else if (!Alive(v.Synth))
+                {
+                    v.Synth = _engine.CreateHeliRotorLoop(out v.SynthFx);
+                    v.SynthFresh = true;
+                    if (v.Synth == null) want = EngineDetail.None;
+                }
+                v.Detail = want;
+                return;
+            }
+
             if (want == EngineDetail.Full)
             {
                 bool ok = EnsureLoop(ref v.Idle, p.IdleGroup, null);
@@ -279,6 +327,7 @@ namespace TenTides.Audio
             StopLoop(ref v.Idle);
             StopLoop(ref v.Rev);
             StopLoop(ref v.Track);
+            StopLoop(ref v.Synth);
             v.Detail = EngineDetail.None;
         }
 
@@ -289,6 +338,22 @@ namespace TenTides.Audio
             Vector3? at = local ? (Vector3?)null : v.Position;
             float dop = local ? 1f : DopplerMath.Factor(v.Position, v.Motion.Velocity, listener, _listenerMotion.Velocity, p.Doppler);
             float hearing = p.Hearing;
+
+            if (Alive(v.Synth))
+            {
+                // AUD-OVERHAUL (C): Doppler nhẹ (70 %) chỉ khi trực thăng bay > 20 m/s; lọc khoảng cách / buồng lái trong bộ tổng hợp.
+                float speed = v.Motion.Velocity.magnitude;
+                float hdop = local || speed <= HeliDopplerMinSpeed ? 1f
+                    : DopplerMath.Factor(v.Position, v.Motion.Velocity, listener, _listenerMotion.Velocity, HeliDopplerAmount);
+                float dist = local ? 0f : Vector3.Distance(v.Position, listener);
+                // SampleLoop nhân (1 − d/R)^1,7; bù để mức thật là HeliDistanceGain (như AmbienceController bù suy giảm).
+                float lvl = mix.BasicLevel * HeliSynthGain;
+                if (!local) lvl *= HeliDistanceGain(dist) / Mathf.Max(0.05f, AudioMath.DistanceGain(dist, hearing));
+                v.Synth.Set(lvl, hdop, at, hearing);
+                if (v.SynthFx != null) v.SynthFx.Set(v.Frame.Spin, v.Frame.Load, dist, local, hdop, v.SynthFresh);
+                v.SynthFresh = false;
+                return;
+            }
 
             if (Alive(v.Basic))
             {

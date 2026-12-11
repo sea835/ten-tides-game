@@ -62,6 +62,8 @@ namespace TenTides.DestructionView
         public const int MaxBillow = 220;
         /// <summary>Khói bom khói dày che tầm nhìn (server thử tầm nhìn theo vị trí bom) nên chỉ trôi rất ít theo gió.</summary>
         public const float DenseWindFactor = 0.15f;
+        /// <summary>Số cụm phát ngay lúc bom khói nổ (sau đó theo nhịp state.smokes).</summary>
+        public const int GrenadeOpeningPuffs = 10;
 
         [SerializeField] private DestructionFxLibrary library;
 
@@ -178,12 +180,14 @@ namespace TenTides.DestructionView
             float sp = 1.5f + R() * 2.5f;
             _ep.position = pos + new Vector3(Mathf.Cos(a) * r * 0.3f, 0.4f, Mathf.Sin(a) * r * 0.3f);
             _ep.velocity = new Vector3(Mathf.Cos(a) * sp, 0.25f + R() * 0.45f, Mathf.Sin(a) * sp);
-            _ep.startSize = 2.2f;
+            // VIS-FX-COMBAT: cụm to và đặc hơn (2,6–3,2 m, alpha 0,88) để màn khói che tầm nhìn thật (server cũng chặn tầm nhìn
+            // theo vị trí bom); trắng xám sáng hơn vì khói lit (normal map) dễ thẫm khi ngược nắng.
+            _ep.startSize = 2.6f + R() * 0.6f;
             _ep.startLifetime = Mathf.Min(9f, (float)timeLeft + 2f);
             _ep.rotation = R() * 360f;
             _ep.angularVelocity = (R() - 0.5f) * 16f;
-            float grey = 0.78f + R() * 0.15f;
-            _ep.startColor = new Color(grey, grey, Mathf.Min(1f, grey * 1.02f), 0.72f);
+            float grey = 0.86f + R() * 0.12f;
+            _ep.startColor = new Color(grey, grey, Mathf.Min(1f, grey * 1.02f), 0.88f);
             _dense.Emit(_ep, 1);
         }
 

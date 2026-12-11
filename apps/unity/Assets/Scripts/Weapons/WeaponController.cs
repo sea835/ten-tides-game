@@ -653,6 +653,7 @@ namespace TenTides.Weapons
                 : muzzleWeb;
 
             Vector3 muzzleDir = mainCamera != null ? mainCamera.transform.forward : Vector3.forward;
+            fxPool.SetShotAmmo(def.Ammo, def.Class); // VIS-FX-COMBAT: cỡ vỏ đạn theo loại đạn (WeaponFxPool.Casings.cs)
             fxPool.SpawnMuzzleFx(tracerFrom, muzzleDir, def.Class, _stance.FirstPerson, eff.Flashless, nowSec);
 
             float lead = _stance.Aiming ? 9f : 0f;

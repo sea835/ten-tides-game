@@ -26,8 +26,13 @@ namespace TenTides.Weapons
         public readonly float RecoverMs;
         /// <summary>Hệ số khuếch độ giật dọc của tâm ngắm (≥ 1).</summary>
         public readonly float AimKickUp;
+        /// <summary>Nhún vai (gun-recoil-vis): súng hạ xuống chừng này mét trên mỗi mét lùi (súng nặng tì vai mạnh).</summary>
+        public readonly float ShoulderDrop;
+        /// <summary>Rung (m): biên độ rung tần số cao ~30 Hz mỗi phát (LMG nặng, rung tay), 0 = không rung.</summary>
+        public readonly float BuzzMeters;
 
-        public RecoilProfile(float back, float rise, float roll, float side, float sigma, float wd, float recoverMs, float aimKickUp)
+        public RecoilProfile(float back, float rise, float roll, float side, float sigma, float wd, float recoverMs, float aimKickUp,
+            float shoulderDrop = 0f, float buzzMeters = 0f)
         {
             BackMeters = back;
             RiseDeg = rise;
@@ -37,6 +42,8 @@ namespace TenTides.Weapons
             Wd = wd;
             RecoverMs = recoverMs;
             AimKickUp = aimKickUp;
+            ShoulderDrop = shoulderDrop;
+            BuzzMeters = buzzMeters;
         }
 
         /// <summary>Hệ số khuếch độ giật ngang: nửa mức tăng của giật dọc (ngang khó chỉnh hơn nên không tăng bằng).</summary>
@@ -56,8 +63,11 @@ namespace TenTides.Weapons
         /// <summary>Khi ngắm (ADS) hoạt ảnh giữ lại chừng này so với bắn hông (≥ 0,45 theo mục tiêu).</summary>
         public const float AdsKeep = 0.6f;
 
-        /// <summary>Kẹp liên thanh theo bội của đỉnh một phát: lùi ≤ 1,9×, nâng ≤ 2,2×, xoay/lắc ≤ 2×.</summary>
-        public const float BackCapMul = 1.9f, RiseCapMul = 2.2f, SideRollCapMul = 2f;
+        /// <summary>
+        /// Kẹp liên thanh theo bội của đỉnh một phát: lùi ≤ 2,5×, nâng ≤ 2,8×, xoay/lắc ≤ 2×. Wave L nới từ 1,9/2,2 vì kẹp thấp làm
+        /// lò xo chạm trần và đứng phẳng khi bắn liên thanh (mất nhịp đá–hồi từng phát).
+        /// </summary>
+        public const float BackCapMul = 2.5f, RiseCapMul = 2.8f, SideRollCapMul = 2f;
 
         /// <summary>Xoay trục dọc (rad) trên mỗi mét lắc ngang: giữ tỉ lệ cũ của WeaponViewModel (0,05 rad ứng 0,025 m).</summary>
         public const float YawPerSideMeter = 2f;
@@ -68,16 +78,22 @@ namespace TenTides.Weapons
         /// <summary>Trần tổng độ giật ngắm tích luỹ (rad, ≈ 16°) mà phần khuếch được phép đẩy tới.</summary>
         public const double AimKickMaxAccumRad = 0.28;
 
-        // lớp:        lùi (m)  nâng (°) nghiêng (°) ngang (m)  σ     ωd    hồi (ms)  khuếch ngắm
-        private static readonly RecoilProfile Pistol = new RecoilProfile(0.0095f, 2.10f, 0.90f, 0.0030f, 28.0f, 26.0f, 210f, 1.40f);
-        private static readonly RecoilProfile Smg = new RecoilProfile(0.0065f, 0.95f, 0.45f, 0.0020f, 27.0f, 25.0f, 218f, 1.35f);
-        private static readonly RecoilProfile Ar = new RecoilProfile(0.0100f, 1.40f, 0.70f, 0.0025f, 24.0f, 23.0f, 240f, 1.45f);
-        private static readonly RecoilProfile Lmg = new RecoilProfile(0.0120f, 1.60f, 0.80f, 0.0030f, 21.0f, 21.0f, 268f, 1.40f);
-        private static readonly RecoilProfile Dmr = new RecoilProfile(0.0200f, 2.60f, 1.10f, 0.0040f, 19.0f, 20.0f, 288f, 1.50f);
-        private static readonly RecoilProfile Shotgun = new RecoilProfile(0.0280f, 3.60f, 1.80f, 0.0060f, 17.5f, 20.0f, 295f, 1.60f);
-        private static readonly RecoilProfile Sniper = new RecoilProfile(0.0260f, 3.40f, 1.50f, 0.0050f, 17.0f, 20.0f, 298f, 1.60f);
-        private static readonly RecoilProfile Launcher = new RecoilProfile(0.0300f, 3.00f, 1.20f, 0.0050f, 17.0f, 20.0f, 298f, 1.30f);
-        private static readonly RecoilProfile Other = new RecoilProfile(0.0100f, 1.40f, 0.70f, 0.0025f, 24.0f, 23.0f, 240f, 1.30f);
+        /// <summary>Lò xo rung (BuzzMeters): hệ số tắt σ và tần số ωd (≈ 30 Hz, tắt trong ~60 ms).</summary>
+        public const float BuzzSigma = 45f, BuzzWd = 190f;
+
+        // Wave L (gun-recoil-vis): số wave K (AR lùi 10 mm, ngóc 1,4°) chỉ dịch đầu nòng ~10 px trên màn 1080p — chủ dự án không thấy.
+        // Số mới đo bằng chiếu đầu nòng ra pixel (RecoilVisShots): AR ≥ 30 px, lùi ≥ 35 mm, ngóc ≥ 4°; sniper/shotgun lùi ≥ 60 mm, ngóc ≥ 8°;
+        // pistol hất ≥ 6°; SMG ~70% AR tính theo pixel (nòng ngắn nên góc ngóc gần bằng AR mới ra ~70% độ dịch đầu nòng). Lò xo σ/ωd chọn để đỉnh ở 35–55 ms và còn ≤ 15% sau 105–155 ms (bắn 10 phát/s vẫn thấy từng nhịp).
+        // lớp:        lùi (m)  nâng (°) nghiêng (°) ngang (m)  σ     ωd    hồi (ms)  khuếch ngắm  nhún vai  rung (m)
+        private static readonly RecoilProfile Pistol = new RecoilProfile(0.030f, 8.0f, 2.0f, 0.0040f, 17.0f, 20.0f, 300f, 1.40f, 0.10f, 0.0010f);
+        private static readonly RecoilProfile Smg = new RecoilProfile(0.034f, 5.4f, 1.7f, 0.0030f, 20.0f, 25.0f, 250f, 1.35f, 0.10f, 0.0012f);
+        private static readonly RecoilProfile Ar = new RecoilProfile(0.045f, 5.6f, 2.4f, 0.0040f, 18.0f, 22.0f, 275f, 1.45f, 0.12f, 0.0015f);
+        private static readonly RecoilProfile Lmg = new RecoilProfile(0.052f, 5.8f, 2.8f, 0.0060f, 17.0f, 21.0f, 290f, 1.40f, 0.15f, 0.0040f);
+        private static readonly RecoilProfile Dmr = new RecoilProfile(0.058f, 7.2f, 2.6f, 0.0050f, 15.0f, 18.0f, 330f, 1.50f, 0.30f, 0.0010f);
+        private static readonly RecoilProfile Shotgun = new RecoilProfile(0.078f, 10.0f, 3.2f, 0.0070f, 14.0f, 17.0f, 345f, 1.60f, 0.45f, 0.0010f);
+        private static readonly RecoilProfile Sniper = new RecoilProfile(0.072f, 9.5f, 2.8f, 0.0060f, 14.0f, 17.0f, 345f, 1.60f, 0.45f, 0f);
+        private static readonly RecoilProfile Launcher = new RecoilProfile(0.065f, 6.5f, 2.0f, 0.0060f, 14.0f, 17.0f, 345f, 1.30f, 0.40f, 0f);
+        private static readonly RecoilProfile Other = new RecoilProfile(0.045f, 5.6f, 2.4f, 0.0040f, 18.0f, 22.0f, 275f, 1.30f, 0.12f, 0.0015f);
 
         /// <summary>Hồ sơ giật của một lớp súng ("sniper", "shotgun", "ar", "lmg", "smg", "pistol", "dmr", "launcher"; lớp lạ dùng mức như súng trường).</summary>
         public static RecoilProfile ProfileFor(string weaponClass)
@@ -161,10 +177,13 @@ namespace TenTides.Weapons
         public const float BurstDecaySeconds = 0.16f;
         /// <summary>Hằng thời gian làm mượt độ ghì (s), để mỗi phát không làm tay súng nhảy bậc.</summary>
         public const float BurstSmoothSeconds = 0.04f;
-        /// <summary>Độ ghì tối đa so với đỉnh một phát: lùi 0,55×, nâng 0,7×.</summary>
-        public const float BurstBackFrac = 0.55f, BurstRiseFrac = 0.7f;
+        /// <summary>
+        /// Độ ghì tối đa so với đỉnh một phát: lùi 0,25×, nâng 0,35× (wave K 0,55/0,7 dồn thành một mức nền lớn khiến súng gần như đứng
+        /// yên khi liên thanh; nay nhỏ hơn để mỗi phát vẫn đá–hồi rõ, giữ chút ngóc dần như tay ghì súng).
+        /// </summary>
+        public const float BurstBackFrac = 0.25f, BurstRiseFrac = 0.35f;
 
-        private FeelSpring _back, _rise, _side, _roll;
+        private FeelSpring _back, _rise, _side, _roll, _buzz;
         private RecoilProfile _profile = RecoilFeel.ProfileFor(null);
         private float _burst;
         private float _hold;
@@ -178,6 +197,10 @@ namespace TenTides.Weapons
         public float RollDeg => _roll.X;
         /// <summary>Độ lắc ngang (m).</summary>
         public float SideMeters => _side.X;
+        /// <summary>Rung tần số cao (m, cộng vào độ cao súng).</summary>
+        public float BuzzMeters => _buzz.X;
+        /// <summary>Độ hạ súng do nhún vai (m, dương = súng xuống).</summary>
+        public float DropMeters => Mathf.Max(0f, BackMeters) * _profile.ShoulderDrop;
         /// <summary>Mức liên thanh 0–1 (cho test/chẩn đoán).</summary>
         public float Burst => _burst;
         /// <summary>Độ ghì đã làm mượt 0–1.</summary>
@@ -202,6 +225,11 @@ namespace TenTides.Weapons
             _rise.Kick(p.RiseDeg * k, p.Sigma, p.Wd);
             _roll.Kick(p.RollDeg * k * rollDir, p.Sigma, p.Wd);
             _side.Kick(p.SideMeters * k * sideDir, p.Sigma, p.Wd);
+            if (p.BuzzMeters > 0f)
+            {
+                _buzz.Kick(p.BuzzMeters * k * (u3 < 0.5f ? -1f : 1f), RecoilFeel.BuzzSigma, RecoilFeel.BuzzWd);
+            }
+
             _burst = Mathf.Min(1f, _burst + BurstPerShot * shots);
             ShotCount += shots;
         }
@@ -214,6 +242,7 @@ namespace TenTides.Weapons
             _rise.Step(dt, p.Sigma, p.Wd, p.RiseDeg * RecoilFeel.RiseCapMul);
             _roll.Step(dt, p.Sigma, p.Wd, p.RollDeg * RecoilFeel.SideRollCapMul);
             _side.Step(dt, p.Sigma, p.Wd, p.SideMeters * RecoilFeel.SideRollCapMul);
+            _buzz.Step(dt, RecoilFeel.BuzzSigma, RecoilFeel.BuzzWd, p.BuzzMeters * 3f + 1e-6f);
 
             _burst *= Mathf.Exp(-dt / BurstDecaySeconds);
             float gate = Mathf.Max(0f, (_burst - BurstGate) / (1f - BurstGate));
@@ -222,7 +251,7 @@ namespace TenTides.Weapons
         }
 
         public bool IsResting => _back.IsResting(0.00005f, 0.001f) && _rise.IsResting(0.002f, 0.05f)
-            && _roll.IsResting(0.002f, 0.05f) && _side.IsResting(0.00005f, 0.001f) && _hold <= 0f && _burst < 0.01f;
+            && _roll.IsResting(0.002f, 0.05f) && _side.IsResting(0.00005f, 0.001f) && _buzz.IsResting(0.00005f, 0.002f) && _hold <= 0f && _burst < 0.01f;
 
         public void Reset()
         {
@@ -230,9 +259,38 @@ namespace TenTides.Weapons
             _rise.Reset();
             _side.Reset();
             _roll.Reset();
+            _buzz.Reset();
             _burst = 0f;
             _hold = 0f;
             ShotCount = 0;
+        }
+    }
+
+    /// <summary>Toán thuần của phần hình ảnh giật (gun-recoil-vis, wave L): chu kỳ khoá nòng.</summary>
+    public static class RecoilVisMath
+    {
+        /// <summary>Khoá nòng/khối trượt chạy lùi hết trong chừng này (s) rồi đóng lại.</summary>
+        public const float ActionBackSec = 0.012f;
+        /// <summary>Hết một chu kỳ súng trường tự động (s); súng ngắn chậm hơn chút để thấy khối trượt.</summary>
+        public const float ActionCycleSec = 0.075f, PistolCycleSec = 0.09f;
+
+        /// <summary>
+        /// Mức lùi khoá nòng 0–1 sau phát bắn <paramref name="since"/> giây: lùi nhanh (12 ms, êm đầu) rồi đóng lại (tới 75/90 ms).
+        /// Wave K nhảy thẳng về 1 ngay khung bắn rồi trở lại tuyến tính, ở 60 khung/s nhìn như giật một khung.
+        /// </summary>
+        public static float ActionCycle(float since, bool pistol)
+        {
+            if (since < 0f) return 0f;
+            float end = pistol ? PistolCycleSec : ActionCycleSec;
+            if (since >= end) return 0f;
+            if (since < ActionBackSec)
+            {
+                float a = since / ActionBackSec;
+                return Mathf.Sqrt(a);
+            }
+
+            float b = (since - ActionBackSec) / (end - ActionBackSec);
+            return 1f - b * b * (3f - 2f * b);
         }
     }
 }

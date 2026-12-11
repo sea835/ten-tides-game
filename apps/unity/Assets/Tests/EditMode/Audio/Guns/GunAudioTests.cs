@@ -117,7 +117,8 @@ namespace TenTides.Tests.EditMode.Audio.Guns
                         continue;
                     }
                     r = _engine.LastGunShot;
-                    Assert.GreaterOrEqual(r.Voices, 2, TwelveGuns[i] + " @" + d);
+                    // AUD-OVERHAUL: sát mép tầm nghe (400 m) đuôi vang Distant dưới −50 dBFS bị bỏ lúc nhận (không giữ voice vô ích).
+                    Assert.GreaterOrEqual(r.Voices, d >= 400f ? 1 : 2, TwelveGuns[i] + " @" + d);
                     Assert.LessOrEqual(r.Voices, 3, TwelveGuns[i] + " @" + d);
                     Assert.AreEqual(r.Voices, _engine.Voices.Count - before);
                     Assert.IsFalse(r.Mech, "người khác không có lớp cơ khí");

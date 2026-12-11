@@ -1,0 +1,33 @@
+{
+    "name": "TenTides.Tests.EditMode.PerfGfx",
+    "rootNamespace": "TenTides.Tests.PerfGfx",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.Net",
+        "TenTides.Core",
+        "TenTides.CommsView",
+        "TenTides.Bench",
+        "TenTides.Settings",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

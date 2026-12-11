@@ -77,10 +77,12 @@ namespace TenTides.Audio
             hearing: 110f, top: 26f, pitchScale: 1.18f, localGain: 0.6f, cabinCutoff: 5000f, doppler: 0.8f);
 
         // TS: air.ts rotorSound: ROTOR_HEARING 320. Lớp: nhịp cánh (idle) + tua-bin (rev).
+        // AUD-OVERHAUL (C): tầm nghe 1200 m (trực thăng thật nghe được trên 1 km; 320 m làm nó im ở 300 m: −41 dB). Mức theo
+        // khoảng cách do VehicleEngineVoices.HeliDistanceGain quyết (gần đúng 1/r), không theo (1 − d/R)^1,7.
         private static readonly VehicleEngineProfile HeliP = new VehicleEngineProfile(
             EngineKind.Heli, VehicleSoundGroups.HeliReal, VehicleSoundGroups.HeliRealIds,
             VehicleSoundGroups.HeliBlade, VehicleSoundGroups.HeliTurbine, null,
-            hearing: 320f, top: 46f, pitchScale: 1f, localGain: 0.55f, cabinCutoff: 2600f, doppler: 1f);
+            hearing: VehicleEngineVoices.HeliHearing, top: 46f, pitchScale: 1f, localGain: 0.55f, cabinCutoff: 2600f, doppler: 1f);
 
         // TS: naval.ts shipEngineSound: SHIP_HEARING 420, vòng "eng_ship".
         private static readonly VehicleEngineProfile ShipP = new VehicleEngineProfile(

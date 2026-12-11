@@ -1,3 +1,5 @@
+// Wave L (vis-water-grass): gợn chi tiết 3 tầng nhiễu có đạo hàm trôi theo bản đồ dòng chảy (_RiverFlow, MapLoader nướng
+// từ địa hình), phản chiếu trời chặn theo SH (đêm không sáng), specular GGX có trần, bọt bờ đứt quãng theo độ sâu.
 // Nước sông/hồ/bờ biển của trận battle (B-VIS-2): biến thể nhỏ của TenTides/Naval/OceanWater. Khác bản hải chiến:
 // sóng Gerstner nhỏ (bước sóng 1,4–6,5 m) chỉ tính pháp tuyến theo pixel (mặt nước là một tấm phẳng lớn), hướng và
 // độ dập theo gió thời tiết (_GrassWind), màu theo độ sâu thật (depth texture: hấp thụ đỏ trước, tán xạ xanh),
@@ -18,6 +20,9 @@ Shader "TenTides/Water/River"
         _WaveScale ("Wave Scale", Range(0, 3)) = 1.0
         _FoamWidth ("Shore Foam Width (m)", Float) = 0.7
         _Roughness ("Reflection Roughness", Range(0, 0.5)) = 0.05
+        _FlowSpeed ("Flow Speed (m/s)", Float) = 0.6
+        [NoScaleOffset] _RiverFlow ("Flow map RG (internal)", 2D) = "gray" {}
+        _RiverFlowRect ("Flow map origin xz, 1/size (internal)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -47,6 +52,7 @@ Shader "TenTides/Water/River"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "../Sky/TenTidesFog.hlsl"
             #include "../Weather/TenTidesWet.hlsl"
+            #include "TenTidesWaterCommon.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -60,7 +66,12 @@ Shader "TenTides/Water/River"
                 float _WaveScale;
                 float _FoamWidth;
                 float _Roughness;
+                float _FlowSpeed;
+                float4 _RiverFlowRect;
             CBUFFER_END
+
+            TEXTURE2D(_RiverFlow);
+            SAMPLER(sampler_RiverFlow);
 
             // xy = hướng gió, z = biên độ cỏ (0,22 trời quang … 1,1 bão), w = độ giật. AtmosphereController đặt.
             float4 _GrassWind;
@@ -108,16 +119,6 @@ Shader "TenTides/Water/River"
                 return float2(v.x * c - v.y * s, v.x * s + v.y * c);
             }
 
-            float2 RippleGrad(float2 p, float t)
-            {
-                float2 g = float2(0.0, 0.0);
-                g.x += cos(p.x * 1.65 + p.y * 1.05 + t * 1.9) * 0.035;
-                g.y += cos(p.y * 1.86 - p.x * 0.84 - t * 1.6) * 0.035;
-                g.x += sin(p.x * 4.35 - p.y * 3.30 + t * 3.1) * 0.018;
-                g.y += sin(p.y * 4.05 + p.x * 3.75 - t * 2.8) * 0.018;
-                return g;
-            }
-
             float3 SceneWorld(float2 uv, out bool sky)
             {
                 float raw = SampleSceneDepth(uv);
@@ -137,31 +138,46 @@ Shader "TenTides/Water/River"
                 float dist = length(toCam);
                 float3 V = toCam / max(dist, 1e-4);
 
-                // Sóng nhỏ theo gió: biên độ cỏ 0,22 (trời quang) → hệ số 1; bão dập hơn. Xa thì lặng dần (chống răng cưa).
+                // Gió: biên độ cỏ 0,22 (trời quang) → hệ số 1; bão dập hơn. Xa thì lặng dần (chống răng cưa).
                 float2 wdir = normalize(_GrassWind.xy + float2(1e-4, 0.0));
                 float windK = saturate(_GrassWind.z / 0.22);
                 float chop = _WaveScale * lerp(0.55, 1.0, windK) * (1.0 + 0.9 * saturate((_GrassWind.z - 0.22) / 0.7));
                 float near = 1.0 - smoothstep(25.0, 220.0, dist);
+
+                // Dòng chảy theo hướng sông (bản đồ dòng MapLoader nướng từ địa hình; ngoài sông/không có thì trôi theo gió).
+                float2 flow = wdir * 0.12;
+                if (_RiverFlowRect.z > 0.0)
+                {
+                    float2 fuv = (posWS.xz - _RiverFlowRect.xy) * _RiverFlowRect.zw;
+                    if (all(fuv >= 0.0) && all(fuv <= 1.0))
+                    {
+                        float2 f = SAMPLE_TEXTURE2D_LOD(_RiverFlow, sampler_RiverFlow, fuv, 0).rg * 2.0 - 1.0;
+                        flow = f * _FlowSpeed + wdir * 0.05;
+                    }
+                }
+
+                // Sóng lớn (Gerstner, chỉ độ dốc) theo gió + gợn chi tiết 3 tầng trôi theo dòng (không lặp ô rõ).
                 float3 tangent = float3(1.0, 0.0, 0.0);
                 float3 binormal = float3(0.0, 0.0, 1.0);
                 float s = chop * (0.25 + 0.75 * near);
-                GerstnerSlope(posWS.xz, t, wdir, 0.075 * s, 6.5, tangent, binormal);
-                GerstnerSlope(posWS.xz, t, Rotate(wdir, 0.6), 0.065 * s, 3.9, tangent, binormal);
-                GerstnerSlope(posWS.xz, t, Rotate(wdir, -0.9), 0.055 * s * near, 2.3, tangent, binormal);
-                GerstnerSlope(posWS.xz, t, Rotate(wdir, 1.7), 0.045 * s * near, 1.4, tangent, binormal);
+                GerstnerSlope(posWS.xz, t, wdir, 0.050 * s, 6.5, tangent, binormal);
+                GerstnerSlope(posWS.xz, t, Rotate(wdir, 0.7), 0.040 * s, 3.7, tangent, binormal);
+                GerstnerSlope(posWS.xz, t, Rotate(wdir, -1.1), 0.032 * s * near, 2.1, tangent, binormal);
                 float3 n = normalize(cross(binormal, tangent));
-                float2 rip = RippleGrad(posWS.xz, t) * near * chop;
-                rip += TT_RainRipples(posWS.xz, t, _TT_RippleRain) * (1.0 - smoothstep(8.0, 45.0, dist)) * 1.6;
-                n = normalize(float3(n.x + rip.x, n.y, n.z + rip.y));
+                float detailFade = 1.0 - smoothstep(30.0, 160.0, dist);
+                float2 slope = TT_WaterFlowSlope(posWS.xz, flow, t, 1.9, 0.07 * chop) * (0.3 + 0.7 * detailFade);
+                slope += TT_WaterDetailSlope(posWS.xz * 1.0, -wdir * t * 0.35, 0.55, 0.022 * chop) * detailFade;
+                slope += TT_RainRipples(posWS.xz, t, _TT_RippleRain) * (1.0 - smoothstep(8.0, 45.0, dist)) * 1.6;
+                n = normalize(float3(n.x - slope.x, n.y, n.z - slope.y));
 
-                // Độ sâu thật dưới mặt nước (từ depth texture), rồi khúc xạ đáy theo pháp tuyến.
+                // Độ sâu thật dưới mặt nước (từ depth texture), rồi khúc xạ đáy nhẹ theo pháp tuyến.
                 float2 uv = IN.screenPos.xy / IN.screenPos.w;
                 bool sky;
                 float3 bed = SceneWorld(uv, sky);
                 if (sky) bed = posWS - V * 400.0;
                 float depthV = max(0.0, posWS.y - bed.y);
 
-                float2 offset = n.xz * (_Refraction * 0.05 * saturate(depthV / 1.5)) / (1.0 + dist * 0.03);
+                float2 offset = n.xz * (_Refraction * 0.035 * saturate(depthV / 1.5)) / (1.0 + dist * 0.03);
                 float2 uvR = uv + offset;
                 bool skyR;
                 float3 bedR = SceneWorld(uvR, skyR);
@@ -176,35 +192,38 @@ Shader "TenTides/Water/River"
                 Light mainLight = GetMainLight(shadowCoord);
                 float3 L = normalize(mainLight.direction);
                 half3 ambient = SampleSH(half3(0.0, 1.0, 0.0));
-                half3 lightIn = ambient + mainLight.color * (saturate(L.y) * 0.55 * lerp(0.4, 1.0, mainLight.shadowAttenuation));
+                float sunShadow = mainLight.shadowAttenuation;
+                half3 lightIn = ambient + mainLight.color * (saturate(L.y) * 0.55 * lerp(0.4, 1.0, sunShadow));
 
-                // Thân nước: ánh sáng đáy bị hấp thụ theo quãng đường (đỏ mất trước), cộng tán xạ trong nước.
-                float3 trans = exp(-_Absorption.rgb * pathLen / max(_Clarity, 0.05));
-                float scatter = 1.0 - exp(-pathLen * _ScatterDensity / max(_Clarity, 0.05));
+                // Thân nước: ánh sáng đáy bị hấp thụ theo quãng đường (đỏ mất trước: nông trong, sâu xanh rêu/lam đậm),
+                // cộng tán xạ trong nước (màu theo độ sâu thẳng đứng). Không phát sáng: mọi số hạng nhân ánh sáng tới.
+                float clar = max(_Clarity, 0.05);
+                float3 trans = exp(-_Absorption.rgb * pathLen / clar);
+                float scatter = 1.0 - exp(-pathLen * _ScatterDensity / clar);
                 half3 scatterCol = lerp(_ShallowColor.rgb, _DeepColor.rgb, saturate(depthR / max(_DepthRange, 0.1)));
                 float3 body = refr * trans + scatterCol * lightIn * scatter;
 
-                // Phản chiếu bầu trời (probe trời của AtmosphereController) với Fresnel Schlick F0 = 0,02.
+                // Phản chiếu trời (probe, chặn theo SH của giờ hiện tại) + Fresnel Schlick F0 = 0,02: nhìn xiên thấy
+                // trời, nhìn thẳng thấy đáy. Xa thì nhám hơn (gợn nhỏ hơn pixel).
                 float3 R = reflect(-V, n);
                 R.y = max(R.y, 0.015);
-                half3 refl = GlossyEnvironmentReflection(half3(R), half(_Roughness), half(1.0));
+                half rough = (half)(_Roughness + 0.12 * (1.0 - detailFade));
+                half3 refl = TT_SkyReflection(R, rough);
                 float NdotV = saturate(dot(n, V));
                 float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
                 float3 col = lerp(body, refl, fres);
 
-                // Lấp lánh nắng (tắt trong bóng nhà/đồi).
-                float3 H = normalize(L + V);
-                float nh = saturate(dot(n, H));
-                float glint = (pow(nh, 900.0) * 3.0 + pow(nh, 120.0) * 0.25) * mainLight.shadowAttenuation;
-                col += mainLight.color * glint * (0.35 + 0.65 * near);
+                // Mặt trời/trăng trên nước: GGX có trần (không cháy trắng), tắt trong bóng nhà/đồi.
+                float spec = TT_WaterSpecular(n, V, L, 0.07 + 0.10 * (1.0 - detailFade));
+                col += mainLight.color * spec * sunShadow;
 
-                // Bọt bờ: dải trắng đứt quãng theo độ sâu, trôi theo gió; vạch tiếp xúc mỏng ngay mép.
-                float2 drift = wdir * t * 0.18;
-                float fn = TT_WetNoise(posWS.xz * 1.7 + drift) * 0.6 + TT_WetNoise(posWS.xz * 4.1 - drift * 1.7) * 0.4;
+                // Bọt bờ theo độ sâu: vệt đứt quãng, trôi theo dòng, mảnh dần ra chỗ sâu; vạch tiếp xúc mỏng sát bờ.
+                float2 drift = flow * t * 0.8;
+                float fn = TT_WaterNoiseD((posWS.xz - drift) * 1.3).x * 0.6 + TT_WaterNoiseD((posWS.xz - drift * 1.4) * 3.7 + 9.1).x * 0.4;
                 float shore = 1.0 - saturate(depthV / max(_FoamWidth, 0.05));
-                float foam = smoothstep(0.45, 0.85, shore * (0.55 + 0.9 * fn)) * (1.0 - smoothstep(60.0, 220.0, dist));
-                foam = max(foam, smoothstep(0.1, 0.0, depthV) * 0.6 * near);
-                col = lerp(col, _FoamColor.rgb * lightIn * 1.15, foam * 0.85);
+                float foam = saturate((shore * shore * shore * 1.2 - (1.0 - fn) * 1.25) * 3.0) * (1.0 - smoothstep(50.0, 180.0, dist));
+                foam = max(foam, smoothstep(0.06, 0.0, depthV) * 0.35 * near * fn);
+                col = lerp(col, _FoamColor.rgb * lightIn * 0.8, foam * 0.7);
 
                 // Mép rất nông: hoà dần vào bờ (không lộ đường cắt cứng giữa nước và đất).
                 col = lerp(SampleSceneColor(uv), col, saturate(depthV / 0.06));

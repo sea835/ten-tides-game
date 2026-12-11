@@ -16,6 +16,10 @@ namespace TenTides.Audio
         /// <summary>Danh sách người đang phát bước (chỉ đọc, để test và đo).</summary>
         public FootstepBudget StepBudget => _stepBudget;
 
+        /// <summary>AUD-OVERHAUL: hệ số giãn tầm cong suy giảm cho bước chân địch / đồng đội (không đổi tầm cắt).</summary>
+        public const float EnemyStepCurve = 2f;
+        public const float AllyStepCurve = 1.25f;
+
         /// <summary>
         /// Có nên phát bước chân của người <paramref name="emitterId"/> không: trong tầm nghe của kiểu bước (25–40 m) và nằm trong
         /// 8 người gần nhất. Bản thân luôn được. Gọi trước khi dò bề mặt để người ở xa không tốn tia.
@@ -72,16 +76,28 @@ namespace TenTides.Audio
 
             int n = FootstepPlanner.Plan(kind, surface, relation, hardness, footIndex, _stepLayers);
             Vector3? at = relation != FootstepRelation.Self ? feet + Vector3.up * 0.1f : (Vector3?)null;
+            if (relation != FootstepRelation.Self && Vector3.Distance(feet, ListenerPosition) > FootstepPlanner.HearingOf(kind, hardness)) return 0;
             int played = 0;
-            for (int i = 0; i < n; i++)
+            // AUD-OVERHAUL (D): đường suy giảm của bước chân người khác giãn ra (tầm nghe / cắt vẫn theo HearingOf): trước đây bước
+            // đi của địch ở 25 m chỉ còn 0,26·(1 − 25/28)^1,7 ≈ −45 dB, gần như không nghe; nay ×2 tầm cong → ≈ −20 dB (mức âm lượng nguồn, trước RMS mẫu).
+            float curve = relation == FootstepRelation.Enemy ? EnemyStepCurve : (relation == FootstepRelation.Self ? 1f : AllyStepCurve);
+            _ovFootstepPending = relation != FootstepRelation.Self;
+            try
             {
-                FootstepLayer layer = _stepLayers[i];
-                float jitter = (float)(_rng.NextDouble() * 2.0 - 1.0) * layer.RateJitter;
-                float rate = layer.Rate * (1f + jitter);
-                if (PlaySample(layer.Group, at, layer.Volume, Bus.Sfx, rate, null, layer.Priority, layer.Hearing))
+                for (int i = 0; i < n; i++)
                 {
-                    played++;
+                    FootstepLayer layer = _stepLayers[i];
+                    float jitter = (float)(_rng.NextDouble() * 2.0 - 1.0) * layer.RateJitter;
+                    float rate = layer.Rate * (1f + jitter);
+                    if (PlaySample(layer.Group, at, layer.Volume, Bus.Sfx, rate, null, layer.Priority, layer.Hearing * curve))
+                    {
+                        played++;
+                    }
                 }
+            }
+            finally
+            {
+                _ovFootstepPending = false;
             }
 
             return played;

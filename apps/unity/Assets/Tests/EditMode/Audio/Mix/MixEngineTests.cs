@@ -215,7 +215,8 @@ namespace TenTides.Tests.EditMode.AudioMix
             // 1 s sau: hết cửa sổ (kể cả đuôi vang trễ của phát súng), nền lại được phát.
             Run(1f);
             int v2 = _engine.Voices.Count;
-            _engine.PlaySample("radio", null, 0.005f, Bus.Ambience);
+            // AUD-OVERHAUL: 0,005 × RMS đỉnh mẫu < −50 dBFS nay bị bỏ lúc nhận (tiếng Distant không nghe được); dùng 0,02 (−34 dB).
+            _engine.PlaySample("radio", null, 0.02f, Bus.Ambience);
             Assert.AreEqual(v2 + 1, _engine.Voices.Count);
         }
 

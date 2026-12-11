@@ -1,0 +1,29 @@
+{
+    "name": "TenTides.Editor.FxCombatShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Weapons",
+        "TenTides.Settings",
+        "TenTides.VehiclesView",
+        "TenTides.AirView",
+        "TenTides.GadgetsView",
+        "TenTides.DestructionView",
+        "TenTides.WreckSmoke",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,116 @@
+using UnityEngine;
+
+namespace TenTides.GrassView
+{
+    /// <summary>
+    /// Bản C# của phần dáng/màu/gió trong Shaders/Grass/TenTidesGrass.shader (wave L vis-water-grass): cùng hằng số
+    /// (#define TT_GRASS_*), cùng hàm băm và nhiễu, để test EditMode đo được phân bố màu/chiều cao, độ rạp theo gió và
+    /// tối gốc. Web (Grass.tsx) chỉ có một màu và sóng sin, đây là thiết kế mới.
+    /// </summary>
+    public static class GrassLook
+    {
+        /// <summary>Ô nhiễu mảng màu lớn (m): đồng chuyển xanh ↔ vàng theo vệt rộng.</summary>
+        public const float PatchMeters = 23f;
+        /// <summary>Ô nhiễu mảng nhỏ (m): khóm cao/thấp, đốm khô.</summary>
+        public const float ClumpMeters = 6.5f;
+        /// <summary>Biên độ lệch độ khô theo mảng (±).</summary>
+        public const float DryVariation = 0.55f;
+        /// <summary>Độ khô cộng thêm cho mọi lá (đồng ôn đới có tông vàng rơm lẫn, không xanh đều).</summary>
+        public const float DryBias = 0.12f;
+        /// <summary>Hệ số chiều cao thấp nhất/cao nhất theo mảng nhỏ.</summary>
+        public const float HeightMin = 0.55f;
+        public const float HeightMax = 1.45f;
+        /// <summary>Độ sáng còn lại ở gốc lá (tối gốc: lá che nhau, đất ẩm).</summary>
+        public const float RootAo = 0.38f;
+        /// <summary>Góc cong sẵn (rad) của lá khi lặng gió, nhân chiều cao tương đối.</summary>
+        public const float BendBase = 0.30f;
+        /// <summary>Góc cong (rad) trên mỗi đơn vị biên độ gió (_GrassWind.z) và nhịp giật.</summary>
+        public const float BendWind = 1.05f;
+        /// <summary>Góc cong tối đa (rad ≈ 77°): bão rạp gần sát đất nhưng không lật ngược.</summary>
+        public const float BendMax = 1.35f;
+        /// <summary>Phần màu đất trộn vào gốc lá (ngọn theo bảng màu cảnh quan).</summary>
+        public const float GroundAtRoot = 0.45f;
+
+        private static float Frac(float x) => x - Mathf.Floor(x);
+
+        /// <summary>Băm 2D → 0–1 (TT_GrassHash21 trong shader).</summary>
+        public static float Hash21(float x, float y)
+        {
+            float px = Frac(x * 0.1031f);
+            float py = Frac(y * 0.1031f);
+            float pz = px;
+            float d = px * (py + 33.33f) + py * (pz + 33.33f) + pz * (px + 33.33f);
+            px += d;
+            py += d;
+            pz += d;
+            return Frac((px + py) * pz);
+        }
+
+        /// <summary>Nhiễu giá trị trơn (TT_GrassNoise).</summary>
+        public static float ValueNoise(float x, float y)
+        {
+            float ix = Mathf.Floor(x), iy = Mathf.Floor(y);
+            float fx = x - ix, fy = y - iy;
+            float ux = fx * fx * (3f - 2f * fx);
+            float uy = fy * fy * (3f - 2f * fy);
+            float a = Hash21(ix, iy), b = Hash21(ix + 1f, iy), c = Hash21(ix, iy + 1f), d = Hash21(ix + 1f, iy + 1f);
+            float ab = a + (b - a) * ux;
+            float cd = c + (d - c) * ux;
+            return ab + (cd - ab) * uy;
+        }
+
+        /// <summary>Mảng lớn 0–1 tại (x, z): quyết định vệt xanh/vàng.</summary>
+        public static float Patch(float x, float z)
+        {
+            return ValueNoise(x / PatchMeters, z / PatchMeters) * 0.65f + ValueNoise(x / ClumpMeters + 3.7f, z / ClumpMeters + 3.7f) * 0.35f;
+        }
+
+        /// <summary>Mảng nhỏ 0–1 tại (x, z): khóm cao/thấp.</summary>
+        public static float Clump(float x, float z)
+        {
+            return ValueNoise(x / ClumpMeters + 11.3f, z / ClumpMeters - 5.1f);
+        }
+
+        /// <summary>Độ khô 0–1 của lá: độ khô nướng (mask G) lệch theo mảng lớn.</summary>
+        public static float Dryness(float bakedDry, float x, float z)
+        {
+            return Mathf.Clamp01(bakedDry + DryBias + (Patch(x, z) - 0.5f) * 2f * DryVariation);
+        }
+
+        /// <summary>Hệ số chiều cao theo mảng nhỏ (khóm cao giữa đồng, thấp ở rìa).</summary>
+        public static float HeightFactor(float x, float z)
+        {
+            float c = Clump(x, z);
+            return Mathf.Lerp(HeightMin, HeightMax, c * c * (3f - 2f * c));
+        }
+
+        /// <summary>Độ sáng gián tiếp theo vị trí dọc lá t (0 gốc, 1 ngọn).</summary>
+        public static float RootOcclusion(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return RootAo + (1f - RootAo) * Mathf.Pow(t, 0.6f);
+        }
+
+        /// <summary>
+        /// Góc cong của lá (rad) theo biên độ gió (_GrassWind.z: 0,22 trời quang … ~0,94 bão), nhịp giật ≥ 0 tại chỗ và
+        /// chiều cao tương đối (hệ số HeightFactor). Shader cộng véc-tơ (nghiêng sẵn theo hướng lá × (0,4 + 0,6·băm) + gió
+        /// theo hướng gió + giẫm); hàm này là trường hợp lá cùng hướng gió, băm = 1, không giẫm.
+        /// </summary>
+        public static float BendAngle(float windAmp, float gust, float relHeight)
+        {
+            float a = BendBase * relHeight + Mathf.Max(0f, windAmp) * BendWind * (0.35f + Mathf.Max(0f, gust));
+            return Mathf.Clamp(a, 0f, BendMax);
+        }
+
+        /// <summary>
+        /// Điểm trên lá cong theo cung tròn (giữ chiều dài lá): trả (ngang, đứng) theo đơn vị chiều cao lá tại t với góc
+        /// cong theta. theta = 0: (0, t).
+        /// </summary>
+        public static Vector2 Arc(float theta, float t)
+        {
+            if (theta < 1e-3f) return new Vector2(0f, t);
+            float a = theta * t;
+            return new Vector2((1f - Mathf.Cos(a)) / theta, Mathf.Sin(a) / theta);
+        }
+    }
+}

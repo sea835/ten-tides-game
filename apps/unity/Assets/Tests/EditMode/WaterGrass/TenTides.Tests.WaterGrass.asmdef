@@ -1,0 +1,29 @@
+{
+    "name": "TenTides.Tests.WaterGrass",
+    "rootNamespace": "TenTides.Tests.WaterGrass",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.AtmosphereView",
+        "TenTides.GrassView",
+        "TenTides.NavalView",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "TenTides.TerrainView"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

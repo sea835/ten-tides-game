@@ -17,9 +17,16 @@ namespace TenTides.Audio
         /// <summary>Tiếng bị cửa sổ độ to bỏ, theo ưu tiên (Combat phải luôn 0 sau AUD-FIX).</summary>
         public readonly int[] CulledByPrio = new int[4];
         public int ChainFades;
+        /// <summary>AUD-OVERHAUL: bỏ lúc nhận vì đỉnh mẫu × gain &lt; −50 dBFS; bỏ / thay do ngân sách nhóm; thu hồi vì đã nhỏ dưới ngưỡng.</summary>
+        public int Inaudible, BudgetRejected, BudgetFaded, Reclaimed;
+        /// <summary>AUD-OVERHAUL: lần cướp mà nạn nhân còn nghe được (không đang mờ, gain ≥ −50 dBFS) — "cướp tiếng" thật.</summary>
+        public int StolenAudible;
+        /// <summary>AUD-OVERHAUL: voice của người khác bị cắt đuôi (mờ 150 ms) khi quá tuổi thọ của nhóm.</summary>
+        public int Trimmed;
 
         public void Reset()
         {
+            Inaudible = BudgetRejected = BudgetFaded = Reclaimed = StolenAudible = Trimmed = 0;
             Array.Clear(Started, 0, 4);
             Array.Clear(Rejected, 0, 4);
             Array.Clear(StolenVictims, 0, 4);
@@ -31,7 +38,8 @@ namespace TenTides.Audio
         public override string ToString()
         {
             return $"phát S/V/C/D {Started[0]}/{Started[1]}/{Started[2]}/{Started[3]}  bỏ {Rejected[0]}/{Rejected[1]}/{Rejected[2]}/{Rejected[3]}  " +
-                   $"bị cướp {StolenVictims[0]}/{StolenVictims[1]}/{StolenVictims[2]}/{StolenVictims[3]}  HDR bỏ {Culled}  mờ chuỗi {ChainFades}";
+                   $"bị cướp {StolenVictims[0]}/{StolenVictims[1]}/{StolenVictims[2]}/{StolenVictims[3]}  HDR bỏ {Culled}  mờ chuỗi {ChainFades}  " +
+                   $"cướp tiếng nghe được {StolenAudible}  câm bỏ {Inaudible}  ngân sách bỏ {BudgetRejected} thay {BudgetFaded}  thu hồi {Reclaimed}  cắt tuổi {Trimmed}";
         }
     }
 
@@ -160,7 +168,7 @@ namespace TenTides.Audio
             _voiceStatsLogAt = now + 1.0;
             int active = ActiveVoiceCount(out int fading);
             int playing = CountPlayingSources(out int virt);
-            Debug.Log($"[AudioStats] voice {active}/{_pool.Count} (mờ {fading}) nguồn {playing} (ảo {virt}) 1 s: {_voiceStatsWindow}");
+            Debug.Log($"[AudioStats] voice {active}/{_pool.Count} (mờ {fading}) nguồn {playing} (ảo {virt}) nhóm: {OvStatsCategoryLine()}| 1 s: {_voiceStatsWindow}");
             _voiceStatsWindow.Reset();
         }
     }

@@ -12,8 +12,11 @@ namespace TenTides.AtmosphereView
         public const float WetTime = 25f;
         /// <summary>Hằng số thời gian khô (s): tạnh mưa thì mất khoảng 2 phút mới khô.</summary>
         public const float DryTime = 120f;
-        /// <summary>Độ bóng tối đa của mặt ướt (nước phủ mỏng).</summary>
-        public const float WetSmoothness = 0.86f;
+        /// <summary>
+        /// Độ bóng tối đa của mặt ướt (nước phủ mỏng). Wave L: 0,86 → 0,72 (mặt ướt ngoài vũng chỉ bóng nhẹ, không thành
+        /// gương; vũng thật lấy độ bóng riêng PuddleMath.PuddleSmoothness).
+        /// </summary>
+        public const float WetSmoothness = 0.72f;
 
         /// <summary>
         /// Độ ướt đích 0–1: tỉ lệ với mưa (mưa 0,65 → 0,75; bão → 1), sương chỉ làm ẩm nhẹ, tuyết không ướt (tuyết phủ).

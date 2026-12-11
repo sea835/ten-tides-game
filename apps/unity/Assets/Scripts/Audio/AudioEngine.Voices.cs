@@ -15,14 +15,14 @@ namespace TenTides.Audio
         /// <summary>
         /// Số voice one-shot (pool AudioSource và trần VoiceLimiter của engine). Web dùng 32 (voices.ts) nhưng một "voice" web gộp
         /// mọi lớp của một phát trong một đồ thị; Unity tách thân / bản xa / đuôi / phản xạ ra 2–4 AudioSource nên 32 chỉ đủ
-        /// ~10 phát. 48 + 32 loop + 9 nền + 6 tiếng nền lẻ + bộ đàm + UI ≈ 110 &lt; 128 voice thật (ProjectSettings/AudioManager).
+        /// ~10 phát. AUD-OVERHAUL: 32 (+ ngân sách theo nhóm Mix/VoiceBudget.cs) + 32 loop + 9 nền + 6 tiếng nền lẻ + bộ đàm + UI ≈ 110 &lt; 128 voice thật (ProjectSettings/AudioManager).
         /// </summary>
-        public const int OneShotVoices = 48;
+        public const int OneShotVoices = TenTides.Audio.Mix.VoiceBudget.Pool; // AUD-OVERHAUL: 48 → 32
 
         /// <summary>
         /// Trần VoiceLimiter của engine: 8 nguồn còn lại để voice bị cướp mờ dần (StealFadeSeconds) thay vì bị cắt ngang.
         /// </summary>
-        public const int VoiceCap = 40;
+        public const int VoiceCap = TenTides.Audio.Mix.VoiceBudget.LimiterCap; // AUD-OVERHAUL: 40 → 28
 
         /// <summary>Thời gian mờ dần voice bị cướp (giây).</summary>
         public const float StealFadeSeconds = 0.03f;
@@ -37,9 +37,12 @@ namespace TenTides.Audio
 
         /// <summary>Số voice giữ lại trong mỗi chuỗi (phát mới nhất + vài phát trước còn vang).</summary>
         public const int ChainCapLocalBody = 4;
-        public const int ChainCapRemoteBody = 2;
-        public const int ChainCapFar = 2;
+        // AUD-OVERHAUL: người khác chỉ giữ phát mới nhất mỗi lớp (phát trước mờ 60 ms, bị phát mới che): 40 bot × 2 voice / lớp
+        // không vừa ngân sách nhóm (Mix/VoiceBudget.cs) nên thân súng địch gần bị bỏ.
+        public const int ChainCapRemoteBody = 1;
+        public const int ChainCapFar = 1;
         public const int ChainCapTail = 2;
+        public const int ChainCapRemoteTail = 1;
         public const int ChainCapReflection = 3;
 
         private sealed partial class PooledVoice
@@ -183,6 +186,9 @@ namespace TenTides.Audio
 
         private void StartFade(PooledVoice v, float seconds = VoiceFadeSeconds)
         {
+            // AUD-OVERHAUL: voice đang mờ rời VoiceLimiter ngay (sắp tắt, không còn là "tiếng" để giữ chỗ); nó chỉ còn giữ nguồn
+            // vài chục ms. Trước đây nó vẫn tính vào trần 40 nên cứ mỗi loạt bắn, chuỗi mờ dần làm limiter đầy → cướp tiếng thật.
+            Voices.Remove(v);
             v.Fading = true;
             v.FadeMul = 1f;
             v.FadeSeconds = Mathf.Max(0.005f, seconds);
@@ -197,7 +203,8 @@ namespace TenTides.Audio
         /// </summary>
         private PooledVoice FixAcquireSlot(PooledVoice victim)
         {
-            if (victim == null) return AcquireSlot(null);
+            if (victim == null) return AcquireSlot(null) ?? OvTakeFadingSlot();
+            OvNoteSteal(victim); // AUD-OVERHAUL: đếm cướp tiếng còn nghe được
             if (!victim.Fading)
             {
                 for (int i = 0; i < _pool.Count; i++)

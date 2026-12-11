@@ -263,7 +263,9 @@ namespace TenTides.Tests.EditMode.Audio.Fix
                     Assert.IsTrue(_engine.LastGunShot.Body);
                     Assert.IsNotNull(s);
                     StringAssert.StartsWith("gun_556", s.clip.name);
-                    Assert.AreNotEqual(lastClip, s.clip.name, "phát " + i + " lặp lại đúng mẫu vừa bắn");
+                    // AUD-OVERHAUL: mỗi khẩu nay chỉ một mẫu (Guns/GunSampleTable.cs) — trước là "không lặp mẫu vừa bắn" khi xoay vòng
+                    // 2 mẫu; xoay vòng mẫu bị bỏ có chủ đích vì chủ dự án nghe "bắn lúc âm này lúc âm khác".
+                    if (lastClip != null) Assert.AreEqual(lastClip, s.clip.name, "phát " + i + " đổi mẫu");
                     lastClip = s.clip.name;
                     db.Add(EffectiveDb(s));
                     pitch.Add(s.pitch);

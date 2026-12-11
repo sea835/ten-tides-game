@@ -8,6 +8,7 @@ using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Net;
 using TenTides.Settings;
+using TenTides.WreckSmoke;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -199,17 +200,17 @@ namespace TenTides.GadgetsView
                 return;
             }
 
+            // VIS-FX-COMBAT: bom choáng / lựu đạn / mìn / đạn pháo đi qua hệ nổ dùng chung (CombatFx) thay cho quả cầu cam mờ
+            // (khối cầu primitive) cũ. VehicleFxPool/AirFxPool/DestructionWorld cùng nghe gói này: CombatFx chỉ phát một lần.
+            GraphicsQuality q = GameSettings.Current.quality;
+            float density = q == GraphicsQuality.Low ? 0.5f : (q == GraphicsQuality.High ? 1.2f : 1f);
             if (msg.kind == BoomMessage.KindValues.Flash)
             {
-                SpawnBlast(uPos, nowSec, duration: 0.25f, maxRadius: 2.8f, new Color(1f, 1f, 0.95f, 0.9f));
+                CombatFx.Instance.Flashbang(uPos, density);
                 return;
             }
 
-            bool big = msg.kind == BoomMessage.KindValues.Mine || msg.kind == BoomMessage.KindValues.Shell;
-            float maxR = big ? 4.8f : 3.4f;
-            float dur = big ? 0.50f : 0.40f;
-            SpawnBlast(uPos, nowSec, dur, maxR, new Color(1f, 0.56f, 0.16f, 0.85f));
-            EmitBurst(_dustPs, uPos + Vector3.up * 0.4f, Vector3.up, big ? 18 : 12, 2.0f, 6.0f, 0.45f, 1.0f, 0.7f, 1.4f, new Color(0.32f, 0.28f, 0.23f, 0.72f));
+            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) CombatFx.Instance.Explode(kind, uPos, density);
         }
 
         public void HandleMineClick(MineClickPayload msg, float nowSec)

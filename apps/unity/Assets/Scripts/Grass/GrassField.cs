@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Map;
+using TenTides.Settings;
 using TenTides.TerrainView;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,6 +31,7 @@ namespace TenTides.GrassView
         private static readonly int TileId = Shader.PropertyToID("_RingTile");
         private static readonly int GridId = Shader.PropertyToID("_RingGrid");
         private static readonly int FadeId = Shader.PropertyToID("_RingFade");
+        private static readonly int BladesId = Shader.PropertyToID("_ClumpBlades");
         private static readonly int LushId = Shader.PropertyToID("_LushColor");
         private static readonly int DryId = Shader.PropertyToID("_DryColor");
         private static readonly int CameraId = Shader.PropertyToID("_GrassCam");
@@ -43,6 +45,10 @@ namespace TenTides.GrassView
         private Material _nearMat;
         private Material _farMat;
         private Mesh _blade;
+        private Mesh _bladeFar;
+        private GrassTierLayout _layout = GrassLayout.Low;
+        private GraphicsQuality _quality = GraphicsQuality.Low;
+        private bool _qualityForced;
         private GraphicsBuffer _argsNear;
         private GraphicsBuffer _argsFar;
         private MaterialPropertyBlock _mpbNear;
@@ -62,9 +68,13 @@ namespace TenTides.GrassView
         /// <summary>Bật/tắt vẽ cỏ (tuỳ chọn đồ hoạ, hoặc so sánh trước/sau).</summary>
         public bool Visible { get; set; } = true;
 
-        /// <summary>Số điểm cỏ của vòng gần/xa (cố định, trần GrassLayout.MaxInstances).</summary>
-        public int NearInstances => GrassLayout.Near.Count;
-        public int FarInstances => GrassLayout.Far.Count;
+        /// <summary>Số điểm (khóm) cỏ của vòng gần/xa theo mức chất lượng hiện tại (trần GrassLayout.MaxInstances).</summary>
+        public int NearInstances => _layout.Near.Count;
+        public int FarInstances => _layout.Far.Count;
+        /// <summary>Bố trí đang vẽ (theo GameSettings.quality hoặc SetQuality).</summary>
+        public GrassTierLayout Layout => _layout;
+        /// <summary>Mức chất lượng đang dùng.</summary>
+        public GraphicsQuality Quality => _quality;
         public GraphicsBuffer NearArgs => _argsNear;
         public GraphicsBuffer FarArgs => _argsFar;
 
@@ -85,12 +95,15 @@ namespace TenTides.GrassView
                 return;
             }
 
+            if (!_qualityForced) _quality = GameSettings.Current.quality;
+            _layout = GrassLayout.For(_quality);
             if (_nearMat == null) CreateRings();
-            if (_blade == null) _blade = CreateBladeMesh();
+            if (_blade == null) _blade = CreateClumpMesh(_layout.NearBlades);
+            if (_bladeFar == null) _bladeFar = CreateClumpMesh(_layout.FarBlades);
             if (_argsNear == null)
             {
-                _argsNear = CreateArgs(_blade, GrassLayout.Near.Count);
-                _argsFar = CreateArgs(_blade, GrassLayout.Far.Count);
+                _argsNear = CreateArgs(_blade, _layout.Near.Count);
+                _argsFar = CreateArgs(_bladeFar, _layout.Far.Count);
             }
 
             // Gió mặc định (trời quang, không giật) khi chưa có AtmosphereController; có rồi thì nó đặt _GrassWind mỗi khung
@@ -114,6 +127,7 @@ namespace TenTides.GrassView
                 _subscribed = false;
             }
             if (mapLoader != null) mapLoader.MapLoaded -= OnMapLoaded;
+            _qualityForced = false;
             ReleaseMap();
             // Giải phóng bộ đệm và vật liệu ở đây (OnDestroy không luôn chạy trong Editor, dễ rò bộ đệm).
             _argsNear?.Dispose();
@@ -123,9 +137,39 @@ namespace TenTides.GrassView
             Release(_nearMat);
             Release(_farMat);
             Release(_blade);
+            Release(_bladeFar);
             _nearMat = null;
             _farMat = null;
             _blade = null;
+            _bladeFar = null;
+        }
+
+        /// <summary>
+        /// Đổi mức chất lượng cỏ (Thấp: bố trí cũ 1 lá/khóm; Trung bình/Cao: khóm nhiều lá). Dựng lại lưới khóm, bộ đệm
+        /// đối số và lưới vòng; giữ ảnh đã nướng. Gọi tay thì ghi đè GameSettings cho tới khi tắt component.
+        /// </summary>
+        public void SetQuality(GraphicsQuality quality)
+        {
+            _qualityForced = true;
+            ApplyQuality(quality);
+        }
+
+        private void ApplyQuality(GraphicsQuality quality)
+        {
+            _quality = quality;
+            GrassTierLayout next = GrassLayout.For(quality);
+            if (_nearMat == null) { _layout = next; return; }
+            _layout = next;
+            Release(_blade);
+            Release(_bladeFar);
+            _blade = CreateClumpMesh(_layout.NearBlades);
+            _bladeFar = CreateClumpMesh(_layout.FarBlades);
+            _argsNear?.Dispose();
+            _argsFar?.Dispose();
+            _argsNear = CreateArgs(_blade, _layout.Near.Count);
+            _argsFar = CreateArgs(_bladeFar, _layout.Far.Count);
+            SetRing(_nearMat, _layout.Near, _layout.NearBlades);
+            SetRing(_farMat, _layout.Far, _layout.FarBlades);
         }
 
         private void OnMapLoaded(LoadedMap map)
@@ -136,6 +180,7 @@ namespace TenTides.GrassView
 
         private void Update()
         {
+            if (!_qualityForced && _nearMat != null && GameSettings.Current.quality != _quality) ApplyQuality(GameSettings.Current.quality);
             if (_pending != null)
             {
                 LoadedMap map = _pending;
@@ -163,13 +208,13 @@ namespace TenTides.GrassView
         /// <summary>Vẽ hai vòng quanh điểm nhìn (gọi cho từng camera). Không cấp phát: MPB và RenderParams dùng lại.</summary>
         public void Draw(Vector3 camera)
         {
-            DrawRing(_nearMat, _mpbNear, _argsNear, GrassLayout.Near, camera);
-            DrawRing(_farMat, _mpbFar, _argsFar, GrassLayout.Far, camera);
+            DrawRing(_nearMat, _mpbNear, _argsNear, _blade, _layout.Near, camera);
+            DrawRing(_farMat, _mpbFar, _argsFar, _bladeFar, _layout.Far, camera);
         }
 
-        private void DrawRing(Material mat, MaterialPropertyBlock mpb, GraphicsBuffer args, GrassRing ring, Vector3 camera)
+        private void DrawRing(Material mat, MaterialPropertyBlock mpb, GraphicsBuffer args, Mesh mesh, GrassRing ring, Vector3 camera)
         {
-            if (mat == null || args == null || _blade == null) return;
+            if (mat == null || args == null || mesh == null) return;
             mpb.SetVector(CameraId, new Vector4(camera.x, camera.z, 0f, 0f));
             var rp = new RenderParams(mat)
             {
@@ -181,19 +226,20 @@ namespace TenTides.GrassView
                 lightProbeUsage = LightProbeUsage.BlendProbes,
                 layer = gameObject.layer,
             };
-            Graphics.RenderMeshIndirect(rp, _blade, args, 1);
+            Graphics.RenderMeshIndirect(rp, mesh, args, 1);
         }
 
         private void CreateRings()
         {
             _nearMat = new Material(grassMaterial) { name = "GrassNear" };
             _farMat = new Material(grassMaterial) { name = "GrassFar" };
-            SetRing(_nearMat, GrassLayout.Near);
-            SetRing(_farMat, GrassLayout.Far);
+            SetRing(_nearMat, _layout.Near, _layout.NearBlades);
+            SetRing(_farMat, _layout.Far, _layout.FarBlades);
         }
 
-        private static void SetRing(Material m, GrassRing ring)
+        private static void SetRing(Material m, GrassRing ring, int blades)
         {
+            m.SetFloat(BladesId, blades);
             m.SetFloat(TileId, ring.Tile);
             m.SetFloat(GridId, ring.Grid);
             m.SetVector(FadeId, new Vector4(ring.FadeInFrom, ring.FadeInTo, ring.FadeOutFrom, ring.FadeOutTo));
@@ -371,25 +417,36 @@ namespace TenTides.GrassView
             return buf;
         }
 
-        /// <summary>Một khóm cỏ: 2 cột × 4 hàng (8 đỉnh, 6 tam giác). Toạ độ: x ∈ [-0,5; 0,5], y ∈ [0; 1] (đơn vị = chiều cao).</summary>
-        public static Mesh CreateBladeMesh()
+        /// <summary>Một lá cỏ: 2 cột × 4 hàng (8 đỉnh, 6 tam giác). Toạ độ: x ∈ [-0,5; 0,5], y ∈ [0; 1] (đơn vị = chiều cao).</summary>
+        public static Mesh CreateBladeMesh() => CreateClumpMesh(1);
+
+        /// <summary>
+        /// Một khóm `blades` lá (mỗi lá 8 đỉnh, 6 tam giác); z của đỉnh = chỉ số lá trong khóm (shader dùng để lệch vị trí,
+        /// hướng, chiều cao, dáng từng lá).
+        /// </summary>
+        public static Mesh CreateClumpMesh(int blades)
         {
-            var v = new Vector3[8];
-            for (int row = 0; row < 4; row++)
+            blades = Mathf.Clamp(blades, 1, 4);
+            var v = new Vector3[8 * blades];
+            var idx = new List<int>(18 * blades);
+            for (int b = 0; b < blades; b++)
             {
-                v[row * 2] = new Vector3(-0.5f, row / 3f, 0f);
-                v[row * 2 + 1] = new Vector3(0.5f, row / 3f, 0f);
+                int o = b * 8;
+                for (int row = 0; row < 4; row++)
+                {
+                    v[o + row * 2] = new Vector3(-0.5f, row / 3f, b);
+                    v[o + row * 2 + 1] = new Vector3(0.5f, row / 3f, b);
+                }
+                for (int row = 0; row < 3; row++)
+                {
+                    int a = o + row * 2;
+                    idx.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
+                }
             }
-            var idx = new List<int>(18);
-            for (int row = 0; row < 3; row++)
-            {
-                int a = row * 2;
-                idx.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
-            }
-            var mesh = new Mesh { name = "GrassBlade", indexFormat = IndexFormat.UInt16 };
+            var mesh = new Mesh { name = blades == 1 ? "GrassBlade" : "GrassClump" + blades, indexFormat = IndexFormat.UInt16 };
             mesh.SetVertices(v);
             mesh.SetIndices(idx, MeshTopology.Triangles, 0);
-            mesh.bounds = new Bounds(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 1f, 1f));
+            mesh.bounds = new Bounds(new Vector3(0f, 0.5f, blades * 0.5f), new Vector3(1f, 1f, blades + 1f));
             return mesh;
         }
     }

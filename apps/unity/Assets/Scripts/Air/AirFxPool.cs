@@ -3,6 +3,7 @@ using TenTides.Core.Air;
 using TenTides.Core.Protocol;
 using TenTides.Net;
 using TenTides.Settings;
+using TenTides.WreckSmoke;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -205,7 +206,9 @@ namespace TenTides.AirView
             _boomsRoot = CreateGroup("Pool_AirBooms");
             _lightsRoot = CreateGroup("Pool_AirLights");
 
-            Material useFlash = muzzleStarMat != null ? muzzleStarMat : _flashMat;
+            // VIS-FX-COMBAT: chớp nòng pháo/đại liên là quầng HDR mềm (Mat_Cfx_Glow) thay atlas ngôi sao gai 2×2 (quad hiện cả 4 ô).
+            Material cfxGlow = CombatFxAssets.Mat(CombatFxAssets.Glow);
+            Material useFlash = cfxGlow != null ? cfxGlow : (muzzleStarMat != null ? muzzleStarMat : _flashMat);
             Material useTracer = tracerMatAsset != null ? tracerMatAsset : _tracerMat;
             Material useFlare = sparkMat != null ? sparkMat : _flareMat;
             Material useShock = shockwaveMat != null ? shockwaveMat : _boomMat;
@@ -351,10 +354,21 @@ namespace TenTides.AirView
                 return;
             }
 
-            // VehicleFxPool đã phát nổ chính cho các gói Boom trên mặt đất; giữ AirFx nhẹ hơn để tránh chồng lớp quá dày.
-            bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
-            SpawnBoomVisual(uPos, nowSec, big ? 5.2f : 3.4f, big ? 0.42f : 0.32f, new Color(1f, 0.68f, 0.32f, 0.65f));
-            EmitSparksBurst(uPos, Vector3.up, big ? 10 : 6, 4f, 11f, 0.04f, 0.09f, 0.2f, 0.42f, new Color(1f, 0.75f, 0.25f, 1f));
+            // VIS-FX-COMBAT: nổ mặt đất đi qua hệ dùng chung; VehicleFxPool cũng gọi cùng vụ nên CombatFx bỏ bản trùng.
+            if (msg.kind == BoomMessage.KindValues.Flash)
+            {
+                CombatFx.Instance.Flashbang(uPos, FxDensity());
+                return;
+            }
+
+            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) CombatFx.Instance.Explode(kind, uPos, FxDensity());
+        }
+
+        /// <summary>Mật độ hạt theo mức đồ hoạ: Thấp 0,5, Vừa 1, Cao 1,2.</summary>
+        public static float FxDensity()
+        {
+            GraphicsQuality q = GameSettings.Current.quality;
+            return q == GraphicsQuality.Low ? 0.5f : (q == GraphicsQuality.High ? 1.2f : 1f);
         }
 
         public void EmitRotorDownwash(Vector3 uPos, bool overWater)
@@ -417,6 +431,7 @@ namespace TenTides.AirView
             slot.BaseColor = color;
             slot.Go.transform.position = uPos;
             slot.Go.transform.localScale = Vector3.one * 0.6f;
+            if (slot.Renderer != null) slot.Renderer.enabled = color.a > 0f; // alpha 0: chỉ giữ chỗ đếm (VIS-FX-COMBAT)
             slot.Go.SetActive(true);
         }
 
@@ -572,6 +587,56 @@ namespace TenTides.AirView
             }
 
             StepHeliDamage(dt);
+            StepWreckBurn(nowSec);
+        }
+
+        private float _lastWreckEmitSec = -999f;
+        private readonly HashSet<int> _hiddenFlameIds = new HashSet<int>();
+
+        /// <summary>
+        /// VIS-FX-COMBAT: xác trực thăng/ụ phòng không cháy — lửa liếm + cột khói đen cao + tàn lửa của hệ dùng chung (CombatFx), thêm vào
+        /// 11 cụm khói billboard của AirModelBuilder (trước chỉ có chúng nên khói xác máy bay thưa/nhỏ). Nhịp 0,09 s như xe.
+        /// </summary>
+        private void StepWreckBurn(float nowSec)
+        {
+            if (_airWorld == null || nowSec - _lastWreckEmitSec < 0.09f) return;
+            _lastWreckEmitSec = nowSec;
+            CombatFx fx = null;
+            Vector2 wind = Vector2.zero;
+            float density = FxDensity();
+            foreach (var kv in _airWorld.Entries)
+            {
+                AirWorld.AirEntry e = kv.Value;
+                if (e?.State == null || e.State.hp > 0 || e.Visuals?.WreckFireRoot == null || !e.Visuals.WreckFireRoot.activeInHierarchy) continue;
+                if (fx == null)
+                {
+                    fx = CombatFx.Instance;
+                    wind = WindXz();
+                }
+
+                // Nón lửa primitive của builder thay bằng lửa hạt: tắt renderer một lần (khói billboard của builder giữ bật).
+                if (e.Visuals.FlameTongues != null && _hiddenFlameIds.Add(e.Visuals.WreckFireRoot.GetInstanceID()))
+                {
+                    for (int i = 0; i < e.Visuals.FlameTongues.Length; i++)
+                    {
+                        Renderer r = e.Visuals.FlameTongues[i] != null ? e.Visuals.FlameTongues[i].GetComponent<Renderer>() : null;
+                        if (r != null) r.enabled = false;
+                    }
+                }
+
+                double age = e.Visuals.WreckSinceSec > 0.0 ? System.Math.Max(0.0, nowSec - e.Visuals.WreckSinceSec) : 0.0;
+                float burn = (float)System.Math.Max(0.15, 1.0 - age / TenTides.Core.Vehicles.VehicleTimers.WreckSeconds);
+                fx.EmitWreckBurn(e.Visuals.WreckFireRoot.transform.position + Vector3.up * 0.6f, e.IsHeli ? 0.95f : 0.75f, burn, wind, density);
+            }
+        }
+
+        private static Vector2 WindXz()
+        {
+            Vector4 g = Shader.GetGlobalVector("_GrassWind");
+            var dir = new Vector2(g.x, g.y);
+            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : new Vector2(0.85f, 0.53f);
+            float strength = g.z > 1e-4f ? g.z / 0.22f : 1f;
+            return dir * (0.9f * Mathf.Min(strength, 6f));
         }
 
         /// <summary>
@@ -644,37 +709,10 @@ namespace TenTides.AirView
 
         private void EmitAirExplosion(Vector3 uPos, float nowSec, float maxRadius, float duration, bool big)
         {
-            SpawnBoomVisual(uPos, nowSec, maxRadius, duration, new Color(1f, 0.72f, 0.32f, 0.88f));
-            SpawnBoomLight(uPos, nowSec, duration, big ? 42f : 26f, 32f);
-
-            int fireCount = big ? 8 : 5;
-            for (int i = 0; i < fireCount; i++)
-            {
-                Vector3 off = i == 0 ? Vector3.zero : UnityEngine.Random.insideUnitSphere * 1.1f;
-                _emitParams.position = uPos + off;
-                _emitParams.velocity = off * 1.4f + Vector3.up * UnityEngine.Random.Range(1.5f, 3.8f);
-                _emitParams.startSize = UnityEngine.Random.Range(1.4f, 2.6f);
-                _emitParams.startLifetime = UnityEngine.Random.Range(0.35f, 0.65f);
-                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                _emitParams.startColor = new Color(1f, 0.88f, 0.7f, 1f);
-                _firePs?.Emit(_emitParams, 1);
-            }
-
-            EmitFlipbookBurst(_smokePs, uPos, Vector3.up * 0.5f, big ? 14 : 9, 1.5f, 5.0f, 1.0f, 2.2f, 1.6f, 3.2f, new Color(0.18f, 0.17f, 0.16f, 0.75f));
-            EmitSparksBurst(uPos, Vector3.zero, big ? 22 : 12, 5f, 13f, 0.05f, 0.11f, 0.25f, 0.55f, new Color(1f, 0.74f, 0.26f, 1f));
-            if (_debrisPs != null)
-            {
-                for (int i = 0; i < (big ? 12 : 7); i++)
-                {
-                    _emitParams.position = uPos;
-                    _emitParams.velocity = UnityEngine.Random.onUnitSphere * UnityEngine.Random.Range(4f, 10f);
-                    _emitParams.startSize = UnityEngine.Random.Range(0.08f, 0.18f);
-                    _emitParams.startLifetime = UnityEngine.Random.Range(0.8f, 1.6f);
-                    _emitParams.rotation3D = new Vector3(UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f));
-                    _emitParams.startColor = new Color(0.28f, 0.26f, 0.24f, 1f);
-                    _debrisPs.Emit(_emitParams, 1);
-                }
-            }
+            // VIS-FX-COMBAT: cầu lửa/khói/tia lửa/mảnh/đèn của hệ dùng chung (CombatFx, loại Rocket); slot boom của pool chỉ còn
+            // để đếm (renderer tắt), không vẽ quả cầu mờ cũ.
+            SpawnBoomVisual(uPos, nowSec, maxRadius, duration, new Color(1f, 0.72f, 0.32f, 0f));
+            CombatFx.Instance.Explode(big ? ExplosionKind.Rocket : ExplosionKind.Grenade, uPos, FxDensity());
         }
 
         private void SpawnBoomLight(Vector3 uPos, float nowSec, float duration, float peakIntensity, float range)

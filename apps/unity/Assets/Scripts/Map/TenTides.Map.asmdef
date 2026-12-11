@@ -4,7 +4,9 @@
     "references": [
         "TenTides.Net",
         "TenTides.Core",
-        "TenTides.Settings"
+        "TenTides.Settings",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

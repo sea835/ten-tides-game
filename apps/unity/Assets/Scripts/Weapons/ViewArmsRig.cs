@@ -191,6 +191,12 @@ namespace TenTides.Weapons
             }
         }
 
+        /// <summary>Xương theo tên ("hand_L", "fore_R"...), null nếu không có (test: tay trái bám súng khi giật).</summary>
+        public Transform Bone(string boneName)
+        {
+            return boneName != null && _bones.TryGetValue(boneName, out Transform b) ? b : null;
+        }
+
         public static ArmSpec RightArm(string weaponClass)
         {
             return weaponClass == "pistol" ? SpecRightPistol : SpecRight;

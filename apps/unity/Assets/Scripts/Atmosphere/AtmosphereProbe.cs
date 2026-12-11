@@ -15,6 +15,8 @@ namespace TenTides.AtmosphereView
         private const float HorizonWeight = 0.36f;
         private const float GroundWeight = 0.405f;
         private const float SunScatterWeight = 0.16f;
+        /// <summary>Mức trung hoà màu chân trời hoàng hôn trong ánh trời môi trường (0 = giữ nguyên màu web).</summary>
+        public const float DuskAmbientNeutral = 0.5f;
 
         private static readonly Vector3[] HorizonDirs =
         {
@@ -33,10 +35,13 @@ namespace TenTides.AtmosphereView
             float hemi = s.HemiIntensity * ambientGain;
             if (hemi <= 0f) return sh;
 
-            Color skyTop = AtmosphereMath.Scale(AtmosphereMath.Mix(s.HemiColor, s.Top, 0.45f), hemi);
+            Color skyTop = AtmosphereMath.Scale(AtmosphereMath.Mix(AtmosphereFog.NeutralizeDusk(s.HemiColor, in s, DuskAmbientNeutral), s.Top, 0.45f), hemi);
             // Ban đêm trời tối + ánh trăng xanh dễ làm tường gỗ/đất khuất nắng mất hết kênh đỏ và đen kịt;
             // nâng nhẹ ánh sáng nền cân bằng màu ở chân trời và mặt đất để vẫn nhìn rõ khi chiến đấu.
-            Color nightHorizon = AtmosphereMath.Mix(s.Horizon, s.HemiColor, 0.4f * s.Night);
+            // Hoàng hôn: chân trời web cam đậm làm mặt khuất nắng cùng màu với mặt có nắng (ảnh "đục nâu-hồng"); pha xám cùng
+            // độ sáng để ánh trời lấp bóng trung tính hơn, phần ấm còn lại do đèn mặt trời (wave-l perf-gfx).
+            Color duskHorizon = AtmosphereFog.NeutralizeDusk(s.Horizon, in s, DuskAmbientNeutral);
+            Color nightHorizon = AtmosphereMath.Mix(duskHorizon, s.HemiColor, 0.4f * s.Night);
             Color horizonFill = AtmosphereMath.Scale(nightHorizon, hemi * 0.85f);
             Color groundFill = AtmosphereMath.Scale(s.GroundColor, hemi * 0.72f);
             if (s.Night > 0.001f)

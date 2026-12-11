@@ -13,6 +13,15 @@ float4 _TT_FogAerialColor;
 float4 _TT_FogSunColor;
 // xyz = hướng tới mặt trời, w = mặt phẳng xa của camera.
 float4 _TT_FogSunDir;
+// x = 1 / quãng sương (m), y = số mũ phụ của đường cong theo quãng (0 = tuyến tính). wave-l perf-gfx: gần trong, xa giữ không khí.
+float4 _TT_FogParams2;
+
+// Hệ số (len·invSpan)^curve, khớp AtmosphereFog.DistanceShape (C#).
+float TT_FogDistanceShape(float len)
+{
+    if (_TT_FogParams2.y <= 0.0 || _TT_FogParams2.x <= 0.0) return 1.0;
+    return pow(max(1e-4, len * _TT_FogParams2.x), _TT_FogParams2.y);
+}
 
 bool TT_FogEnabled()
 {
@@ -42,7 +51,7 @@ float TT_FogAmount(float3 camPos, float3 worldPos, out float fogLen)
     float hazeFrac = _TT_FogParams1.x;
     float ground = (1.0 - hazeFrac) * TT_FogLayer(startY, dirY, len, _TT_FogParams0.y, _TT_FogParams0.z);
     float haze = hazeFrac * TT_FogLayer(startY, dirY, len, _TT_FogParams0.y, _TT_FogParams0.w);
-    float tau = _TT_FogParams0.x * len * (ground + haze);
+    float tau = _TT_FogParams0.x * len * (ground + haze) * TT_FogDistanceShape(len);
     // Gần mặt phẳng xa thì kín hẳn (đứng trên đồi sương mỏng hơn, không để lộ đường cắt của mặt phẳng xa).
     float farFade = smoothstep(0.7, 0.98, dist / max(_TT_FogSunDir.w, 1.0));
     return min(_TT_FogParams1.z, max(1.0 - exp(-tau), farFade));

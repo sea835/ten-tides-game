@@ -14,6 +14,7 @@ namespace TenTides.AtmosphereView
     {
         public static readonly int TextureId = Shader.PropertyToID("_TT_RainOcclusion");
         public static readonly int RectId = Shader.PropertyToID("_TT_RainOccRect");
+        public static readonly int TexelId = Shader.PropertyToID("_TT_RainOccTexel");
 
         /// <summary>Kích thước ô (m).</summary>
         public const float CellMeters = 1f;
@@ -50,12 +51,14 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalTexture(TextureId, _texture);
             float inv = 1f / (2f * half);
             Shader.SetGlobalVector(RectId, new Vector4(-half, -half, inv, inv));
+            Shader.SetGlobalVector(TexelId, new Vector4(res, res, 1f / res, 1f / res));
         }
 
         /// <summary>Huỷ texture và tắt mái che trong shader.</summary>
         public void Release()
         {
             Shader.SetGlobalVector(RectId, Vector4.zero);
+            Shader.SetGlobalVector(TexelId, Vector4.zero);
             if (_texture != null)
             {
                 if (Application.isPlaying) Object.Destroy(_texture);
@@ -126,7 +129,31 @@ namespace TenTides.AtmosphereView
             return heights[iz * res + ix];
         }
 
-        /// <summary>Điểm ở độ cao y có hứng mưa không (khớp TT_RainExposed: dung sai 0,15 m cho mặt trên của chính khối).</summary>
+        /// <summary>Điểm ở độ cao y có hứng mưa không (khớp TT_RainExposedCell: dung sai 0,15 m cho mặt trên của chính khối).</summary>
         public static bool Exposed(float y, float coverTop) => y >= coverTop - 0.15f;
+
+        /// <summary>
+        /// Mức hứng mưa mượt 0–1 tại (x, y, z) (khớp TT_RainExposed, wave L): rung toạ độ ±OcclusionJitter ô theo nhiễu để
+        /// mép không thẳng theo lưới, trộn song tuyến kết quả hứng/che của 4 ô quanh điểm rồi smoothstep(0,15; 0,85).
+        /// Ngoài lưới coi như hứng mưa.
+        /// </summary>
+        public static float ExposedSoft(float[] heights, float half, int res, float x, float y, float z)
+        {
+            float cell = 2f * half / res;
+            float gx = (x + half) / cell + (PuddleMath.ValueNoise(x * 0.9f + 3.1f, z * 0.9f + 3.1f) - 0.5f) * 2f * PuddleMath.OcclusionJitter;
+            float gz = (z + half) / cell + (PuddleMath.ValueNoise(x * 0.9f - 8.7f, z * 0.9f - 8.7f) - 0.5f) * 2f * PuddleMath.OcclusionJitter;
+            float bx = Mathf.Floor(gx - 0.5f), bz = Mathf.Floor(gz - 0.5f);
+            float fx = gx - 0.5f - bx, fz = gz - 0.5f - bz;
+            float Cell(float ix, float iz)
+            {
+                int cx = (int)ix, cz = (int)iz;
+                if (cx < 0 || cz < 0 || cx >= res || cz >= res) return 1f;
+                return Exposed(y, heights[cz * res + cx]) ? 1f : 0f;
+            }
+            float e00 = Cell(bx, bz), e10 = Cell(bx + 1f, bz), e01 = Cell(bx, bz + 1f), e11 = Cell(bx + 1f, bz + 1f);
+            float a = e00 + (e10 - e00) * fx;
+            float b = e01 + (e11 - e01) * fx;
+            return PuddleMath.Smoothstep(0.15f, 0.85f, a + (b - a) * fz);
+        }
     }
 }

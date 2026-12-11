@@ -67,9 +67,10 @@ namespace TenTides.Tests.EditMode.Grass
 
             var args = new GraphicsBuffer.IndirectDrawIndexedArgs[1];
             near.GetData(args);
-            Assert.AreEqual((uint)GrassLayout.Near.Count, args[0].instanceCount);
+            // Wave L: số instance theo mức chất lượng (GrassLayout.For); Thấp = Near/Far cũ.
+            Assert.AreEqual((uint)field.Layout.Near.Count, args[0].instanceCount);
             far.GetData(args);
-            Assert.AreEqual((uint)GrassLayout.Far.Count, args[0].instanceCount);
+            Assert.AreEqual((uint)field.Layout.Far.Count, args[0].instanceCount);
         }
 
         [Test]

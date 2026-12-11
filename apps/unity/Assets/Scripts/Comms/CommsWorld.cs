@@ -145,7 +145,11 @@ namespace TenTides.CommsView
             List<PingMarkerHudItem> dest)
         {
             dest.Clear();
-            _board.Update(nowMs, targetId => ResolveBody(state, targetId));
+            // Delegate dựng một lần, state đi qua trường (lambda bắt `state` cũ cấp phát closure + delegate mỗi khung).
+            _stepState = state;
+            _resolveBody ??= ResolveStepBody;
+            _board.Update(nowMs, _resolveBody);
+            _stepState = null;
 
             if (_board.Pings.Count == 0) return;
 
@@ -181,7 +185,9 @@ namespace TenTides.CommsView
                 }
 
                 int dist = (int)MarkerScreen.DistanceLabel(p.X, p.Y, p.Z, localWeb.X, localWeb.Y, localWeb.Z);
-                string baseText = PingRules.PingText(p.Kind, p.Item, itemId => CommsUtils.LootLabel(itemId, tables));
+                _labelTables = tables;
+                _lootLabel ??= LootLabelForStep;
+                string baseText = PingRules.PingText(p.Kind, p.Item, _lootLabel);
                 string label = p.Mine || string.IsNullOrEmpty(p.Name) ? baseText : $"{baseText} · {p.Name}";
 
                 dest.Add(new PingMarkerHudItem
@@ -198,6 +204,18 @@ namespace TenTides.CommsView
                 });
             }
         }
+
+        private IslandState _stepState;
+        private Func<string, BodyAt> _resolveBody;
+
+        private BodyAt ResolveStepBody(string targetId) => ResolveBody(_stepState, targetId);
+
+        // Nhãn vật phẩm cho ping: delegate dùng lại, bảng súng qua trường (lambda bắt `tables` cũ làm C# cấp phát closure ngay đầu
+        // StepMarkers, kể cả khi không có dấu nào).
+        private WeaponTables _labelTables;
+        private Func<string, string> _lootLabel;
+
+        private string LootLabelForStep(string itemId) => CommsUtils.LootLabel(itemId, _labelTables);
 
         private BodyAt ResolveBody(IslandState state, string targetId)
         {

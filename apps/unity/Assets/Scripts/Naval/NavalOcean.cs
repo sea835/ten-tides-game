@@ -276,4 +276,54 @@ namespace TenTides.NavalView
             return mesh;
         }
     }
+
+    /// <summary>
+    /// Bản C# của phần số trong Shaders/Water/TenTidesWaterCommon.hlsl và hai shader nước (sông, biển), wave L
+    /// vis-water-grass: hấp thụ theo quãng đường, Fresnel Schlick, bọt bờ theo độ sâu, specular GGX có trần. Test EditMode
+    /// đo trên bản này; hằng số khớp #define trong HLSL.
+    /// </summary>
+    public static class WaterLook
+    {
+        /// <summary>Trần specular mặt trời/trăng (lần màu đèn): TT_WATER_SPEC_CAP.</summary>
+        public const float SpecCap = 2.5f;
+        /// <summary>Độ nhám GGX tối thiểu của mặt nước: TT_WATER_ROUGH_MIN.</summary>
+        public const float RoughMin = 0.06f;
+
+        /// <summary>Phần ánh sáng đáy còn lại sau quãng `path` m trong nước (từng kênh): exp(−a·path/clarity).</summary>
+        public static Vector3 Transmittance(Vector3 absorption, float path, float clarity = 1f)
+        {
+            float k = Mathf.Max(0f, path) / Mathf.Max(clarity, 0.05f);
+            return new Vector3(Mathf.Exp(-absorption.x * k), Mathf.Exp(-absorption.y * k), Mathf.Exp(-absorption.z * k));
+        }
+
+        /// <summary>Fresnel Schlick F0 = 0,02 theo cos góc nhìn với pháp tuyến.</summary>
+        public static float Fresnel(float cosTheta)
+        {
+            float c = 1f - Mathf.Clamp01(cosTheta);
+            return 0.02f + 0.98f * c * c * c * c * c;
+        }
+
+        /// <summary>Bọt bờ 0–1 theo độ sâu (m), bề rộng bọt (m) và nhiễu 0–1 (khớp công thức bọt trong shader sông).</summary>
+        public static float ShoreFoam(float depth, float width, float noise)
+        {
+            float shore = 1f - Mathf.Clamp01(depth / Mathf.Max(width, 0.05f));
+            return Mathf.Clamp01((shore * shore * shore * 1.2f - (1f - Mathf.Clamp01(noise)) * 1.25f) * 3f);
+        }
+
+        /// <summary>Specular GGX (TT_WaterSpecular) theo pháp tuyến n, hướng nhìn v, hướng tới đèn l (đã chuẩn hoá).</summary>
+        public static float Specular(Vector3 n, Vector3 v, Vector3 l, float roughness)
+        {
+            float r = Mathf.Max(roughness, RoughMin);
+            float a2 = r * r * r * r;
+            Vector3 h = (l + v).normalized;
+            float nh = Mathf.Clamp01(Vector3.Dot(n, h));
+            float nl = Mathf.Clamp01(Vector3.Dot(n, l));
+            float d = nh * nh * (a2 - 1f) + 1f;
+            float D = a2 / (Mathf.PI * d * d + 1e-5f);
+            float vh = Mathf.Clamp01(Vector3.Dot(v, h));
+            float c = 1f - vh;
+            float F = 0.02f + 0.98f * c * c * c * c * c;
+            return Mathf.Min(D * F * nl / (4f * vh * vh + 1e-4f), SpecCap);
+        }
+    }
 }

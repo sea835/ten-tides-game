@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TenTides.Character
+{
+    /// <summary>
+    /// Trang bị chiến thuật của lính (mũ MICH phủ vải + băng phe, kính, dây cằm, chụp tai, áo giáp tấm + túi đạn, bộ đàm,
+    /// balo/túi nước, dây súng, thắt lưng + túi, băng tay phe, đệm gối, cổ + đế bốt). Một SkinnedMeshRenderer con dùng chung
+    /// xương của SoldierRig, trọng số cứng → trang bị đi theo mọi tư thế, ragdoll; không LOD, không cắt hoạt ảnh
+    /// (cập nhật khi ngoài màn hình chép đúng lưới thân). Lưới dựng một lần cho mỗi vai trò rồi dùng chung cho mọi lính.
+    /// Gắn bởi SoldierAnimator.EnsureInitialized; phe và vai trò cập nhật qua <see cref="Sync"/> mỗi khung (so chuỗi, không cấp phát).
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class SoldierGear : MonoBehaviour
+    {
+        public const string RendererName = "SoldierGear";
+
+        private static readonly Dictionary<int, Mesh> s_meshes = new Dictionary<int, Mesh>();
+        private static readonly Dictionary<int, string[]> s_items = new Dictionary<int, string[]>();
+
+        private SoldierRig _rig;
+        private SkinnedMeshRenderer _smr;
+        private string _teamKey;
+        private bool _red;
+        private SoldierRole _role = SoldierRole.Assault;
+        private string _lastWeapon;
+        private bool _built;
+
+        public SkinnedMeshRenderer Renderer => _smr;
+        public bool IsRed => _red;
+        public SoldierRole Role => _role;
+
+        /// <summary>Danh sách món của vai trò hiện tại.</summary>
+        public IReadOnlyList<string> Items => s_items.TryGetValue((int)_role, out string[] it) ? it : Array.Empty<string>();
+
+        /// <summary>Gắn (hoặc lấy) trang bị cho lính có rig hợp lệ; trả null nếu thiếu xương.</summary>
+        public static SoldierGear Attach(GameObject root, SoldierRig rig)
+        {
+            if (root == null || rig == null || !rig.AllBonesValid) return null;
+            SoldierGear gear = root.GetComponent<SoldierGear>();
+            if (gear == null) gear = root.AddComponent<SoldierGear>();
+            gear.Build(rig);
+            return gear;
+        }
+
+        /// <summary>Phe "red" → bộ Đỏ (sa mạc), còn lại → Xanh (woodland). Vai trò theo nhóm súng chính.</summary>
+        public void Sync(string team, string weapon)
+        {
+            if (!_built) return;
+            if (!ReferenceEquals(team, _teamKey) && !string.Equals(team, _teamKey, StringComparison.Ordinal))
+            {
+                _teamKey = team;
+                bool red = IsRedTeam(team);
+                if (red != _red || _smr.sharedMaterial == null)
+                {
+                    _red = red;
+                    ApplyMaterial();
+                }
+            }
+            if (!ReferenceEquals(weapon, _lastWeapon) && !string.Equals(weapon, _lastWeapon, StringComparison.Ordinal))
+            {
+                _lastWeapon = weapon;
+                SoldierRole role = RoleForWeapon(weapon, _role);
+                if (role != _role)
+                {
+                    _role = role;
+                    _smr.sharedMesh = MeshFor(role, _rig);
+                }
+            }
+        }
+
+        public static bool IsRedTeam(string team) => string.Equals(team, "red", StringComparison.Ordinal);
+
+        /// <summary>
+        /// Vai trò theo nhóm súng (weapons.json "class"): ar → Đột kích, lmg → Quân nhu, sniper/dmr → Bắn tỉa,
+        /// smg/shotgun/launcher → Kỹ thuật; súng lục/dao/không rõ giữ vai trò cũ.
+        /// </summary>
+        public static SoldierRole RoleForWeapon(string weapon, SoldierRole fallback)
+        {
+            switch (weapon)
+            {
+                case "m416": case "akm": case "scar": return SoldierRole.Assault;
+                case "m249": case "dp28": return SoldierRole.Support;
+                case "sks": case "kar98k": case "awm": return SoldierRole.Recon;
+                case "ump45": case "vector": case "s686": case "s1897": case "rpg7": case "igla": return SoldierRole.Engineer;
+                default: return fallback;
+            }
+        }
+
+        private void Build(SoldierRig rig)
+        {
+            if (_built) return;
+            _rig = rig;
+            SkinnedMeshRenderer body = rig.BodyRenderer;
+            var go = new GameObject(RendererName);
+            go.layer = gameObject.layer;
+            go.transform.SetParent(transform, false);
+            _smr = go.AddComponent<SkinnedMeshRenderer>();
+            var bones = new Transform[SoldierRig.BoneCount];
+            for (int i = 0; i < bones.Length; i++) bones[i] = rig.GetBone(i);
+            _smr.bones = bones;
+            _smr.rootBone = body != null && body.rootBone != null ? body.rootBone : rig.Body;
+            _smr.sharedMesh = MeshFor(_role, rig);
+            if (body != null)
+            {
+                // Cùng cài đặt với thân: không bật/tắt khác đi để trang bị không lệch khung với người.
+                _smr.updateWhenOffscreen = body.updateWhenOffscreen;
+                _smr.localBounds = body.localBounds;
+                _smr.shadowCastingMode = body.shadowCastingMode;
+                _smr.receiveShadows = body.receiveShadows;
+                _smr.skinnedMotionVectors = body.skinnedMotionVectors;
+                _smr.quality = body.quality;
+                _smr.lightProbeUsage = body.lightProbeUsage;
+            }
+            else
+            {
+                _smr.localBounds = new Bounds(new Vector3(0f, 0.9f, 0f), new Vector3(1.4f, 2.1f, 1.4f));
+                _smr.shadowCastingMode = ShadowCastingMode.On;
+            }
+            _built = true;
+            ApplyMaterial();
+        }
+
+        private void ApplyMaterial()
+        {
+            SoldierGearLibrary lib = SoldierGearLibrary.Current;
+            Material m = lib != null ? lib.GearFor(_red) : null;
+            _smr.sharedMaterial = m;
+            _smr.enabled = m != null;
+        }
+
+        /// <summary>Lưới dùng chung của vai trò (dựng lần đầu theo tư thế nghỉ của rig).</summary>
+        public static Mesh MeshFor(SoldierRole role, SoldierRig rig)
+        {
+            int key = (int)role;
+            if (s_meshes.TryGetValue(key, out Mesh m) && m != null) return m;
+            var g = new GearMeshBuilder();
+            var items = new List<string>();
+            SoldierGearLayout.Build(g, role, items);
+            m = g.ToMesh("SoldierGear_" + role, RestBindposes(rig));
+            m.hideFlags = HideFlags.DontSave;
+            s_meshes[key] = m;
+            s_items[key] = items.ToArray();
+            return m;
+        }
+
+        /// <summary>Bindpose mỗi xương = nghịch đảo ma trận nghỉ của xương trong không gian gốc lính.</summary>
+        public static Matrix4x4[] RestBindposes(SoldierRig rig)
+        {
+            var result = new Matrix4x4[SoldierRig.BoneCount];
+            Transform root = rig.transform;
+            for (int i = 0; i < SoldierRig.BoneCount; i++)
+            {
+                Matrix4x4 m = Matrix4x4.identity;
+                Transform t = rig.GetBone(i);
+                while (t != null && t != root)
+                {
+                    int idx = IndexOf(rig, t);
+                    Matrix4x4 local = idx >= 0
+                        ? Matrix4x4.TRS(rig.GetRestLocalPosition(idx), rig.GetRestLocalRotation(idx), t.localScale)
+                        : Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale);
+                    m = local * m;
+                    t = t.parent;
+                }
+                result[i] = m.inverse;
+            }
+            return result;
+        }
+
+        private static int IndexOf(SoldierRig rig, Transform t)
+        {
+            for (int i = 0; i < SoldierRig.BoneCount; i++)
+                if (rig.GetBone(i) == t) return i;
+            return -1;
+        }
+    }
+}

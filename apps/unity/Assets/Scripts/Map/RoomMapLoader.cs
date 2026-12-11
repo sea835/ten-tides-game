@@ -35,6 +35,9 @@ namespace TenTides.Map
         [Tooltip("Vật liệu bề mặt + prefab đồ vật; bắt buộc cho bản build")]
         [SerializeField] private MapArtLibrary artLibrary;
 
+        [Tooltip("Làm nóng shader/PSO (MapPrewarm) trước khi tắt màn tải")]
+        [SerializeField] private bool prewarmOnLoad = true;
+
         /// <summary>Số khung chờ trước khi dựng, đủ để màn tải vẽ ra ít nhất một lần.</summary>
         private const int FramesBeforeBuild = 2;
 
@@ -201,6 +204,35 @@ namespace TenTides.Map
             }
 
             AttachProgress01 = 1f;
+            // Làm nóng shader/PSO và chờ các hệ dựng trễ xong khi màn tải còn che (Phase vẫn Attaching), wave-l perf-gfx.
+            if (prewarmOnLoad)
+            {
+                IEnumerator warm = MapPrewarm.Run(map, Camera.main, artLibrary != null ? artLibrary.prewarm : null);
+                try
+                {
+                    while (ReferenceEquals(_currentMap, map))
+                    {
+                        bool more;
+                        try
+                        {
+                            more = warm.MoveNext();
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogException(e);
+                            break;
+                        }
+
+                        if (!more) break;
+                        yield return warm.Current;
+                    }
+                }
+                finally
+                {
+                    (warm as IDisposable)?.Dispose();
+                }
+            }
+
             FinishLoad();
         }
 

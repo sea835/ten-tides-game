@@ -1,0 +1,34 @@
+{
+    "name": "TenTides.Tests.EditMode.FxCombat",
+    "rootNamespace": "TenTides.Tests.EditMode.FxCombat",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Weapons",
+        "TenTides.VehiclesView",
+        "TenTides.AirView",
+        "TenTides.DestructionView",
+        "TenTides.GadgetsView",
+        "TenTides.VFX.Editor",
+        "TenTides.Net",
+        "ColyseusSDK",
+        "TenTides.Settings",
+        "TenTides.Core",
+        "TenTides.WreckSmoke"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

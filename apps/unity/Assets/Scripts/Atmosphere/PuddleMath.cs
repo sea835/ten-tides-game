@@ -38,12 +38,26 @@ namespace TenTides.AtmosphereView
         public const float CellMeters = 8f;
         /// <summary>Kích thước ô nhiễu chi tiết (m): mép vũng gồ ghề.</summary>
         public const float DetailMeters = 2.9f;
-        /// <summary>Ngưỡng nhiễu khi vũng mới đọng (chỉ đỉnh nhiễu: ≈ 2–3 % mặt phẳng).</summary>
-        public const float ThresholdLow = 0.80f;
-        /// <summary>Ngưỡng nhiễu khi vũng đầy (≈ 20 % mặt phẳng).</summary>
-        public const float ThresholdFull = 0.62f;
-        /// <summary>Độ rộng mép vũng (theo giá trị nhiễu).</summary>
-        public const float Edge = 0.04f;
+        /// <summary>Ngưỡng nhiễu khi vũng mới đọng (chỉ đỉnh nhiễu: vài % mặt phẳng).</summary>
+        public const float ThresholdLow = 0.78f;
+        /// <summary>Ngưỡng nhiễu khi vũng đầy (≈ 22 % mặt phẳng, mảng 20 m ~34 % ở phân vị 90, tệ nhất ~56 %; wave L, trước là 0,62 không có trường trũng).</summary>
+        public const float ThresholdFull = 0.56f;
+        /// <summary>Độ rộng mép vũng (theo giá trị nhiễu): mép mềm, nhám dần ra ngoài (wave L: 0,04 → 0,12).</summary>
+        public const float Edge = 0.12f;
+        /// <summary>Kích thước ô trường "trũng" (m): vũng gom về vệt lớn thay vì rải đều.</summary>
+        public const float BasinMeters = 21f;
+        /// <summary>Trọng số trường trũng trong nhiễu vũng.</summary>
+        public const float BasinWeight = 0.15f;
+        /// <summary>Trọng số ô nhiễu chính 8 m (phần còn lại là chi tiết 2,9 m). Wave L: 0,7 → 0,3 để vũng không gộp kín đoạn đường.</summary>
+        public const float MainWeight = 0.3f;
+        /// <summary>Độ rộng vành ẩm quanh vũng (theo giá trị nhiễu).</summary>
+        public const float Rim = 0.05f;
+        /// <summary>Độ bóng tối đa của mặt ướt NGOÀI vũng khi đang có vũng (lớp nước mỏng chỉ bóng nhẹ).</summary>
+        public const float WetSmoothMax = 0.5f;
+        /// <summary>Phản chiếu môi trường không sáng quá chừng này lần ánh sáng nền SH cùng hướng.</summary>
+        public const float SkyBound = 1.6f;
+        /// <summary>Biên độ rung toạ độ (ô) khi lấy mẫu lưới mái che.</summary>
+        public const float OcclusionJitter = 0.45f;
         /// <summary>Độ bóng trong vũng (gần gương, vẫn còn chút nhám của bụi trên mặt nước).</summary>
         public const float PuddleSmoothness = 0.95f;
         /// <summary>Phần màu nền mất đi trong vũng (đất chìm dưới nước tối hơn).</summary>
@@ -138,13 +152,15 @@ namespace TenTides.AtmosphereView
             return ab + (cd - ab) * uy;
         }
 
-        /// <summary>Nhiễu vũng theo toạ độ thế giới (TT_PuddleNoise): lưới xoay 31°, ô 8 m + 2,9 m.</summary>
+        /// <summary>Nhiễu vũng theo toạ độ thế giới (TT_PuddleNoise): lưới xoay 31°, ô 8 m (MainWeight) + 2,9 m, trộn trường trũng 21 m.</summary>
         public static float Noise(float x, float z)
         {
             float px = x * 0.857f - z * 0.515f;
             float pz = x * 0.515f + z * 0.857f;
-            return ValueNoise(px / CellMeters, pz / CellMeters) * 0.7f
-                 + ValueNoise(px / DetailMeters + 7.3f, pz / DetailMeters + 7.3f) * 0.3f;
+            float n = ValueNoise(px / CellMeters, pz / CellMeters) * MainWeight
+                    + ValueNoise(px / DetailMeters + 7.3f, pz / DetailMeters + 7.3f) * (1f - MainWeight);
+            float basin = ValueNoise(px / BasinMeters + 19.1f, pz / BasinMeters - 4.7f);
+            return n * (1f - BasinWeight) + basin * BasinWeight;
         }
 
         /// <summary>Hệ số mặt phẳng 0–1 theo pháp tuyến y (0 dưới NormalMinY).</summary>
@@ -168,6 +184,18 @@ namespace TenTides.AtmosphereView
             float th = Threshold(fill);
             return flat * Smoothstep(th, th + Edge, Noise(x, z)) * Mathf.Clamp01(fill * 4f);
         }
+
+        /// <summary>
+        /// Hệ số chặn phản chiếu môi trường (TT_SkyBoundScale): độ sáng probe không vượt SkyBound × độ sáng SH (+0,002).
+        /// </summary>
+        public static float SkyBoundScale(float probeLuma, float shLuma)
+        {
+            float ls = Mathf.Max(0f, shLuma) + 0.002f;
+            return Mathf.Min(1f, SkyBound * ls / Mathf.Max(probeLuma, 1e-4f));
+        }
+
+        /// <summary>Độ sáng (Rec.709) của màu tuyến tính.</summary>
+        public static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         /// <summary>smoothstep của HLSL.</summary>
         public static float Smoothstep(float a, float b, float x)

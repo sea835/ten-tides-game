@@ -1,4 +1,5 @@
 using System;
+using TenTides.Settings;
 using UnityEngine;
 
 namespace TenTides.GrassView
@@ -40,6 +41,33 @@ namespace TenTides.GrassView
         }
     }
 
+    /// <summary>
+    /// Bố trí cỏ theo mức chất lượng (wave L): hai vòng + số lá mỗi khóm (mỗi instance là một khóm 1–3 lá, mỗi lá
+    /// 8 đỉnh). Thấp giữ đúng bố trí cũ (1 lá/khóm, 140 725 instance); Cao ít instance hơn nhưng mỗi khóm nhiều lá.
+    /// </summary>
+    public readonly struct GrassTierLayout
+    {
+        public readonly GrassRing Near;
+        public readonly GrassRing Far;
+        /// <summary>Số lá mỗi khóm của vòng gần/xa.</summary>
+        public readonly int NearBlades;
+        public readonly int FarBlades;
+
+        public GrassTierLayout(GrassRing near, int nearBlades, GrassRing far, int farBlades)
+        {
+            Near = near;
+            Far = far;
+            NearBlades = Math.Max(1, nearBlades);
+            FarBlades = Math.Max(1, farBlades);
+        }
+
+        public int TotalInstances => Near.Count + Far.Count;
+        /// <summary>Tổng số đỉnh vertex shader chạy mỗi khung (8 đỉnh/lá).</summary>
+        public long TotalVertices => (long)Near.Count * NearBlades * GrassLayout.VerticesPerBlade + (long)Far.Count * FarBlades * GrassLayout.VerticesPerBlade;
+        /// <summary>Số lá/m² ở vùng gần.</summary>
+        public float NearBladeDensity => Near.Density * NearBlades;
+    }
+
     /// <summary>Hằng số vòng cỏ và bảng màu theo cảnh quan (mẫu web Grass.tsx, màu đọc từ biome của bản đồ).</summary>
     public static class GrassLayout
     {
@@ -53,6 +81,33 @@ namespace TenTides.GrassView
             fadeInFrom: 16f, fadeInTo: 20f, fadeOutFrom: 50f, fadeOutTo: 56f);
 
         public static int TotalInstances => Near.Count + Far.Count;
+
+        /// <summary>Số đỉnh mỗi lá (2 cột × 4 hàng).</summary>
+        public const int VerticesPerBlade = 8;
+
+        /// <summary>Thấp: đúng bố trí trước wave L (Near/Far, 1 lá mỗi khóm).</summary>
+        public static readonly GrassTierLayout Low = new GrassTierLayout(Near, 1, Far, 1);
+
+        /// <summary>Trung bình: khóm 2 lá gần (≈ 40 lá/m²), xa như cũ.</summary>
+        public static readonly GrassTierLayout Medium = new GrassTierLayout(
+            new GrassRing("near", tile: 44f, density: 20f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 2,
+            Far, 1);
+
+        /// <summary>Cao: khóm 3 lá gần (≈ 60 lá/m²), khóm 2 lá xa (≈ 9 lá/m²).</summary>
+        public static readonly GrassTierLayout High = new GrassTierLayout(
+            new GrassRing("near", tile: 44f, density: 20f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 3,
+            new GrassRing("far", tile: 120f, density: 4.5f, fadeInFrom: 16f, fadeInTo: 20f, fadeOutFrom: 50f, fadeOutTo: 56f), 2);
+
+        /// <summary>Bố trí theo mức chất lượng (mức lạ dưới Thấp dùng Thấp).</summary>
+        public static GrassTierLayout For(GraphicsQuality quality)
+        {
+            switch (quality)
+            {
+                case GraphicsQuality.High: return High;
+                case GraphicsQuality.Medium: return Medium;
+                default: return Low;
+            }
+        }
 
         /// <summary>Hermite smoothstep như HLSL, có kẹp; to ≤ from thì coi như bước nhảy.</summary>
         public static float Smooth(float from, float to, float x)

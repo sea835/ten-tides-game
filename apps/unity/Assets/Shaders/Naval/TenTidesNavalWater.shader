@@ -1,6 +1,9 @@
 // Mặt biển hải chiến URP: một mesh lưới dồn đỉnh gần tâm, sóng Gerstner nhẹ trong vertex shader,
 // bảng màu "war-drab" tối (xám đá / xanh quân sự trầm, sương chân trời, phản xạ Fresnel, lấp lánh mặt trời,
 // bọt đầu sóng dịu, nhìn từ dưới nước khi lặn tàu ngầm).
+// Wave L (vis-water-grass): phản chiếu lấy từ probe trời theo giờ (chặn theo SH, đêm tối) thay cho 2 màu trời cố định,
+// thân nước nhân ánh sáng tới (không tự sáng ban đêm), gợn chi tiết nhiều tầng không lặp ô, specular GGX có trần,
+// nước nông/bọt bờ quanh đảo theo depth texture, sương theo cùng hàm TenTidesFog.hlsl (AtmosphereFog).
 Shader "TenTides/Naval/OceanWater"
 {
     Properties
@@ -38,6 +41,10 @@ Shader "TenTides/Naval/OceanWater"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "../Sky/TenTidesFog.hlsl"
+            #include "../Weather/TenTidesWet.hlsl"
+            #include "../Water/TenTidesWaterCommon.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _DeepColor;
@@ -52,6 +59,9 @@ Shader "TenTides/Naval/OceanWater"
                 float _WaveTime;
                 float _SeaLevel;
             CBUFFER_END
+
+            // Gió thời tiết (AtmosphereController): xy = hướng, z = biên độ (0,22 trời quang … ~0,94 bão).
+            float4 _GrassWind;
 
             struct Attributes
             {
@@ -113,76 +123,97 @@ Shader "TenTides/Naval/OceanWater"
                 return OUT;
             }
 
-            float2 RippleGrad(float2 p, float t)
+            float3 SceneWorld(float2 uv, out bool sky)
             {
-                float2 g = float2(0.0, 0.0);
-                g.x += cos(p.x * 0.55 + p.y * 0.35 + t * 1.15) * 0.055;
-                g.y += cos(p.y * 0.62 - p.x * 0.28 - t * 0.95) * 0.055;
-                g.x += sin(p.x * 1.45 - p.y * 1.10 + t * 1.80) * 0.032;
-                g.y += sin(p.y * 1.35 + p.x * 1.25 - t * 1.65) * 0.032;
-                return g;
+                float raw = SampleSceneDepth(uv);
+                #if UNITY_REVERSED_Z
+                sky = raw <= 1e-7;
+                #else
+                sky = raw >= 1.0 - 1e-7;
+                #endif
+                return ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
             }
 
             half4 frag(Varyings IN, half facing : VFACE) : SV_Target
             {
                 float t = _WaveTime >= 0.0 ? _WaveTime : _Time.y;
-                float3 toCam = _WorldSpaceCameraPos - IN.positionWS;
+                float3 posWS = IN.positionWS;
+                float3 toCam = _WorldSpaceCameraPos - posWS;
                 float dist = length(toCam);
                 float3 viewDir = toCam / max(dist, 1e-4);
 
+                // Gợn chi tiết 2 lớp nhiễu có đạo hàm (3 tầng mỗi lớp, xoay từng tầng: không lặp ô), trôi theo gió.
+                float2 wdir = normalize(_GrassWind.xy + float2(1e-4, 0.0));
+                float windK = saturate(_GrassWind.z / 0.22);
                 float detailFade = 1.0 - smoothstep(45.0, 260.0, dist);
-                float2 rip = RippleGrad(IN.positionWS.xz, t) * (0.25 + 0.75 * detailFade);
-
-                float3 n = normalize(float3(IN.normalWS.x + rip.x, IN.normalWS.y, IN.normalWS.z + rip.y));
+                float2 slope = TT_WaterDetailSlope(posWS.xz, wdir * t * 0.9, 7.5, 0.12 * lerp(0.7, 1.3, saturate(windK - 0.5)));
+                slope += TT_WaterDetailSlope(posWS.xz, -wdir.yx * t * 0.45, 1.7, 0.06) * detailFade;
+                slope *= 0.35 + 0.65 * detailFade;
+                slope += TT_RainRipples(posWS.xz, t, _TT_RippleRain) * (1.0 - smoothstep(8.0, 45.0, dist));
+                float3 n = normalize(float3(IN.normalWS.x - slope.x, IN.normalWS.y, IN.normalWS.z - slope.y));
                 if (facing < 0.0) n = -n;
 
                 Light mainLight = GetMainLight();
                 float3 sunDir = normalize(mainLight.direction);
                 float3 sunCol = mainLight.color;
+                // Ánh sáng tới mặt nước: nền SH (theo giờ) + nắng/trăng. Mọi màu thân nước nhân với nó: ban đêm tối, không tự sáng.
+                half3 ambient = SampleSH(half3(0.0, 1.0, 0.0));
+                float3 lightIn = ambient + sunCol * (saturate(sunDir.y) * 0.6);
 
-                // Màu thân nước war-drab tối, hơi sáng hơn ở sườn sóng.
-                float3 body = lerp(_DeepColor.rgb, _MidColor.rgb, saturate(IN.crest * 0.85));
+                // Thân nước war-drab: sâu tối, sườn sóng sáng hơn; tán xạ khi ngược sáng.
+                float3 body = lerp(_DeepColor.rgb, _MidColor.rgb, saturate(IN.crest * 0.85)) * lightIn;
                 float backlit = pow(saturate(dot(viewDir, -float3(sunDir.x, 0.0, sunDir.z))), 3.0);
-                body += _ScatterColor.rgb * IN.crest * (0.25 + 0.75 * backlit);
+                body += _ScatterColor.rgb * IN.crest * (0.25 + 0.75 * backlit) * lightIn;
 
-                // Phản xạ Fresnel bầu trời u ám war-drab.
+                // Gần đảo/bờ: nước nông sáng và trong hơn theo độ sâu thật (depth texture), có bọt bờ đứt quãng.
+                float2 uv = GetNormalizedScreenSpaceUV(IN.positionCS);
+                bool sky;
+                float3 bed = SceneWorld(uv, sky);
+                float depthV = sky ? 1000.0 : max(0.0, posWS.y - bed.y);
+                float shallow = 1.0 - saturate(depthV / 6.0);
+                body = lerp(body, _ShallowColor.rgb * lightIn * 1.6, shallow * shallow * 0.8);
+
+                // Phản chiếu trời từ probe (chặn theo SH của giờ hiện tại), pha chút sắc war-drab; Fresnel Schlick F0 0,02.
                 float cosT = saturate(dot(n, viewDir));
                 float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
                 float3 reflDir = reflect(-viewDir, n);
-                float skyH = saturate(reflDir.y);
-                float3 skyCol = lerp(_SkyHorizon.rgb, _SkyZenith.rgb, pow(skyH, 0.55));
-                float sunHalo = pow(saturate(dot(reflDir, sunDir)), 24.0) * 0.25;
-                skyCol += sunCol * sunHalo;
+                reflDir.y = max(reflDir.y, 0.015);
+                half3 sky0 = TT_SkyReflection(reflDir, (half)(0.06 + 0.14 * (1.0 - detailFade)));
+                float skyL = dot(float3(sky0), float3(0.2126, 0.7152, 0.0722));
+                float drabL = dot(_SkyHorizon.rgb, float3(0.2126, 0.7152, 0.0722));
+                float3 skyCol = lerp(float3(sky0), _SkyHorizon.rgb * (skyL / max(drabL, 1e-3)), 0.35);
 
-                float3 col = lerp(body, skyCol, saturate(fres * 1.05));
+                float3 col = lerp(body, skyCol, saturate(fres));
 
-                // Lấp lánh nắng dịu trên gợn sóng.
-                float3 halfVec = normalize(sunDir + viewDir);
-                float nh = saturate(dot(n, halfVec));
-                float glint = pow(nh, 600.0) * 1.8 + pow(nh, 96.0) * 0.18;
-                col += sunCol * glint * detailFade;
+                // Mặt trời/trăng: GGX có trần (không cháy trắng).
+                float spec = TT_WaterSpecular(n, viewDir, sunDir, 0.08 + 0.12 * (1.0 - detailFade));
+                col += sunCol * spec;
 
-                // Bọt đầu sóng rất nhẹ (war-drab).
-                float foamNoise = 0.5 + 0.5 * sin(IN.positionWS.x * 0.43 + IN.positionWS.z * 0.37 + t * 0.9);
-                float foam = smoothstep(0.72, 0.96, IN.crest) * smoothstep(0.35, 0.75, foamNoise) * 0.28 * detailFade;
-                col = lerp(col, _FoamColor.rgb, foam);
+                // Bọt đầu sóng + bọt bờ đảo (đứt quãng theo nhiễu), lit theo ánh sáng tới.
+                float fn = TT_WaterNoiseD(posWS.xz * 0.35 + wdir * t * 0.3).x * 0.6 + TT_WaterNoiseD(posWS.xz * 1.3 - wdir * t * 0.5).x * 0.4;
+                float foam = smoothstep(0.70, 0.95, IN.crest) * smoothstep(0.45, 0.8, fn) * 0.30 * detailFade;
+                float shore = 1.0 - saturate(depthV / 0.8);
+                foam = max(foam, saturate((shore * shore * shore * 1.2 - (1.0 - fn) * 1.25) * 3.0) * 0.7);
+                col = lerp(col, _FoamColor.rgb * lightIn * 0.8, foam);
 
                 // Mặt dưới nước khi lặn tàu ngầm (cửa sổ Snell).
                 if (facing < 0.0)
                 {
                     float up = saturate(-viewDir.y);
                     float snell = smoothstep(0.55, 0.82, up);
-                    float3 underCol = lerp(_DeepColor.rgb * 0.8, _ShallowColor.rgb * 1.1, up);
-                    underCol = lerp(underCol, _SkyHorizon.rgb * 0.85, snell);
+                    float3 underCol = lerp(_DeepColor.rgb * 0.8, _ShallowColor.rgb * 1.1, up) * lightIn;
+                    underCol = lerp(underCol, _SkyHorizon.rgb * 0.85 * lightIn, snell);
                     underCol = MixFog(underCol, IN.fogCoord);
                     return half4(underCol, 0.92);
                 }
 
-                float edgeDist = max(abs(IN.positionWS.x), abs(IN.positionWS.z));
+                float edgeDist = max(abs(posWS.x), abs(posWS.z));
                 float alpha = lerp(0.94, 1.0, smoothstep(120.0, 600.0, dist));
                 alpha = max(alpha, smoothstep(0.0, 200.0, edgeDist));
+                // Mép bờ rất nông: hoà dần vào cát.
+                alpha *= saturate(depthV / 0.08);
 
-                col = MixFog(col, IN.fogCoord);
+                col = TT_FogEnabled() ? TT_ApplyFog((half3)col, posWS) : MixFog(col, IN.fogCoord);
                 return half4(col, alpha);
             }
             ENDHLSL

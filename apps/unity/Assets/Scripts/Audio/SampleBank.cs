@@ -199,6 +199,44 @@ namespace TenTides.Audio
             return entries[picked].Clip;
         }
 
+        /// <summary>
+        /// AUD-OVERHAUL: clip có tên `clipName` (tên tệp không đuôi) trong nhóm, không ngẫu nhiên. Không có thì null.
+        /// </summary>
+        public AudioClip PickNamed(string group, string clipName)
+        {
+            if (string.IsNullOrEmpty(group) || string.IsNullOrEmpty(clipName) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return null;
+            }
+
+            List<SampleVariant> entries = state.Entries;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                SampleVariant v = entries[i];
+                if (v.Clip != null && string.Equals(v.Clip.name, clipName, StringComparison.Ordinal)) return v.Clip;
+            }
+
+            return null;
+        }
+
+        /// <summary>AUD-OVERHAUL: đoạn thứ `index` (theo thứ tự sample_index.json) của nhóm; ngoài khoảng thì đoạn đầu có clip.</summary>
+        public AudioClip PickIndex(string group, int index)
+        {
+            if (string.IsNullOrEmpty(group) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return null;
+            }
+
+            List<SampleVariant> entries = state.Entries;
+            if (index >= 0 && index < entries.Count && entries[index].Clip != null) return entries[index].Clip;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Clip != null) return entries[i].Clip;
+            }
+
+            return null;
+        }
+
         private static bool ContainsId(IReadOnlyList<int> ids, int id)
         {
             for (int i = 0; i < ids.Count; i++)

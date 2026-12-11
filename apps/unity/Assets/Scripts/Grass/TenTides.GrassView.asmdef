@@ -4,7 +4,8 @@
     "references": [
         "TenTides.Map",
         "TenTides.TerrainView",
-        "TenTides.Core"
+        "TenTides.Core",
+        "TenTides.Settings"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

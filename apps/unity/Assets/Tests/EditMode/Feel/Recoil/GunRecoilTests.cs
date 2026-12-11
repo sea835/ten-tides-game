@@ -157,7 +157,8 @@ namespace TenTides.Tests.EditMode.Feel
             foreach ((string cls, string id) in Classes)
             {
                 Measured m = MeasureSingle(cls);
-                Assert.That(m.BackPeakMs, Is.InRange(25f, 45f), $"{id} ({cls}): đỉnh lùi vai {m.BackPeakMs} ms");
+                // Wave L (gun-recoil-vis) cố ý chậm đỉnh của súng nặng tới ~52 ms (đầu nòng đạt đỉnh trên màn hình ở 40–60 ms theo đề): 25–45 → 30–60 ms.
+                Assert.That(m.BackPeakMs, Is.InRange(30f, 60f), $"{id} ({cls}): đỉnh lùi vai {m.BackPeakMs} ms");
             }
         }
 
