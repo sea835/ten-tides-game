@@ -149,7 +149,7 @@ namespace TenTides.Weapons
             psr.shadowCastingMode = ShadowCastingMode.Off;
             psr.receiveShadows = false;
             psr.sortMode = ParticleSystemSortMode.None;
-            psr.maxParticleSize = 2f;
+            psr.maxParticleSize = 1f; // wave M: 2 → 1 (không lớn hơn màn hình)
             if (mode == ParticleSystemRenderMode.Stretch)
             {
                 psr.lengthScale = 1f;

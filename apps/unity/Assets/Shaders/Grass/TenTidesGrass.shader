@@ -4,6 +4,8 @@
 // Wave L (vis-water-grass): mỗi instance là một khóm 1–3 lá (z của đỉnh = chỉ số lá; _ClumpBlades), 2 dạng lá, màu
 // theo mảng nhiễu (xanh/vàng/khô) + chiều cao theo khóm, cong theo cung tròn giữ chiều dài lá (bão rạp gần sát đất,
 // dải giật chạy qua đồng), tối gốc, xuyên sáng khi ngược nắng, nhận bóng mặt trời. Bản C# của phần số: GrassLook.cs.
+// Wave M (vis-wet-terrain): lá thân rộng đầu tròn (không còn gai nhọn), khóm 1–5 lá chụm lại, mép lá mềm bằng dither
+// theo toạ độ ngang lá (IGN), ánh trời lấp mạnh hơn để hoàng hôn/bão không đen, tông vàng bớt cam.
 Shader "TenTides/Grass/Blades"
 {
     Properties
@@ -78,6 +80,7 @@ Shader "TenTides/Grass/Blades"
                 float fade : TEXCOORD3;
                 float t : TEXCOORD4;
                 float fogCoord : TEXCOORD5;
+                float edge : TEXCOORD6;
             };
 
             uint HashU(uint x)
@@ -113,6 +116,9 @@ Shader "TenTides/Grass/Blades"
             #define TT_GRASS_BEND_WIND 1.05
             #define TT_GRASS_BEND_MAX 1.35
             #define TT_GRASS_GROUND_ROOT 0.45
+            #define TT_GRASS_TIP_TAPER 0.78
+            #define TT_GRASS_HALF_WIDTH 0.034
+            #define TT_GRASS_SKY_FILL 1.2
 
             float TT_GrassHash21(float2 p)
             {
@@ -172,8 +178,8 @@ Shader "TenTides/Grass/Blades"
 
                 // Lá thứ b trong khóm (z của đỉnh): lệch quanh tâm khóm, hướng/dáng/chiều cao riêng.
                 uint b = (uint)(IN.positionOS.z + 0.5);
-                uint bid = id * 4u + b;
-                float spread = _ClumpBlades > 1.5 ? 0.075 : 0.0;
+                uint bid = id * 8u + b;
+                float spread = _ClumpBlades > 1.5 ? 0.05 + 0.014 * _ClumpBlades : 0.0;
                 float2 off = (float2(Hash01(bid * 17u + 3u), Hash01(bid * 19u + 5u)) - 0.5) * 2.0 * spread;
                 float2 xzB = xz + off;
                 float gY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvT, 0).r;
@@ -192,10 +198,10 @@ Shader "TenTides/Grass/Blades"
                 float2 perp = float2(-dir.y, dir.x);
                 // Dạng lá: lá rộng ngắn (cỏ lá), lá mảnh dài (cỏ tranh), theo băm của lá.
                 float wide = step(0.72, h3);
-                float halfW = lerp(0.026 + 0.014 * h3, 0.052, wide);
+                float halfW = lerp(TT_GRASS_HALF_WIDTH + 0.016 * h3, 0.064, wide);
 
                 float t = IN.positionOS.y;
-                float width = IN.positionOS.x * 2.0 * halfW * (1.0 - pow(t, lerp(1.25, 2.2, wide)) * 0.92);
+                float width = IN.positionOS.x * 2.0 * halfW * (1.0 - TT_GRASS_TIP_TAPER * pow(t, lerp(2.4, 1.8, wide)));
 
                 // Gió: sóng mượt nhiều lớp + cơn giật chạy theo hướng gió thành dải sóng trên đồng (bão: dải rạp chạy qua).
                 float windT = _Time.y * 1.45;
@@ -246,7 +252,7 @@ Shader "TenTides/Grass/Blades"
                 // Màu: bảng màu cảnh quan (xanh ↔ khô theo mảng lớn, có tông vàng giữa), gốc pha màu đất, ngọn sáng hơn.
                 half3 lush = _LushColor.rgb;
                 half3 dryC = _DryColor.rgb;
-                half3 golden = lerp(lush, dryC, 0.55) * half3(1.12, 1.05, 0.70);
+                half3 golden = lerp(lush, dryC, 0.55) * half3(1.08, 1.04, 0.84);
                 half3 biomeCol = dry < 0.5 ? lerp(lush, golden, dry * 2.0) : lerp(golden, dryC, dry * 2.0 - 1.0);
                 float shade = 0.82 + 0.34 * h2;
                 half3 hueTint = lerp(half3(0.94, 1.03, 0.90), half3(1.10, 1.04, 0.82), smoothstep(0.55, 1.0, h4));
@@ -264,6 +270,7 @@ Shader "TenTides/Grass/Blades"
                 OUT.albedo = bladeCol;
                 OUT.fade = fade;
                 OUT.t = t;
+                OUT.edge = IN.positionOS.x * 2.0;
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
                 return OUT;
             }
@@ -272,7 +279,8 @@ Shader "TenTides/Grass/Blades"
             {
                 // Dither theo mép vòng: IGN (Jimenez 2014) cho mờ dần không lộ ô.
                 float ign = frac(52.9829189 * frac(dot(IN.positionCS.xy, float2(0.06711056, 0.00583715))));
-                clip(IN.fade - ign);
+                // Mép lá mềm: độ phủ giảm dần từ giữa lá ra mép (dither IGN, không cần MSAA), nhân với mờ dần mép vòng.
+                clip(IN.fade * smoothstep(1.02, 0.55, abs(IN.edge)) - ign);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -284,7 +292,10 @@ Shader "TenTides/Grass/Blades"
                 float shadow = lerp(0.30, 1.0, mainLight.shadowAttenuation);
                 // Tối gốc: lá che nhau ở gốc (GrassLook.RootOcclusion), ánh nắng trực tiếp tới gốc cũng ít hơn.
                 float ao = TT_GRASS_ROOT_AO + (1.0 - TT_GRASS_ROOT_AO) * pow(saturate(IN.t), 0.6);
-                float3 lit = IN.albedo * (SampleSH(n) * ao + mainLight.color * (ndl * shadow * (0.55 + 0.45 * ao)));
+                // Ánh trời lấp: nửa theo pháp tuyến lá, nửa theo trời (lá mỏng nhận sáng từ mọi phía), nhân nhẹ để cỏ trong bóng cây,
+                // lúc hoàng hôn và bão không đen kịt (đo: sunset Frontier trước ≈ 4 % độ sáng đất).
+                float3 sky = lerp(SampleSH(n), SampleSH(float3(0.0, 1.0, 0.0)), 0.5) * TT_GRASS_SKY_FILL;
+                float3 lit = IN.albedo * (sky * ao + mainLight.color * (ndl * shadow * (0.55 + 0.45 * ao)));
 
                 // Xuyên sáng khi nhìn ngược nắng (lá mỏng): sắc vàng-lục, mạnh ở ngọn, tắt trong bóng.
                 float back = pow(saturate(dot(V, -mainLight.direction)), 4.0);

@@ -119,6 +119,7 @@ namespace TenTides.EditorTools.Shots.PerfGfx
                     var frameSw = Stopwatch.StartNew();
                     foreach (Entry e in entries) Call(e, e.Update, ".Update", stats, sw, measure, early);
                     foreach (Entry e in entries) Call(e, e.LateUpdate, ".LateUpdate", stats, sw, measure, early);
+                    SyntheticNet(net, stats, sw, measure, early, frame);
                     if (cam != null)
                     {
                         Stat s = Get(stats, "Camera.Render (URP)");
@@ -179,11 +180,46 @@ namespace TenTides.EditorTools.Shots.PerfGfx
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
+        private static Action<IslandState, bool> _patch;
+        private static long _flushSeq;
+
+        /// <summary>
+        /// Phần đường mạng mà Edit mode không tự chạy (wave M perf-gc2): mỗi khung một "gói patch" (NetClient.HandleStateChange cùng mọi
+        /// người nghe OnStateUpdated: RemotePlayers, VehicleWorld, HUD...) và một lần gửi `move` (NetClient.FlushMoveNow). Số liệu theo LẦN GỌI:
+        /// ở build thật patch tới ~20 Hz và `move` 15 Hz, nên chia cho tỉ lệ khung hình để ra B/khung.
+        /// </summary>
+        private static void SyntheticNet(NetClient net, Dictionary<string, Stat> stats, Stopwatch sw, bool measure, bool early, int frame)
+        {
+            if (_patch == null)
+            {
+                MethodInfo mi = typeof(NetClient).GetMethod("HandleStateChange", BindingFlags.Instance | BindingFlags.NonPublic);
+                _patch = (Action<IslandState, bool>)Delegate.CreateDelegate(typeof(Action<IslandState, bool>), net, mi);
+            }
+
+            IslandState state = net.Room?.State;
+            if (state == null) return;
+            Stat sp = Get(stats, "[mỗi lần] NetClient.HandleStateChange (gói patch)");
+            Begin();
+            sw.Restart();
+            _patch(state, false);
+            sw.Stop();
+            Record(sp, End(out long b1), b1, sw.Elapsed.TotalMilliseconds, measure, early);
+
+            Stat sf = Get(stats, "[mỗi lần] NetClient.FlushMoveNow (gửi move)");
+            _flushSeq++;
+            var m = new MoveSample { x = 1.0 + _flushSeq * 0.05, y = 2.0, z = 3.0 + _flushSeq * 0.02, rotY = 0.5, moving = true, gait = 1 };
+            Begin();
+            sw.Restart();
+            net.FlushMoveNow(in m);
+            sw.Stop();
+            Record(sf, End(out long b2), b2, sw.Elapsed.TotalMilliseconds, measure, early);
+        }
+
         private static Recorder _rec;
         private static long _monoBefore;
 
         /// <summary>Bắt đầu đếm cấp phát của luồng chính (cùng cách Is.Not.AllocatingGCMemory của Unity Test Framework).</summary>
-        private static void Begin()
+        public static void Begin()
         {
             if (_rec == null) _rec = Recorder.Get("GC.Alloc");
             _rec.enabled = false;
@@ -193,7 +229,7 @@ namespace TenTides.EditorTools.Shots.PerfGfx
         }
 
         /// <summary>Số lần cấp phát và số byte heap Mono tăng (byte là xấp xỉ: heap Mono tăng theo khối, lần nào GC chạy thì bỏ số âm; Editor không cho tắt GC).</summary>
-        private static int End(out long bytes)
+        public static int End(out long bytes)
         {
             _rec.enabled = false;
             _rec.CollectFromAllThreads();
@@ -352,7 +388,7 @@ namespace TenTides.EditorTools.Shots.PerfGfx
             return null;
         }
 
-        private static LoadedMap LoadMap(string mapId)
+        public static LoadedMap LoadMap(string mapId)
         {
             var loader = Object.FindFirstObjectByType<RoomMapLoader>();
             var options = (MapVisualOptions)typeof(RoomMapLoader)
@@ -370,7 +406,7 @@ namespace TenTides.EditorTools.Shots.PerfGfx
             return map;
         }
 
-        private static Vector3 BasePos(LoadedMap map)
+        public static Vector3 BasePos(LoadedMap map)
         {
             BasePlacement b = map.Placements != null && map.Placements.bases != null ? map.Placements.bases.blue : null;
             var p = b != null ? new Vector3(-b.x, 0f, b.z) : Vector3.zero;
@@ -440,8 +476,18 @@ namespace TenTides.EditorTools.Shots.PerfGfx
             {
                 s.feed.items.Add(new KillState { killer = "p" + (i + 1), victim = "p" + (i + 2), weapon = "m416", headshot = i % 2 == 0, n = (uint)(i + 1) });
             }
+            string[] kinds = { "tank", "tank", "jeep", "rhib", "mortar", "hmg_nest" };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                double vx = -basePos.x + 8.0 + i * 6.0;
+                double vz = basePos.z + 12.0;
+                float vy = map.Terrain != null ? map.Terrain.SampleHeight(new Vector3((float)-vx, 0f, (float)vz)) + map.Terrain.transform.position.y : basePos.y;
+                s.vehicles.Add("v" + i, new VehicleState { kind = kinds[i], x = vx, y = vy, z = vz, rotY = i * 0.7, turret = i * 0.3, hp = 400, team = i % 2 == 0 ? "blue" : "red", moving = i < 3 });
+            }
             ser.Decoder.State = s;
             typeof(Room<IslandState>).GetField("Serializer", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(room, ser);
+            // Kết nối "mở" giả: IsConnected = true, gói gửi đi rơi vào hố (để NetClient.Update/FlushMove chạy đường gửi thật).
+            room.Connection = new Connection("ws://127.0.0.1:9", null) { IsOpen = true, Transmit = _ => System.Threading.Tasks.Task.CompletedTask };
             SetField(net, "_room", room);
             PropertyInfo pid = typeof(NetClient).GetProperty("MyPlayerId");
             pid.SetValue(net, "p0");

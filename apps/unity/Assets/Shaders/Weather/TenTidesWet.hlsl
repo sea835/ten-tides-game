@@ -35,7 +35,7 @@ SAMPLER(sampler_TT_RainOcclusion);
 #define TT_PUDDLE_CELL 8.0
 #define TT_PUDDLE_DETAIL 2.9
 #define TT_PUDDLE_THRESHOLD_LOW 0.78
-#define TT_PUDDLE_THRESHOLD_FULL 0.56
+#define TT_PUDDLE_THRESHOLD_FULL 0.59
 #define TT_PUDDLE_EDGE 0.12
 #define TT_PUDDLE_SMOOTHNESS 0.95
 #define TT_PUDDLE_DARKEN 0.45
@@ -44,6 +44,11 @@ SAMPLER(sampler_TT_RainOcclusion);
 #define TT_PUDDLE_MAIN_WEIGHT 0.3
 #define TT_PUDDLE_RIM 0.05
 #define TT_WET_SMOOTH_MAX 0.5
+// Đất/lớp phủ ướt (khớp WetnessMath: DarkenBase/DarkenPorous/WetSmoothness).
+#define TT_WET_DARKEN_BASE 0.24
+#define TT_WET_DARKEN_POROUS 0.08
+#define TT_WET_SMOOTHNESS 0.50
+#define TT_WET_OCCLUSION 0.20
 #define TT_SKY_BOUND 1.6
 #define TT_OCC_JITTER 0.45
 

@@ -1,7 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../Shared/Resources/TacticalUi.uss" />
     <Style src="SettingsMenu.uss" /><ui:Template name="GeneralTab" src="GeneralTab.uxml" />
     <ui:VisualElement name="settings-overlay" class="st-overlay" picking-mode="Ignore">
-        <ui:VisualElement name="settings-modal" class="st-modal">
+        <ui:VisualElement name="settings-modal" class="st-modal tt-frame tt-accent">
             <!-- Header -->
             <ui:VisualElement class="st-header">
                 <ui:VisualElement class="st-accent-bar" />

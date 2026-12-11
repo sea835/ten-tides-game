@@ -105,10 +105,51 @@ namespace TenTides.Map
             return veg;
         }
 
+        /// <summary>Lớp vẽ của mọi lô (RenderParams.layer mặc định 0 = Default).</summary>
+        public const int DrawLayer = 0;
+        /// <summary>Số byte ma trận mỗi instance đẩy lên bộ đệm vòng GPU (Matrix4x4 = 16 float).</summary>
+        public const int BytesPerInstance = 64;
+
+        /// <summary>Tổng số lần Submit thực sự vẽ (đã qua bộ lọc camera) từ lúc khởi động; dùng cho probe/test.</summary>
+        public static int SubmitCount { get; private set; }
+        /// <summary>Số lần bỏ qua camera không thấy lớp Default (ViewModelCamera, camera xem trước…).</summary>
+        public static int SkippedCameraCount { get; private set; }
+        /// <summary>Số instance đã gửi cho camera vừa vẽ gần nhất (nhân 64 B = byte ma trận mỗi camera mỗi khung).</summary>
+        public int InstancesLastCamera { get; private set; }
+        /// <summary>Tổng instance gửi trong khung hiện tại (mọi camera), tự về 0 khi sang khung mới.</summary>
+        public int InstancesThisFrame => _frameStamp == Time.frameCount ? _frameInstances : 0;
+        private int _frameStamp = -1;
+        private int _frameInstances;
+
+        /// <summary>
+        /// Camera có vẽ lớp Default không. ViewModelCamera (chỉ lớp súng), camera xem trước/phản chiếu thì không cần ma trận cây:
+        /// trước đây mỗi camera đó vẫn nhận ~72 KB ma trận mỗi khung qua bộ đệm vòng GPU (Alamein: 1124 instance × 64 B).
+        /// </summary>
+        public static bool CameraSeesVegetation(Camera camera)
+        {
+            if (camera == null) return false;
+            if (camera.cameraType == CameraType.Preview || camera.cameraType == CameraType.Reflection) return false;
+            return (camera.cullingMask & (1 << DrawLayer)) != 0;
+        }
+
+        /// <summary>Vẽ các lô trong tầm camera, chỉ khi camera thấy lớp Default (xem <see cref="CameraSeesVegetation"/>).</summary>
+        public void Submit(Camera camera)
+        {
+            if (!CameraSeesVegetation(camera))
+            {
+                SkippedCameraCount++;
+                VisibleBatchesLastCamera = 0;
+                InstancesLastCamera = 0;
+                return;
+            }
+            Submit(camera.transform.position);
+        }
+
         /// <summary>Vẽ các lô trong tầm camera. Gọi từ RenderPipelineManager.beginCameraRendering (cũng chạy ở Edit mode).</summary>
         public void Submit(Vector3 camera)
         {
             int visible = 0;
+            int instances = 0;
             for (int i = 0; i < _batches.Count; i++)
             {
                 Batch b = _batches[i];
@@ -117,8 +158,18 @@ namespace TenTides.Map
                 if (b.MinDistance > 0f && dist + b.Radius <= b.MinDistance) continue;
                 Graphics.RenderMeshInstanced(b.Params, b.Mesh, 0, b.Matrices, b.Matrices.Length);
                 visible++;
+                instances += b.Matrices.Length;
             }
             VisibleBatchesLastCamera = visible;
+            InstancesLastCamera = instances;
+            SubmitCount++;
+            int frame = Time.frameCount;
+            if (_frameStamp != frame)
+            {
+                _frameStamp = frame;
+                _frameInstances = 0;
+            }
+            _frameInstances += instances;
         }
 
         public void Dispose()
@@ -141,7 +192,7 @@ namespace TenTides.Map
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
             if (camera.cameraType == CameraType.Preview) return;
-            Submit(camera.transform.position);
+            Submit(camera);
         }
 
         // ---------- Cây ----------
@@ -352,15 +403,15 @@ namespace TenTides.Map
             {
                 case "tire":
                     mesh = VegetationMeshes.Tire();
-                    mat = Mat(c, "VegTire", Srgb("#1f1d1b"), 0.05f, 0f, 1f);
+                    mat = Mat(c, "VegTire", Srgb("#1f1d1b"), 0.05f, 0f, 1f, unityConvertsColour: true);
                     break;
                 case "jerrycan":
                     mesh = VegetationMeshes.Jerrycan();
-                    mat = Mat(c, "VegJerrycan", Srgb("#6b4a2e"), 0.08f, 0f, 1f);
+                    mat = Mat(c, "VegJerrycan", Srgb("#6b4a2e"), 0.08f, 0f, 1f, unityConvertsColour: true);
                     break;
                 default:
                     mesh = VegetationMeshes.AmmoBox();
-                    mat = Mat(c, "VegAmmoBox", Srgb("#5c6240"), 0.08f, 0f, 1f);
+                    mat = Mat(c, "VegAmmoBox", Srgb("#5c6240"), 0.08f, 0f, 1f, unityConvertsColour: true);
                     break;
             }
             c.Loaded.TrackAsset(mesh);
@@ -424,14 +475,19 @@ namespace TenTides.Map
             m.SetFloat("_BumpScale", bumpScale);
         }
 
-        private static Material Mat(Ctx c, string name, Color colour, float variation, float wind, float windSpeed)
+        /// <summary>
+        /// unityConvertsColour: Material.SetColor trên thuộc tính Color (không HDR) đã tự đổi sRGB → tuyến tính ở không gian Linear,
+        /// nên đồ vặt phải truyền thẳng màu sRGB. Truyền .linear thêm lần nữa (ToShaderColour) làm màu bị bình phương: lốp #1f1d1b
+        /// thành đen tuyệt đối (0,0,0), hộp đạn #5c6240 thành (17,17,1). Cây/cỏ giữ đường cũ vì màu của chúng đã chỉnh bằng mắt theo đó.
+        /// </summary>
+        private static Material Mat(Ctx c, string name, Color colour, float variation, float wind, float windSpeed, bool unityConvertsColour = false)
         {
             var m = new Material(c.Shader)
             {
                 name = name,
                 enableInstancing = true,
             };
-            m.SetColor("_BaseColor", ToShaderColour(colour));
+            m.SetColor("_BaseColor", unityConvertsColour ? colour : ToShaderColour(colour));
             m.SetFloat("_Variation", variation);
             m.SetFloat("_WindStrength", wind);
             m.SetFloat("_WindSpeed", windSpeed);

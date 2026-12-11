@@ -6,7 +6,8 @@
         "TenTides.Core",
         "TenTides.AccountView",
         "TenTides.Net",
-        "ColyseusSDK"
+        "ColyseusSDK",
+        "TenTides.UI.Frame"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

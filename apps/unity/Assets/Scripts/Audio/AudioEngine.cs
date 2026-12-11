@@ -468,6 +468,7 @@ namespace TenTides.Audio
                 }
             }
 
+            SelfGunTick(now); // AUD-P0-FIX (AudioEngine.SelfGun.cs): trả nguồn kênh riêng súng mình
             OvTickVoices(now, dt); // AUD-OVERHAUL (AudioEngine.Overhaul.cs): thu hồi voice dưới −50 dBFS
             FixTickVoices(now, dt); // AUD-FIX (AudioEngine.Voices.cs): mờ dần voice bị thay trong chuỗi cùng nguồn
             UpdateMixerSnapshot(now);
@@ -1322,6 +1323,7 @@ namespace TenTides.Audio
 
             double now = Clock();
             VoicePriority prio = priority ?? VoiceLimiter.DefaultPriority(bus, dist);
+            if (SelfGunTryPlay(clip, gain, pan, cutoff, pitch, delay, bus, prio, now)) return true; // AUD-P0-FIX (AudioEngine.SelfGun.cs): súng mình ở kênh riêng
             if (!MixAdmit(bus, dist, ref prio, ref volume, ref gain, now, delay)) return true; // AUD-MIX (AudioEngine.Mix.cs)
             if (!OvAdmit(clip, bus, prio, gain, now)) return true; // AUD-OVERHAUL (AudioEngine.Overhaul.cs): ngưỡng nghe + ngân sách nhóm
             Admission admission = Voices.Admit(prio, gain, now);
@@ -1763,6 +1765,8 @@ namespace TenTides.Audio
                 _loopPool.Add(new PooledLoopSlot(src, lp, itd));
             }
 
+            SelfGunBuild(); // AUD-P0-FIX (AudioEngine.SelfGun.cs): 14 nguồn cố định cho súng mình
+
             var uiGo = new GameObject("Voice_UI");
             uiGo.transform.SetParent(transform, false);
             _uiSource = uiGo.AddComponent<AudioSource>();
@@ -1800,6 +1804,7 @@ namespace TenTides.Audio
 
         private void DestroyPooledObjects()
         {
+            SelfGunDestroy(); // AUD-P0-FIX
             for (int i = 0; i < _pool.Count; i++)
             {
                 if (_pool[i].Source != null)

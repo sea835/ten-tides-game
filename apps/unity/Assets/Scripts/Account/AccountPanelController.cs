@@ -7,6 +7,7 @@ using TenTides.Account.Meta;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
 using TenTides.Localization;
+using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -92,6 +93,7 @@ namespace TenTides.Account
                 if (e.target == _overlay) Close();
             });
 
+            TacticalUi.Apply(_overlay);
             _overlay.style.display = DisplayStyle.None;
             _session.Changed += Render;
             SetRegisterMode(false);

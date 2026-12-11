@@ -69,7 +69,8 @@ namespace TenTides.Tests.EditMode.Fx
             Assert.AreEqual(ParticleSystemRenderMode.Billboard, psr.renderMode, what + " renderMode");
             Assert.AreEqual(4, ps.textureSheetAnimation.numTilesX, what + " tsa X");
             Assert.AreEqual(4, ps.textureSheetAnimation.numTilesY, what + " tsa Y");
-            Assert.AreEqual(4f, psr.maxParticleSize, what + " maxParticleSize");
+            // FX-BLACK-FIX (wave M): 4 → 1 (bằng màn hình); khói sát camera mờ dần bằng _CameraFading.
+            Assert.AreEqual(1f, psr.maxParticleSize, what + " maxParticleSize");
             Assert.IsFalse(ps.emission.enabled, what + " emission tắt");
             Assert.AreEqual(ParticleSystemSimulationSpace.Local, ps.main.simulationSpace, what + " simulationSpace");
             Assert.AreEqual(ShadowCastingMode.Off, psr.shadowCastingMode, what + " shadowCastingMode");

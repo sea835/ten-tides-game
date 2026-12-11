@@ -91,8 +91,8 @@ namespace TenTides.Tests.WaterGrass
         [Test]
         public void WetSurface_OutsidePuddle_OnlyMildGloss()
         {
-            Assert.That(WetnessMath.Smoothness(1f, 0.2f), Is.LessThanOrEqualTo(0.72f), "đường ướt không thành gương");
-            Assert.That(WetnessMath.Smoothness(1f, 0.2f), Is.GreaterThan(0.5f), "nhưng vẫn bóng hơn lúc khô");
+            Assert.That(WetnessMath.Smoothness(1f, 0.2f), Is.LessThanOrEqualTo(0.55f), "đường ướt không thành gương"); // wave M: trần 0,72 → 0,50
+            Assert.That(WetnessMath.Smoothness(1f, 0.2f), Is.GreaterThan(0.4f), "nhưng vẫn bóng hơn lúc khô"); // wave M: WetSmoothness 0,72 → 0,50
             Assert.That(PuddleMath.WetSmoothMax, Is.InRange(0.45f, 0.65f));
             Assert.That(WetnessMath.Darkening(1f, 0.2f, 0f), Is.LessThan(0.75f), "ướt thì tối màu");
         }

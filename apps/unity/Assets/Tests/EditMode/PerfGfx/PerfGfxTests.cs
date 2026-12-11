@@ -89,7 +89,7 @@ namespace TenTides.Tests.PerfGfx
         }
 
         [Test]
-        public void Fog_DuskColorIsLessSaturated_DayAndNightUntouched()
+        public void Fog_DuskColorIsLessSaturated_DayUntouched_NightNeutralized()
         {
             FogSettings dusk = FogAt(0.79, "sunny", out AtmosphereSnapshot sd);
             Assert.That(Chroma(dusk.FogColor), Is.LessThan(Chroma(sd.FogColor) * 0.75f), "sương hoàng hôn bớt cam đục");
@@ -97,7 +97,9 @@ namespace TenTides.Tests.PerfGfx
             FogSettings noon = FogAt(0.45, "sunny", out AtmosphereSnapshot sn);
             Assert.That(noon.FogColor, Is.EqualTo(sn.FogColor));
             FogSettings night = FogAt(0.92, "sunny", out AtmosphereSnapshot sx);
-            Assert.That(night.FogColor, Is.EqualTo(sx.FogColor));
+            // Wave M vis-wet-terrain: sương đêm nay được NightTone kéo về xám (đêm xanh lam bóng như ngập), giữ độ sáng.
+            Assert.That(Chroma(night.FogColor), Is.LessThan(Chroma(sx.FogColor) * 0.6f), "sương đêm bớt xanh lam");
+            Assert.That(Lum(night.FogColor), Is.EqualTo(Lum(sx.FogColor)).Within(0.02f), "đêm giữ độ sáng");
         }
 
         [Test]
@@ -254,7 +256,8 @@ namespace TenTides.Tests.PerfGfx
                 int steps = 0;
                 while (it.MoveNext() && steps < 100) steps++;
                 Assert.That(MapPrewarm.LastRenders, Is.EqualTo(pts.Count * MapPrewarm.Directions));
-                Assert.That(MapPrewarm.LastGallery, Is.EqualTo(lib.prewarm.Count(m => m != null)));
+                // Wave M perf-gc2: bàn mẫu có thêm vật liệu tạm của shader giữa trận (MapPrewarm.BuildExtraMaterials), nên cộng LastExtraMaterials.
+                Assert.That(MapPrewarm.LastGallery, Is.EqualTo(lib.prewarm.Count(m => m != null) + MapPrewarm.LastExtraMaterials));
                 Assert.That(steps, Is.EqualTo(MapPrewarm.LastRenders + MapPrewarm.SettleFrames + 1), "mỗi bước một khung");
                 Assert.That(GameObject.Find("MapPrewarmCamera"), Is.Null, "dọn camera tạm");
                 Assert.That(GameObject.Find("MapPrewarmGallery"), Is.Null, "dọn bàn mẫu");

@@ -384,7 +384,7 @@ namespace TenTides.VehiclesView
                 }
 
                 _builder.ApplyWreckAndTeam(e.Visuals, wreck, v.team);
-                VehicleModelBuilder.UpdateRiders(e.Visuals, v, wreck, e.LocalHideGunner, e.LocalSeat);
+                UpdateRidersNoAlloc(e.Visuals, v, wreck, e.LocalHideGunner, e.LocalSeat);
 
                 if (e.Rig != null)
                 {
@@ -419,6 +419,44 @@ namespace TenTides.VehiclesView
             }
 
             fxPool?.Step((float)nowSec, map.World);
+        }
+
+        /// <summary>Khoá ghế "0".."15" dựng sẵn: VehicleUtils.GetOccupant gọi seatIndex.ToString() (cấp phát chuỗi) mỗi ghế mỗi khung.</summary>
+        private static readonly string[] SeatKeys =
+        {
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+        };
+
+        /// <summary>
+        /// Cùng hành vi VehicleModelBuilder.UpdateRiders (ghế có người và không bị ẩn thì bật, còn lại tắt) nhưng tra người ngồi bằng
+        /// khoá chuỗi dựng sẵn nên không cấp phát. (wave M perf-gc2: jeep/thuyền 3–4 lần cấp phát mỗi khung.)
+        /// </summary>
+        private static void UpdateRidersNoAlloc(VehicleVisualRefs refs, VehicleState v, bool wreck, bool hideLocalGunner, int localSeat)
+        {
+            if (refs == null || refs.RiderSlots.Count == 0 || v == null) return;
+            for (int i = 0; i < refs.RiderSlots.Count; i++)
+            {
+                GameObject go = refs.RiderSlots[i].Root;
+                if (go == null) continue;
+                bool occupied = !wreck && !string.IsNullOrEmpty(OccupantOf(v, i));
+                bool visible = occupied && !(hideLocalGunner && i == localSeat);
+                if (go.activeSelf != visible)
+                {
+                    go.SetActive(visible);
+                }
+            }
+        }
+
+        /// <summary>Mã người ngồi ghế seatIndex (ghế 0 là lái xe); rỗng nếu trống. Giống VehicleUtils.GetOccupant, không cấp phát.</summary>
+        public static string OccupantOf(VehicleState v, int seatIndex)
+        {
+            if (v == null) return "";
+            if (seatIndex == 0) return v.driver ?? "";
+            if (v.seats != null && v.seats.TryGetValue(seatIndex < SeatKeys.Length ? SeatKeys[seatIndex] : seatIndex.ToString(), out string id))
+            {
+                return id ?? "";
+            }
+            return "";
         }
 
         private static void UpdateSurfaceTilt(

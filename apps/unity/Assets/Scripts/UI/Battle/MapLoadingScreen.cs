@@ -112,6 +112,7 @@ namespace TenTides.UI.Battle
             _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panelSettings.match = 0.5f;
             _panelSettings.sortingOrder = 300;
+            TacticalUi.EnsureTheme(_panelSettings);
             _doc.panelSettings = _panelSettings;
 
             _font = Font.CreateDynamicFontFromOSFont(new[] { "Helvetica Neue", "Arial", "Segoe UI", "Liberation Sans", "DejaVu Sans" }, 14);
@@ -126,7 +127,10 @@ namespace TenTides.UI.Battle
             _root.style.display = DisplayStyle.None;
         }
 
-        /// <summary>Dựng cây phần tử của màn tải (tách riêng để công cụ chụp ảnh dùng lại).</summary>
+        /// <summary>
+        /// Dựng cây phần tử của màn tải (tách riêng để công cụ chụp ảnh dùng lại). Kiểu tactical như HUD: nền tối, khung vát viền 1 px,
+        /// thanh tiến độ vuông màu --tt-accent, số phần trăm lớn, hàng phím tắt Tab / B / Esc.
+        /// </summary>
         public static VisualElement Build(Font font)
         {
             var root = new VisualElement { name = "load-root" };
@@ -138,74 +142,99 @@ namespace TenTides.UI.Battle
             root.style.bottom = 0f;
             root.style.alignItems = Align.Center;
             root.style.justifyContent = Justify.Center;
-            root.style.backgroundColor = new Color(0.027f, 0.043f, 0.063f, 0.97f);
+            root.style.backgroundColor = new Color(0.035f, 0.047f, 0.059f, 0.98f);
             if (font != null)
             {
                 root.style.unityFontDefinition = new StyleFontDefinition(font);
             }
 
+            var accent = new Color(0.933f, 0.722f, 0.322f, 1f);
+            var text = new Color(0.933f, 0.941f, 0.918f, 1f);
+            var dim = new Color(0.588f, 0.612f, 0.588f, 1f);
+
             var title = new Label("TEN TIDES");
             title.pickingMode = PickingMode.Ignore;
-            title.style.fontSize = 44f;
+            title.AddToClassList("tt-notranslate");
+            title.style.fontSize = 56f;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.letterSpacing = 8f;
-            title.style.color = new Color(0.953f, 0.945f, 0.918f, 1f);
+            title.style.letterSpacing = 14f;
+            title.style.color = text;
             root.Add(title);
 
             var map = new Label(string.Empty) { name = "load-map" };
             map.pickingMode = PickingMode.Ignore;
-            map.style.marginTop = 6f;
-            map.style.fontSize = 15f;
-            map.style.color = new Color(0.953f, 0.945f, 0.918f, 0.6f);
+            map.style.marginTop = 8f;
+            map.style.fontSize = 14f;
+            map.style.letterSpacing = 3f;
+            map.style.color = accent;
             root.Add(map);
+
+            var card = new VisualElement { name = "load-card" };
+            card.pickingMode = PickingMode.Ignore;
+            card.AddToClassList(FramePainter.ClassName);
+            card.AddToClassList("tt-accent");
+            card.style.marginTop = 30f;
+            card.style.width = 640f;
+            card.style.paddingLeft = 28f;
+            card.style.paddingRight = 28f;
+            card.style.paddingTop = 20f;
+            card.style.paddingBottom = 22f;
+            root.Add(card);
+
+            var row = new VisualElement();
+            row.pickingMode = PickingMode.Ignore;
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.SpaceBetween;
+            row.style.alignItems = Align.FlexEnd;
+            var stage = new Label(Loc.Tr("Đang chuẩn bị trận…")) { name = "load-stage" };
+            stage.pickingMode = PickingMode.Ignore;
+            stage.style.fontSize = 14f;
+            stage.style.letterSpacing = 1f;
+            stage.style.flexShrink = 1f;
+            stage.style.color = text;
+            var pct = new Label("0%") { name = "load-percent" };
+            pct.pickingMode = PickingMode.Ignore;
+            pct.AddToClassList("tt-notranslate");
+            pct.style.fontSize = 34f;
+            pct.style.unityFontStyleAndWeight = FontStyle.Bold;
+            pct.style.color = accent;
+            row.Add(stage);
+            row.Add(pct);
+            card.Add(row);
 
             var track = new VisualElement { name = "load-bar-track" };
             track.pickingMode = PickingMode.Ignore;
-            track.style.marginTop = 34f;
-            track.style.width = 520f;
-            track.style.height = 8f;
+            track.style.marginTop = 12f;
+            track.style.height = 10f;
             track.style.backgroundColor = new Color(1f, 1f, 1f, 0.10f);
-            track.style.borderTopLeftRadius = 4f;
-            track.style.borderTopRightRadius = 4f;
-            track.style.borderBottomLeftRadius = 4f;
-            track.style.borderBottomRightRadius = 4f;
             var fill = new VisualElement { name = "load-bar-fill" };
             fill.pickingMode = PickingMode.Ignore;
             fill.style.height = Length.Percent(100f);
             fill.style.width = Length.Percent(0f);
-            fill.style.backgroundColor = new Color(0.62f, 0.91f, 0.44f, 1f);
-            fill.style.borderTopLeftRadius = 4f;
-            fill.style.borderTopRightRadius = 4f;
-            fill.style.borderBottomLeftRadius = 4f;
-            fill.style.borderBottomRightRadius = 4f;
+            fill.style.backgroundColor = accent;
             track.Add(fill);
-            root.Add(track);
-
-            var row = new VisualElement();
-            row.pickingMode = PickingMode.Ignore;
-            row.style.width = 520f;
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.justifyContent = Justify.SpaceBetween;
-            row.style.marginTop = 10f;
-            var stage = new Label(Loc.Tr("Đang chuẩn bị trận…")) { name = "load-stage" };
-            stage.pickingMode = PickingMode.Ignore;
-            stage.style.fontSize = 16f;
-            stage.style.color = new Color(0.953f, 0.945f, 0.918f, 0.9f);
-            var pct = new Label("0%") { name = "load-percent" };
-            pct.pickingMode = PickingMode.Ignore;
-            pct.style.fontSize = 16f;
-            pct.style.unityFontStyleAndWeight = FontStyle.Bold;
-            pct.style.color = new Color(0.62f, 0.91f, 0.44f, 1f);
-            row.Add(stage);
-            row.Add(pct);
-            root.Add(row);
+            card.Add(track);
 
             var hint = new Label(Loc.Tr("Lần đầu vào bản đồ có thể mất vài giây để dựng địa hình và nạp shader."));
             hint.pickingMode = PickingMode.Ignore;
-            hint.style.marginTop = 26f;
-            hint.style.fontSize = 13f;
-            hint.style.color = new Color(0.953f, 0.945f, 0.918f, 0.45f);
-            root.Add(hint);
+            hint.style.marginTop = 14f;
+            hint.style.fontSize = 12f;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.style.color = dim;
+            card.Add(hint);
+
+            // Phím tắt trong trận (có thật: Tab bảng điểm, B cửa hàng, Esc tạm dừng/cài đặt).
+            var keys = new VisualElement { name = "load-keys" };
+            keys.pickingMode = PickingMode.Ignore;
+            keys.style.flexDirection = FlexDirection.Row;
+            keys.style.marginTop = 26f;
+            keys.Add(TacticalUi.KeyHint("TAB", Loc.Tr("Bảng điểm")));
+            keys.Add(TacticalUi.KeyHint("B", Loc.Tr("Cửa hàng")));
+            keys.Add(TacticalUi.KeyHint("ESC", Loc.Tr("Cài đặt")));
+            root.Add(keys);
+
+            // Bảng kiểu chung phải gắn vào gốc trước khi khung vát đọc biến --tt-*.
+            TacticalUi.Apply(root);
             return root;
         }
 

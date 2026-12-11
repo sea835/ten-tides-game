@@ -28,6 +28,9 @@ namespace TenTides.VFX.Editor
         public const string GlowTex = TexDir + "/cfx_glow.png";
         public const string TracerTex = TexDir + "/cfx_tracer.png";
         public const string SparkTex = TexDir + "/cfx_spark.png";
+        /// <summary>Mờ khi khói lớn sát camera (m): 0 ở 0,8 m, đầy ở 3 m. Trùng <c>SmokeLitGenerator.BigSmokeCameraNear/Far</c> (có test đối chiếu).</summary>
+        public const float BigSmokeCameraNear = 0.8f;
+        public const float BigSmokeCameraFar = 3.0f;
         public const string ViewmodelFlashTex = "Assets/Materials/Fx/Fx_MuzzleFlash.png";
         private const string FireTex = "Assets/Textures/Fx/fx_fire_flipbook.png";
         private const string RingTex = "Assets/Textures/Fx/fx_shockwave_ring.png";
@@ -69,7 +72,7 @@ namespace TenTides.VFX.Editor
             var ring = AssetDatabase.LoadAssetAtPath<Texture2D>(RingTex);
 
             // Khói lit: alpha thường (không premultiply), soft particles, mờ khi sát camera, nhận nắng + bóng.
-            ParticleMat("Mat_Cfx_SmokeLit", LitP, smoke, Color.white, additive: false, soft: 1.2f, camFade: new Vector2(0.25f, 0.9f), normal: smokeN);
+            ParticleMat("Mat_Cfx_SmokeLit", LitP, smoke, Color.white, additive: false, soft: 1.2f, camFade: new Vector2(BigSmokeCameraNear, BigSmokeCameraFar), normal: smokeN);
             ParticleMat("Mat_Cfx_SmokeNear", LitP, smoke, Color.white, additive: false, soft: 0.35f, camFade: new Vector2(0.12f, 0.45f), normal: smokeN);
             ParticleMat("Mat_Cfx_Fire", UnlitP, fire, new Color(2.6f, 1.75f, 1.05f, 1f), additive: true, soft: 0.6f, camFade: Vector2.zero, flipbook: true);
             ParticleMat("Mat_Cfx_FlashWorld", UnlitP, flash, new Color(3.2f, 2.3f, 1.4f, 1f), additive: true, soft: 0.08f, camFade: Vector2.zero);

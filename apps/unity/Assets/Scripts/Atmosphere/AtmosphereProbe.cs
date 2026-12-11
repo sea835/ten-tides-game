@@ -51,6 +51,12 @@ namespace TenTides.AtmosphereView
                 groundFill += nightFloor * 0.85f;
             }
 
+            // Wave M vis-wet-terrain: đêm/bão trung hoà màu xanh lam của ánh trời (NightTone), giữ độ sáng.
+            float neutral = NightTone.Amount(in s);
+            skyTop = NightTone.Neutralize(skyTop, neutral);
+            horizonFill = NightTone.Neutralize(horizonFill, neutral);
+            groundFill = NightTone.Neutralize(groundFill, neutral);
+
             sh.AddDirectionalLight(Vector3.up, skyTop, TopWeight);
             for (int i = 0; i < HorizonDirs.Length; i++)
             {

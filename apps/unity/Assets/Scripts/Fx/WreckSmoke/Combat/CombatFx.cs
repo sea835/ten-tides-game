@@ -13,17 +13,26 @@ namespace TenTides.WreckSmoke
     public sealed class CombatFx : MonoBehaviour
     {
         public const int MaxFlash = 32;
-        public const int MaxFire = 320;
-        public const int MaxSmoke = 640;
-        public const int MaxDust = 384;
+        public const int MaxFire = 256;
+        public const int MaxSmoke = 384;
+        public const int MaxDust = 256;
         public const int MaxRing = 16;
-        public const int MaxSparks = 768;
-        public const int MaxDebris = 320;
-        public const int MaxWreckFire = 384;
-        public const int MaxColumn = 640;
-        public const int MaxEmbers = 256;
+        public const int MaxSparks = 512;
+        public const int MaxDebris = 192;
+        public const int MaxWreckFire = 256;
+        public const int MaxColumn = 320;
+        public const int MaxEmbers = 192;
         public const int MaxLights = 4;
         public const int TotalMaxParticles = MaxFlash + MaxFire + MaxSmoke + MaxDust + MaxRing + MaxSparks + MaxDebris + MaxWreckFire + MaxColumn + MaxEmbers;
+        /// <summary>
+        /// Cạnh tối đa (m) của một hạt sau khi nhân đường cong kích thước theo đời hạt. Đo trong trận: hạt khói/vòng sóng của đạn pháo lên tới 26 m
+        /// (RingRadius 13 × 2) và chớp lõi 20,3 m, phủ cả màn hình khi đứng gần (FX-BLACK-FIX, mục D).
+        /// </summary>
+        public const float MaxParticleMeters = 20f;
+        /// <summary>Đỉnh đường cong kích thước (nhân với startSize) của từng hệ; dùng cho <see cref="CapSize"/>.</summary>
+        public const float FlashPeak = 1.2f, FirePeak = 1.2f, SmokePeak = 2.7f, DustPeak = 2.3f, RingPeak = 1f, WreckFirePeak = 1f, ColumnPeak = 4.2f;
+        /// <summary>Ngưỡng (90% MaxColumn) mà xác cháy ngừng thêm cụm khói mới.</summary>
+        public const int ColumnSoftCap = MaxColumn * 9 / 10;
         public const float DedupeMeters = 1.2f;
         public const float DedupeSec = 0.15f;
 
@@ -174,7 +183,7 @@ namespace TenTides.WreckSmoke
             });
             _ring = CombatFxBuild.Make(t, new CombatFxBuild.Spec
             {
-                Name = "Cfx_GroundRing", Mat = ring, Max = MaxRing, Mode = ParticleSystemRenderMode.HorizontalBillboard, Sort = false, Lit = true, MaxScreenSize = 40f,
+                Name = "Cfx_GroundRing", Mat = ring, Max = MaxRing, Mode = ParticleSystemRenderMode.HorizontalBillboard, Sort = false, Lit = true, MaxScreenSize = 1.5f,
                 Size = CombatFxBuild.Curve(0f, 0.12f, 0.35f, 0.8f, 1f, 1f), Color = CombatFxBuild.Fade(0.9f, 0f, 0.55f, 0.4f, 0f, 1f),
             });
             _sparks = CombatFxBuild.Make(t, new CombatFxBuild.Spec
@@ -244,6 +253,9 @@ namespace TenTides.WreckSmoke
             }
         }
 
+        /// <summary>startSize sao cho startSize × đỉnh đường cong ≤ <see cref="MaxParticleMeters"/>.</summary>
+        public static float CapSize(float startSize, float curvePeak) => Mathf.Min(startSize, MaxParticleMeters / Mathf.Max(0.01f, curvePeak));
+
         private float R()
         {
             _rng ^= _rng << 13;
@@ -307,7 +319,7 @@ namespace TenTides.WreckSmoke
                 d.y = Mathf.Abs(d.y) * 0.8f + 0.1f;
                 _ep.position = core + d * (R0 * 0.25f);
                 _ep.velocity = d.normalized * (R0 * R(3f, 5f)) + Vector3.up * R(0.5f, 2f);
-                _ep.startSize = R0 * R(0.85f, 1.3f);
+                _ep.startSize = CapSize(R0 * R(0.85f, 1.3f), FirePeak);
                 _ep.startLifetime = R(0.35f, 0.7f);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = Color.white;
@@ -325,7 +337,7 @@ namespace TenTides.WreckSmoke
                 float shade = p.SmokeShade * R(0.7f, 1.35f);
                 _ep.position = core + d * (R0 * 0.55f);
                 _ep.velocity = new Vector3(d.x * R0 * R(0.6f, 1.6f), R(1.2f, 3.4f) * (0.7f + R0 * 0.18f), d.z * R0 * R(0.6f, 1.6f));
-                _ep.startSize = R0 * R(0.9f, 1.4f);
+                _ep.startSize = CapSize(R0 * R(0.9f, 1.4f), SmokePeak);
                 _ep.startLifetime = R(p.SmokeLifeMin, p.SmokeLifeMax);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = new Color(shade, shade * 0.96f, shade * 0.92f, R(0.75f, 0.95f));
@@ -343,7 +355,7 @@ namespace TenTides.WreckSmoke
                 float sp = p.RingRadius * R(1.1f, 1.8f);
                 _ep.position = pos + new Vector3(Mathf.Cos(a) * R0 * 0.3f, R(0.2f, 0.6f), Mathf.Sin(a) * R0 * 0.3f);
                 _ep.velocity = new Vector3(Mathf.Cos(a) * sp, R(0.3f, 1.4f), Mathf.Sin(a) * sp);
-                _ep.startSize = R0 * R(0.55f, 0.9f);
+                _ep.startSize = CapSize(R0 * R(0.55f, 0.9f), DustPeak);
                 _ep.startLifetime = R(1.6f, 3.2f);
                 _ep.rotation = R(0f, 360f);
                 float sh = R(0.85f, 1.1f);
@@ -357,7 +369,7 @@ namespace TenTides.WreckSmoke
             {
                 _ep.position = pos + Vector3.up * 0.08f;
                 _ep.velocity = Vector3.zero;
-                _ep.startSize = p.RingRadius * 2f;
+                _ep.startSize = CapSize(p.RingRadius * 2f, RingPeak);
                 _ep.startLifetime = 0.55f;
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = new Color(dust.r * 1.2f, dust.g * 1.2f, dust.b * 1.2f, 0.8f);
@@ -423,7 +435,7 @@ namespace TenTides.WreckSmoke
                 d.y = Mathf.Abs(d.y);
                 _ep.position = c + d * 0.4f;
                 _ep.velocity = d * R(1f, 3f) + Vector3.up * 0.6f;
-                _ep.startSize = R(1.2f, 2.0f);
+                _ep.startSize = CapSize(R(1.2f, 2.0f), SmokePeak);
                 _ep.startLifetime = R(2.5f, 4f);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = new Color(0.85f, 0.85f, 0.85f, 0.55f);
@@ -452,7 +464,7 @@ namespace TenTides.WreckSmoke
             {
                 _ep.position = at + InSphere() * (size * 0.05f);
                 _ep.velocity = Vector3.zero;
-                _ep.startSize = size * R(0.8f, 1.15f);
+                _ep.startSize = CapSize(size * R(0.8f, 1.15f), FlashPeak);
                 _ep.startLifetime = R(lifeMin, lifeMax);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = c;
@@ -491,7 +503,7 @@ namespace TenTides.WreckSmoke
                 if (R() > 0.35f + 0.65f * b) continue;
                 _ep.position = origin + new Vector3(R(-0.6f, 0.6f) * size, R(-0.1f, 0.25f), R(-0.6f, 0.6f) * size);
                 _ep.velocity = new Vector3(R(-0.3f, 0.3f) + wind.x * 0.2f, R(1.4f, 2.8f), R(-0.3f, 0.3f) + wind.y * 0.2f);
-                _ep.startSize = R(1.1f, 1.9f) * size * (0.55f + 0.45f * b);
+                _ep.startSize = CapSize(R(1.1f, 1.9f) * size * (0.55f + 0.45f * b), WreckFirePeak);
                 _ep.startLifetime = R(0.45f, 0.85f);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = Color.white;
@@ -500,12 +512,14 @@ namespace TenTides.WreckSmoke
 
             int puffs = (density >= 1f && R() < 0.5f) ? 2 : 1;
             if (density < 0.75f && R() < 0.4f) puffs = 0;
+            // Hệ gần đầy thì bỏ cụm mới thay vì để Emit bị cắt cụt; cột khói của các xác đang cháy tự thưa ra (đo: 634/640 khi 5 xác cháy).
+            if (_column.particleCount >= ColumnSoftCap) puffs = 0;
             for (int i = 0; i < puffs; i++)
             {
                 float dark = R(0.05f, 0.13f);
                 _ep.position = origin + new Vector3(R(-0.4f, 0.4f) * size, 0.5f, R(-0.4f, 0.4f) * size);
                 _ep.velocity = new Vector3(R(-0.25f, 0.25f) + wind.x * 0.55f, R(2.6f, 4.2f), R(-0.25f, 0.25f) + wind.y * 0.55f);
-                _ep.startSize = R(1.1f, 1.8f) * size;
+                _ep.startSize = CapSize(R(1.1f, 1.8f) * size, ColumnPeak);
                 _ep.startLifetime = R(6f, 9f);
                 _ep.rotation = R(0f, 360f);
                 _ep.startColor = new Color(dark, dark * 0.97f, dark * 0.94f, R(0.7f, 0.9f) * (0.5f + 0.5f * b));

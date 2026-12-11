@@ -114,9 +114,22 @@ namespace TenTides.UI
             _msgLabel.style.display = DisplayStyle.None;
             _panel.Add(_msgLabel);
 
-            var footer = new Label("B hoặc Esc để đóng · bấm ra ngoài để điều khiển tiếp");
+            // Hàng phím tắt: [B] [ESC] Đóng, và cách quay lại điều khiển. Bảng kiểu chung chỉ gắn vào hàng này (không đụng HUD).
+            var footer = new VisualElement { name = "buy-hints" };
             footer.AddToClassList("b-buy-footer");
+            footer.AddToClassList("tt-buy-hints");
             footer.pickingMode = PickingMode.Ignore;
+            footer.style.flexDirection = FlexDirection.Row;
+            footer.style.alignItems = Align.Center;
+            VisualElement closeHint = TacticalUi.KeyHints(UiText.BuyClose, "B", "ESC");
+            closeHint.style.marginLeft = 0f;
+            footer.Add(closeHint);
+            var outside = new Label(UiText.BuyOutside);
+            outside.AddToClassList("tt-hint-text");
+            outside.pickingMode = PickingMode.Ignore;
+            outside.style.marginLeft = 18f;
+            footer.Add(outside);
+            TacticalUi.Apply(footer);
             _panel.Add(footer);
         }
 

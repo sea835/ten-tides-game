@@ -24,8 +24,8 @@ namespace TenTides.Audio
             float t = d / HeliHearing;
             return (1f / (1f + d / 40f)) * (1f - t * t * t);
         }
-        /// <summary>Bù mức: bộ tổng hợp ra RMS ≈ −15 dBFS ở độ quay đủ (mẫu cũ eng_heli_blade −8,5 dB, nhưng chói).</summary>
-        public const float HeliSynthGain = 1.8f;
+        /// <summary>Bù mức. AUD-HELI: bản tổng hợp mới dồn năng lượng vào 60–400 Hz (nghe được trên loa nhỏ); đo ở 30 m: −23,5 LUFS, ngang bản wave L (−23,3) nhưng bản cũ 86 % năng lượng dưới 60 Hz.</summary>
+        public const float HeliSynthGain = 2.2f;
 
         private sealed class Voice
         {
@@ -350,7 +350,9 @@ namespace TenTides.Audio
                 float lvl = mix.BasicLevel * HeliSynthGain;
                 if (!local) lvl *= HeliDistanceGain(dist) / Mathf.Max(0.05f, AudioMath.DistanceGain(dist, hearing));
                 v.Synth.Set(lvl, hdop, at, hearing);
-                if (v.SynthFx != null) v.SynthFx.Set(v.Frame.Spin, v.Frame.Load, dist, local, hdop, v.SynthFresh);
+                // AUD-HELI: lọc che khuất tường (SampleLoop tự lọc DC của vòng nên không còn tác dụng lên bộ tổng hợp) áp vào tần số cắt của bộ tổng hợp.
+                float occCut = local ? 1f : AudioMath.OcclusionCutoffFactor(v.Synth.OcclusionLoss);
+                if (v.SynthFx != null) v.SynthFx.Set(v.Frame.Spin, v.Frame.Load, dist, local, hdop, v.SynthFresh, occCut);
                 v.SynthFresh = false;
                 return;
             }

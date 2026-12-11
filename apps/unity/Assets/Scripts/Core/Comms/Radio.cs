@@ -36,7 +36,20 @@ namespace TenTides.Core.Comms
         public void Prune(double now, double ms)
         {
             if (Entries.Count == 0 || now - Entries[0].At < ms) return;
-            Entries.RemoveAll(e => !(now - e.At < ms));
+            // Vòng for thay RemoveAll(lambda): lambda bắt now/ms nên C# cấp phát closure ngay đầu hàm, kể cả khi thoát sớm ở trên (mỗi khung 1 lần).
+            // Gom các dòng còn mới về đầu theo đúng thứ tự cũ rồi cắt đuôi.
+            int write = 0;
+            for (int read = 0; read < Entries.Count; read++)
+            {
+                RadioFeedEntry e = Entries[read];
+                if (now - e.At < ms)
+                {
+                    if (write != read) Entries[write] = e;
+                    write++;
+                }
+            }
+
+            if (write < Entries.Count) Entries.RemoveRange(write, Entries.Count - write);
         }
     }
 

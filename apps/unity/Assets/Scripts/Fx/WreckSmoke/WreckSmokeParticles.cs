@@ -14,7 +14,7 @@ namespace TenTides.WreckSmoke
         /// <summary>
         /// Dựng hệ hạt billboard lên <paramref name="go"/>. Trả về null (không gắn gì) khi <paramref name="mat"/> là null.
         /// Cấu hình: vòng lặp, không phát khi thức dậy, không phát xạ, không hình khối, flipbook 4×4 theo randomSeed của hạt,
-        /// billboard căn theo view, bóng tắt, kích cỡ hạt tối đa 4, bộ luồng đỉnh gồm Tangent và AnimBlend.
+        /// billboard căn theo view, bóng tắt, kích cỡ hạt tối đa 1 (bằng màn hình), bộ luồng đỉnh gồm Tangent và AnimBlend.
         /// </summary>
         public static ParticleSystem Build(GameObject go, Material mat, int count)
         {
@@ -52,7 +52,7 @@ namespace TenTides.WreckSmoke
             psr.sortMode = ParticleSystemSortMode.Distance;
             psr.shadowCastingMode = ShadowCastingMode.Off;
             psr.receiveShadows = true;
-            psr.maxParticleSize = 4f;
+            psr.maxParticleSize = 1f; // tối đa bằng màn hình (trước 4 = gấp 4 lần màn hình, phủ trắng khi sát camera); phần sát camera mờ dần bằng _CameraFading
             psr.minParticleSize = 0f;
             psr.alignment = ParticleSystemRenderSpace.View;
             psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>

@@ -4,7 +4,8 @@
     "references": [
         "TenTides.Localization",
         "TenTides.Core",
-        "TenTides.Audio"
+        "TenTides.Audio",
+        "TenTides.UI.Frame"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -98,7 +98,10 @@ namespace TenTides.Net
         private bool _quitting;
         private bool _reconnecting;
         private float _sendTimer;
-        private string _lastSentKey = "";
+        // Khoá chống gửi trùng (MoveKey) thay cho chuỗi nội suy: không cấp phát mỗi lần gửi `move`.
+        private MoveKey _lastKey;
+        private bool _hasLastKey;
+        private readonly MoveMessage _moveScratch = new MoveMessage();
         private MoveSample _pendingMove;
         private bool _hasPendingMove;
         private MoveSample _lastSentMove;
@@ -414,7 +417,7 @@ namespace TenTides.Net
 
         public void ResetMoveDedup()
         {
-            _lastSentKey = "";
+            _hasLastKey = false;
         }
 
         public bool TrySamplePlayer(string playerId, out NetPose pose)
@@ -483,7 +486,7 @@ namespace TenTides.Net
             _serverClock.Reset();
             Graph.Reset(Time.realtimeSinceStartupAsDouble);
             _playerTracks.Clear();
-            _lastSentKey = "";
+            _hasLastKey = false;
             HasMapInfo = false;
             CurrentMapInfo = default;
 
@@ -799,34 +802,32 @@ namespace TenTides.Net
                 return;
             }
 
-            string key = FormattableString.Invariant(
-                $"{m.x:F2},{m.y:F2},{m.z:F2},{m.rotY:F2},{m.moving},{m.sitting},{m.swimming},{m.crouching},{m.prone},{m.aiming},{m.aimPitch:F2},{m.lean:F2},{m.gait}");
-
-            if (key == _lastSentKey)
+            var key = new MoveKey(in m);
+            if (_hasLastKey && key.Equals(_lastKey))
             {
                 return;
             }
 
-            _lastSentKey = key;
+            _lastKey = key;
+            _hasLastKey = true;
             _lastSentMove = m;
             _hasSentMove = true;
 
-            var move = new MoveMessage
-            {
-                x = m.x,
-                y = m.y,
-                z = m.z,
-                rotY = m.rotY,
-                moving = m.moving,
-                sitting = m.sitting,
-                swimming = m.swimming,
-                crouching = m.crouching,
-                prone = m.prone,
-                aiming = m.aiming,
-                aimPitch = m.aimPitch,
-                lean = m.lean,
-                gait = (int)m.gait,
-            };
+            // Mẫu dùng lại một MoveMessage (không `new` mỗi lần gửi); chỉ để kiểm hợp lệ trước khi gửi.
+            MoveMessage move = _moveScratch;
+            move.x = m.x;
+            move.y = m.y;
+            move.z = m.z;
+            move.rotY = m.rotY;
+            move.moving = m.moving;
+            move.sitting = m.sitting;
+            move.swimming = m.swimming;
+            move.crouching = m.crouching;
+            move.prone = m.prone;
+            move.aiming = m.aiming;
+            move.aimPitch = m.aimPitch;
+            move.lean = m.lean;
+            move.gait = (int)m.gait;
 
             // Gói sai làm server ngắt kết nối: kiểm tra trước khi gửi.
             string err = MessageValidator.Validate(move);
@@ -836,7 +837,17 @@ namespace TenTides.Net
                 return;
             }
 
-            _ = _room.Send(MoveMessageName, move.ToWire());
+            // Khung dựng tay (MoveWire) cùng byte với Room.Send("move", ToWire()) nhưng không qua Dictionary/MsgPack phản chiếu của SDK.
+            // Connection.Send đi qua Transmit nên bộ giả lập mạng (Net/Sim) vẫn bọc được.
+            Connection conn = _room.Connection;
+            if (conn != null && conn.IsOpen && MoveWire.CanEncode(in m))
+            {
+                _ = conn.Send(MoveWire.Encode(in m));
+            }
+            else
+            {
+                _ = _room.Send(MoveMessageName, move.ToWire());
+            }
         }
 
         private void LogServerPositionPeriodic()

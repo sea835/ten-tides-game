@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using TenTides.Account.UiSound;
 using TenTides.Core.Account;
 using TenTides.Core.Meta;
+using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -46,7 +47,7 @@ namespace TenTides.Account.Meta
             _overlay.name = "meta-gacha";
             MetaUi.ApplyStyle(_overlay);
             _overlay.focusable = true;
-            VisualElement shell = MetaUi.V("mt-shell");
+            VisualElement shell = MetaUi.V("mt-shell", "tt-frame", "tt-accent");
             _overlay.Add(shell);
 
             VisualElement top = MetaUi.V("mt-top");
@@ -79,6 +80,7 @@ namespace TenTides.Account.Meta
             _error = MetaUi.L("", "mt-error");
             _error.name = "gacha-error";
             shell.Add(_error);
+            shell.Add(MetaUi.CloseHintBar());
 
             _overlay.RegisterCallback<KeyDownEvent>(e =>
             {
@@ -177,7 +179,7 @@ namespace TenTides.Account.Meta
 
         private void BuildRollTab(ProfileResponse p)
         {
-            VisualElement banner = MetaUi.V("mt-banner");
+            VisualElement banner = MetaUi.V("mt-banner", "tt-frame");
             banner.name = "gacha-banner";
             VisualElement art = MetaUi.V("mt-banner-art");
             // Vài skin Huyền thoại đẹp nhất làm ảnh bìa banner.
@@ -224,6 +226,7 @@ namespace TenTides.Account.Meta
             pity.name = "gacha-pity";
             pity.Add(PityBar("gacha-pity-epic", MetaText.T("meta.gacha.pityEpic"), p.pity.sinceEpic, Gacha.EpicPity, SkinRarity.Epic));
             pity.Add(PityBar("gacha-pity-legend", MetaText.T("meta.rarity.legendary"), p.pity.sinceLegendary, Gacha.LegendaryPity, SkinRarity.Legendary));
+            TacticalUi.MarkLast(pity);
             _body.Add(pity);
 
             VisualElement buttons = MetaUi.V("mt-roll-buttons");
@@ -233,6 +236,7 @@ namespace TenTides.Account.Meta
             ten.SetEnabled(!_busy && p.user.coins >= Gacha.Cost10);
             buttons.Add(one);
             buttons.Add(ten);
+            TacticalUi.MarkLast(buttons);
             _body.Add(buttons);
             if (p.user.coins < Gacha.Cost1)
             {

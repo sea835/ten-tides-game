@@ -151,6 +151,7 @@ namespace TenTides.Lobby
                 return;
             }
 
+            LobbyTactical.Decorate(doc);
             _nameInput.value = PlayerPrefs.GetString(NameKey, "");
             // Tài khoản (nút góc phải, màn đăng nhập/đăng ký, tên khoá khi đã đăng nhập, tiếng giao diện): Assets/Scripts/Account.
             _account = AccountLobbyBinder.Attach(doc, _nameInput);

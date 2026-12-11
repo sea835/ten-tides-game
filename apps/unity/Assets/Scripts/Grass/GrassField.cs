@@ -418,6 +418,9 @@ namespace TenTides.GrassView
         }
 
         /// <summary>Một lá cỏ: 2 cột × 4 hàng (8 đỉnh, 6 tam giác). Toạ độ: x ∈ [-0,5; 0,5], y ∈ [0; 1] (đơn vị = chiều cao).</summary>
+        /// <summary>Số lá tối đa mỗi khóm (shader băm lá theo id × 8 + chỉ số lá).</summary>
+        public const int MaxBladesPerClump = 6;
+
         public static Mesh CreateBladeMesh() => CreateClumpMesh(1);
 
         /// <summary>
@@ -426,7 +429,7 @@ namespace TenTides.GrassView
         /// </summary>
         public static Mesh CreateClumpMesh(int blades)
         {
-            blades = Mathf.Clamp(blades, 1, 4);
+            blades = Mathf.Clamp(blades, 1, MaxBladesPerClump);
             var v = new Vector3[8 * blades];
             var idx = new List<int>(18 * blades);
             for (int b = 0; b < blades; b++)

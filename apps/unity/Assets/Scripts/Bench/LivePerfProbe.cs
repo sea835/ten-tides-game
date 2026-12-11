@@ -113,6 +113,46 @@ namespace TenTides.Bench
             return sb.ToString();
         }
 
+        /// <summary>Ngưỡng nghiệm thu của chế độ start (wave M perf-gc2): ≤ 1 khung &gt; 50 ms và không khung &gt; 100 ms trong 6 s đầu.</summary>
+        public const int StartMaxOver50 = 1;
+        public const float StartMaxFrameMs = 100f;
+
+        /// <summary>Kết luận PASS/FAIL theo ngưỡng + danh sách khung &gt; 50 ms (số thứ tự, giây từ lúc tắt màn tải, ms, KB GC của khung đó).</summary>
+        public static string Verdict()
+        {
+            if (_count == 0) return "status=" + _status + " frames=0 (chưa có dữ liệu)";
+            return VerdictOf(FrameMs, GcBytes, AtSec, _count, _mode == "start");
+        }
+
+        /// <summary>Phần thuần của <see cref="Verdict"/> (test được).</summary>
+        public static string VerdictOf(float[] frameMs, long[] gc, float[] at, int n, bool startMode)
+        {
+            CultureInfo c = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder();
+            int over50 = 0;
+            float worst = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                if (frameMs[i] > HitchMs)
+                {
+                    over50++;
+                    sb.Append(string.Format(c, " #{0}@{1:F2}s={2:F0}ms/{3:F1}KB", i, at[i], frameMs[i], gc[i] >= 0 ? gc[i] / 1024.0 : -1.0));
+                }
+                if (frameMs[i] > worst) worst = frameMs[i];
+            }
+            string verdict;
+            if (startMode)
+            {
+                bool ok = over50 <= StartMaxOver50 && worst <= StartMaxFrameMs;
+                verdict = (ok ? "PASS" : "FAIL") + string.Format(c, " (ngưỡng: ≤ {0} khung > {1:F0} ms, không khung > {2:F0} ms)", StartMaxOver50, HitchMs, StartMaxFrameMs);
+            }
+            else
+            {
+                verdict = "(steady: không có ngưỡng khựng)";
+            }
+            return string.Format(c, "{0} frames={1} over{2}ms={3} worst={4:F1}ms hitches:{5}", verdict, n, (int)HitchMs, over50, worst, sb.Length > 0 ? sb.ToString() : " không");
+        }
+
         /// <summary>Phần số học của Report (thuần, test được).</summary>
         public static string Summarize(float[] frameMs, long[] gc, float[] mainMs, float[] at, int n)
         {

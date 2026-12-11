@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using TenTides.Settings;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
@@ -29,6 +30,36 @@ namespace TenTides.Map
         public static int LastRenders { get; private set; }
         /// <summary>Số vật liệu trên bàn mẫu ở lần chạy gần nhất.</summary>
         public static int LastGallery { get; private set; }
+
+        /// <summary>
+        /// Shader chỉ xuất hiện giữa trận (hơi nóng nòng súng, vòng bo, mặt skin, vũng nước, sông) và không có vật liệu nào trong
+        /// <see cref="MapArtLibrary.prewarm"/>: nạp từ Resources (đều nằm trong thư mục Resources) hoặc ShaderLibrary rồi dựng vật liệu tạm
+        /// đưa lên bàn mẫu. Trước đây lần đầu thấy chúng (nổ súng nóng nòng, vòng bo hẹp lại) mới biên dịch/tạo PSO ngay giữa trận.
+        /// </summary>
+        public static readonly string[] ExtraShaderResources = { "TenTidesBarrelHeat", "TenTidesZoneLine", "TenTidesZoneWall", "TenTidesSkinSurface" };
+
+        /// <summary>Tên shader tra qua ShaderLibrary (đã nằm trong ExtraNames, không Shader.Find lúc chạy).</summary>
+        public static readonly string[] ExtraShaderNames = { "TenTides/Surfaces/PuddleLit", "TenTides/Water/River" };
+
+        /// <summary>Số vật liệu tạm dựng từ <see cref="ExtraShaderResources"/>/<see cref="ExtraShaderNames"/> ở lần chạy gần nhất.</summary>
+        public static int LastExtraMaterials { get; private set; }
+
+        /// <summary>Vật liệu tạm cho các shader giữa trận; mỗi cái do hàm này sở hữu (gọi bỏ vào owned để huỷ).</summary>
+        public static List<Material> BuildExtraMaterials(List<Object> owned)
+        {
+            var list = new List<Material>();
+            foreach (string r in ExtraShaderResources) AddExtra(Resources.Load<Shader>(r), list, owned);
+            foreach (string n in ExtraShaderNames) AddExtra(ShaderLibrary.Current != null && ShaderLibrary.Current.Contains(n) ? ShaderLibrary.Find(n) : null, list, owned);
+            return list;
+        }
+
+        private static void AddExtra(Shader sh, List<Material> list, List<Object> owned)
+        {
+            if (sh == null || !sh.isSupported) return;
+            var m = new Material(sh) { name = "prewarm_" + sh.name.Replace('/', '_') };
+            owned.Add(m);
+            list.Add(m);
+        }
 
         /// <summary>Điểm đứng (Unity, mắt cao 1,7 m trên đất): căn cứ xanh, căn cứ đỏ, tâm bản đồ.</summary>
         public static List<Vector3> SweepPoints(LoadedMap map)
@@ -57,6 +88,7 @@ namespace TenTides.Map
         {
             LastRenders = 0;
             LastGallery = 0;
+            LastExtraMaterials = 0;
             GameObject camGo = null;
             GameObject board = null;
             RenderTexture rt = null;
@@ -87,7 +119,12 @@ namespace TenTides.Map
                 rt.Create();
                 cam.targetTexture = rt;
 
-                board = BuildGallery(camGo.transform, gallery, owned);
+                var all = new List<Material>();
+                if (gallery != null) all.AddRange(gallery);
+                List<Material> extra = BuildExtraMaterials(owned);
+                LastExtraMaterials = extra.Count;
+                all.AddRange(extra);
+                board = BuildGallery(camGo.transform, all, owned);
                 List<Vector3> points = SweepPoints(map);
                 foreach (Vector3 p in points)
                 {

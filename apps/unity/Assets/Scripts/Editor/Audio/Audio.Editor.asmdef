@@ -2,7 +2,8 @@
     "name": "TenTides.Audio.Editor",
     "rootNamespace": "TenTides.Audio.Editor",
     "references": [
-        "TenTides.Audio"
+        "TenTides.Audio",
+        "TenTides.Core"
     ],
     "includePlatforms": [
         "Editor"

@@ -63,6 +63,8 @@ namespace TenTides.Core.Comms
         private double _lastRec = -1;
         private readonly Dictionary<string, Track> _tracks = new Dictionary<string, Track>();
         private readonly ShotRec[] _shots = new ShotRec[SHOTS];
+        /// <summary>Danh sách tạm để dọn băng cũ mỗi 100 khung, dùng lại (trước đây `new List` mỗi lần).</summary>
+        private readonly List<string> _staleScratch = new List<string>();
         private int _shotHead;
 
         /// <summary>Đang phát lại; hai khung kẹp (Fa, Fb) và tỉ lệ nội suy K.</summary>
@@ -84,8 +86,10 @@ namespace TenTides.Core.Comms
             int slot = f % N;
             _times[slot] = now;
             int o = slot * F;
-            foreach (var p in players)
+            // `for` thay `foreach`: foreach trên IList đóng hộp enumerator (1 lần cấp phát mỗi lần ghi, 20 Hz). Wave M perf-gc2.
+            for (int pi = 0; pi < players.Count; pi++)
             {
+                var p = players[pi];
                 if (!_tracks.TryGetValue(p.Id, out var tr))
                 {
                     tr = new Track();
@@ -114,9 +118,11 @@ namespace TenTides.Core.Comms
             // Dọn băng của người đã rời phòng (lâu rồi không ghi).
             if (f % 100 == 0)
             {
-                var stale = new List<string>();
+                var stale = _staleScratch;
+                stale.Clear();
                 foreach (var kv in _tracks) if (f - kv.Value.Last > N) stale.Add(kv.Key);
-                foreach (var id in stale) _tracks.Remove(id);
+                for (int si = 0; si < stale.Count; si++) _tracks.Remove(stale[si]);
+                stale.Clear();
             }
         }
 

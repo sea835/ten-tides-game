@@ -29,17 +29,39 @@ namespace TenTides.EditorTools.Shots.PerfGfx
         /// <summary>Tắt ghi, gom tối đa <paramref name="maxFrames"/> khung cuối, trả bảng top <paramref name="top"/> mục GC tự thân.</summary>
         public static string Report(int maxFrames, int top)
         {
+            Dictionary<string, double> self = Collect(maxFrames, out int frames, out double frameGc, out string error);
+            if (self == null) return error;
+            if (frames == 0) return "không đọc được khung nào";
+            var sb = new StringBuilder();
+            CultureInfo ci = CultureInfo.InvariantCulture;
+            sb.AppendFormat(ci, "frames={0} PlayerLoop GC={1:F0} B/frame\n", frames, frameGc / frames);
+            int rank = 0;
+            foreach (KeyValuePair<string, double> kv in self.OrderByDescending(k => k.Value).Take(top))
+            {
+                rank++;
+                sb.AppendFormat(ci, "{0}. {1:F0} B/frame  {2}\n", rank, kv.Value / frames, kv.Key);
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Tắt ghi và cộng GC tự thân (B, tổng trên mọi khung) theo "Cha › mục" dưới PlayerLoop của tối đa <paramref name="maxFrames"/> khung cuối.
+        /// Trả null (kèm <paramref name="error"/>) nếu không đọc được khung nào. Dùng chung cho Report và LiveGcSources (wave M).
+        /// </summary>
+        public static Dictionary<string, double> Collect(int maxFrames, out int frames, out double frameGc, out string error)
+        {
+            error = null;
+            frames = 0;
+            frameGc = 0;
             ProfilerDriver.enabled = false;
             Profiler.enableAllocationCallstacks = false;
             int last = ProfilerDriver.lastFrameIndex;
             int first = System.Math.Max(ProfilerDriver.firstFrameIndex, last - maxFrames + 1);
-            if (last < 0 || first < 0) return "không có khung Profiler (Begin chưa chạy hoặc chưa vào Play)";
+            if (last < 0 || first < 0) { error = "không có khung Profiler (Begin chưa chạy hoặc chưa vào Play)"; return null; }
             var self = new Dictionary<string, double>();
             var total = new Dictionary<string, double>();
             var children = new List<int>();
             var stack = new Stack<(int id, string parent, bool inLoop)>();
-            int frames = 0;
-            double frameGc = 0;
             for (int f = first; f <= last; f++)
             {
                 using (HierarchyFrameDataView v = ProfilerDriver.GetHierarchyFrameDataView(f, 0,
@@ -73,17 +95,8 @@ namespace TenTides.EditorTools.Shots.PerfGfx
                     }
                 }
             }
-            if (frames == 0) return "không đọc được khung nào";
-            var sb = new StringBuilder();
-            CultureInfo ci = CultureInfo.InvariantCulture;
-            sb.AppendFormat(ci, "frames={0} PlayerLoop GC={1:F0} B/frame\n", frames, frameGc / frames);
-            int rank = 0;
-            foreach (KeyValuePair<string, double> kv in self.OrderByDescending(k => k.Value).Take(top))
-            {
-                rank++;
-                sb.AppendFormat(ci, "{0}. {1:F0} B/frame  {2}\n", rank, kv.Value / frames, kv.Key);
-            }
-            return sb.ToString();
+            if (frames == 0) { error = "không đọc được khung nào"; return null; }
+            return self;
         }
     }
 }

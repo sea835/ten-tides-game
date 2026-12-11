@@ -81,16 +81,26 @@ namespace TenTides.Net
             _netSimApplied = profile;
             _netSim?.SetProfile(profile, NetSimSettings.Seed);
             UnityEngine.Debug.Log($"[NetSim] {profile}");
+            UpdateNetSimLabel();
         }
 
-        private void OnGUI()
+        private NetSimLabel _netSimLabel;
+
+        /// <summary>
+        /// Nhãn trạng thái ở góc màn hình nằm trong component riêng, chỉ bật khi giả lập mạng đang chạy: NetClient trước đây có OnGUI,
+        /// mà Unity gọi OnGUI (IMGUI Layout + Repaint, có cấp phát) mỗi khung cho mọi MonoBehaviour có hàm này, kể cả khi hàm thoát ngay.
+        /// </summary>
+        private void UpdateNetSimLabel()
         {
-            if (_netSim == null || _netSim.Profile.IsOff)
+            bool want = _netSim != null && !_netSim.Profile.IsOff;
+            if (_netSimLabel == null)
             {
-                return;
+                if (!want) return;
+                _netSimLabel = gameObject.AddComponent<NetSimLabel>();
             }
 
-            GUI.Label(new Rect(8f, 8f, 900f, 22f), _netSim.StatusLine());
+            _netSimLabel.Source = _netSim;
+            _netSimLabel.enabled = want;
         }
 #else
         private void NetSimAttach(Room<IslandState> room) { }

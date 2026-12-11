@@ -1149,3 +1149,8 @@ hud.tac.colKills,HẠ,K,apps/unity/Assets/Scripts/UI/HudText.cs:24
 hud.tac.noTeam,KHÔNG ĐỘI,NO TEAM,apps/unity/Assets/Scripts/UI/ScoreboardView.cs:92
 hud.tac.matchXp,XP TRẬN NÀY,MATCH XP,apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:150
 hud.tac.matchXpGuest,Đăng nhập để nhận XP và lên quân hàm,Sign in to earn XP and rank up,apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:153
+ui.hint.switchField,Chuyển ô,Next field,apps/unity/Assets/Scripts/UI/Frame/UiText.cs:18
+ui.hint.select,Chọn,Select,apps/unity/Assets/Scripts/UI/Frame/UiText.cs:19
+ui.col.deaths,GỤC,D,apps/unity/Assets/Scripts/UI/Frame/UiText.cs:20
+ui.col.ping,PING,PING,apps/unity/Assets/Scripts/UI/Frame/UiText.cs:22
+ui.hint.buyOutside,bấm ra ngoài để điều khiển tiếp,click outside to resume control,apps/unity/Assets/Scripts/UI/Frame/UiText.cs:24

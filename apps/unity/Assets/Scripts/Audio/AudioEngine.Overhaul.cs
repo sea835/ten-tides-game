@@ -57,10 +57,10 @@ namespace TenTides.Audio
                 PooledVoice v = _pool[i];
                 if (v.Active && !v.Fading && v.Category == c) n++;
             }
-            return n;
+            return n + SelfGunActiveIn(c); // AUD-P0-FIX: súng mình ở kênh riêng
         }
 
-        /// <summary>Đếm voice đang hoạt động theo nhóm vào `into` (độ dài ≥ CategoryCount); trả tổng (kể cả đang mờ).</summary>
+        /// <summary>Đếm voice đang hoạt động theo nhóm vào `into` (độ dài ≥ CategoryCount, gồm cả kênh riêng súng mình); trả tổng của BỂ one-shot (kể cả đang mờ, không tính kênh riêng).</summary>
         public int CountVoicesByCategory(int[] into)
         {
             int total = 0;
@@ -72,6 +72,7 @@ namespace TenTides.Audio
                 total++;
                 into[(int)v.Category]++;
             }
+            SelfGunCountInto(into); // AUD-P0-FIX: súng mình ở kênh riêng (14 nguồn thêm, không tính vào tổng của bể 32)
             return total;
         }
 
@@ -84,7 +85,7 @@ namespace TenTides.Audio
                 PooledVoice v = _pool[i];
                 if (v.Source == src && v.Active) return OvEffectiveGain(v, now);
             }
-            return float.NaN;
+            return SelfGunEffectiveGain(src, now); // AUD-P0-FIX: NaN nếu không phải voice nào
         }
 
         /// <summary>Thông tin voice đang hoạt động trên nguồn `src`: số thứ tự khởi động, nhóm ngân sách, đang mờ.</summary>
@@ -97,6 +98,13 @@ namespace TenTides.Audio
                 serial = v.Serial;
                 category = v.Category;
                 fading = v.Fading;
+                return true;
+            }
+            if (TryGetSelfLane(src, out SelfGunLane lane) && lane.Busy)
+            {
+                serial = lane.Serial;
+                category = SelfCategoryOf(lane.Kind);
+                fading = lane.Cutting;
                 return true;
             }
             serial = 0;
@@ -132,10 +140,29 @@ namespace TenTides.Audio
                     clip = v.Source.clip.name;
                 }
             }
+            // AUD-P0-FIX: voice của kênh riêng súng mình
+            if (_selfGun != null)
+            {
+                for (int i = 0; i < _selfGun.Count; i++)
+                {
+                    SelfGunLane l = _selfGun.Lanes[i];
+                    if (!l.Busy || l.Serial <= serial || l.Source.clip == null) continue;
+                    voices++;
+                    float rms = SampleLoudness.Shared.AttackDb(l.Source.clip);
+                    if (float.IsNaN(rms)) continue;
+                    float lin = l.Source.volume * l.HostGain * AudioDefaults.GetBaseMultiplier(Bus.Weapons);
+                    float db = 20f * Mathf.Log10(Mathf.Max(1e-7f, lin)) + rms;
+                    if (float.IsNaN(best) || db > best)
+                    {
+                        best = db;
+                        clip = l.Source.clip.name;
+                    }
+                }
+            }
             return best;
         }
 
-        private VoiceCategory OvPendingCategory(Bus bus)
+        private VoiceCategory OvPendingCategory(Bus bus, AudioClip clip)
         {
             if (_fixChainPending != 0) return VoiceBudget.FromChain(_fixChainPending);
             if (_ovExplosionPending) return VoiceCategory.Explosion;
@@ -143,6 +170,9 @@ namespace TenTides.Audio
             if (_ovFlybyPending) return VoiceCategory.Flyby;
             if (_ovImpactPending) return VoiceCategory.Impact;
             if (bus == Bus.Ambience) return VoiceCategory.Ambient;
+            // AUD-P0-FIX: không cờ nào → theo nhóm mẫu của clip (pháo xe, cối, tên lửa, đuôi gun_tail_open_heavy của lớp nổ nặng, thao tác
+            // súng...). Trước đây tất cả rơi vào Other (không trần, không tuổi thọ tối đa).
+            if (_bank != null) return VoiceBudget.CategoryOfGroup(_bank.GroupOf(clip));
             return VoiceCategory.Other;
         }
 
@@ -153,7 +183,7 @@ namespace TenTides.Audio
         /// </summary>
         private bool OvAdmit(AudioClip clip, Bus bus, VoicePriority prio, float gain, double now)
         {
-            VoiceCategory cat = OvPendingCategory(bus);
+            VoiceCategory cat = OvPendingCategory(bus, clip);
             _ovCategoryPending = cat;
             _ovBusPending = bus;
             if (!OverhaulBudgetEnabled) return true;
@@ -300,6 +330,7 @@ namespace TenTides.Audio
         private void OvFadeChain(int chain)
         {
             if (chain == 0) return;
+            SelfGunFadeChain(chain); // AUD-P0-FIX (AudioEngine.SelfGun.cs): đuôi của kênh riêng súng mình cũng tắt khi đổi môi trường
             for (int i = 0; i < _pool.Count; i++)
             {
                 PooledVoice v = _pool[i];

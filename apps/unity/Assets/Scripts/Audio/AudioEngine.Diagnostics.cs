@@ -83,6 +83,10 @@ namespace TenTides.Audio
             for (int i = 0; i < _pool.Count; i++) Count(_pool[i].Source, ref n, ref virtualCount);
             for (int i = 0; i < _loopPool.Count; i++) Count(_loopPool[i].Source, ref n, ref virtualCount);
             Count(_uiSource, ref n, ref virtualCount);
+            if (_selfGun != null)
+            {
+                for (int i = 0; i < _selfGun.Count; i++) Count(_selfGun.Lanes[i].Source, ref n, ref virtualCount); // AUD-P0-FIX
+            }
             return n;
         }
 
@@ -107,6 +111,15 @@ namespace TenTides.Audio
                 occlusionGain = v.OccGainSmoothed;
                 return true;
             }
+            if (TryGetSelfLane(src, out SelfGunLane lane) && lane.Busy)
+            {
+                prio = lane.Kind == SelfLaneKind.Body ? VoicePriority.Self : VoicePriority.Vital;
+                fading = lane.Cutting;
+                chain = lane.Chain;
+                occlusionLoss = 0f;
+                occlusionGain = 1f;
+                return true;
+            }
             prio = VoicePriority.Distant;
             fading = false;
             chain = 0;
@@ -120,8 +133,11 @@ namespace TenTides.Audio
         {
             int active = ActiveVoiceCount(out int fading);
             int playing = CountPlayingSources(out int virt);
-            return $"voice {active}/{_pool.Count} (mờ {fading})  nguồn đang phát {playing} (ảo {virt})  {_voiceStats}";
+            return $"voice {active}/{_pool.Count} (mờ {fading})  nguồn đang phát {playing} (ảo {virt})  {_voiceStats}  {SelfGunStatsLine()}";
         }
+
+        /// <summary>AUD-P0-FIX: số liệu kênh riêng súng mình (bật AudioEngine.StatsEnabled để in mỗi giây).</summary>
+        public string SelfGunStatsLine() => _selfGun != null ? _selfGun.StatsLine() : "selfGun (chưa dựng)";
 
         private readonly AudioSource[] _lastStarted = new AudioSource[4];
 
@@ -168,7 +184,7 @@ namespace TenTides.Audio
             _voiceStatsLogAt = now + 1.0;
             int active = ActiveVoiceCount(out int fading);
             int playing = CountPlayingSources(out int virt);
-            Debug.Log($"[AudioStats] voice {active}/{_pool.Count} (mờ {fading}) nguồn {playing} (ảo {virt}) nhóm: {OvStatsCategoryLine()}| 1 s: {_voiceStatsWindow}");
+            Debug.Log($"[AudioStats] voice {active}/{_pool.Count} (mờ {fading}) nguồn {playing} (ảo {virt}) nhóm: {OvStatsCategoryLine()}| 1 s: {_voiceStatsWindow} | {SelfGunStatsLine()}");
             _voiceStatsWindow.Reset();
         }
     }

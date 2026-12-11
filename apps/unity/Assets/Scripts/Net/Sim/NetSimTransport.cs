@@ -23,6 +23,12 @@ namespace TenTides.Net.Sim
         private Action<ConnectionEvent> _innerDispatch;
         private Func<byte[], Task> _innerTransmit;
         private uint _seed;
+        // Hàng chờ giao dùng lại giữa các khung Pump + delegate dựng sẵn: Pump chạy mỗi khung, không được cấp phát khi không có gói.
+        private readonly System.Collections.Generic.List<ConnectionEvent> _dueIn = new System.Collections.Generic.List<ConnectionEvent>();
+        private readonly System.Collections.Generic.List<byte[]> _dueOut = new System.Collections.Generic.List<byte[]>();
+        private readonly Action<ConnectionEvent> _collectIn;
+        private readonly Action<byte[]> _collectOut;
+        private bool _pumping;
 
         public NetSimProfile Profile { get; private set; } = NetSimProfile.Off;
         public Connection Attached => _conn;
@@ -33,6 +39,8 @@ namespace TenTides.Net.Sim
         {
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _seed = seed;
+            _collectIn = e => _dueIn.Add(e);
+            _collectOut = d => _dueOut.Add(d);
             Rebuild();
         }
 
@@ -200,39 +208,82 @@ namespace TenTides.Net.Sim
 
             double now = _clock();
             // Lấy ra dưới khoá, giao ngoài khoá (trình xử lý tin có thể gửi tin mới).
+            // Pump gọi lồng (trình xử lý gọi lại Pump) thì dùng danh sách riêng để không giẫm lên vòng đang chạy.
             System.Collections.Generic.List<ConnectionEvent> due;
             System.Collections.Generic.List<byte[]> dueOut;
+            bool reentrant = _pumping;
             lock (_gate)
             {
-                due = new System.Collections.Generic.List<ConnectionEvent>();
-                dueOut = new System.Collections.Generic.List<byte[]>();
-                _inbound.Drain(now, e => due.Add(e));
-                _outbound.Drain(now, d => dueOut.Add(d));
+                if (_inbound.Count == 0 && _outbound.Count == 0)
+                {
+                    return; // hàng đợi rỗng: không có gì để giao, không cấp phát
+                }
+
+                if (reentrant)
+                {
+                    DrainFresh(now, out due, out dueOut);
+                }
+                else
+                {
+                    due = _dueIn;
+                    dueOut = _dueOut;
+                    due.Clear();
+                    dueOut.Clear();
+                    _inbound.Drain(now, _collectIn);
+                    _outbound.Drain(now, _collectOut);
+                }
             }
 
-            for (int i = 0; i < due.Count; i++)
+            if (!reentrant) _pumping = true;
+            try
             {
-                dispatch(due[i]);
-            }
+                for (int i = 0; i < due.Count; i++)
+                {
+                    dispatch(due[i]);
+                }
 
-            for (int i = 0; i < dueOut.Count; i++)
+                for (int i = 0; i < dueOut.Count; i++)
+                {
+                    if (dueOut[i] == null)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        Task t = transmit(dueOut[i]);
+                        // Gói đi vào socket đã đóng: bỏ qua lỗi, đừng để Task lỗi không ai đọc.
+                        t?.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    }
+                    catch (Exception)
+                    {
+                        // socket đã đóng giữa chừng
+                    }
+                }
+            }
+            finally
             {
-                if (dueOut[i] == null)
+                if (!reentrant)
                 {
-                    continue;
-                }
-
-                try
-                {
-                    Task t = transmit(dueOut[i]);
-                    // Gói đi vào socket đã đóng: bỏ qua lỗi, đừng để Task lỗi không ai đọc.
-                    t?.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
-                }
-                catch (Exception)
-                {
-                    // socket đã đóng giữa chừng
+                    _pumping = false;
+                    due.Clear();
+                    dueOut.Clear();
                 }
             }
+        }
+
+        /// <summary>
+        /// Đường gọi lồng của Pump: danh sách mới + lambda bắt biến. Tách thành hàm riêng vì lambda bắt biến cục bộ làm C# dựng closure
+        /// ngay đầu hàm chứa nó (kể cả khi nhánh này không chạy), tức mỗi khung Pump một lần cấp phát.
+        /// </summary>
+        private void DrainFresh(double now, out System.Collections.Generic.List<ConnectionEvent> due, out System.Collections.Generic.List<byte[]> dueOut)
+        {
+            var inList = new System.Collections.Generic.List<ConnectionEvent>();
+            var outList = new System.Collections.Generic.List<byte[]>();
+            _inbound.Drain(now, e => inList.Add(e));
+            _outbound.Drain(now, d => outList.Add(d));
+            due = inList;
+            dueOut = outList;
         }
 
         /// <summary>Một dòng trạng thái cho nhãn debug trên màn hình.</summary>

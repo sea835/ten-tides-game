@@ -47,6 +47,7 @@ namespace TenTides.Audio
                     slot.InUse = false;
                     _loops.Remove(l);
                     if (l.Source != null && l.Source.TryGetComponent(out HeliRotorFx fx)) fx.Detach();
+                    if (l.LowPass != null) l.LowPass.enabled = true; // AUD-HELI: trả lại bộ lọc đã tắt cho vòng trực thăng
                 });
             _loops.Add(loop);
             return loop;
@@ -61,6 +62,9 @@ namespace TenTides.Audio
             GameObject go = loop.Source.gameObject;
             if (!go.TryGetComponent(out fx)) fx = go.AddComponent<HeliRotorFx>();
             fx.Attach(AudioSettings.outputSampleRate);
+            // AUD-HELI: sóng mang DC không cần lọc thấp của vòng (lọc khoảng cách / buồng lái / che khuất nằm trong bộ tổng hợp);
+            // tắt để bộ lọc Q cao khỏi "ngân" ở lúc khởi động rồi bị nhân vào tiếng.
+            if (loop.LowPass != null) loop.LowPass.enabled = false;
             return loop;
         }
     }

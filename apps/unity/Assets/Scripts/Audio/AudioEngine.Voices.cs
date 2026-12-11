@@ -149,9 +149,9 @@ namespace TenTides.Audio
             {
                 src.priority = UnityPriorityOf(prio);
                 if (src.dopplerLevel != 0f) src.dopplerLevel = 0f;
-                int lead = _fixSkipLeadPending && src.clip != null ? SampleLoudness.Shared.LeadSamples(src.clip) : 0;
-                if (lead > 0 && lead < src.clip.samples) src.timeSamples = lead;
-                else if (src.timeSamples != 0) src.timeSamples = 0;
+                // AUD-P0-FIX (B): không còn `src.timeSamples = lead` trước Play(). Đoạn im đầu mẫu được cắt sẵn thành clip PCM (GunClipTrim,
+                // dựng lúc khởi tạo), mẫu đầu tiên của clip phát ra đã là tiếng nổ.
+                if (_fixSkipLeadPending && src.clip != null) src.clip = GunClipTrim.Shared.Trimmed(src.clip);
             }
             _fixSkipLeadPending = false;
 

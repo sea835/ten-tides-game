@@ -197,3 +197,65 @@ Sai khác giữa các lần chạy lớn hơn chênh lệch trước/sau (máy d
   `Naval/NavalWorld.Update`: chạy `GcSweep.Run` để thấy lại, sửa theo cùng cách (cache delegate/chuỗi, không foreach trên interface).
 - `Localization/LocalizationRuntime.LateUpdate` duyệt toàn bộ cây UI mỗi khung (CPU); chỉ nên duyệt khi có chữ đổi.
 - `Settings/TenTidesMatch.graphicsstate`: ghi lại bằng `-recordpso` trong một trận có mưa + vòng bo để có PSO thật của các shader mới.
+
+## Wave M — PERF-GC2 (11/12/2026): GC mỗi khung, khựng đầu trận
+
+Đo trong Editor batchmode của worktree (không vào Play). Mọi số "lần cấp phát" là Recorder "GC.Alloc" của luồng chính (như `Is.Not.AllocatingGCMemory`);
+`GC.GetAllocatedBytesForCurrentThread` luôn trả 0 trên Mono của Unity, nên test Unity dùng `GcMeter` (Recorder) có test hiệu chuẩn, còn test Core
+(`CoreTests~/PerfGc2Tests.cs`) dùng hàm đó trên .NET 8 nơi nó đúng. Byte "≈" là heap Mono, chỉ để tham khảo.
+
+### Bảng trước/sau theo nguồn (GcSweep: Frontier, 31 lính, 7 xe, kết nối "mở" giả; lần cấp phát mỗi lần gọi / khung)
+
+| Nguồn | Trước | Sau | Nguyên nhân gốc và sửa |
+|---|---|---|---|
+| `NetClient.FlushMoveNow` (gửi `move`, 15 Hz) | 99 lần (≈ 5,4 KB) mỗi lần | 1 (mảng khung 145 B) | `FormattableString.Invariant` 13 đối số làm khoá so trùng + `ToWire()` Dictionary + MsgPack phản chiếu. Nay `MoveKey` (struct số nguyên) và `MoveWire.Encode` dựng khung cùng byte với `Room.Send` (test so byte 60 mẫu). Mảng mới mỗi lần vì socket gửi bất đồng bộ. |
+| `NetSimTransport.Pump` (mỗi khung, Editor/Dev) | 2 List + 3 closure/delegate | 0 | Lambda bắt biến sinh closure ngay đầu hàm; dùng lại 2 danh sách + delegate dựng sẵn, thoát sớm khi hàng đợi rỗng; `NetSimQueue.Drain` không bọc lambda nữa. |
+| `NetClient.OnGUI` | gọi IMGUI mỗi khung | không còn | tách `NetSimLabel` (bật chỉ khi giả lập mạng chạy). |
+| `SoldierAnimator.LateUpdate` | 30 (1 lần/lính) | 0 (còn ≤ 0,05 khi lính chạy: Editor cấp phát khi không có `Camera.main`) | `Mathf.Max(_aim, prone, shoulder?1:0)` là `params float[]`. Tìm bằng các mốc `GcTrace` tạm trong `Step` (đã gỡ): mục "11. Thân, eo, đầu". |
+| `WeaponController.Update` | 6 | 0 | `Fitting.WithAttachments` (List + AttachmentStats, 4 lần) gọi mỗi khung và hàm cục bộ `TryDoReload` bắt 8 biến (closure + delegate). Nay `FittedStats` nhớ kết quả, `WeaponController.Gc.cs`. |
+| `WeaponController.LateUpdate` | 4 | 0 | cùng `WithAttachments`. |
+| `CommsController.Update` | 1 | 0 | `Radio.Prune`: `RemoveAll(lambda bắt now, ms)` cấp phát closure ở đầu hàm kể cả khi thoát sớm → vòng for. |
+| `KillcamController.Update` | 0,4 | 0 | `KillcamBuffer.Record`: `foreach` trên `IList` (đóng hộp enumerator, 20 Hz) → for; danh sách dọn băng cũ dùng lại. |
+| `VehicleWorld.Update` (7 xe) | 62 | 56 | `UpdateRiders` → `GetOccupant` → `seatIndex.ToString()` (jeep/thuyền 3–4 lần): nay tra khoá dựng sẵn. 56 còn lại = 1 lần mỗi lần gọi `HeightAt` (12 bánh/xe tăng, 4 bánh/jeep, 4 điểm nghiêng/xe) từ `SiteTerrain.FlattenSites` (xem đề xuất). |
+| `LocalizationRuntime.LateUpdate` | duyệt cả cây UI mỗi khung (CPU) | chỉ so chuỗi các nhãn đã biết; duyệt cả cây khi cần | xem dưới. |
+| `UnitySynchronizationContext.ExecuteTasks` | 8,4 KB (live) | không sửa được trong vùng | Không có `async/await` chạy mỗi khung trong mã dự án (chỉ Start/kết nối). Đây là SDK Colyseus: `Room.ParseMessage` là `async void` (state machine mỗi gói), `"i"+type`, `new MemoryStream`, MsgPack phản chiếu, giải mã patch schema. Phần của ta nằm trong đó đã giảm (HandleStateChange 0 lần; `move` gửi đi tính ở NetClient.Update). |
+
+Còn lại trong bảng GcSweep (ngoài vùng, ≤ 6 lần/khung mỗi cái): `HeliController.Update` 6, `VehicleController.Update` 6, `DeployablesWorld.Update` 3,
+`AirWorld.Update` 1,3, `NavalWorld.Update` 1, `Camera.Render` 1; phần lớn là cấp phát chỉ-Editor của `GetComponent`/`Camera.main` khi trả null.
+
+Tổng GcSweep: 220,8 lần/khung (≈ 7,2 KB, gồm 99 của `move` mỗi lần) → 75,5 lần/khung; không tính 56 lần của `HeightAt` thì còn ≈ 19. Mục tiêu live
+< 2 KB/khung chưa kiểm được (không vào Play): xem `live_gc.cs`, ngưỡng từng nguồn trong `live_README.md`.
+
+### LocalizationRuntime
+
+Trước: mỗi khung `UiTranslator.TranslateTree` đệ quy mọi phần tử của mọi UIDocument. Nay: duyệt cả cây khi (a) đổi ngôn ngữ, (b) cây mới / gắn lại panel
+(`AttachToPanelEvent`), (c) rễ đổi kích thước (`GeometryChangedEvent`), (d) `MarkDirty()`, (e) lưới an toàn 0,1 s (phần tử thêm vào cây không báo sự kiện nào lên rễ;
+tooltip/placeholder). Các khung khác chỉ so `ReferenceEquals(text, lần-trước)` trên danh sách nhãn đã biết và dịch riêng nhãn vừa bị mã gán chữ mới
+(cùng khung, không chớp). Hành vi dịch không đổi (test Localization cũ xanh). Giới hạn: phần tử mới thêm trong cây có thể hiện chữ Việt ở en tối đa 0,1 s.
+
+### Khựng đầu trận
+
+- `MapPrewarm` thêm vật liệu tạm cho 6 shader giữa trận không có trong `MapArtLibrary.prewarm` (BarrelHeat, ZoneLine, ZoneWall, SkinSurface qua Resources; PuddleLit, River qua
+  ShaderLibrary): lần đầu thấy chúng giữa trận trước đây biên dịch/tạo PSO ngay lúc đó. Bàn mẫu 57 → 63 vật liệu. HeightFog/GodRays đã chạy theo camera làm nóng.
+  RainGlass chỉ chạy khi mưa nên chưa làm nóng được.
+- `TenTidesMatch.graphicsstate`: thử ghi lại trong Edit mode (`PerfGc2/PsoRecord.Run`): `BeginTrace` = true nhưng 111 → 111 state, 0/9 shader mới, **không thay tệp**.
+  Cách đúng: build Player (TenTides/Build Bench), chạy một trận có mưa + vòng bo hẹp với `-recordpso`, chép tệp sinh ra (PsoWarmup in sẵn đường dẫn) vào `Assets/Settings/TenTidesMatch.graphicsstate`.
+- Mục tiêu ≤ 1 khung > 50 ms, không khung > 100 ms trong 6 s đầu: chưa đo được ngoài Play. `live_start.cs` (cài ở sảnh) in PASS/FAIL và danh sách khung khựng kèm KB GC.
+
+### Cách đo
+
+| Việc | Lệnh |
+|---|---|
+| GC theo hàm (Edit mode) | `PERFGFX_DIR=… PERFGFX_TAG=x unity_exec.sh <worktree> TenTides.EditorTools.Shots.PerfGfx.GcSweep.Run` (nay có xe, kết nối mở giả, gói patch và `FlushMoveNow`) |
+| GC theo mảnh (xe, lính, trực thăng) | `…Shots.PerfGc2.Gc2Micro.Vehicles` / `.Soldier` / `.Air` |
+| GC trong trận thật | `probe/live_gc.cs` (begin → ≥ 3 s → report), ngưỡng trong `live_README.md` |
+| Khựng đầu trận | `probe/live_start.cs` (install ở sảnh → report sau ≥ 10 s) |
+| Test | `Assets/Tests/EditMode/PerfGc2/` (≥ 28 test), `CoreTests~/PerfGc2Tests.cs` (6 test) |
+
+### Đề xuất ngoài vùng
+
+- `Core/MapGen/WarTerrain.cs:57` `SiteTerrain.FlattenSites`: `foreach (var raw in sites)` trên `IReadOnlyList<Site>` đóng hộp enumerator mỗi lần `HeightAt` (mọi truy vấn độ cao: xe, cỏ, bước chân...).
+  Đổi thành `for (int i = 0; i < sites.Count; i++) { var raw = sites[i]; ... }`. Đây là toàn bộ 56 lần/khung còn lại của `VehicleWorld`.
+- `Core/Comms/ReplayBuffer.cs` nằm ngoài danh sách vùng (đề nói `Killcam.cs`) nhưng đã sửa vì đề nêu đích danh `ReplayBuffer.Record`; báo để orchestrator biết.
+- SDK Colyseus (`Library/PackageCache`, không sửa được): `Room.ParseMessage` là `async void`; nếu muốn đạt < 2 KB cần gói nhúng (embedded package) với bản vá không async/MsgPack theo kiểu.
+- `Vehicles/VehicleUtils.GetOccupant`: `seatIndex.ToString()` → bảng khoá dựng sẵn (VehicleWorld đã có bản riêng `OccupantOf`).

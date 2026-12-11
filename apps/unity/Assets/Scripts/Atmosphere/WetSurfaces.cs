@@ -23,11 +23,14 @@ namespace TenTides.AtmosphereView
             public float Smoothness;
             public float Metallic;
             public bool Puddles;
+            public float BumpScale = 1f;
+            public bool HasBump;
         }
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
         private static readonly int MetallicId = Shader.PropertyToID("_Metallic");
+        private static readonly int BumpScaleId = Shader.PropertyToID("_BumpScale");
 
         /// <summary>Bỏ qua thay đổi nhỏ hơn mức này (không ghi vật liệu mỗi khung khi độ ướt đứng yên).</summary>
         public const float UpdateThreshold = 0.004f;
@@ -122,6 +125,8 @@ namespace TenTides.AtmosphereView
                 BaseColor = m.GetColor(BaseColorId),
                 Smoothness = m.GetFloat(SmoothnessId),
                 Metallic = m.HasProperty(MetallicId) ? m.GetFloat(MetallicId) : 0f,
+                HasBump = m.HasProperty(BumpScaleId),
+                BumpScale = m.HasProperty(BumpScaleId) ? m.GetFloat(BumpScaleId) : 1f,
             };
             // Vũng: chỉ thay shader URP Lit đục (PuddleLit dùng nguyên thuộc tính/CBUFFER của Lit), giữ hàng vẽ.
             if (PuddleShader != null && m.shader != null && m.shader.name == ShaderLibrary.LitName && PuddleSurfaces.Accepts(m.name))
@@ -150,6 +155,7 @@ namespace TenTides.AtmosphereView
                 if (e.Wet == null) continue;
                 e.Wet.SetColor(BaseColorId, WetnessMath.WetColor(e.BaseColor, wet, e.Smoothness, e.Metallic));
                 e.Wet.SetFloat(SmoothnessId, WetnessMath.Smoothness(wet, e.Smoothness));
+                if (e.HasBump) e.Wet.SetFloat(BumpScaleId, e.BumpScale * WetnessMath.NormalScale(wet));
             }
             _applied = wet;
         }

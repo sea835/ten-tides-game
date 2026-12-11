@@ -20,6 +20,16 @@ namespace TenTides.Audio.Editor
         public const string MixerAssetPath = "Assets/Audio/TenTides.mixer";
         public const string SpatialConfigAssetPath = "Assets/Audio/Resources/AudioSpatialConfig.asset";
 
+        // AUD-P0-FIX (D): compressor trên Master nới ra. Trước: Threshold −6 dB, Attack 10 ms, Release 120 ms: sấy 10 phát/s thì bộ nén
+        // (đáp ứng 120 ms) chưa kịp nhả giữa hai phát nên mỗi phát sau bị ghìm hơn phát trước; tiếng nổ nhọn đầu nòng (vài ms đầu) bị hạ
+        // trước khi qua attack 10 ms còn phần trầm kéo dài thì lọt → "bịt bịt bịt". Giờ chỉ nén những đỉnh sát trần (−2 dB), attack 15 ms
+        // cho tiếng nổ đầu nòng đi qua nguyên vẹn, release 60 ms nhả hẳn trong khoảng giữa hai phát. Chặn đỉnh thật vẫn là
+        // MasterLimiterFilter (−1 dBFS, nhìn trước 1,5 ms) trên AudioListener.
+        public const float MasterCompThresholdDb = -2f;
+        public const float MasterCompAttackMs = 15f;
+        public const float MasterCompReleaseMs = 60f;
+        public const float MasterCompMakeupDb = 0f;
+
         private static readonly (string GroupName, string ParamName)[] UserVolumeBuses =
         {
             ("SFX", AudioDefaults.SfxVolumeParam),
@@ -426,10 +436,10 @@ namespace TenTides.Audio.Editor
                 // Master glue compressor
                 if (masterComp != null)
                 {
-                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Threshold", -6f });
-                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Attack", 10f });
-                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Release", 120f });
-                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Make up gain", 0f });
+                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Threshold", MasterCompThresholdDb });
+                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Attack", MasterCompAttackMs });
+                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Release", MasterCompReleaseMs });
+                    setFxParam?.Invoke(masterComp, new object[] { controller, snap, "Make up gain", MasterCompMakeupDb });
                 }
 
                 // World bus & Lowpass

@@ -1,0 +1,19 @@
+{
+    "name": "TenTides.FxDiagnostics",
+    "rootNamespace": "TenTides.FxDiagnostics",
+    "references": [
+        "TenTides.Map",
+        "TenTides.VehiclesView",
+        "TenTides.WreckSmoke",
+        "TenTides.DestructionView"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

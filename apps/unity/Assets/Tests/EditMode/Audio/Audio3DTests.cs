@@ -342,8 +342,9 @@ namespace TenTides.Tests.EditMode.Audio
                 engine.SetListener(Vector3.zero, Vector3.forward, Vector3.right, Vector3.up);
 
                 int initialChildren = go.transform.childCount;
-                Assert.AreEqual(AudioEngine.OneShotVoices + AudioEngine.DefaultLoopPoolSize + 1, initialChildren); // AUD-FIX: pool 48
-                Assert.AreEqual(initialChildren, engine.TotalPooledAudioSources);
+                // AUD-P0-FIX: +1 nút con SelfGunChannel (14 nguồn cố định của súng mình nằm dưới nút này, không phải con trực tiếp của engine).
+                Assert.AreEqual(AudioEngine.OneShotVoices + AudioEngine.DefaultLoopPoolSize + 1 + 1, initialChildren);
+                Assert.AreEqual(initialChildren - 1, engine.TotalPooledAudioSources); // AUD-P0-FIX: trừ nút SelfGunChannel
 
                 // Activate 32 one-shots + 8 loops = 40 concurrent positional sources
                 for (int i = 0; i < 32; i++)

@@ -849,7 +849,8 @@ namespace TenTides.Character
             bool stabbing = _act == "stab" && _actT < dur;
             bool withGun = hasGunId && climb < 0.3f && swim < 0.3f && !stabbing;
 
-            float aimW = withGun ? Mathf.Max(_aim, prone, shoulder ? 1f : 0f) : 0f;
+            // Mathf.Max(a, b, c) là hàm params float[]: cấp phát mảng mỗi lính mỗi khung (wave M perf-gc2). Lồng hai lần gọi hai đối số, cùng kết quả.
+            float aimW = withGun ? Mathf.Max(Mathf.Max(_aim, prone), shoulder ? 1f : 0f) : 0f;
             float idle = (1f - go) * (1f - crouch) * (1f - prone) * (1f - sit) * (1f - swim) * (1f - climb) * (1f - air) * (1f - slide) * (1f - 0.6f * aimW);
 
             float bob = _hipY + breath * 0.004f - Mathf.Abs((float)_hit.X) * 0.05f;

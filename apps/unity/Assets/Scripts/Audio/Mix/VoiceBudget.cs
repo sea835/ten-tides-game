@@ -27,12 +27,18 @@ namespace TenTides.Audio.Mix
         Flyby = 11,
         /// <summary>Đạn găm (impact_*).</summary>
         Impact = 12,
+        /// <summary>AUD-P0-FIX: thân của hoả lực nặng không đi qua chuỗi súng (pháo xe / tàu, cối, tên lửa, cú đập hạ âm, mọi mẫu gun_* khác).</summary>
+        HeavyBody = 13,
+        /// <summary>AUD-P0-FIX: đuôi vang gun_tail_* của hoả lực nặng / lớp nổ nặng (trước đây rơi vào Other: Cap = 0, giữ voice 2–4 s).</summary>
+        HeavyTail = 14,
+        /// <summary>AUD-P0-FIX: thao tác súng (mech_*, vỏ đạn shell_*): nạp, bolt, bơm.</summary>
+        GunFoley = 15,
     }
 
     /// <summary>Trần voice mỗi nhóm và cách xử khi nhóm đầy.</summary>
     public static class VoiceBudget
     {
-        public const int CategoryCount = 13;
+        public const int CategoryCount = 16;
 
         /// <summary>Số nguồn one-shot của AudioEngine (trước 48) và trần VoiceLimiter (trước 40): 2 nguồn dư (và nguồn của voice
         /// đang mờ, vốn đã rời limiter) để voice bị thay mờ dần.</summary>
@@ -62,6 +68,9 @@ namespace TenTides.Audio.Mix
             3,  // Footstep (tiếng mới to hơn thay tiếng nhỏ nhất)
             2,  // Flyby
             2,  // Impact
+            4,  // HeavyBody: pháo / cối + cú đập hạ âm (2 voice mỗi phát) × 2 phát chồng
+            2,  // HeavyTail: đuôi vang của 2 phát pháo gần nhau
+            4,  // GunFoley: 3 thao tác nạp + thao tác người khác trong 28 m
         };
 
         /// <summary>Trần của nhóm (0: không giới hạn riêng).</summary>
@@ -91,6 +100,9 @@ namespace TenTides.Audio.Mix
                 case VoiceCategory.RemoteTail: return 2.2f;
                 case VoiceCategory.RemoteReflection: return 0.8f;
                 case VoiceCategory.Ambient: return 3f;
+                case VoiceCategory.HeavyBody: return 1.8f;
+                case VoiceCategory.HeavyTail: return 2.6f;
+                case VoiceCategory.GunFoley: return 2f;
                 default: return 0f;
             }
         }
@@ -128,6 +140,41 @@ namespace TenTides.Audio.Mix
             }
         }
 
+        /// <summary>
+        /// AUD-P0-FIX: nhóm ngân sách theo tên nhóm mẫu (sample_index.json) cho voice không đi qua chuỗi / cờ đặc biệt. Mọi mẫu súng,
+        /// đuôi, nổ, xe, máy bay phải ra khác Other (trước đây `gun_tail_open_heavy` của pháo xe / lớp nổ nặng rơi vào Other: Cap = 0,
+        /// MaxLife = 0, giữ voice 2–4 s; đo trận thật 16:15: 7 voice). Bước chân / vải, đạn găm, lựu đạn nảy, vỏ đạn rơi giữ cờ riêng của chúng (Footstep / Impact, không đoán theo nhóm mẫu: bước chân
+        /// của mình là Vital, lớp tiếng chi tiết do DetailSfx tự quản); đạn rít: Flyby; nổ, pháo sáng, va chạm xe: Explosion; gun_tail_*: HeavyTail; gun_* / launcher / missile / pháo xe: HeavyBody;
+        /// mech_*: GunFoley. Nhóm không liên quan tới súng / nổ (UI, hồi máu, bộ đàm...) vẫn là Other.
+        /// </summary>
+        public static VoiceCategory CategoryOfGroup(string group)
+        {
+            if (string.IsNullOrEmpty(group)) return VoiceCategory.Other;
+            if (group.StartsWith("gun_tail", StringComparison.Ordinal)) return VoiceCategory.HeavyTail;
+            if (group.StartsWith("gun_", StringComparison.Ordinal)
+                || group.StartsWith("launcher_", StringComparison.Ordinal)
+                || group.StartsWith("missile_", StringComparison.Ordinal)
+                || group.StartsWith("veh_cannon", StringComparison.Ordinal)
+                || group.StartsWith("whistle_", StringComparison.Ordinal)) return VoiceCategory.HeavyBody;
+            if (group.StartsWith("mech_", StringComparison.Ordinal)) return VoiceCategory.GunFoley;
+            if (group.StartsWith("explosion_", StringComparison.Ordinal) || group == "flashbang" || group == "flare" || group == "crumble"
+                || group.StartsWith("veh_crash", StringComparison.Ordinal)) return VoiceCategory.Explosion;
+            if (group.StartsWith("bullet_", StringComparison.Ordinal)) return VoiceCategory.Flyby;
+            return VoiceCategory.Other;
+        }
+
+        /// <summary>true: nhóm mẫu này là súng / nổ / đạn / xe / máy bay nên không được phép ở Other (test quét sample_index.json).</summary>
+        public static bool MustBeBudgeted(string group)
+        {
+            if (string.IsNullOrEmpty(group)) return false;
+            string[] prefixes = { "gun_", "mech_", "explosion_", "launcher_", "missile_", "bullet_", "veh_cannon", "veh_crash", "whistle_" };
+            for (int i = 0; i < prefixes.Length; i++)
+            {
+                if (group.StartsWith(prefixes[i], StringComparison.Ordinal)) return true;
+            }
+            return group == "flashbang" || group == "flare" || group == "crumble";
+        }
+
         /// <summary>Tên ngắn cho log / snippet.</summary>
         public static string Short(VoiceCategory c)
         {
@@ -145,6 +192,9 @@ namespace TenTides.Audio.Mix
                 case VoiceCategory.Footstep: return "step";
                 case VoiceCategory.Flyby: return "flyby";
                 case VoiceCategory.Impact: return "impact";
+                case VoiceCategory.HeavyBody: return "heavy";
+                case VoiceCategory.HeavyTail: return "heavyTail";
+                case VoiceCategory.GunFoley: return "foley";
                 default: return "other";
             }
         }

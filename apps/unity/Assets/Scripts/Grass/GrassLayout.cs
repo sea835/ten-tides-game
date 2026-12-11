@@ -88,14 +88,20 @@ namespace TenTides.GrassView
         /// <summary>Thấp: đúng bố trí trước wave L (Near/Far, 1 lá mỗi khóm).</summary>
         public static readonly GrassTierLayout Low = new GrassTierLayout(Near, 1, Far, 1);
 
-        /// <summary>Trung bình: khóm 2 lá gần (≈ 40 lá/m²), xa như cũ.</summary>
+        /// <summary>
+        /// Trung bình (wave M): khóm 3 lá gần (mật độ 14 khóm/m², ≈ 42 lá/m²), xa như cũ. Trước: 20 khóm × 2 lá; số tam giác
+        /// đổi +2,5 % nhưng khóm chụm hơn nên đồng giống mảng cỏ hơn là gai rời.
+        /// </summary>
         public static readonly GrassTierLayout Medium = new GrassTierLayout(
-            new GrassRing("near", tile: 44f, density: 20f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 2,
+            new GrassRing("near", tile: 44f, density: 14f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 3,
             Far, 1);
 
-        /// <summary>Cao: khóm 3 lá gần (≈ 60 lá/m²), khóm 2 lá xa (≈ 9 lá/m²).</summary>
+        /// <summary>
+        /// Cao (wave M): khóm 5 lá gần (12 khóm/m² ≈ 60 lá/m², bằng trước) và khóm 2 lá xa. Ít instance hơn (23 104 so
+        /// với 38 809), cùng số lá và số tam giác (−0,4 %) nhưng chụm thành khóm dày thay vì 3 lá rời.
+        /// </summary>
         public static readonly GrassTierLayout High = new GrassTierLayout(
-            new GrassRing("near", tile: 44f, density: 20f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 3,
+            new GrassRing("near", tile: 44f, density: 12f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 5,
             new GrassRing("far", tile: 120f, density: 4.5f, fadeInFrom: 16f, fadeInTo: 20f, fadeOutFrom: 50f, fadeOutTo: 56f), 2);
 
         /// <summary>Bố trí theo mức chất lượng (mức lạ dưới Thấp dùng Thấp).</summary>

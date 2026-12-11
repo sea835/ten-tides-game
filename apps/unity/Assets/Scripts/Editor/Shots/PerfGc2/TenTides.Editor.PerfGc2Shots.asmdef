@@ -1,0 +1,28 @@
+{
+    "name": "TenTides.Editor.PerfGc2Shots",
+    "rootNamespace": "TenTides.EditorTools.Shots.PerfGc2",
+    "references": [
+        "TenTides.Editor.PerfGfxShots",
+        "TenTides.Net",
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.VehiclesView",
+        "TenTides.Character",
+        "TenTides.Weapons",
+        "TenTides.Localization",
+        "TenTides.Bench",
+        "TenTides.AirView",
+        "ColyseusSDK"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

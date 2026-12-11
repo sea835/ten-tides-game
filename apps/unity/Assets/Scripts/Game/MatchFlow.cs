@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Colyseus;
 using TenTides.Account.Meta;
+using TenTides.CommsView;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -50,6 +51,9 @@ namespace TenTides.Game
         private float _nextScoreRefresh;
         private readonly List<ScoreRow> _rows = new List<ScoreRow>(40);
         private readonly List<ScoreboardRowData> _boardRows = new List<ScoreboardRowData>(40);
+        private readonly Dictionary<string, ScoreboardRow> _commsById = new Dictionary<string, ScoreboardRow>(StringComparer.Ordinal);
+        private CommsController _comms;
+        private bool _boardGate;
         // XP trận này của mình (message xp mang tổng của trận) cho màn cuối trận. TS: apps/client/src/progress/matchXp.ts dòng 1–19.
         private int _matchXp;
         private int _matchXpRank;
@@ -107,6 +111,7 @@ namespace TenTides.Game
 
         private void OnEnable()
         {
+            if (_scorePanel != null) SetBoardGate(true);
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived += HandleSummary;
             netClient.OnFlagReceived += HandleFlag;
@@ -115,6 +120,7 @@ namespace TenTides.Game
 
         private void OnDisable()
         {
+            SetBoardGate(false);
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived -= HandleSummary;
             netClient.OnFlagReceived -= HandleFlag;
@@ -142,10 +148,22 @@ namespace TenTides.Game
             _keys.Player.Enable();
             SetGameplay(false);
             ApplyScreen(_screen);
+            // Bảng điểm Tab của MatchFlow là bảng duy nhất: bảng Comms thôi hiện (chỉ còn cấp số liệu).
+            SetBoardGate(true);
+        }
+
+        /// <summary>Đăng ký/gỡ bảng điểm này làm bảng chính ở <see cref="ScoreboardGate"/> (idempotent).</summary>
+        private void SetBoardGate(bool on)
+        {
+            if (on == _boardGate) return;
+            _boardGate = on;
+            if (on) ScoreboardGate.RegisterPrimary();
+            else ScoreboardGate.UnregisterPrimary();
         }
 
         private void OnDestroy()
         {
+            SetBoardGate(false);
             _keys?.Player.Disable();
             _keys?.Dispose();
             _keys = null;
@@ -671,13 +689,14 @@ namespace TenTides.Game
         {
             MatchRules.BuildScoreRows(s, netClient.MyPlayerId, _rows);
             bool teamMode = s.battleMode != MatchRules.ModeSolo;
+            IndexCommsRows();
             _boardRows.Clear();
             for (int i = 0; i < _rows.Count; i++)
             {
                 ScoreRow r = _rows[i];
                 // Phù hiệu quân hàm cạnh tên (bản web: RankBadge trong bảng điểm); 0 là khách hay máy: không vẽ.
                 int rank = s.players != null && s.players.TryGetValue(r.Id, out PlayerState rp) && rp?.badge != null ? rp.badge.rank : 0;
-                _boardRows.Add(new ScoreboardRowData
+                var row = new ScoreboardRowData
                 {
                     Id = r.Id,
                     Name = r.Name + (r.IsMe ? Loc.Tr(" (bạn)") : ""),
@@ -688,7 +707,19 @@ namespace TenTides.Game
                     IsMe = r.IsMe,
                     Rank = rank,
                     StatusText = MatchRules.StatusText(r.Alive),
-                });
+                };
+                // Gộp số liệu của bảng Comms (Gục, Điểm, Ping, giọng nói) vào cùng dòng: một bảng, đủ cột.
+                if (_commsById.TryGetValue(r.Id, out ScoreboardRow cr))
+                {
+                    row.HasStats = true;
+                    row.Deaths = cr.Deaths;
+                    row.Score = cr.Score;
+                    row.PingMs = cr.PingMs;
+                    row.Bot = cr.Bot;
+                    row.VoiceIcon = ScoreVoiceMarks.IconOf(cr.Voice);
+                }
+
+                _boardRows.Add(row);
             }
 
             ScoreboardView.Build(_scoreBody, _boardRows, teamMode, MatchRules.SideName);
@@ -697,6 +728,17 @@ namespace TenTides.Game
                 string clock = hudView != null ? HudModel.FormatTimeMmSs(hudView.Model.TimeLeftSeconds) : "";
                 _scoreMeta.text = (MatchRules.ModeName(s.battleMode) + "  ·  " + clock).ToUpperInvariant();
             }
+        }
+
+        /// <summary>Lập chỉ mục dòng của bảng Comms theo Id (chỉ có khi Comms đang dựng bảng, tức đang giữ Tab).</summary>
+        private void IndexCommsRows()
+        {
+            _commsById.Clear();
+            if (_comms == null) _comms = FindFirstObjectByType<CommsController>();
+            if (_comms == null) return;
+            ScoreboardSnapshot sb = _comms.Snapshot.Scoreboard;
+            for (int i = 0; i < sb.BlueRows.Count; i++) _commsById[sb.BlueRows[i].Id] = sb.BlueRows[i];
+            for (int i = 0; i < sb.RedRows.Count; i++) _commsById[sb.RedRows[i].Id] = sb.RedRows[i];
         }
 
         private void BuildSummary()

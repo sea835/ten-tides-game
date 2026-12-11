@@ -1,0 +1,37 @@
+{
+    "name": "TenTides.Editor.UiMetaShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.UI",
+        "TenTides.UI.Battle",
+        "TenTides.UI.Settings",
+        "TenTides.LobbyView",
+        "TenTides.AccountView",
+        "TenTides.MetaGunsmith",
+        "TenTides.Core",
+        "TenTides.Localization",
+        "TenTides.Settings",
+        "TenTides.Input",
+        "TenTides.Weapons",
+        "TenTides.Game",
+        "TenTides.CommsView",
+        "TenTides.Editor.MetaShots",
+        "Unity.InputSystem",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Camera",
+        "ColyseusSDK",
+        "TenTides.UI.Frame"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -57,9 +57,9 @@ namespace TenTides.DestructionView
     /// </summary>
     public sealed class SmokeFx : MonoBehaviour
     {
-        public const int MaxBlast = 260;
-        public const int MaxDense = 420;
-        public const int MaxBillow = 220;
+        public const int MaxBlast = 200;
+        public const int MaxDense = 300;
+        public const int MaxBillow = 160;
         /// <summary>Khói bom khói dày che tầm nhìn (server thử tầm nhìn theo vị trí bom) nên chỉ trôi rất ít theo gió.</summary>
         public const float DenseWindFactor = 0.15f;
         /// <summary>Số cụm phát ngay lúc bom khói nổ (sau đó theo nhịp state.smokes).</summary>
@@ -339,7 +339,7 @@ namespace TenTides.DestructionView
             psr.sortMode = ParticleSystemSortMode.Distance;
             psr.shadowCastingMode = ShadowCastingMode.Off;
             psr.receiveShadows = true;
-            psr.maxParticleSize = 4f; // khói to sát camera không bị co lại
+            psr.maxParticleSize = 1f; // tối đa bằng màn hình (trước 4 = gấp 4 lần màn hình, phủ trắng khi sát camera); phần sát camera mờ dần bằng _CameraFading
             psr.minParticleSize = 0f;
             psr.alignment = ParticleSystemRenderSpace.View;
             psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>

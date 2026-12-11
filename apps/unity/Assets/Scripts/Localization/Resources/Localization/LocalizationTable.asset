@@ -4858,3 +4858,23 @@ MonoBehaviour:
       h\xE0m"
     en: Sign in to earn XP and rank up
     source: apps/unity/Assets/Scripts/Account/Meta/MatchSummaryView.cs:153
+  - key: ui.hint.switchField
+    vi: "Chuy\u1EC3n \xF4"
+    en: Next field
+    source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:18
+  - key: ui.hint.select
+    vi: "Ch\u1ECDn"
+    en: Select
+    source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:19
+  - key: ui.col.deaths
+    vi: "G\u1EE4C"
+    en: D
+    source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:20
+  - key: ui.col.ping
+    vi: PING
+    en: PING
+    source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:22
+  - key: ui.hint.buyOutside
+    vi: "b\u1EA5m ra ngo\xE0i \u0111\u1EC3 \u0111i\u1EC1u khi\u1EC3n ti\u1EBFp"
+    en: click outside to resume control
+    source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:24

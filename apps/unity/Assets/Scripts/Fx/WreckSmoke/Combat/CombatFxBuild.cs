@@ -10,6 +10,8 @@ namespace TenTides.WreckSmoke
     /// </summary>
     public static class CombatFxBuild
     {
+        public const float DefaultMaxScreenSize = 1f;
+
         public sealed class Spec
         {
             public string Name;
@@ -30,7 +32,11 @@ namespace TenTides.WreckSmoke
             public bool Lit;
             public bool Sort = true;
             public int Layer = -1;
-            public float MaxScreenSize = 4f;
+            /// <summary>
+            /// Trần cỡ hạt theo tỉ lệ khung nhìn (ParticleSystemRenderer.maxParticleSize, 1 = bằng cả màn hình). Trước là 4 (gấp bốn lần màn hình) nên
+            /// hạt sát camera phủ kín; 1 vẫn đủ cho khói to ở xa vì phần sát camera đã được mờ dần theo khoảng cách (Mat_Cfx_SmokeLit).
+            /// </summary>
+            public float MaxScreenSize = DefaultMaxScreenSize;
         }
 
         public static ParticleSystem Make(Transform parent, Spec s)

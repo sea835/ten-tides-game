@@ -61,7 +61,7 @@ namespace TenTides.Tests.EditMode.Audio.Overhaul
         private List<AudioSource> ActiveSources()
         {
             var list = new List<AudioSource>();
-            foreach (AudioSource s in _engine.GetPoolSources())
+            foreach (AudioSource s in _engine.GetAllVoiceSources()) // AUD-P0-FIX: gồm kênh riêng súng mình
             {
                 if (s != null && s.gameObject.activeSelf && s.clip != null && _engine.TryGetVoiceSerial(s, out _, out _, out _)) list.Add(s);
             }

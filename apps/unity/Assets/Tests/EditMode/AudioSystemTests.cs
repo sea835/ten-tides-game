@@ -245,14 +245,15 @@ namespace TenTides.Tests.EditMode
                 // Fill remaining Cap - 1 slots with distant prio 3, then steal with 4 prio 0 shots
                 for (int i = 0; i < engine.Voices.Cap - 1; i++)
                 {
-                    Assert.IsTrue(engine.PlaySample("gun_distant", Vector3.zero, volume: 0.5f, priority: VoicePriority.Distant));
+                    // AUD-P0-FIX: mẫu đệm không thuộc nhóm súng (gun_* nay vào nhóm HeavyBody có trần 4 voice, không còn lấp đầy limiter).
+                    Assert.IsTrue(engine.PlaySample("wrench", Vector3.zero, volume: 0.5f, priority: VoicePriority.Distant));
                 }
 
                 Assert.AreEqual(engine.Voices.Cap, engine.Voices.Count);
 
                 for (int i = 0; i < 4; i++)
                 {
-                    Assert.IsTrue(engine.PlaySample("gun_9mm", null, volume: 0.8f, priority: VoicePriority.Self));
+                    Assert.IsTrue(engine.PlaySample("wrench", null, volume: 0.8f, priority: VoicePriority.Self)); // AUD-P0-FIX: gun_9mm nay có trần HeavyBody 4 voice
                 }
 
                 Assert.AreEqual(engine.Voices.Cap, engine.Voices.Count);

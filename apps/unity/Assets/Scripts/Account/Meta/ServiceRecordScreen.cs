@@ -48,7 +48,7 @@ namespace TenTides.Account.Meta
             _overlay.name = "meta-record";
             MetaUi.ApplyStyle(_overlay);
             _overlay.focusable = true;
-            VisualElement shell = MetaUi.V("mt-shell");
+            VisualElement shell = MetaUi.V("mt-shell", "tt-frame", "tt-accent");
             _overlay.Add(shell);
 
             VisualElement top = MetaUi.V("mt-top");
@@ -81,6 +81,7 @@ namespace TenTides.Account.Meta
             _error = MetaUi.L("", "mt-error");
             _error.name = "record-error";
             shell.Add(_error);
+            shell.Add(MetaUi.CloseHintBar());
 
             _overlay.RegisterCallback<KeyDownEvent>(e =>
             {

@@ -40,8 +40,8 @@ namespace TenTides.AtmosphereView
         public const float DetailMeters = 2.9f;
         /// <summary>Ngưỡng nhiễu khi vũng mới đọng (chỉ đỉnh nhiễu: vài % mặt phẳng).</summary>
         public const float ThresholdLow = 0.78f;
-        /// <summary>Ngưỡng nhiễu khi vũng đầy (≈ 22 % mặt phẳng, mảng 20 m ~34 % ở phân vị 90, tệ nhất ~56 %; wave L, trước là 0,62 không có trường trũng).</summary>
-        public const float ThresholdFull = 0.56f;
+        /// <summary>Ngưỡng nhiễu khi vũng đầy (≈ 22 % mặt phẳng, mảng 20 m ~34 % ở phân vị 90, tệ nhất ~56 %; wave L, trước là 0,62 không có trường trũng; wave M: 0,56 → 0,59: độ phủ trung bình mặt phẳng ≈ 22 % → ≈ 16 % (đường Normandy phẳng đo ngoài ảnh 33–38 %, mục tiêu ≤ 20 %; 0,65 chỉ còn 7,6 % nên bỏ)).</summary>
+        public const float ThresholdFull = 0.59f;
         /// <summary>Độ rộng mép vũng (theo giá trị nhiễu): mép mềm, nhám dần ra ngoài (wave L: 0,04 → 0,12).</summary>
         public const float Edge = 0.12f;
         /// <summary>Kích thước ô trường "trũng" (m): vũng gom về vệt lớn thay vì rải đều.</summary>

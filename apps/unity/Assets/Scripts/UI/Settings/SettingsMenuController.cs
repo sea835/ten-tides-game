@@ -322,6 +322,7 @@ namespace TenTides.UI.Settings
                     _runtimePanelSettings.referenceResolution = new Vector2Int(1920, 1080);
                     _runtimePanelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                     _runtimePanelSettings.match = 0.5f;
+                    TacticalUi.EnsureTheme(_runtimePanelSettings);
                     uiDocument.panelSettings = _runtimePanelSettings;
                 }
             }
@@ -370,6 +371,7 @@ namespace TenTides.UI.Settings
             root.pickingMode = PickingMode.Ignore;
             _overlay = root.Q<VisualElement>("settings-overlay") ?? root;
             EnsureVietnameseFont(_overlay);
+            TacticalUi.Apply(_overlay);
 
             _scrollView = _overlay.Q<ScrollView>("settings-scroll");
 

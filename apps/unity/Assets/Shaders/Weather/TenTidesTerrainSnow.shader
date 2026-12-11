@@ -126,10 +126,13 @@ Shader "TenTides/Terrain/SnowLit"
                 if (_TT_Wetness > 0.001)
                 {
                     half wet = (half)saturate(_TT_Wetness) * (1.0h - (half)saturate(_SnowCover));
-                    // Đất ướt: hút nước nên tối đi (nhám tối nhiều hơn), lớp nước mỏng làm bóng.
+                    // Đất ướt: hút nước nên tối đi 24–32 % (nhám tối nhiều hơn), lớp nước mỏng chỉ bóng vừa (≤ 0,50, như
+                    // WetnessMath) để không thành gương phản chiếu trời.
                     half porosity = 1.0h - smoothness;
-                    albedo *= 1.0h - wet * (0.18h + 0.30h * porosity);
-                    smoothness = lerp(smoothness, max(smoothness, 0.80h), wet * 0.85h);
+                    albedo *= 1.0h - wet * (half)(TT_WET_DARKEN_BASE + TT_WET_DARKEN_POROUS * porosity);
+                    smoothness = lerp(smoothness, max(smoothness, (half)TT_WET_SMOOTHNESS), wet * 0.85h);
+                    // Đất ướt hút ánh sáng gián tiếp: bớt phản chiếu trời lấp lại phần đã tối đi (đo ngoài ảnh).
+                    occlusion *= 1.0h - wet * (half)TT_WET_OCCLUSION;
                 }
                 // Vũng nước (B-VIS-4): chỉ ở chỗ phẳng, theo kênh splat (cỏ không đọng vũng, đường/bùn đọng nhiều).
                 // Khô dần theo _TT_Puddle (tuyến tính 120 s) độc lập với độ ướt; tuyết phủ thì không có vũng.

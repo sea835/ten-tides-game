@@ -9,6 +9,29 @@
 #define TT_WATER_SPEC_CAP 2.5
 #define TT_WATER_ROUGH_MIN 0.06
 
+// Màu nước sông theo độ sâu (wave M vis-wet-terrain). Thay cho bảng RiverLook đặt vào vật liệu (đó là nguồn của màu xanh lá
+// bão hoà: lam hấp thụ nhanh hơn lục nên nước sâu chỉ còn lục). Bản C# của số ở Atmosphere/RiverColorMath.cs (test EditMode).
+//   hấp thụ (1/m): đỏ mất nhanh nhất, lục kế, lam chậm nhất → sâu ngả lục-lam (teal), không lục thuần;
+//   đục (1/m, mọi kênh): phù sa che đáy dần, nông trong (thấy cát nâu), sâu ≥ 3–4 m chỉ còn màu tán xạ;
+//   tán xạ: nông nâu cát nhạt → sâu lục-lam tối. Mọi số hạng nhân ánh sáng tới nên ban đêm tối, không tự sáng.
+#define TT_RIVER_ABSORB float3(0.62, 0.20, 0.14)
+#define TT_RIVER_TURBIDITY 0.30
+#define TT_RIVER_SCATTER_DENSITY 0.30
+#define TT_RIVER_SCATTER_SHALLOW float3(0.075, 0.062, 0.040)
+#define TT_RIVER_SCATTER_DEEP float3(0.006, 0.024, 0.032)
+#define TT_RIVER_DEPTH_RANGE 4.0
+
+// Thân nước: refr = màu đáy (khúc xạ), pathLen = quãng đường tia trong nước (m), depth = độ sâu thẳng đứng của đáy (m),
+// lightIn = ánh sáng tới (SH + nắng/trăng). Không có số hạng tự phát sáng.
+float3 TT_RiverBody(float3 refr, float pathLen, float depth, float3 lightIn, float clarity)
+{
+    float c = max(clarity, 0.05);
+    float3 trans = exp(-(TT_RIVER_ABSORB + TT_RIVER_TURBIDITY) * pathLen / c);
+    float scatter = 1.0 - exp(-pathLen * TT_RIVER_SCATTER_DENSITY / c);
+    float3 scatterCol = lerp(TT_RIVER_SCATTER_SHALLOW, TT_RIVER_SCATTER_DEEP, saturate(depth / TT_RIVER_DEPTH_RANGE));
+    return refr * trans + scatterCol * lightIn * scatter;
+}
+
 float TT_WaterHash(float2 p)
 {
     float3 p3 = frac(float3(p.x, p.y, p.x) * 0.1031);

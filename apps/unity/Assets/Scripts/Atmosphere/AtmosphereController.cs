@@ -422,6 +422,7 @@ namespace TenTides.AtmosphereView
                 Color baseCol = s.Night > 0.001f
                     ? Color.Lerp(s.SunColor, new Color(0.76f, 0.84f, 0.96f), s.Night * 0.45f)
                     : _paint.SunColor;
+                if (s.Night > 0.001f) baseCol = NightTone.Neutralize(baseCol, NightTone.Amount(in s));
                 float nightAtten = s.Night > 0.001f ? Mathf.Lerp(1f, 0.68f, s.Night) : 1f;
                 float baseInt = s.SunIntensity * SunGain * nightAtten;
 
@@ -471,9 +472,12 @@ namespace TenTides.AtmosphereView
                 Vector3 sunDir = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z).normalized;
                 if (_sky.HasProperty("_TopColor"))
                 {
-                    _sky.SetColor("_TopColor", s.Top);
-                    _sky.SetColor("_HorizonColor", s.Horizon);
-                    _sky.SetColor("_GroundColor", s.GroundColor);
+                    // Wave M: vòm trời đêm/bão bớt xanh lam (cũng là nội dung của reflection probe nên vũng/mặt ướt phản chiếu
+                    // trời xám tối thay vì xanh).
+                    float skyNeutral = NightTone.Amount(in s) * 0.7f;
+                    _sky.SetColor("_TopColor", NightTone.Neutralize(s.Top, skyNeutral));
+                    _sky.SetColor("_HorizonColor", NightTone.Neutralize(s.Horizon, skyNeutral));
+                    _sky.SetColor("_GroundColor", NightTone.Neutralize(s.GroundColor, skyNeutral));
                     _sky.SetColor("_SunColor", s.SunColor);
                     _sky.SetVector("_SunDir", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
                     _sky.SetVector("_MoonDir", new Vector4(AtmosphereMath.UnityMoonDir.x, AtmosphereMath.UnityMoonDir.y, AtmosphereMath.UnityMoonDir.z, 0f));
@@ -544,8 +548,9 @@ namespace TenTides.AtmosphereView
                 _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
-                Color night = new Color(0.90f, 0.95f, 1.08f);
-                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.5f);
+                // Wave M: bộ lọc đêm bớt xanh (0,90/0,95/1,08 → 0,95/0,975/1,05) và còn rất nhẹ khi mây dày/bão.
+                Color night = new Color(0.95f, 0.975f, 1.05f);
+                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.5f * (1f - 0.6f * s.Overcast));
             }
             if (_vignette != null) _vignette.intensity.value = VignetteIntensity;
 

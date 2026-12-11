@@ -104,7 +104,14 @@ namespace TenTides.Audio
     /// chính voice (phản xạ sớm trong nhà, dội vách theo echoTaps, dội đồi) qua lọc thấp và lệch trái phải riêng, trộn thêm
     /// tối đa 2 mẫu ngắn (cơ khí, thump, tiếng rít) và lọc thấp cả voice. Không cấp phát trên luồng âm thanh; vòng đệm chỉ cấp
     /// một lần khi voice lần đầu cần tiếng dội. Tắt (enabled = false) thì Unity bỏ qua hẳn OnAudioFilterRead.
-    /// Các lớp trộn thêm bắt đầu đếm giờ từ mẫu có tiếng đầu tiên của voice (PlayDelayed vẫn khớp).
+    /// Các lớp trộn thêm bắt đầu đếm giờ từ mẫu có tiếng đầu tiên của voice (PlayDelayed vẫn khớp), nên thump / cơ khí luôn đi
+    /// CÙNG voice và CÙNG thời điểm với thân súng, không bao giờ phát một mình.
+    /// AUD-P0-FIX (C): chuyển cấu hình sang luồng âm thanh bằng bộ đệm ba tầng không khoá (luồng chính ghi vào bộ ghi, hoán
+    /// đổi với hộp thư bằng Interlocked.Exchange; luồng âm thanh hoán đổi hộp thư lấy bản mới nhất). Trước đây Apply dùng
+    /// khoá (TryEnter): tranh khoá thì khối đệm đó chạy với cấu hình CŨ (HostGain / thump / dội của phát trước) rồi khối sau
+    /// Apply lại và đặt lại giờ của lớp trộn giữa chừng. Giờ không còn khoá nào trong OnAudioFilterRead và mỗi khối đệm đều
+    /// được xử lý đầy đủ. Kèm mờ dần ≤ 5 ms ngay trên luồng âm thanh (BeginFadeOut) để kênh riêng súng mình cắt voice cũ không
+    /// gây tiếng "tách".
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public sealed class GunLayerFx : MonoBehaviour
@@ -114,17 +121,30 @@ namespace TenTides.Audio
         private const int RingMask = RingSize - 1;
         public const float MaxTapDelaySeconds = 0.65f;
 
-        private readonly GunLayerSpec _staged = new GunLayerSpec();
-        private readonly GunLayerSpec _active = new GunLayerSpec();
-        private readonly object _lock = new object();
-        private int _stagedVersion;
-        private int _activeVersion;
+        private const int NewFlag = 4;
+        private const int IndexMask = 3;
+
+        // Bộ đệm ba tầng: _bufs[_writer] (luồng chính), _bufs[_reader] (luồng âm thanh), hộp thư _mail (chỉ số + cờ NewFlag).
+        private readonly GunLayerSpec[] _bufs = { new GunLayerSpec(), new GunLayerSpec(), new GunLayerSpec() };
+        private int _writer;
+        private int _reader = 2;
+        private int _mail = 1;
+        private readonly GunLayerSpec _staged = new GunLayerSpec(); // bản của luồng chính để đọc lại (Staged)
+        private readonly GunLayerSpec _active = new GunLayerSpec();  // bản riêng của luồng âm thanh
+
+        private int _fadeRequest;   // số mẫu mờ dần luồng chính yêu cầu (0: không)
+        private bool _fading;       // chỉ luồng âm thanh
+        private int _fadeTotal, _fadeLeft;
 
         private float[] _ring;
         private int _write;
         private int _sampleRate = 48000;
         private bool _armed;
         private long _since;
+        private int _configCount;
+        private int _appliedCount;
+        private int _blocksProcessed;
+        private int _onsetCount;
 
         private readonly int[] _tapSamples = new int[GunLayerSpec.MaxTaps];
         private readonly float[] _tapA = new float[GunLayerSpec.MaxTaps];
@@ -136,9 +156,24 @@ namespace TenTides.Audio
         private float _postA = 1f;
         private float _postL, _postR;
 
-        /// <summary>Thông số đang chờ hoặc đang dùng (để test đọc lại).</summary>
+        /// <summary>Thông số mới nhất luồng chính đã giao (để test đọc lại).</summary>
         public GunLayerSpec Staged => _staged;
         public int SampleRate => _sampleRate;
+
+        /// <summary>Số lần Configure (luồng chính).</summary>
+        public int ConfigCount => Volatile.Read(ref _configCount);
+
+        /// <summary>Số lần luồng âm thanh đã nhận cấu hình mới (Apply). Có thể nhỏ hơn ConfigCount nếu hai phát tới trong cùng một khối.</summary>
+        public int AppliedCount => Volatile.Read(ref _appliedCount);
+
+        /// <summary>Số khối đệm đã xử lý (chẩn đoán: voice súng mình phải có khối chạy qua bộ lọc ngay sau Play).</summary>
+        public int BlocksProcessed => Volatile.Read(ref _blocksProcessed);
+
+        /// <summary>
+        /// Số lần tiếng của voice (mẫu có tiếng đầu tiên) thực sự chảy vào bộ lọc kể từ mỗi lần nhận cấu hình mới. Probe dùng để biết
+        /// một phát súng đã tới tầng DSP hay chưa (khác BlocksProcessed: Unity có thể gọi bộ lọc cả khi nguồn đang im).
+        /// </summary>
+        public int OnsetCount => Volatile.Read(ref _onsetCount);
 
         private void Awake()
         {
@@ -151,30 +186,39 @@ namespace TenTides.Audio
             _sampleRate = Mathf.Max(8000, rate);
         }
 
-        /// <summary>Giao thông số cho lần phát kế tiếp (luồng chính, trước Play) và bật bộ lọc.</summary>
+        /// <summary>
+        /// Giao thông số cho lần phát kế tiếp (luồng chính, trước Play) và bật bộ lọc. Không khoá, không cấp phát (trừ vòng đệm dội
+        /// lần đầu).
+        /// </summary>
         public void Configure(GunLayerSpec spec)
         {
             if (spec.TapCount > 0 && _ring == null) _ring = new float[RingSize];
-            lock (_lock)
-            {
-                _staged.CopyFrom(spec);
-                _stagedVersion++;
-            }
+            _staged.CopyFrom(spec);
+            // Yêu cầu mờ dần của voice cũ không được dính sang phát mới.
+            Volatile.Write(ref _fadeRequest, 0);
+            _bufs[_writer].CopyFrom(spec);
+            int old = Interlocked.Exchange(ref _mail, _writer | NewFlag);
+            _writer = old & IndexMask;
+            Interlocked.Increment(ref _configCount);
             if (!enabled) enabled = true;
+        }
+
+        /// <summary>
+        /// Mờ dần voice về 0 trong `seconds` (≥ 1 khối nhỏ) NGAY TRÊN luồng âm thanh, để dừng voice cũ nhất của kênh riêng mà không
+        /// "tách". Gọi từ luồng chính; có hiệu lực ở khối đệm kế tiếp. Lần Configure sau huỷ mờ dần.
+        /// </summary>
+        public void BeginFadeOut(float seconds)
+        {
+            int n = Mathf.Max(8, Mathf.RoundToInt(Mathf.Max(0f, seconds) * _sampleRate));
+            Volatile.Write(ref _fadeRequest, n);
         }
 
         private void Apply()
         {
-            if (!Monitor.TryEnter(_lock)) return;
-            try
-            {
-                _active.CopyFrom(_staged);
-                _activeVersion = _stagedVersion;
-            }
-            finally
-            {
-                Monitor.Exit(_lock);
-            }
+            int old = Interlocked.Exchange(ref _mail, _reader);
+            _reader = old & IndexMask;
+            _active.CopyFrom(_bufs[_reader]);
+            Interlocked.Increment(ref _appliedCount);
 
             float sr = _sampleRate;
             int taps = _ring != null ? _active.TapCount : 0;
@@ -201,6 +245,7 @@ namespace TenTides.Audio
             _write = 0;
             _armed = false;
             _since = 0;
+            _fading = false;
         }
 
         private static float OnePole(float cut, float sr)
@@ -214,11 +259,24 @@ namespace TenTides.Audio
             Process(data, channels);
         }
 
-        /// <summary>Xử lý một khối (luồng âm thanh; test gọi thẳng). `data` xen kẽ kênh.</summary>
+        /// <summary>Xử lý một khối (luồng âm thanh; test gọi thẳng). `data` xen kẽ kênh. Không khoá, không bỏ khối nào.</summary>
         public void Process(float[] data, int channels)
         {
             if (data == null || channels <= 0) return;
-            if (Volatile.Read(ref _stagedVersion) != _activeVersion) Apply();
+            if ((Volatile.Read(ref _mail) & NewFlag) != 0) Apply();
+            Interlocked.Increment(ref _blocksProcessed);
+
+            int req = Volatile.Read(ref _fadeRequest);
+            if (req > 0)
+            {
+                Interlocked.Exchange(ref _fadeRequest, 0);
+                if (!_fading)
+                {
+                    _fading = true;
+                    _fadeTotal = req;
+                    _fadeLeft = req;
+                }
+            }
 
             GunLayerSpec s = _active;
             int taps = s.TapCount;
@@ -226,7 +284,23 @@ namespace TenTides.Audio
             bool post = _postA < 1f;
             float hostGain = s.HostGain;
             bool scale = hostGain != 1f;
-            if (taps == 0 && ovs == 0 && !post && !scale) return;
+            if (taps == 0 && ovs == 0 && !post && !scale && !_fading)
+            {
+                // Không có việc: chỉ ghi nhận tiếng thân đã tới (cho probe), không đổi dữ liệu.
+                if (!_armed)
+                {
+                    for (int i = 0; i < data.Length; i++)
+                    {
+                        if (data[i] > 1e-6f || data[i] < -1e-6f)
+                        {
+                            _armed = true;
+                            Interlocked.Increment(ref _onsetCount);
+                            break;
+                        }
+                    }
+                }
+                return;
+            }
 
             float[] ring = _ring;
             int frames = data.Length / channels;
@@ -241,7 +315,11 @@ namespace TenTides.Audio
                 float inMono = 0f;
                 for (int c = 0; c < channels; c++) inMono += data[i + c];
                 inMono *= invCh;
-                if (!_armed && (inMono > 1e-6f || inMono < -1e-6f)) _armed = true;
+                if (!_armed && (inMono > 1e-6f || inMono < -1e-6f))
+                {
+                    _armed = true;
+                    Interlocked.Increment(ref _onsetCount);
+                }
 
                 float addL = 0f, addR = 0f;
                 if (taps > 0 && ring != null)
@@ -276,11 +354,18 @@ namespace TenTides.Audio
                 }
                 if (_armed) _since++;
 
+                float fade = 1f;
+                if (_fading)
+                {
+                    fade = _fadeLeft > 0 ? (float)_fadeLeft / _fadeTotal : 0f;
+                    if (_fadeLeft > 0) _fadeLeft--;
+                }
+
                 if (channels == 1)
                 {
                     float y = data[i] + (addL + addR) * 0.5f;
                     if (post) { _postL += _postA * (y - _postL); y = _postL; }
-                    data[i] = y;
+                    data[i] = y * fade;
                 }
                 else
                 {
@@ -293,8 +378,9 @@ namespace TenTides.Audio
                         l = _postL;
                         r = _postR;
                     }
-                    data[i] = l;
-                    data[i + 1] = r;
+                    data[i] = l * fade;
+                    data[i + 1] = r * fade;
+                    for (int c = 2; c < channels; c++) data[i + c] *= fade;
                 }
             }
         }

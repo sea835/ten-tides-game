@@ -197,11 +197,8 @@ Shader "TenTides/Water/River"
 
                 // Thân nước: ánh sáng đáy bị hấp thụ theo quãng đường (đỏ mất trước: nông trong, sâu xanh rêu/lam đậm),
                 // cộng tán xạ trong nước (màu theo độ sâu thẳng đứng). Không phát sáng: mọi số hạng nhân ánh sáng tới.
-                float clar = max(_Clarity, 0.05);
-                float3 trans = exp(-_Absorption.rgb * pathLen / clar);
-                float scatter = 1.0 - exp(-pathLen * _ScatterDensity / clar);
-                half3 scatterCol = lerp(_ShallowColor.rgb, _DeepColor.rgb, saturate(depthR / max(_DepthRange, 0.1)));
-                float3 body = refr * trans + scatterCol * lightIn * scatter;
+                // (Wave M: hệ số hấp thụ/tán xạ nay là hằng số trong TenTidesWaterCommon.hlsl, không đọc từ vật liệu.)
+                float3 body = TT_RiverBody(refr, pathLen, depthR, lightIn, _Clarity);
 
                 // Phản chiếu trời (probe, chặn theo SH của giờ hiện tại) + Fresnel Schlick F0 = 0,02: nhìn xiên thấy
                 // trời, nhìn thẳng thấy đáy. Xa thì nhám hơn (gợn nhỏ hơn pixel).

@@ -1,0 +1,34 @@
+{
+    "name": "TenTides.Tests.EditMode.FxBlack",
+    "rootNamespace": "TenTides.Tests.EditMode.FxBlack",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Map",
+        "TenTides.VehiclesView",
+        "TenTides.WreckSmoke",
+        "TenTides.DestructionView",
+        "TenTides.FxDiagnostics",
+        "TenTides.Weapons",
+        "TenTides.Fx.Editor",
+        "TenTides.VFX.Editor",
+        "TenTides.Settings",
+        "TenTides.Core",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

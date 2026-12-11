@@ -156,7 +156,6 @@ namespace TenTides.Tests.EditMode.AudioMix
             _engine.MixOptions.Reflections = true;
             _engine.SetMixEnvironmentOverride(MixEnv.Open, new[] { double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity });
             Assert.IsTrue(_engine.PlayGunshot("m416", null, isLocal: true));
-            int openVoices = _engine.Voices.Count;
             Assert.AreEqual(0, _engine.MixReflectionsPlayed);
 
             Run(10f);
@@ -164,16 +163,18 @@ namespace TenTides.Tests.EditMode.AudioMix
             int pre = _engine.Voices.Count;
             Assert.IsTrue(_engine.PlayGunshot("m416", null, isLocal: true));
             Assert.AreEqual(3, _engine.MixReflectionsPlayed);
-            Assert.AreEqual(pre + openVoices + 3, _engine.Voices.Count);
+            // AUD-P0-FIX: phản xạ của súng mình ở kênh riêng (2D, lệch trái phải bằng panStereo), không qua VoiceLimiter.
+            Assert.AreEqual(pre, _engine.Voices.Count);
+            Assert.AreEqual(3, _engine.SelfGun.BusyCount(SelfLaneKind.Reflection));
 
-            // Nguồn ảo của tiếng dội sát tai, có lệch trái phải, đi bus Weapons, phát trễ.
+            // Tiếng dội sát tai, có lệch trái phải, đi bus Weapons, phát trễ.
             int panned = 0;
-            foreach (AudioSource s in _engine.GetPoolSources())
+            foreach (AudioSource s in _engine.GetSelfLaneSources())
             {
-                if (s.gameObject.activeSelf && s.spatialBlend > 0.5f && (s.transform.position - Vector3.zero).magnitude < 1.5f)
+                if (s.clip != null && _engine.TryGetSelfLane(s, out SelfGunLane lane) && lane.Kind == SelfLaneKind.Reflection)
                 {
                     Assert.AreEqual("Weapons", s.outputAudioMixerGroup.name);
-                    if (Mathf.Abs(s.transform.position.x) > 0.1f) panned++;
+                    if (Mathf.Abs(s.panStereo) > 0.1f) panned++;
                 }
             }
             Assert.Greater(panned, 0);
@@ -183,7 +184,10 @@ namespace TenTides.Tests.EditMode.AudioMix
             _engine.SetMixEnvironmentOverride(MixEnv.Indoor, new[] { 3.0, 2.5, 4, 2, 3.5, 2.5, 4, 2.2 });
             int before = _engine.MixReflectionsPlayed;
             for (int i = 0; i < 6; i++) _engine.PlayGunshot("m416", null, isLocal: true);
-            Assert.AreEqual(AudioEngine.MixMaxReflectionVoices, _engine.MixReflectionsPlayed - before);
+            // AUD-P0-FIX: phản xạ súng mình ở kênh riêng 4 nguồn (voice cũ nhất mờ 5 ms nhường chỗ), không còn bị ngân sách 8 giữ chỗ bỏ
+            // phát ("lúc có lúc không"): cả 6 phát × 3 lớp đều có tiếng.
+            Assert.AreEqual(18, _engine.MixReflectionsPlayed - before);
+            Assert.LessOrEqual(_engine.SelfGun.BusyCount(SelfLaneKind.Reflection), SelfGunChannel.ReflectionLanes);
         }
 
         [Test]

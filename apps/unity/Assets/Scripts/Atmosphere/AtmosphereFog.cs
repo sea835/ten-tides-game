@@ -92,7 +92,7 @@ namespace TenTides.AtmosphereView
                 NearOffset = near,
                 MaxOpacity = 1f,
                 Aerial = clear,
-                FogColor = NeutralizeDusk(s.FogColor, in s, DuskNeutral),
+                FogColor = NightTone.Neutralize(NeutralizeDusk(s.FogColor, in s, DuskNeutral), NightTone.Amount(in s)),
                 AerialColor = aerial,
                 SunScatter = new Color(s.SunColor.r * sunAmt, s.SunColor.g * sunAmt, s.SunColor.b * sunAmt, 1f),
                 SunDir = sunDir,

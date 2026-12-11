@@ -103,7 +103,8 @@ namespace TenTides.Tests.EditMode.Audio.Fix
             // Đầy trần bằng tiếng xa (Distant).
             for (int i = 0; i < _engine.Voices.Cap; i++)
             {
-                Assert.IsTrue(_engine.PlaySample("gun_distant", new Vector3(0f, 0f, 200f + i), 1f, Bus.Weapons, priority: VoicePriority.Distant, hearing: 600f));
+                // AUD-P0-FIX: mẫu đệm không thuộc nhóm súng (gun_* nay có trần HeavyBody 4 voice nên không lấp đầy được limiter).
+                Assert.IsTrue(_engine.PlaySample("wrench", new Vector3(0f, 0f, 200f + i), 1f, Bus.Weapons, priority: VoicePriority.Distant, hearing: 600f));
             }
             Assert.AreEqual(_engine.Voices.Cap, _engine.Voices.Count);
 
@@ -476,12 +477,13 @@ namespace TenTides.Tests.EditMode.Audio.Fix
                 int added = _engine.MixReflectionsPlayed - prevRefl;
                 prevRefl = _engine.MixReflectionsPlayed;
                 Assert.AreEqual(3, added, "phát " + i + ": phản xạ trong nhà lúc có lúc không");
+                // AUD-P0-FIX: thân súng mình ở kênh riêng 6 nguồn (không còn trong bể chung).
                 int bodies = 0;
-                foreach (AudioSource s in _engine.GetPoolSources())
+                foreach (AudioSource s in _engine.GetSelfLaneSources())
                 {
                     if (_engine.TryGetVoiceInfo(s, out VoicePriority p, out bool fading, out int chain, out _, out _) && !fading && chain == AudioEngine.ChainLocalBody) bodies++;
                 }
-                Assert.LessOrEqual(bodies, AudioEngine.ChainCapLocalBody);
+                Assert.LessOrEqual(bodies, SelfGunChannel.BodyLanes);
                 Step(6);
             }
             Assert.AreEqual(0, _engine.VoiceStats.Rejected[(int)VoicePriority.Self]);

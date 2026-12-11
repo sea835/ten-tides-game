@@ -61,7 +61,8 @@ namespace TenTides.Tests.EditMode.Audio.Guns
         private List<AudioSource> SourcesWithClip(string prefix)
         {
             var list = new List<AudioSource>();
-            foreach (AudioSource s in _engine.GetPoolSources())
+            // AUD-P0-FIX: bể chung + kênh riêng súng mình.
+            foreach (AudioSource s in _engine.GetAllVoiceSources())
             {
                 if (s != null && s.gameObject.activeSelf && s.clip != null && s.clip.name.StartsWith(prefix, StringComparison.Ordinal)) list.Add(s);
             }
@@ -82,7 +83,10 @@ namespace TenTides.Tests.EditMode.Audio.Guns
             Assert.IsTrue(r.Tail, "đuôi vang");
             Assert.IsFalse(r.Distant);
             Assert.AreEqual(2, r.Voices);
-            Assert.AreEqual(r.Voices, _engine.Voices.Count - before);
+            // AUD-P0-FIX: súng mình ở kênh riêng, KHÔNG qua VoiceLimiter.
+            Assert.AreEqual(0, _engine.Voices.Count - before);
+            Assert.AreEqual(1, _engine.SelfGun.BusyCount(SelfLaneKind.Body));
+            Assert.AreEqual(1, _engine.SelfGun.BusyCount(SelfLaneKind.Tail));
             Assert.AreEqual(0f, r.Delay, "súng mình không trễ");
             Assert.AreEqual("gun_tail_open", r.TailGroup);
 

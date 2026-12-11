@@ -48,6 +48,8 @@ namespace TenTides.Audio
         private readonly List<int> _choiceScratch = new List<int>(32);
         private readonly System.Random _rng;
         private readonly Dictionary<(string, int), int> _lastByKey = new Dictionary<(string, int), int>();
+        // AUD-P0-FIX: clip → nhóm mẫu (nhóm đầu tiên chứa clip) để xếp voice vào nhóm ngân sách khi không có cờ chuỗi.
+        private readonly Dictionary<AudioClip, string> _groupOfClip = new Dictionary<AudioClip, string>();
 
         /// <summary>
         /// AUD-FIX: khoá nguồn cho luật "không lặp mẫu vừa phát" (0: dùng chung cả nhóm như web). Trước đây LastIndex là của cả
@@ -94,6 +96,7 @@ namespace TenTides.Audio
         public bool Load(string indexJson, Func<string, AudioClip> clipResolver)
         {
             _groups.Clear();
+            _groupOfClip.Clear();
             Dictionary<string, List<SampleIndexEntry>> parsed = ParseIndex(indexJson);
             if (parsed == null)
             {
@@ -115,6 +118,7 @@ namespace TenTides.Audio
 
                         AudioClip clip = clipResolver != null ? clipResolver(item.file) : null;
                         variants.Add(new SampleVariant(item.file, item.id, clip));
+                        if (clip != null && !_groupOfClip.ContainsKey(clip)) _groupOfClip[clip] = kv.Key;
                     }
                 }
 
@@ -122,6 +126,12 @@ namespace TenTides.Audio
             }
 
             return _groups.Count > 0;
+        }
+
+        /// <summary>AUD-P0-FIX: tên nhóm mẫu của clip (null nếu clip không thuộc bộ mẫu, vd clip sinh lúc chạy).</summary>
+        public string GroupOf(AudioClip clip)
+        {
+            return clip != null && _groupOfClip.TryGetValue(clip, out string g) ? g : null;
         }
 
         public bool HasGroup(string group)

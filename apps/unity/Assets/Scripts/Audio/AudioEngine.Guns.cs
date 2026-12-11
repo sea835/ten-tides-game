@@ -220,7 +220,11 @@ namespace TenTides.Audio
                 env = OvStableEnv(source, env, now, isLocal ? ChainLocalTail : FixRemoteChain(position.Value, 3));
             }
             bool burst = isLocal && now - _gunLastLocalShot < 0.2;
-            if (isLocal) _gunLastLocalShot = now;
+            if (isLocal)
+            {
+                _gunLastLocalShot = now;
+                SelfGunNoteShot(); // AUD-P0-FIX: đếm phát của mình cho probe
+            }
 
             var input = new GunShotInput
             {
@@ -298,8 +302,8 @@ namespace TenTides.Audio
                     // AUD-FIX: chuẩn độ to mẫu trong bộ mẫu của khẩu (GunNormGain) và bỏ đoạn im đầu mẫu.
                     _gunSpec.HostGain = GunNormGain(body, wId, cls, suppressed, false);
                     FixPrepareLayer(isLocal ? ChainLocalBody : FixRemoteChain(position.Value, 1), isLocal ? ChainCapLocalBody : ChainCapRemoteBody, source, -1, skipLead: true);
-                    PooledVoice v = PlayGunLayer(body, position, (float)(level * scale / gU), (float)mix.RecRate, prio, hearing, delay, !isLocal);
-                    if (v != null)
+                    bool v = PlayGunLayer(body, position, (float)(level * scale / gU), (float)mix.RecRate, prio, hearing, delay, !isLocal);
+                    if (v)
                     {
                         rep.Body = true;
                         rep.Voices++;
@@ -323,8 +327,8 @@ namespace TenTides.Audio
                     if (!nearHost) AddRoomTaps(mix, walls, false, level);
                     _gunSpec.HostGain = GunNormGain(far, wId, cls, false, true); // AUD-FIX
                     FixPrepareLayer(FixRemoteChain(position.Value, 2), ChainCapFar, source, -1, skipLead: true);
-                    PooledVoice v = PlayGunLayer(far, position, (float)(level * scale / gU), (float)mix.RecRate, VoicePriority.Distant, hearing, delay, true);
-                    if (v != null)
+                    bool v = PlayGunLayer(far, position, (float)(level * scale / gU), (float)mix.RecRate, VoicePriority.Distant, hearing, delay, true);
+                    if (v)
                     {
                         rep.Distant = true;
                         rep.Voices++;
@@ -352,8 +356,8 @@ namespace TenTides.Audio
                         (float)(mix.HillLevel / tailLevel), 0f, 1500f);
                     // AUD-FIX: đuôi của súng mình là Vital (súng địch không cướp mất đuôi giữa loạt → lúc có đuôi lúc không).
                     FixPrepareLayer(isLocal ? ChainLocalTail : FixRemoteChain(position.Value, 3), isLocal ? ChainCapTail : ChainCapRemoteTail, source, -1);
-                    PooledVoice v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), isLocal ? VoicePriority.Vital : VoicePriority.Distant, hearing, delay + 0.004f, true);
-                    if (v != null)
+                    bool v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), isLocal ? VoicePriority.Vital : VoicePriority.Distant, hearing, delay + 0.004f, true);
+                    if (v)
                     {
                         rep.Tail = true;
                         rep.HillEcho = hill;
@@ -425,8 +429,8 @@ namespace TenTides.Audio
             walls = null;
         }
 
-        /// <summary>Phát một lớp với thông số _gunSpec đã điền; trả voice đã chiếm (null nếu bị cắt / im lặng).</summary>
-        private PooledVoice PlayGunLayer(AudioClip clip, Vector3? pos, float volume, float rate, VoicePriority prio, float hearing, float delay, bool distantCutoff)
+        /// <summary>Phát một lớp với thông số _gunSpec đã điền; trả true nếu đã chiếm một voice (bể chung hoặc kênh riêng súng mình), false nếu bị cắt / im lặng.</summary>
+        private bool PlayGunLayer(AudioClip clip, Vector3? pos, float volume, float rate, VoicePriority prio, float hearing, float delay, bool distantCutoff)
         {
             _gunLastVoice = null;
             _gunSpecPending = true;
@@ -441,7 +445,7 @@ namespace TenTides.Audio
                 _gunSpecPending = false;
                 started = FixFinishLayer(); // AUD-FIX: xoá thông số chuỗi đang chờ dù tiếng bị bỏ
             }
-            return started ? _gunLastVoice : null;
+            return started;
         }
 
         // ------------------------------------------------------------------ đạn bay ngang tai

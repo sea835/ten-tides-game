@@ -14,7 +14,8 @@
         "TenTides.Settings",
         "TenTides.Bench",
         "ColyseusSDK",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "TenTides.UI.Frame"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

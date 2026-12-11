@@ -39,6 +39,12 @@ namespace TenTides.Weapons
         private Transform _leftG;
         private Transform _spareMag;
         private Transform _ejectRef;
+        /// <summary>Bật lại 3 quad lửa cũ trên viewmodel (đã thay bằng hạt nhiều lớp ở WeaponFxPool.Muzzle). Chỉ để so sánh/gỡ lỗi.</summary>
+        public static bool LegacyFlashQuads = false;
+
+        /// <summary>Gốc nhóm chớp lửa cũ (dưới Muzzle); rỗng khi <see cref="LegacyFlashQuads"/> tắt. Dùng cho test.</summary>
+        public Transform LegacyFlashRoot => _flashGroup;
+
         private Transform _muzzleRef;
         private Transform _flashGroup;
         private Transform _magTransform;
@@ -471,7 +477,7 @@ namespace TenTides.Weapons
             // Chớp lửa đầu nòng.
             if (_flashGroup != null)
             {
-                bool flashOn = nowMs < _flashUntilMs && !_flashless;
+                bool flashOn = LegacyFlashQuads && nowMs < _flashUntilMs && !_flashless;
                 if (_flashGroup.gameObject.activeSelf != flashOn)
                 {
                     _flashGroup.gameObject.SetActive(flashOn);
@@ -807,7 +813,9 @@ namespace TenTides.Weapons
 
             _flashGroup = new GameObject("MuzzleFlash").transform;
             _flashGroup.SetParent(_muzzleRef, false);
-            BuildMuzzleFlashVisual(_flashGroup);
+            // Wave L thay chớp lửa nòng bằng hệ hạt nhiều lớp (WeaponFxPool.Muzzle, layer viewmodel). 3 quad cũ (Star + 2 lưỡi) chỉ còn dựng khi
+            // bật cờ này; mặc định ẩn hẳn (không tạo, không vẽ) để không chồng thành khối cam phẳng trên nòng.
+            if (LegacyFlashQuads) BuildMuzzleFlashVisual(_flashGroup);
             _flashGroup.gameObject.SetActive(false);
         }
 

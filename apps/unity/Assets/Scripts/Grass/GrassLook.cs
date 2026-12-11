@@ -31,6 +31,36 @@ namespace TenTides.GrassView
         /// <summary>Phần màu đất trộn vào gốc lá (ngọn theo bảng màu cảnh quan).</summary>
         public const float GroundAtRoot = 0.45f;
 
+        /// <summary>
+        /// Phần bề rộng lá mất đi ở ngọn (wave M): trước 92 % (lá thành gai nhọn); nay 78 % nên ngọn còn 22 % bề rộng, đầu tròn.
+        /// </summary>
+        public const float TipTaper = 0.78f;
+        /// <summary>Nửa bề rộng lá mảnh cơ bản (m); lá rộng 0,064 m. Trước 0,026 và 0,052.</summary>
+        public const float HalfWidth = 0.034f;
+        /// <summary>Hệ số ánh trời lấp lên lá (nhân SH); trước 1 (hoàng hôn dưới bóng cây gần đen).</summary>
+        public const float SkyFill = 1.2f;
+        /// <summary>Độ rộng còn lại của mép mềm: độ phủ dither = 1 ở giữa lá, về 0 ở mép (từ |x| 0,55 đến 1,02).</summary>
+        public const float EdgeSoftFrom = 0.55f;
+        public const float EdgeSoftTo = 1.02f;
+
+        /// <summary>Hệ số bề rộng lá theo vị trí dọc lá t (0 gốc, 1 ngọn); wide = lá rộng (ngọn nhọn hơn một chút).</summary>
+        public static float WidthProfile(float t, bool wide)
+        {
+            t = Mathf.Clamp01(t);
+            return 1f - TipTaper * Mathf.Pow(t, wide ? 1.8f : 2.4f);
+        }
+
+        /// <summary>Độ phủ (0–1) của lá tại toạ độ ngang e ∈ [−1, 1] (dither IGN trong shader cắt theo giá trị này).</summary>
+        public static float EdgeCoverage(float e)
+        {
+            float a = Mathf.Abs(e);
+            float x = Mathf.Clamp01((a - EdgeSoftTo) / (EdgeSoftFrom - EdgeSoftTo));
+            return x * x * (3f - 2f * x);
+        }
+
+        /// <summary>Số lá/m² vùng gần của một mức (khóm/m² × lá mỗi khóm).</summary>
+        public static float BladesPerSquareMeter(GrassTierLayout tier) => tier.Near.Density * tier.NearBlades;
+
         private static float Frac(float x) => x - Mathf.Floor(x);
 
         /// <summary>Băm 2D → 0–1 (TT_GrassHash21 trong shader).</summary>
