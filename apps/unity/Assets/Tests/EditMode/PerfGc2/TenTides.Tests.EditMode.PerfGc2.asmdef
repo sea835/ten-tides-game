@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Tests.EditMode.PerfGc2",
+    "rootNamespace": "TenTides.Tests.PerfGc2",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Localization",
+        "TenTides.Net",
+        "TenTides.Core",
+        "TenTides.Map",
+        "TenTides.Character",
+        "TenTides.Weapons",
+        "TenTides.VehiclesView",
+        "TenTides.Bench",
+        "ColyseusSDK"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

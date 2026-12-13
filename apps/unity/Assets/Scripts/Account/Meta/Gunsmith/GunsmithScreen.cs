@@ -11,6 +11,7 @@ using TenTides.Core.Meta;
 using TenTides.Core.Weapons;
 using TenTides.Localization;
 using TenTides.Weapons;
+using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -62,7 +63,7 @@ namespace TenTides.Account.Meta.Gunsmith
             _overlay.name = "meta-gunsmith";
             MetaUi.ApplyStyle(_overlay);
             _overlay.focusable = true;
-            VisualElement shell = MetaUi.V("mt-shell");
+            VisualElement shell = MetaUi.V("mt-shell", "tt-frame", "tt-accent");
             _overlay.Add(shell);
 
             VisualElement top = MetaUi.V("mt-top");
@@ -119,6 +120,7 @@ namespace TenTides.Account.Meta.Gunsmith
             _note = MetaUi.L("", "mt-hint");
             _note.name = "gunsmith-note";
             shell.Add(_note);
+            shell.Add(MetaUi.CloseHintBar());
 
             _overlay.RegisterCallback<KeyDownEvent>(e =>
             {
@@ -403,6 +405,8 @@ namespace TenTides.Account.Meta.Gunsmith
                 _statsHost.Add(cell);
             }
 
+            TacticalUi.MarkLast(_statsHost);
+
             BuildParts(p, c, d);
         }
 
@@ -487,6 +491,7 @@ namespace TenTides.Account.Meta.Gunsmith
             save.SetEnabled(p != null && dirty && !_busy);
             actions.Add(undo);
             actions.Add(save);
+            TacticalUi.MarkLast(actions);
             host.Add(actions);
         }
 

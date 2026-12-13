@@ -148,7 +148,17 @@ namespace TenTides.Net.Sim
         /// <summary>Giao mọi gói đã tới hạn (Due ≤ now), theo thứ tự tới.</summary>
         public int Drain(double now, Action<T> deliver)
         {
-            return Drain(now, (item, due) => deliver(item));
+            // Vòng riêng, không bọc deliver vào lambda (lambda bắt biến cấp phát closure + delegate mỗi lần gọi; Pump gọi mỗi khung).
+            int n = 0;
+            while (_items.Count > 0 && _items[0].Due <= now)
+            {
+                Entry e = _items[0];
+                _items.RemoveAt(0);
+                n++;
+                deliver(e.Item);
+            }
+
+            return n;
         }
 
         /// <summary>Như trên, kèm giờ tới đã định của từng gói (cho bộ đo).</summary>

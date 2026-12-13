@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.Editor.WaterGrassShots",
+    "rootNamespace": "TenTides.EditorTools.WaterGrassShots",
+    "references": [
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.GrassView",
+        "TenTides.TerrainView",
+        "TenTides.NavalView",
+        "TenTides.Net",
+        "TenTides.Settings",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

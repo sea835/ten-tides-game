@@ -500,6 +500,15 @@ namespace TenTides.Map
             loaded.TrackAsset(waterMesh);
 
             Material waterMat = options?.WaterMaterial;
+            // Wave L (vis-water-grass): nước sông dùng BẢN SAO riêng của bản đồ (không sửa asset Water.mat) với bảng màu
+            // RiverLook và bản đồ dòng chảy nướng từ địa hình.
+            if (waterMat != null && waterMat.shader != null && waterMat.shader.name == RiverWaterShader)
+            {
+                waterMat = new Material(waterMat) { name = waterMat.name + "_Map" };
+                loaded.TrackAsset(waterMat);
+                RiverLook.Apply(waterMat);
+                BindRiverFlow(waterMat, meta, loaded);
+            }
             if (waterMat == null)
             {
                 // B-VIS-2: nước sông/hồ dùng shader riêng (màu theo độ sâu, bọt bờ, khúc xạ, phản chiếu trời) nếu có.
@@ -508,6 +517,8 @@ namespace TenTides.Map
                 {
                     waterMat = new Material(riverShader) { name = "RuntimeRiverWater" };
                     loaded.TrackAsset(waterMat);
+                    RiverLook.Apply(waterMat);
+                    BindRiverFlow(waterMat, meta, loaded);
                 }
             }
             if (waterMat == null)
@@ -543,6 +554,175 @@ namespace TenTides.Map
             }
             mr.shadowCastingMode = ShadowCastingMode.Off;
             return waterGo;
+        }
+
+        /// <summary>
+        /// Bảng màu nước sông (wave L vis-water-grass): hấp thụ đỏ nhanh, lục/lam chậm (nông thấy đáy trong, sâu xanh rêu → lam
+        /// đậm), tán xạ đục nhẹ như nước sông thật thay cho màu ngọc lam của Water.mat cũ.
+        /// </summary>
+        public static class RiverLook
+        {
+            /// <summary>Hệ số hấp thụ (1/m) r, g, b: lam mất nhanh hơn lục (nước sông có chất hữu cơ → xanh rêu, không ngọc lam).</summary>
+            public static readonly Vector3 Absorption = new Vector3(0.55f, 0.20f, 0.30f);
+            /// <summary>Mật độ tán xạ (1/m).</summary>
+            public const float ScatterDensity = 0.42f;
+            /// <summary>Màu tán xạ chỗ nông (tuyến tính): lục rêu nhạt.</summary>
+            public static readonly Color Shallow = new Color(0.050f, 0.080f, 0.055f, 1f);
+            /// <summary>Màu tán xạ chỗ sâu (tuyến tính): lam rêu đậm.</summary>
+            public static readonly Color Deep = new Color(0.010f, 0.032f, 0.040f, 1f);
+            /// <summary>Độ sâu (m) chuyển hẳn sang màu sâu.</summary>
+            public const float DepthRange = 3.5f;
+            /// <summary>Bề rộng bọt bờ theo độ sâu (m).</summary>
+            public const float FoamWidth = 0.55f;
+            public static readonly Color Foam = new Color(0.62f, 0.65f, 0.63f, 1f);
+            /// <summary>Tốc độ dòng giữa lòng sông (m/s).</summary>
+            public const float FlowSpeed = 0.6f;
+
+            /// <summary>Ghi bảng màu vào vật liệu sông (bản sao của bản đồ).</summary>
+            public static void Apply(Material m)
+            {
+                if (m == null) return;
+                m.SetVector("_Absorption", new Vector4(Absorption.x, Absorption.y, Absorption.z, 0f));
+                m.SetFloat("_ScatterDensity", ScatterDensity);
+                m.SetColor("_ShallowColor", Shallow);
+                m.SetColor("_DeepColor", Deep);
+                m.SetFloat("_DepthRange", DepthRange);
+                m.SetFloat("_FoamWidth", FoamWidth);
+                m.SetColor("_FoamColor", Foam);
+                m.SetFloat("_FlowSpeed", FlowSpeed);
+            }
+        }
+
+        /// <summary>Độ phân giải bản đồ dòng chảy (ô ≈ kích thước bản đồ / 256).</summary>
+        public const int RiverFlowRes = 256;
+
+        private static void BindRiverFlow(Material m, MapMeta meta, LoadedMap loaded)
+        {
+            TerrainData td = loaded.TerrainData;
+            Terrain terrain = loaded.Terrain;
+            if (m == null || td == null || terrain == null) return;
+            int res = RiverFlowRes;
+            Vector3 tp = terrain.transform.position;
+            var h = new float[res * res];
+            for (int z = 0; z < res; z++)
+            {
+                for (int x = 0; x < res; x++)
+                {
+                    h[z * res + x] = td.GetInterpolatedHeight((x + 0.5f) / res, (z + 0.5f) / res) + tp.y;
+                }
+            }
+            Color32[] px = BakeRiverFlow(h, res, meta.seaLevel);
+            var tex = new Texture2D(res, res, TextureFormat.RGBA32, false, true)
+            {
+                name = "RiverFlow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            loaded.TrackAsset(tex);
+            m.SetTexture("_RiverFlow", tex);
+            m.SetVector("_RiverFlowRect", new Vector4(tp.x, tp.z, 1f / td.size.x, 1f / td.size.z));
+        }
+
+        /// <summary>
+        /// Bản đồ dòng chảy RG (0,5 = đứng yên) từ lưới độ cao res×res (hàng theo z): hướng dòng = vuông góc hướng chính của
+        /// độ dốc đáy (tensor cấu trúc làm mờ ~6 ô, nên giữa lòng sông vẫn có hướng), độ lớn = độ nhất quán × độ sâu (biển
+        /// rộng/hồ tròn gần đứng yên). Chiều dòng thống nhất theo trục chính (PCA) của vùng nước để không đảo chiều giữa sông.
+        /// </summary>
+        public static Color32[] BakeRiverFlow(float[] height, int res, float seaLevel)
+        {
+            int n = res * res;
+            var depth = new float[n];
+            for (int i = 0; i < n; i++) depth[i] = Mathf.Max(0f, seaLevel - height[i]);
+            var jxx = new float[n];
+            var jxy = new float[n];
+            var jyy = new float[n];
+            double mx = 0, mz = 0, cnt = 0;
+            for (int z = 0; z < res; z++)
+            {
+                for (int x = 0; x < res; x++)
+                {
+                    int i = z * res + x;
+                    int xl = Mathf.Max(0, x - 1), xr = Mathf.Min(res - 1, x + 1);
+                    int zl = Mathf.Max(0, z - 1), zr = Mathf.Min(res - 1, z + 1);
+                    float gx = (depth[z * res + xr] - depth[z * res + xl]) / Mathf.Max(1, xr - xl);
+                    float gz = (depth[zr * res + x] - depth[zl * res + x]) / Mathf.Max(1, zr - zl);
+                    jxx[i] = gx * gx;
+                    jxy[i] = gx * gz;
+                    jyy[i] = gz * gz;
+                    if (depth[i] > 0.05f) { mx += x; mz += z; cnt++; }
+                }
+            }
+            BoxBlur(jxx, res, 6);
+            BoxBlur(jxy, res, 6);
+            BoxBlur(jyy, res, 6);
+
+            // Trục chính của vùng nước (PCA) làm chiều tham chiếu.
+            Vector2 axis = new Vector2(1f, 0.37f).normalized;
+            if (cnt > 8)
+            {
+                mx /= cnt;
+                mz /= cnt;
+                double cxx = 0, cxz = 0, czz = 0;
+                for (int z = 0; z < res; z++)
+                {
+                    for (int x = 0; x < res; x++)
+                    {
+                        if (depth[z * res + x] <= 0.05f) continue;
+                        double dx = x - mx, dz = z - mz;
+                        cxx += dx * dx; cxz += dx * dz; czz += dz * dz;
+                    }
+                }
+                double ang = 0.5 * Math.Atan2(2 * cxz, cxx - czz);
+                axis = new Vector2((float)Math.Cos(ang), (float)Math.Sin(ang));
+            }
+
+            var px = new Color32[n];
+            for (int i = 0; i < n; i++)
+            {
+                float a = jxx[i], b = jxy[i], c = jyy[i];
+                float tr = a + c;
+                Vector2 f = Vector2.zero;
+                if (depth[i] > 0.02f && tr > 1e-7f)
+                {
+                    float coh = Mathf.Sqrt((a - c) * (a - c) + 4f * b * b) / tr;
+                    float theta = 0.5f * Mathf.Atan2(2f * b, a - c);
+                    var dir = new Vector2(-Mathf.Sin(theta), Mathf.Cos(theta));
+                    if (Vector2.Dot(dir, axis) < 0f) dir = -dir;
+                    float speed = coh * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(depth[i] / 1.5f));
+                    f = dir * Mathf.Clamp01(speed);
+                }
+                px[i] = new Color32((byte)Mathf.Clamp(Mathf.RoundToInt((f.x * 0.5f + 0.5f) * 255f), 0, 255),
+                                    (byte)Mathf.Clamp(Mathf.RoundToInt((f.y * 0.5f + 0.5f) * 255f), 0, 255), 0, 255);
+            }
+            return px;
+        }
+
+        /// <summary>Làm mờ hộp tách hai chiều, bán kính r ô (biên kẹp), tại chỗ.</summary>
+        private static void BoxBlur(float[] v, int res, int r)
+        {
+            var tmp = new float[v.Length];
+            for (int z = 0; z < res; z++)
+            {
+                float sum = 0f;
+                for (int k = -r; k <= r; k++) sum += v[z * res + Mathf.Clamp(k, 0, res - 1)];
+                for (int x = 0; x < res; x++)
+                {
+                    tmp[z * res + x] = sum / (2 * r + 1);
+                    sum += v[z * res + Mathf.Min(res - 1, x + r + 1)] - v[z * res + Mathf.Max(0, x - r)];
+                }
+            }
+            for (int x = 0; x < res; x++)
+            {
+                float sum = 0f;
+                for (int k = -r; k <= r; k++) sum += tmp[Mathf.Clamp(k, 0, res - 1) * res + x];
+                for (int z = 0; z < res; z++)
+                {
+                    v[z * res + x] = sum / (2 * r + 1);
+                    sum += tmp[Mathf.Min(res - 1, z + r + 1) * res + x] - tmp[Mathf.Max(0, z - r) * res + x];
+                }
+            }
         }
 
         public static Quaternion BoxRotation(BoxPlacement b)

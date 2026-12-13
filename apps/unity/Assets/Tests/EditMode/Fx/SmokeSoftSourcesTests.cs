@@ -101,7 +101,8 @@ namespace TenTides.Tests.EditMode.Fx
             AssertSoftLit(RendererMat(fx.Dense), "SmokeFx.Dense");
             AssertSoftLit(RendererMat(fx.Blast), "SmokeFx.Blast");
             AssertSoftLit(RendererMat(fx.Billow), "SmokeFx.Billow");
-            Assert.AreEqual(SmokeFx.MaxBlast + SmokeFx.MaxDense + SmokeFx.MaxBillow, 900, "số hạt SmokeFx không đổi");
+            // FX-BLACK-FIX (wave M): trần hạt hạ 900 → 660 (200 + 300 + 160) để cắt dữ liệu đỉnh động mỗi khung.
+            Assert.AreEqual(SmokeFx.MaxBlast + SmokeFx.MaxDense + SmokeFx.MaxBillow, 660, "tổng trần hạt SmokeFx");
         }
 
         [Test]

@@ -93,11 +93,12 @@ namespace TenTides.Tests.EditMode.AudioMix
             Assert.IsFalse(cull);
             Assert.Less(m, 1f);
             Assert.Greater(m, 0.5f);
-            // −46 dB: bỏ (Distant, Combat) nhưng Vital / Self giữ nguyên.
+            // −46 dB: bỏ Distant; AUD-FIX: Combat (súng địch < 150 m) chỉ giảm MaxDuckDb, không bỏ; Vital / Self giữ nguyên.
             w.Evaluate(VoicePriority.Distant, 0.005f, now + 0.01, out cull);
             Assert.IsTrue(cull);
-            w.Evaluate(VoicePriority.Combat, 0.005f, now + 0.01, out cull);
-            Assert.IsTrue(cull);
+            float mc = w.Evaluate(VoicePriority.Combat, 0.005f, now + 0.01, out cull);
+            Assert.IsFalse(cull);
+            Assert.AreEqual((float)Math.Pow(10.0, -w.MaxDuckDb / 20.0), mc, 1e-4f);
             Assert.AreEqual(1f, w.Evaluate(VoicePriority.Vital, 0.005f, now + 0.01, out cull));
             Assert.IsFalse(cull);
             Assert.AreEqual(1f, w.Evaluate(VoicePriority.Self, 0.005f, now + 0.01, out cull));

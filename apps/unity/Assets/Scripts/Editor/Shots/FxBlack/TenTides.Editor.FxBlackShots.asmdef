@@ -1,0 +1,33 @@
+{
+    "name": "TenTides.Editor.FxBlackShots",
+    "rootNamespace": "TenTides.EditorTools.FxBlackShots",
+    "references": [
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.GrassView",
+        "TenTides.TerrainView",
+        "TenTides.Settings",
+        "TenTides.WreckSmoke",
+        "TenTides.Weapons",
+        "TenTides.GadgetsView",
+        "TenTides.DestructionView",
+        "TenTides.VehiclesView",
+        "TenTides.FxDiagnostics",
+        "TenTides.Net",
+        "TenTides.Core",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

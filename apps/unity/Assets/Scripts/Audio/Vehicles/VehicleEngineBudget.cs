@@ -36,6 +36,8 @@ namespace TenTides.Audio
         public const int MaxLoops = 24;
         /// <summary>Tối đa số máy được chạy Full cùng lúc (ngoài xe của mình).</summary>
         public const int MaxFull = 4;
+        /// <summary>AUD-HELI: tối đa số trực thăng có tiếng cùng lúc (mỗi chiếc là một vòng tổng hợp ~10 µs/ms trên luồng audio). Xe của mình luôn được.</summary>
+        public const int MaxHeli = 4;
         /// <summary>Vào Full khi gần hơn, ra khỏi Full khi xa hơn (trễ 15 m).</summary>
         public const float FullEnter = 45f;
         public const float FullExit = 60f;
@@ -47,12 +49,12 @@ namespace TenTides.Audio
         };
 
         /// <summary>Gán Detail/Loops cho từng ứng viên. Xe của mình luôn được trước, sau đó theo khoảng cách.</summary>
-        public static void Plan(List<EngineCandidate> list, int maxLoops = MaxLoops, int maxFull = MaxFull)
+        public static void Plan(List<EngineCandidate> list, int maxLoops = MaxLoops, int maxFull = MaxFull, int maxHeli = MaxHeli)
         {
             if (list == null) return;
             list.Sort(ByPriority);
             int remaining = Math.Max(0, maxLoops);
-            int full = 0;
+            int full = 0, heli = 0;
             for (int i = 0; i < list.Count; i++)
             {
                 EngineCandidate c = list[i];
@@ -61,6 +63,11 @@ namespace TenTides.Audio
                 if (!c.Local && c.Distance > c.Hearing)
                 {
                     continue;
+                }
+
+                if (c.Kind == EngineKind.Heli && !c.Local && heli >= maxHeli)
+                {
+                    continue; // quá số trực thăng cho phép: bỏ chiếc xa hơn (danh sách đã xếp theo khoảng cách)
                 }
 
                 VehicleEngineProfile p = VehicleEngineProfile.For(c.Kind);
@@ -73,6 +80,7 @@ namespace TenTides.Audio
                     c.Loops = fullCost;
                     remaining -= fullCost;
                     if (!c.Local) full++;
+                    if (c.Kind == EngineKind.Heli) heli++;
                     continue;
                 }
 
@@ -81,6 +89,7 @@ namespace TenTides.Audio
                     c.Detail = EngineDetail.Basic;
                     c.Loops = 1;
                     remaining -= 1;
+                    if (c.Kind == EngineKind.Heli) heli++;
                 }
             }
         }

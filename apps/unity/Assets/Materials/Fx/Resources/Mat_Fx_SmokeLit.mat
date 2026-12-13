@@ -25,7 +25,6 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _ALPHAPREMULTIPLY_ON
   - _FADING_ON
   - _FLIPBOOKBLENDING_ON
   - _NORMALMAP
@@ -66,12 +65,12 @@ Material:
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
-    - _BlendModePreserveSpecular: 1
+    - _BlendModePreserveSpecular: 0
     - _BlendOp: 0
     - _BumpScale: 1
     - _CameraFadingEnabled: 1
-    - _CameraFarFadeDistance: 1.6
-    - _CameraNearFadeDistance: 0.35
+    - _CameraFarFadeDistance: 3
+    - _CameraNearFadeDistance: 0.8
     - _ColorMode: 0
     - _Cull: 0
     - _Cutoff: 0.5
@@ -92,14 +91,14 @@ Material:
     - _SoftParticlesEnabled: 1
     - _SoftParticlesFarFadeDistance: 1.6
     - _SoftParticlesNearFadeDistance: 0.05
-    - _SrcBlend: 1
+    - _SrcBlend: 5
     - _SrcBlendAlpha: 1
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
-    - _CameraFadeParams: {r: 0.35, g: 0.79999995, b: 0, a: 0}
+    - _CameraFadeParams: {r: 0.8, g: 0.45454547, b: 0, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SoftParticleFadeParams: {r: 0.05, g: 0.6451613, b: 0, a: 0}

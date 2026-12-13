@@ -367,7 +367,9 @@ namespace TenTides.Tests.Gadgets
 
             pool.HandleFx(new FxMessage { kind = FxMessage.KindValues.Poof, x = 1, y = 1, z = 2 }, 1f);
             pool.HandleBoom(new BoomMessage { kind = BoomMessage.KindValues.Mine, x = 3, y = 0.2, z = 4 }, 1f);
-            Assert.AreEqual(1, pool.ActiveBlastCount);
+            // VIS-FX-COMBAT (wave L): nổ mìn/lựu đạn/pháo đi qua hệ dùng chung CombatFx (test ở Tests/EditMode/FxCombat),
+            // không còn quả cầu cam primitive của GadgetFxPool.
+            Assert.AreEqual(0, pool.ActiveBlastCount);
 
             pool.HandleMineClick(new MineClickPayload { x = 3, y = 0, z = 4 }, 1f);
             Assert.AreEqual(1, pool.ActiveClickRingCount);

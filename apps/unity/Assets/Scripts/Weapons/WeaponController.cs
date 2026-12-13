@@ -146,6 +146,7 @@ namespace TenTides.Weapons
                 netClient.OnHitReceived += HandleServerHit;
                 netClient.OnShotReceived += HandleRemoteShot;
                 netClient.OnRejectedReceived += HandleServerRejected;
+                BindCaptionFeed(netClient); // U4-ACCESS: WeaponController.Captions.cs
             }
         }
 
@@ -218,7 +219,7 @@ namespace TenTides.Weapons
             WeaponDef def = !string.IsNullOrEmpty(weaponId) && _tables.Catalog.Weapons.TryGetValue(weaponId, out WeaponDef foundDef)
                 ? foundDef
                 : null;
-            AttachmentStats eff = def != null ? Fitting.WithAttachments(def, atts, _tables.Catalog) : null;
+            AttachmentStats eff = FittedStats(def, atts); // WeaponController.Gc.cs: nhớ kết quả, không dựng List mới mỗi khung
 
             // Tốc độ di chuyển theo súng đang cầm -> PlayerMotor.
             playerMotor.GunSpeed = def != null ? def.Speed : 1.0;
@@ -298,29 +299,9 @@ namespace TenTides.Weapons
             _frameInput.Stance = _stance;
             _frameInput.AttSpread = eff != null ? eff.Spread : 1.0;
 
-            bool TryDoReload()
-            {
-                if (def == null || eff == null) return false;
-                bool ok = FireTrigger.TryReload(_fireState, slot, def, eff, serverMag, reserve, nowMs);
-                if (ok)
-                {
-                    StartReloadAudio(def, eff); // AUD-GUNS: nạp đạn theo pha (WeaponController.Audio.cs)
-                    if (connected)
-                    {
-                        netClient.Room?.Send(MessageNames.Reload);
-                    }
-                    else
-                    {
-                        int need = eff.Mag - _offlineMag;
-                        int take = Mathf.Min(need, _offlineReserve);
-                        _offlineMag += take;
-                        _offlineReserve -= take;
-                    }
-                }
-                return ok;
-            }
+            SetReloadContext(def, eff, slot, serverMag, reserve, nowMs, connected); // WeaponController.Gc.cs (thay hàm cục bộ có closure)
 
-            FireAction action = FireTrigger.Frame(_fireState, _frameInput, TryDoReload, out _);
+            FireAction action = FireTrigger.Frame(_fireState, _frameInput, TryReloadDelegate, out _);
 
             playerMotor.SetWeaponAimOverride(_stance.Aiming, forceFirstPersonOnAim ? true : (bool?)null);
 
@@ -392,7 +373,7 @@ namespace TenTides.Weapons
                 alive = false;
             }
 
-            AttachmentStats eff = def != null ? Fitting.WithAttachments(def, atts, _tables.Catalog) : null;
+            AttachmentStats eff = FittedStats(def, atts); // WeaponController.Gc.cs: nhớ kết quả, không dựng List mới mỗi khung
             float wallFactor = def != null
                 ? viewModel.MeasureWallRaiseFactor(cam.transform.position, cam.transform.forward, def.Id, _shotWorld.WorldMask)
                 : 0f;
@@ -402,7 +383,7 @@ namespace TenTides.Weapons
 
             viewModel.UpdateViewModel(
                 nowMs,
-                Time.deltaTime,
+                HitStopDt(nowMs, Time.deltaTime), // hitstop: WeaponController.HitStop.cs
                 alive,
                 playerMotor.EffectiveFirstPerson,
                 def,
@@ -601,7 +582,7 @@ namespace TenTides.Weapons
 
             ShotResult res = FireShot.Fire(_fireState, _shotRequest, () => _rng.NextDouble());
             ShotsFired++;
-            FeelOnFired(nowMs, def); // gun-feel: WeaponController.Feel.cs (đá camera, rung vai, nòng nóng)
+            FeelOnFired(nowMs, def, res); // gun-feel: WeaponController.Feel.cs (đá camera, rung vai, nòng nóng, khuếch giật ngắm)
 
             // Server chỉ tính sát thương trong pha battle (BattleRoom.shootRays): phát bắn ở prep vẫn được gửi cho người khác
             // thấy, nhưng không báo trúng và không hiện dấu trúng ở máy mình.
@@ -652,6 +633,7 @@ namespace TenTides.Weapons
                 : muzzleWeb;
 
             Vector3 muzzleDir = mainCamera != null ? mainCamera.transform.forward : Vector3.forward;
+            fxPool.SetShotAmmo(def.Ammo, def.Class); // VIS-FX-COMBAT: cỡ vỏ đạn theo loại đạn (WeaponFxPool.Casings.cs)
             fxPool.SpawnMuzzleFx(tracerFrom, muzzleDir, def.Class, _stance.FirstPerson, eff.Flashless, nowSec);
 
             float lead = _stance.Aiming ? 9f : 0f;
@@ -759,6 +741,7 @@ namespace TenTides.Weapons
                 if (snd.HasValue) AudioEngine.Instance?.PlayHitFeedback(snd.Value);
             }
 
+            OnHitStopServerHit(h); // hitstop súng khoá nòng: WeaponController.HitStop.cs
             OnHitConfirmed?.Invoke(h.kind ?? "body", dmg);
         }
 
@@ -811,6 +794,8 @@ namespace TenTides.Weapons
                     QueueSurfaceImpact(nowSec, wd, i, origin, end, wd != null && wd.Class == "sniper" ? 0.16f : 0.12f); // B-GUN-1/2 (WeaponController.Impacts.cs)
                 }
             }
+
+            ReportRemoteShotCaption(m, origin, listenerPos, whizzed); // U4-ACCESS: WeaponController.Captions.cs
         }
 
         private void SpawnSurfaceImpactAndAudio(Vector3 origin, Vector3 endUnity, float decalSize, bool playAudio)

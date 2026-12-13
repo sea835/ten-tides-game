@@ -5,8 +5,11 @@
         "TenTides.Core",
         "TenTides.Weapons",
         "TenTides.Settings",
+        "TenTides.Camera",
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.RenderPipelines.Core.Runtime"
+        "Unity.RenderPipelines.Core.Runtime",
+        "TenTides.Character",
+        "TenTides.Net"
     ],
     "includePlatforms": [
         "Editor"

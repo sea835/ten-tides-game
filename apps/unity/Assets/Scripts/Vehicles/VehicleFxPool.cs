@@ -6,6 +6,7 @@ using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
 using TenTides.Net;
 using TenTides.Settings;
+using TenTides.WreckSmoke;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -190,7 +191,9 @@ namespace TenTides.VehiclesView
             _boomsRoot = CreateGroup("Pool_VehicleBooms");
             _lightsRoot = CreateGroup("Pool_VehicleLights");
 
-            Material useFlash = muzzleStarMat != null ? muzzleStarMat : _flashMat;
+            // VIS-FX-COMBAT: chớp nòng pháo/đại liên là quầng HDR mềm (Mat_Cfx_Glow) thay atlas ngôi sao gai 2×2 (quad hiện cả 4 ô).
+            Material cfxGlow = CombatFxAssets.Mat(CombatFxAssets.Glow);
+            Material useFlash = cfxGlow != null ? cfxGlow : (muzzleStarMat != null ? muzzleStarMat : _flashMat);
             Material useTracer = tracerMatAsset != null ? tracerMatAsset : _tracerMat;
             Material useShock = shockwaveMat != null ? shockwaveMat : _boomMat;
 
@@ -464,72 +467,26 @@ namespace TenTides.VehiclesView
 
             if (msg.kind == BoomMessage.KindValues.Flash)
             {
-                SpawnBoomVisual(uPos, nowSec, 3.5f, 0.25f, new Color(1f, 0.98f, 0.88f, 0.9f));
-                SpawnBoomLight(uPos + Vector3.up * 1.2f, nowSec, 0.22f, 38f, 26f, new Color(1f, 0.97f, 0.90f));
-                EmitFlipbookBurst(_smokePs, uPos + Vector3.up * 0.3f, Vector3.up, 6, 1.2f, 3.0f, 0.6f, 1.1f, 1.4f, 2.2f, new Color(0.85f, 0.85f, 0.85f, 0.42f));
-                EmitSparksBurst(uPos + Vector3.up * 0.3f, Vector3.up, 12, 3f, 7f, 0.04f, 0.08f, 0.14f, 0.30f, Color.white);
+                CombatFx.Instance.Flashbang(uPos, FxDensity());
                 return;
             }
 
-            bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
-            float maxR = big ? 6.4f : 4.0f;
-            float scale = big ? 1.35f : 1.0f;
-
-            // 1. Sóng xung kích mặt đất + đèn chớp ngắn.
-            SpawnBoomVisual(uPos + Vector3.up * 0.14f, nowSec, maxR, big ? 0.45f : 0.35f, new Color(1f, 0.75f, 0.42f, 0.85f));
-            SpawnBoomLight(uPos + Vector3.up * 1.6f, nowSec, big ? 0.48f : 0.34f, big ? 48f : 30f, big ? 36f : 24f, new Color(1f, 0.60f, 0.22f));
-            if (big) SpawnScorch(uPos, maxR);
-
-            // 2. Quả cầu lửa ngắn nhiều tầng cuộn lên.
-            int fireCount = big ? 10 : 6;
-            for (int i = 0; i < fireCount; i++)
+            // VIS-FX-COMBAT: lựu đạn / mìn / đạn pháo đi qua hệ nổ dùng chung (cầu lửa nở 0–150 ms, sóng bụi, khói lit 4–8 s,
+            // tia lửa + mảnh có trọng lực, đèn chớp) thay cho quad sóng xung kích + cầu lửa cũ. AirFxPool/GadgetFxPool/DestructionWorld
+            // cùng nghe BoomMessage này: CombatFx bỏ bản trùng.
+            if (!ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) return;
+            ExplosionProfile p = ExplosionProfile.Of(kind);
+            if (CombatFx.Instance.Explode(kind, uPos, FxDensity()))
             {
-                float angle = (i / (float)fireCount) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.3f, 0.3f);
-                float r = i == 0 ? 0f : UnityEngine.Random.Range(0.35f, 1.35f) * scale;
-                Vector3 offset = new Vector3(Mathf.Cos(angle) * r, 0.4f + UnityEngine.Random.Range(0f, 0.9f) * scale, Mathf.Sin(angle) * r);
-                _emitParams.position = uPos + offset;
-                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * r * 1.4f, UnityEngine.Random.Range(2.4f, 5.5f) * scale, Mathf.Sin(angle) * r * 1.4f);
-                _emitParams.startSize = (i == 0 ? 2.2f : UnityEngine.Random.Range(1.2f, 2.0f)) * scale;
-                _emitParams.startLifetime = UnityEngine.Random.Range(0.36f, big ? 0.72f : 0.55f);
-                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                _emitParams.startColor = new Color(1f, 0.88f, 0.72f, 1f);
-                _firePs?.Emit(_emitParams, 1);
+                SpawnScorch(uPos, p.FireRadius * 1.3f);
             }
+        }
 
-            // 3. Cột khói đen cuộn bốc cao.
-            int smokeCount = big ? 20 : 12;
-            for (int i = 0; i < smokeCount; i++)
-            {
-                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float r = UnityEngine.Random.Range(0f, 1.1f) * scale;
-                float dark = UnityEngine.Random.Range(0.08f, 0.18f);
-                _emitParams.position = uPos + new Vector3(Mathf.Cos(angle) * r, 0.5f + UnityEngine.Random.Range(0f, 1.4f), Mathf.Sin(angle) * r);
-                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * UnityEngine.Random.Range(0.6f, 2.4f), UnityEngine.Random.Range(3.2f, 6.2f) * scale, Mathf.Sin(angle) * UnityEngine.Random.Range(0.6f, 2.4f));
-                _emitParams.startSize = UnityEngine.Random.Range(1.3f, 2.4f) * scale;
-                _emitParams.startLifetime = UnityEngine.Random.Range(2.0f, big ? 3.8f : 2.9f);
-                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                _emitParams.startColor = new Color(dark, dark * 0.96f, dark * 0.92f, 0.78f);
-                _smokePs?.Emit(_emitParams, 1);
-            }
-
-            // 4. Sóng bụi toả sát mặt đất.
-            int dustCount = big ? 14 : 9;
-            for (int i = 0; i < dustCount; i++)
-            {
-                float angle = (i / (float)dustCount) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
-                float sp = UnityEngine.Random.Range(5.5f, 10.5f) * scale;
-                _emitParams.position = uPos + new Vector3(Mathf.Cos(angle) * 0.5f, 0.25f, Mathf.Sin(angle) * 0.5f);
-                _emitParams.velocity = new Vector3(Mathf.Cos(angle) * sp, UnityEngine.Random.Range(0.3f, 1.1f), Mathf.Sin(angle) * sp);
-                _emitParams.startSize = UnityEngine.Random.Range(1.0f, 1.7f) * scale;
-                _emitParams.startLifetime = UnityEngine.Random.Range(1.4f, 2.5f);
-                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                _emitParams.startColor = new Color(0.56f, 0.49f, 0.40f, 0.52f);
-                _dustPs?.Emit(_emitParams, 1);
-            }
-
-            // 5. Tia lửa văng + mảnh vỡ đất đá 3D (GPU instanced).
-            EmitSparksBurst(uPos + Vector3.up * 0.35f, Vector3.up, big ? 28 : 16, 6f, 15f * scale, 0.045f, 0.11f, 0.28f, 0.65f, new Color(1f, 0.72f, 0.24f, 1f));
-            EmitDebrisBurst(uPos + Vector3.up * 0.3f, Vector3.up, big ? 18 : 10, 4.5f, 11.5f * scale, 0.08f, 0.20f, 0.85f, 1.75f, new Color(0.28f, 0.23f, 0.18f, 1f));
+        /// <summary>Mật độ hạt theo mức đồ hoạ: Thấp 0,5, Vừa 1, Cao 1,2 (không đụng nhân vật).</summary>
+        public static float FxDensity()
+        {
+            GraphicsQuality q = GameSettings.Current.quality;
+            return q == GraphicsQuality.Low ? 0.5f : (q == GraphicsQuality.High ? 1.2f : 1f);
         }
 
         public void SpawnFlash(Vector3 uPos, float nowSec, float scale = 0.6f, float duration = 0.08f)
@@ -719,19 +676,28 @@ namespace TenTides.VehiclesView
 
             if (nowSec - _lastWreckEmitSec < 0.09f) return;
             _lastWreckEmitSec = nowSec;
+            CombatFx fx = null;
+            Vector2 wind = Vector2.zero;
+            float density = FxDensity();
 
             foreach (var kv in _vehicleWorld.Entries)
             {
                 VehicleWorld.VehicleEntry e = kv.Value;
                 if (e?.State == null || e.State.hp > 0 || e.Visuals?.Root == null) continue;
+                if (fx == null)
+                {
+                    fx = CombatFx.Instance;
+                    wind = GlobalWind();
+                }
 
-                // Ẩn khối lửa/khói primitive cũ để hiển thị Shuriken fire & smoke đẹp hơn.
+                // VIS-FX-COMBAT: chỉ ẩn các nón lửa primitive (FlameGroup); khói billboard của builder (SmokeGroup) GIỮ BẬT
+                // để cột khói hiện (trước đây tắt mọi Renderer dưới WreckFireRoot nên khói builder không bao giờ thấy).
                 if (e.Visuals.WreckFireRoot != null)
                 {
                     int fid = e.Visuals.WreckFireRoot.GetInstanceID();
-                    if (_hiddenPrimitiveWreckIds.Add(fid))
+                    if (_hiddenPrimitiveWreckIds.Add(fid) && e.Visuals.FlameGroup != null)
                     {
-                        Renderer[] rs = e.Visuals.WreckFireRoot.GetComponentsInChildren<Renderer>(true);
+                        Renderer[] rs = e.Visuals.FlameGroup.GetComponentsInChildren<Renderer>(true);
                         for (int r = 0; r < rs.Length; r++)
                         {
                             if (rs[r] != null) rs[r].enabled = false;
@@ -743,43 +709,22 @@ namespace TenTides.VehiclesView
                 float size = big ? 1.15f : 0.78f;
                 float top = big ? 2.0f : (e.Kind == "jeep" ? 1.3f : 0.9f);
                 Vector3 origin = e.Visuals.Root.transform.position + Vector3.up * top;
+                double age = e.Visuals.WreckSinceSec > 0.0 ? Math.Max(0.0, nowSec - e.Visuals.WreckSinceSec) : 0.0;
+                float burn = (float)Math.Max(0.15, 1.0 - age / VehicleTimers.WreckSeconds);
 
-                // Lửa bập bùng từ xác xe.
-                if (_firePs != null)
-                {
-                    _emitParams.position = origin + new Vector3(UnityEngine.Random.Range(-0.45f, 0.45f) * size, 0f, UnityEngine.Random.Range(-0.45f, 0.45f) * size);
-                    _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), UnityEngine.Random.Range(1.6f, 3.2f), UnityEngine.Random.Range(-0.35f, 0.35f));
-                    _emitParams.startSize = UnityEngine.Random.Range(0.75f, 1.35f) * size;
-                    _emitParams.startLifetime = UnityEngine.Random.Range(0.35f, 0.65f);
-                    _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                    _emitParams.startColor = new Color(1f, 0.85f, 0.55f, 0.95f);
-                    _firePs.Emit(_emitParams, 1);
-                }
-
-                // Khói đen đặc bốc lên kéo dài.
-                if (_smokePs != null)
-                {
-                    float dark = UnityEngine.Random.Range(0.08f, 0.16f);
-                    _emitParams.position = origin + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f) * size, 0.4f, UnityEngine.Random.Range(-0.35f, 0.35f) * size);
-                    _emitParams.velocity = new Vector3(0.75f + UnityEngine.Random.Range(-0.3f, 0.3f), UnityEngine.Random.Range(2.4f, 4.2f), 0.45f + UnityEngine.Random.Range(-0.3f, 0.3f));
-                    _emitParams.startSize = UnityEngine.Random.Range(1.0f, 1.75f) * size;
-                    _emitParams.startLifetime = UnityEngine.Random.Range(2.4f, 3.8f);
-                    _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                    _emitParams.startColor = new Color(dark, dark * 0.96f, dark * 0.92f, 0.74f);
-                    _smokePs.Emit(_emitParams, 1);
-                }
-
-                // Thỉnh thoảng bắn tàn lửa nhỏ bay lên.
-                if (_sparksPs != null && UnityEngine.Random.value < 0.45f)
-                {
-                    _emitParams.position = origin;
-                    _emitParams.velocity = new Vector3(UnityEngine.Random.Range(-1.2f, 1.8f), UnityEngine.Random.Range(3.2f, 6.0f), UnityEngine.Random.Range(-1.2f, 1.5f));
-                    _emitParams.startSize = UnityEngine.Random.Range(0.03f, 0.06f);
-                    _emitParams.startLifetime = UnityEngine.Random.Range(0.45f, 0.95f);
-                    _emitParams.startColor = new Color(1f, 0.65f, 0.18f, 1f);
-                    _sparksPs.Emit(_emitParams, 1);
-                }
+                // Lửa liếm + cột khói đen + tàn lửa: hệ hạt dùng chung với nổ (CombatFx).
+                fx.EmitWreckBurn(origin, size, burn, wind, density);
             }
+        }
+
+        /// <summary>Gió xz (m/s) từ biến toàn cục _GrassWind (AtmosphereController): xy hướng, z = 0,22 × sức gió.</summary>
+        public static Vector2 GlobalWind()
+        {
+            Vector4 g = Shader.GetGlobalVector("_GrassWind");
+            var dir = new Vector2(g.x, g.y);
+            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : new Vector2(0.85f, 0.53f);
+            float strength = g.z > 1e-4f ? g.z / 0.22f : 1f;
+            return dir * (0.9f * Mathf.Min(strength, 6f));
         }
 
         private void SpawnScorch(Vector3 uPos, float maxRadius)

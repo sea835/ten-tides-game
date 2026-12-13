@@ -2,6 +2,7 @@
     "name": "TenTides.Game",
     "rootNamespace": "TenTides.Game",
     "references": [
+        "TenTides.RainGlass",
         "TenTides.Localization",
         "TenTides.Core",
         "TenTides.Net",

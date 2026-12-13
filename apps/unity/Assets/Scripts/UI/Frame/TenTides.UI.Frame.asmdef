@@ -1,0 +1,16 @@
+{
+    "name": "TenTides.UI.Frame",
+    "rootNamespace": "TenTides.UI",
+    "references": [
+        "TenTides.Localization"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -13,22 +13,23 @@
     color: rgb(243, 241, 234);
 }
 
-.st-overlay Label {
+/* Selector kiểu "Label" (độ ưu tiên thấp) để các lớp .st-* đặt được màu/đệm riêng; trước đây ".st-overlay Label" đè hết. */
+Label {
     margin: 0;
     padding: 0;
     color: rgb(243, 241, 234);
 }
 
 .st-modal {
-    width: 980px;
-    max-width: 92%;
-    height: 700px;
-    max-height: 90%;
+    width: 1040px;
+    max-width: 96%;
+    height: 720px;
+    max-height: 94%;
     flex-direction: column;
-    background-color: rgb(19, 22, 19);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.16);
-    border-radius: 10px;
+    --tt-cut: 14;
+    --tt-fill: rgba(11, 15, 19, 0.97);
+    --tt-line: rgba(238, 184, 82, 0.40);
+    --tt-tick: 18;
     overflow: hidden;
 }
 
@@ -47,7 +48,7 @@
     width: 4px;
     height: 30px;
     border-radius: 2px;
-    background-color: rgb(255, 206, 98);
+    background-color: var(--tt-accent);
     margin-right: 12px;
 }
 
@@ -57,10 +58,10 @@
 }
 
 .st-title {
-    font-size: 20px;
+    font-size: 26px;
     -unity-font-style: bold;
-    letter-spacing: 2px;
-    color: rgb(255, 214, 124);
+    letter-spacing: 5px;
+    color: rgb(238, 240, 234);
 }
 
 .st-subtitle {
@@ -71,19 +72,20 @@
 
 .st-hint-pill {
     padding: 4px 10px;
-    border-radius: 6px;
-    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.07);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
     font-size: 11.5px;
-    color: rgb(210, 208, 198);
-    margin-right: 10px;
+    letter-spacing: 1px;
+    color: rgb(238, 240, 234);
+    margin-right: 12px;
 }
 
 .st-close-btn {
     width: 34px;
     height: 34px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.07);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.18);
@@ -113,37 +115,30 @@
 }
 
 .st-tab {
-    height: 38px;
-    padding: 0 18px;
-    margin-right: 6px;
-    margin-bottom: -1px;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    background-color: rgba(255, 255, 255, 0.04);
-    border-width: 1px;
-    border-bottom-width: 2px;
-    border-color: rgba(255, 255, 255, 0.08);
-    border-bottom-color: transparent;
-    color: rgb(196, 194, 184);
-    font-size: 13.5px;
+    height: 40px;
+    padding: 0 20px;
+    margin: 0 2px 0 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 3px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    color: rgb(150, 156, 150);
+    font-size: 13px;
+    letter-spacing: 2px;
     -unity-font-style: bold;
 }
 
 .st-tab:hover,
 .st-tab:focus {
-    background-color: rgba(255, 255, 255, 0.11);
-    color: rgb(243, 241, 234);
-    border-color: rgba(255, 210, 122, 0.45);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgb(238, 240, 234);
 }
 
 .st-tab.on {
-    background-color: rgb(30, 35, 30);
-    border-color: rgba(255, 255, 255, 0.16);
-    border-bottom-width: 3px;
-    border-bottom-color: rgb(255, 206, 98);
-    color: rgb(255, 214, 124);
+    background-color: rgba(238, 184, 82, 0.10);
+    border-bottom-color: var(--tt-accent);
+    color: var(--tt-accent);
 }
 
 /* Conflict Banner */
@@ -190,12 +185,12 @@
     font-size: 11.5px;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
-    color: rgb(255, 206, 98);
+    color: var(--tt-accent);
     margin-top: 12px;
     margin-bottom: 6px;
     padding-bottom: 4px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(255, 206, 98, 0.22);
+    border-bottom-color: rgba(238, 184, 82, 0.22);
 }
 
 .st-section-head.first {
@@ -209,7 +204,7 @@
     min-height: 44px;
     padding: 7px 12px;
     margin-bottom: 5px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.035);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.06);
@@ -270,7 +265,7 @@
     width: 16px;
     height: 16px;
     margin-top: -5px;
-    border-radius: 8px;
+    border-radius: 2px;
     background-color: rgb(255, 210, 112);
     border-width: 2px;
     border-color: rgb(24, 24, 20);
@@ -286,14 +281,14 @@
     min-width: 130px;
     margin-left: 12px;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: 2px;
     background-color: rgba(0, 0, 0, 0.35);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.10);
     font-size: 12.5px;
     -unity-font-style: bold;
     -unity-text-align: middle-right;
-    color: rgb(255, 214, 124);
+    color: var(--tt-accent);
 }
 
 /* Toggle styling */
@@ -311,7 +306,7 @@
 .st-toggle .unity-toggle__checkmark {
     width: 22px;
     height: 22px;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.08);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.28);
@@ -319,7 +314,7 @@
 }
 
 .st-toggle:checked .unity-toggle__checkmark {
-    background-color: rgb(255, 206, 98);
+    background-color: var(--tt-accent);
     border-color: rgb(255, 232, 168);
 }
 
@@ -351,7 +346,7 @@
     margin-left: 6px;
     margin-top: 2px;
     margin-bottom: 2px;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.07);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.18);
@@ -363,7 +358,7 @@
 .st-chip:hover,
 .st-chip:focus {
     background-color: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 214, 124, 0.65);
+    border-color: rgba(238, 184, 82, 0.65);
 }
 
 .st-chip.on {
@@ -383,7 +378,7 @@
     height: 30px;
     margin: 0;
     padding: 0;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.08);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.22);
@@ -403,7 +398,7 @@
     padding: 5px 12px;
     margin-left: 6px;
     margin-right: 6px;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(0, 0, 0, 0.35);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.14);
@@ -433,7 +428,7 @@
     min-height: 40px;
     padding: 5px 12px;
     margin-bottom: 4px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.035);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.06);
@@ -454,7 +449,7 @@
     font-size: 10.5px;
     -unity-font-style: bold;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: 2px;
     margin-right: 8px;
     background-color: rgba(255, 168, 60, 0.25);
     color: rgb(255, 206, 110);
@@ -470,7 +465,7 @@
     height: 30px;
     padding: 0 10px;
     margin-left: 6px;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(0, 0, 0, 0.42);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.22);
@@ -482,7 +477,7 @@
 .st-key-btn:hover,
 .st-key-btn:focus {
     background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgb(255, 206, 98);
+    border-color: var(--tt-accent);
 }
 
 .st-key-btn.listening {
@@ -499,8 +494,9 @@
 .st-key-reset {
     width: 68px;
     height: 30px;
+    padding: 0 4px;
     margin-left: 6px;
-    border-radius: 5px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.06);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.16);
@@ -511,7 +507,7 @@
 .st-key-reset:hover,
 .st-key-reset:focus {
     background-color: rgba(255, 255, 255, 0.15);
-    border-color: rgb(255, 206, 98);
+    border-color: var(--tt-accent);
 }
 
 .st-key-reset:disabled {
@@ -526,7 +522,7 @@
     justify-content: space-between;
     padding: 12px 14px;
     margin-top: 8px;
-    border-radius: 8px;
+    border-radius: 2px;
     background-color: rgba(0, 0, 0, 0.38);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.12);
@@ -541,7 +537,7 @@
     flex-direction: row;
     align-items: center;
     padding: 5px 10px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.05);
     margin-right: 10px;
 }
@@ -549,7 +545,7 @@
 .st-swatch-dot {
     width: 14px;
     height: 14px;
-    border-radius: 7px;
+    border-radius: 2px;
     margin-right: 7px;
 }
 
@@ -585,7 +581,7 @@
     height: 34px;
     padding: 0 14px;
     margin-right: 8px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.08);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.20);
@@ -597,7 +593,7 @@
 .st-btn:hover,
 .st-btn:focus {
     background-color: rgba(255, 255, 255, 0.16);
-    border-color: rgb(255, 206, 98);
+    border-color: var(--tt-accent);
 }
 
 .st-btn.primary {

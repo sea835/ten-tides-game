@@ -1,8 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Shared/Resources/TacticalUi.uss" />
     <Style src="AccountPanel.uss" />
     <!-- Màn tài khoản: nền mờ phủ kín, thẻ ở giữa. Controller (AccountPanelController) bật/tắt các khối theo trạng thái. -->
     <ui:VisualElement name="account-overlay" class="ac-overlay">
-        <ui:VisualElement name="account-card" class="ac-card">
+        <ui:VisualElement name="account-card" class="ac-card tt-frame tt-accent">
             <ui:VisualElement class="ac-head">
                 <ui:Label text="TÀI KHOẢN" class="ac-title" />
                 <ui:VisualElement class="ac-grow" />
@@ -53,7 +54,7 @@
                         <ui:Label name="account-stat-epic" class="ac-stat-value" />
                         <ui:Label text="Bảo hiểm Sử thi" class="ac-stat-label" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="ac-stat">
+                    <ui:VisualElement class="ac-stat tt-last">
                         <ui:Label name="account-stat-legend" class="ac-stat-value" />
                         <ui:Label text="Bảo hiểm Huyền thoại" class="ac-stat-label" />
                     </ui:VisualElement>

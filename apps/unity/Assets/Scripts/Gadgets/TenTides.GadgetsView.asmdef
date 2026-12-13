@@ -11,6 +11,7 @@
         "TenTides.Input",
         "TenTides.Audio",
         "TenTides.Settings",
+        "TenTides.WreckSmoke",
         "ColyseusSDK",
         "Unity.InputSystem"
     ],

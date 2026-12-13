@@ -15,10 +15,13 @@ namespace TenTides.UI
         private static readonly Color LineColor = new Color(0f, 0f, 0f, 0.85f);
         private static readonly Color Red = new Color(1f, 0.231f, 0.184f, 1f);
         private const int ShadowRings = 14;
+        /// <summary>Số vành tối đa khi bóng lệch: vành thêm cho khỏi lộ khe giữa các vành ở phía bóng dày.</summary>
+        private const int MaxShadowRings = 56;
 
         private ScopeReticleKind _reticle;
         private float _eyeVmin = 34f;
         private Vector2 _ringOffset;
+        private Vector2 _shadowOffset;
         private readonly List<ScopeTick> _ticks = new List<ScopeTick>(8);
         private readonly List<Label> _tickLabels = new List<Label>(8);
         private readonly Label _zeroLabel;
@@ -45,6 +48,8 @@ namespace TenTides.UI
         public bool IsShown => style.display == DisplayStyle.Flex;
         public int TickCount => _ticks.Count;
         public ScopeReticleKind Reticle => _reticle;
+        /// <summary>Độ lệch bóng mép hiện tại (px), cho test và ảnh chụp.</summary>
+        public Vector2 ShadowOffsetPx => _shadowOffset;
 
         /// <summary>Cập nhật một khung. <paramref name="viewportW"/>/<paramref name="viewportH"/> là kích thước layout của HUD.</summary>
         public void Apply(ScopeState s, bool enabled, Vector2 parallaxPx, float viewportW, float viewportH)
@@ -66,7 +71,12 @@ namespace TenTides.UI
             float eye = ScopeMath.EyeRadiusVmin(s.Zoom);
             if (!Mathf.Approximately(eye, _eyeVmin)) { _eyeVmin = eye; changed = true; }
             if (_reticle != s.Reticle) { _reticle = s.Reticle; changed = true; }
-            if ((parallaxPx - _ringOffset).sqrMagnitude > 0.01f) { _ringOffset = parallaxPx; changed = true; }
+            // Hơi thở (B-GUN-6): nín thở thì vành kính gần đứng yên, cạn hơi thì lắc mạnh; bóng mép dày lên phía mắt lệch tới.
+            Vector2 ring = ScopeMath.RingOffset(parallaxPx, s.Breath, viewportH);
+            float radiusPx = eye * Mathf.Min(viewportW, viewportH) * 0.01f;
+            Vector2 shadow = ScopeMath.ShadowOffset(ring, ScopeMath.ShadowDrift(s.Breath, radiusPx), radiusPx);
+            if ((ring - _ringOffset).sqrMagnitude > 0.01f) { _ringOffset = ring; changed = true; }
+            if ((shadow - _shadowOffset).sqrMagnitude > 0.01f) { _shadowOffset = shadow; changed = true; }
             if (!Mathf.Approximately(viewportW, _lastW) || !Mathf.Approximately(viewportH, _lastH))
             {
                 _lastW = viewportW;
@@ -184,14 +194,17 @@ namespace TenTides.UI
 
             // Bóng mờ trong mép kính (web: box-shadow inset 40px). Vẽ các vành mảnh đậm dần ra mép.
             float shadow = Mathf.Min(w, h) * 0.04f;
-            float band = shadow / ShadowRings;
-            p.lineWidth = band + 0.6f;
-            for (int i = 0; i < ShadowRings; i++)
+            int rings = Mathf.Clamp(ShadowRings + Mathf.RoundToInt(_shadowOffset.magnitude / 3f), ShadowRings, MaxShadowRings);
+            float band = shadow / rings;
+            // Phía bóng dày, khoảng cách giữa hai vành liền nhau rộng thêm |lệch|/rings: nét vẽ phải rộng bằng khoảng đó.
+            p.lineWidth = band + _shadowOffset.magnitude / rings + 0.6f;
+            for (int i = 0; i < rings; i++)
             {
-                float k = 1f - (i + 0.5f) / ShadowRings;
+                float k = 1f - (i + 0.5f) / rings;
                 p.strokeColor = new Color(0f, 0f, 0f, 0.85f * k * k);
                 p.BeginPath();
-                p.Arc(ringC, radius - band * (i + 0.5f), 0f, 360f);
+                // Mắt lệch thì tâm các vành trong dịch ngược chiều: phía lệch tới bóng lấn vào trong, phía kia bị đẩy ra ngoài mép.
+                p.Arc(ringC + ScopeMath.ShadowRingShift(_shadowOffset, i, rings), radius - band * (i + 0.5f), 0f, 360f);
                 p.Stroke();
             }
 

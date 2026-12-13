@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Colyseus;
 using TenTides.Account.Meta;
+using TenTides.CommsView;
 using TenTides.Core.Gadgets;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -49,11 +50,19 @@ namespace TenTides.Game
         private float _nextRefresh;
         private float _nextScoreRefresh;
         private readonly List<ScoreRow> _rows = new List<ScoreRow>(40);
+        private readonly List<ScoreboardRowData> _boardRows = new List<ScoreboardRowData>(40);
+        private readonly Dictionary<string, ScoreboardRow> _commsById = new Dictionary<string, ScoreboardRow>(StringComparer.Ordinal);
+        private CommsController _comms;
+        private bool _boardGate;
+        // XP trận này của mình (message xp mang tổng của trận) cho màn cuối trận. TS: apps/client/src/progress/matchXp.ts dòng 1–19.
+        private int _matchXp;
+        private int _matchXpRank;
         private readonly List<string> _spawnIds = new List<string>(8);
         private readonly List<string> _ownedFlags = new List<string>(8);
 
         private VisualElement _scorePanel;
         private VisualElement _scoreBody;
+        private Label _scoreMeta;
         private VisualElement _deployPanel;
         private Label _deployTitle;
         private Label _deployRoleInfo;
@@ -102,16 +111,20 @@ namespace TenTides.Game
 
         private void OnEnable()
         {
+            if (_scorePanel != null) SetBoardGate(true);
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived += HandleSummary;
             netClient.OnFlagReceived += HandleFlag;
+            netClient.OnXpReceived += HandleMatchXp;
         }
 
         private void OnDisable()
         {
+            SetBoardGate(false);
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived -= HandleSummary;
             netClient.OnFlagReceived -= HandleFlag;
+            netClient.OnXpReceived -= HandleMatchXp;
         }
 
         private void Start()
@@ -135,10 +148,22 @@ namespace TenTides.Game
             _keys.Player.Enable();
             SetGameplay(false);
             ApplyScreen(_screen);
+            // Bảng điểm Tab của MatchFlow là bảng duy nhất: bảng Comms thôi hiện (chỉ còn cấp số liệu).
+            SetBoardGate(true);
+        }
+
+        /// <summary>Đăng ký/gỡ bảng điểm này làm bảng chính ở <see cref="ScoreboardGate"/> (idempotent).</summary>
+        private void SetBoardGate(bool on)
+        {
+            if (on == _boardGate) return;
+            _boardGate = on;
+            if (on) ScoreboardGate.RegisterPrimary();
+            else ScoreboardGate.UnregisterPrimary();
         }
 
         private void OnDestroy()
         {
+            SetBoardGate(false);
             _keys?.Player.Disable();
             _keys?.Dispose();
             _keys = null;
@@ -162,6 +187,13 @@ namespace TenTides.Game
             if (phase != MatchRules.PhaseEnded)
             {
                 _summary = null;
+            }
+
+            // Sang trận mới (sảnh, chuẩn bị): xoá XP trận cũ (TS: BattleProgress.tsx dòng 74–77).
+            if (phase == MatchRules.PhaseLobby || phase == MatchRules.PhasePrep)
+            {
+                _matchXp = 0;
+                _matchXpRank = 0;
             }
 
             if (_keys.Player.Pause.WasPressedThisFrame() && MatchRules.CanPause(_screen))
@@ -376,6 +408,14 @@ namespace TenTides.Game
             BuildSummary();
         }
 
+        /// <summary>Server cộng XP: ghi tổng XP trận (m.match) và quân hàm cho màn cuối trận.</summary>
+        private void HandleMatchXp(XpMessage m)
+        {
+            if (m == null) return;
+            _matchXp = Mathf.Max(0, (int)m.match);
+            _matchXpRank = (int)m.rank;
+        }
+
         private void HandleFlag(FlagPayload f)
         {
             if (f == null || hudView == null) return;
@@ -390,6 +430,7 @@ namespace TenTides.Game
         {
             _scorePanel = Q<VisualElement>("match-score");
             _scoreBody = Q<VisualElement>("score-body");
+            _scoreMeta = _root.Q<Label>("score-meta");
 
             _deployPanel = Q<VisualElement>("deploy-panel");
             _deployTitle = Q<Label>("deploy-title");
@@ -437,6 +478,8 @@ namespace TenTides.Game
             _summaryBody.parent.Insert(_summaryBody.parent.IndexOf(_summaryBody), summaryScroll);
             summaryScroll.Add(_summaryBody);
             _summaryView = new MatchSummaryView(_summaryBody);
+            // Khung vát + font số + màu phe cho phần tử mới mỗi lần bảng tổng kết dựng lại (AccountView không tham chiếu TenTides.UI).
+            _summaryView.Rebuilt += () => TacticalFrame.StyleTree(_summaryBody);
             _summaryStart = Q<Button>("summary-start");
             _summaryStart.clicked += () => SendStart();
             Q<Button>("summary-leave").clicked += LeaveRoom;
@@ -644,41 +687,58 @@ namespace TenTides.Game
 
         private void RebuildScore(IslandState s)
         {
-            _scoreBody.Clear();
             MatchRules.BuildScoreRows(s, netClient.MyPlayerId, _rows);
             bool teamMode = s.battleMode != MatchRules.ModeSolo;
-            string lastTeam = null;
+            IndexCommsRows();
+            _boardRows.Clear();
             for (int i = 0; i < _rows.Count; i++)
             {
                 ScoreRow r = _rows[i];
-                if (teamMode && r.Team != lastTeam)
-                {
-                    lastTeam = r.Team;
-                    string title = string.IsNullOrEmpty(r.Team) ? Loc.Tr("Không đội") : MatchRules.SideName(r.Team);
-                    _scoreBody.Add(Cell(title, 0f, "m-team"));
-                }
-
-                var entry = new VisualElement();
-                entry.AddToClassList("m-entry");
-                if (r.IsMe) entry.AddToClassList("me");
-                if (!r.Alive) entry.AddToClassList("dead");
-                string name = r.Name + (r.IsMe ? Loc.Tr(" (bạn)") : "");
                 // Phù hiệu quân hàm cạnh tên (bản web: RankBadge trong bảng điểm); 0 là khách hay máy: không vẽ.
                 int rank = s.players != null && s.players.TryGetValue(r.Id, out PlayerState rp) && rp?.badge != null ? rp.badge.rank : 0;
-                var nameCell = new VisualElement();
-                nameCell.style.flexDirection = FlexDirection.Row;
-                nameCell.style.alignItems = Align.Center;
-                nameCell.style.width = 300f;
-                var badge = new RankBadgeElement(rank, 16f);
-                badge.style.marginRight = 6;
-                nameCell.Add(badge);
-                nameCell.Add(Cell(name, 0f, "m-cell"));
-                entry.Add(nameCell);
-                if (teamMode) entry.Add(Cell(r.ClassName, 120f, "m-cell"));
-                entry.Add(Cell(MatchRules.KillsText(r.Kills), 120f, "m-cell"));
-                entry.Add(Cell(MatchRules.StatusText(r.Alive), 120f, "m-cell"));
-                _scoreBody.Add(entry);
+                var row = new ScoreboardRowData
+                {
+                    Id = r.Id,
+                    Name = r.Name + (r.IsMe ? Loc.Tr(" (bạn)") : ""),
+                    Team = r.Team,
+                    ClassName = r.ClassName,
+                    Kills = r.Kills,
+                    Alive = r.Alive,
+                    IsMe = r.IsMe,
+                    Rank = rank,
+                    StatusText = MatchRules.StatusText(r.Alive),
+                };
+                // Gộp số liệu của bảng Comms (Gục, Điểm, Ping, giọng nói) vào cùng dòng: một bảng, đủ cột.
+                if (_commsById.TryGetValue(r.Id, out ScoreboardRow cr))
+                {
+                    row.HasStats = true;
+                    row.Deaths = cr.Deaths;
+                    row.Score = cr.Score;
+                    row.PingMs = cr.PingMs;
+                    row.Bot = cr.Bot;
+                    row.VoiceIcon = ScoreVoiceMarks.IconOf(cr.Voice);
+                }
+
+                _boardRows.Add(row);
             }
+
+            ScoreboardView.Build(_scoreBody, _boardRows, teamMode, MatchRules.SideName);
+            if (_scoreMeta != null)
+            {
+                string clock = hudView != null ? HudModel.FormatTimeMmSs(hudView.Model.TimeLeftSeconds) : "";
+                _scoreMeta.text = (MatchRules.ModeName(s.battleMode) + "  ·  " + clock).ToUpperInvariant();
+            }
+        }
+
+        /// <summary>Lập chỉ mục dòng của bảng Comms theo Id (chỉ có khi Comms đang dựng bảng, tức đang giữ Tab).</summary>
+        private void IndexCommsRows()
+        {
+            _commsById.Clear();
+            if (_comms == null) _comms = FindFirstObjectByType<CommsController>();
+            if (_comms == null) return;
+            ScoreboardSnapshot sb = _comms.Snapshot.Scoreboard;
+            for (int i = 0; i < sb.BlueRows.Count; i++) _commsById[sb.BlueRows[i].Id] = sb.BlueRows[i];
+            for (int i = 0; i < sb.RedRows.Count; i++) _commsById[sb.RedRows[i].Id] = sb.RedRows[i];
         }
 
         private void BuildSummary()
@@ -696,6 +756,7 @@ namespace TenTides.Game
             // Người đạt MVP nay nằm trên bục (thẻ tên), không còn dòng chữ.
             _summaryMvp.text = "";
             SetShown(_summaryMvp, false);
+            _summaryView.SetMatchXp(_matchXp, _matchXpRank);
             _summaryView.Set(_summary, netClient != null ? netClient.MyPlayerId : "");
         }
 
@@ -710,14 +771,6 @@ namespace TenTides.Game
                 }
             }
             return id;
-        }
-
-        private static Label Cell(string text, float width, string cls)
-        {
-            var l = new Label(text);
-            l.AddToClassList(cls);
-            if (width > 0f) l.style.width = width;
-            return l;
         }
 
         private static void SetShown(VisualElement el, bool shown)

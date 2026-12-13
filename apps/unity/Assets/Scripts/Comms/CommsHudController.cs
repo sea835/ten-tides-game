@@ -609,12 +609,14 @@ namespace TenTides.CommsView
         private void RefreshScoreboard()
         {
             ScoreboardSnapshot sb = _snapshot.Scoreboard;
-            if (_scoreboardOverlay != null && _lastSbVisible != sb.Visible)
+            // Một nguồn sự thật: khi MatchFlow có bảng điểm Tab riêng (ScoreboardGate) thì bảng này không hiện nữa (chỉ cấp số liệu cho nó).
+            bool show = ScoreboardGate.SecondaryVisible(sb.Visible);
+            if (_scoreboardOverlay != null && _lastSbVisible != show)
             {
-                _lastSbVisible = sb.Visible;
-                _scoreboardOverlay.style.display = sb.Visible ? DisplayStyle.Flex : DisplayStyle.None;
+                _lastSbVisible = show;
+                _scoreboardOverlay.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            if (!sb.Visible) return;
+            if (!show) return;
 
             if (_scoreboardMeta != null)
             {

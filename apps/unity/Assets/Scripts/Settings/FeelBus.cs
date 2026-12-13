@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TenTides.Settings
@@ -30,6 +31,73 @@ namespace TenTides.Settings
         public static bool GunVisible;
 
         private static float _pendingPulse;
+
+        // --- Rung khi đạn sượt (B-GUN-7): WeaponController xếp hàng, CameraDirector lấy khi đến lúc ---
+        private struct WhizEntry
+        {
+            public float Delay;
+            public float Amount;
+            public float Cap;
+        }
+
+        private static readonly List<WhizEntry> WhizQueue = new List<WhizEntry>(8);
+
+        /// <summary>Số mục rung-đạn-sượt đang chờ (cho test).</summary>
+        public static int PendingWhizCount => WhizQueue.Count;
+
+        /// <summary>
+        /// Xếp một cú rung do đạn sượt: sau <paramref name="delaySec"/> (trễ tiếng nứt) CameraDirector cộng <paramref name="amount"/> vào
+        /// rung màn hình, không vượt <paramref name="cap"/>.
+        /// </summary>
+        public static void NotifyWhizShake(float amount, float cap, float delaySec = 0f)
+        {
+            if (amount <= 0f || cap <= 0f)
+            {
+                return;
+            }
+
+            if (WhizQueue.Count >= 16)
+            {
+                WhizQueue.RemoveAt(0);
+            }
+
+            WhizQueue.Add(new WhizEntry { Delay = Mathf.Max(0f, delaySec), Amount = amount, Cap = cap });
+        }
+
+        /// <summary>Trừ độ trễ của các mục đang chờ (giây thời gian thật).</summary>
+        public static void AdvanceWhiz(float dt)
+        {
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            for (int i = 0; i < WhizQueue.Count; i++)
+            {
+                WhizEntry e = WhizQueue[i];
+                e.Delay -= dt;
+                WhizQueue[i] = e;
+            }
+        }
+
+        /// <summary>Lấy một mục đã hết độ trễ (false khi không còn mục nào đến hạn).</summary>
+        public static bool TryPopDueWhiz(out float amount, out float cap)
+        {
+            for (int i = 0; i < WhizQueue.Count; i++)
+            {
+                if (WhizQueue[i].Delay <= 0f)
+                {
+                    amount = WhizQueue[i].Amount;
+                    cap = WhizQueue[i].Cap;
+                    WhizQueue.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            amount = 0f;
+            cap = 0f;
+            return false;
+        }
 
         /// <summary>
         /// WeaponController phát khi người chơi cục bộ tự bắn (đối số: cường độ rung vai 0–1 đã tính theo cài đặt);
@@ -81,6 +149,7 @@ namespace TenTides.Settings
             Scoped = false;
             GunVisible = false;
             _pendingPulse = 0f;
+            WhizQueue.Clear();
         }
     }
 }

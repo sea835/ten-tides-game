@@ -5,7 +5,8 @@
         "TenTides.Core",
         "TenTides.AccountView",
         "TenTides.Weapons",
-        "TenTides.Localization"
+        "TenTides.Localization",
+        "TenTides.UI.Frame"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -47,6 +47,15 @@ namespace TenTides.Audio
         private readonly List<int> _readyScratch = new List<int>(32);
         private readonly List<int> _choiceScratch = new List<int>(32);
         private readonly System.Random _rng;
+        private readonly Dictionary<(string, int), int> _lastByKey = new Dictionary<(string, int), int>();
+        // AUD-P0-FIX: clip → nhóm mẫu (nhóm đầu tiên chứa clip) để xếp voice vào nhóm ngân sách khi không có cờ chuỗi.
+        private readonly Dictionary<AudioClip, string> _groupOfClip = new Dictionary<AudioClip, string>();
+
+        /// <summary>
+        /// AUD-FIX: khoá nguồn cho luật "không lặp mẫu vừa phát" (0: dùng chung cả nhóm như web). Trước đây LastIndex là của cả
+        /// nhóm nên 40 bot cùng rút gun_556 làm súng mình lặp lại đúng mẫu vừa bắn (19/30 phát liền trùng trong bàn đo).
+        /// </summary>
+        public int RepeatKey { get; set; }
 
         public int GroupCount => _groups.Count;
         public IEnumerable<string> GroupNames => _groups.Keys;
@@ -87,6 +96,7 @@ namespace TenTides.Audio
         public bool Load(string indexJson, Func<string, AudioClip> clipResolver)
         {
             _groups.Clear();
+            _groupOfClip.Clear();
             Dictionary<string, List<SampleIndexEntry>> parsed = ParseIndex(indexJson);
             if (parsed == null)
             {
@@ -108,6 +118,7 @@ namespace TenTides.Audio
 
                         AudioClip clip = clipResolver != null ? clipResolver(item.file) : null;
                         variants.Add(new SampleVariant(item.file, item.id, clip));
+                        if (clip != null && !_groupOfClip.ContainsKey(clip)) _groupOfClip[clip] = kv.Key;
                     }
                 }
 
@@ -115,6 +126,12 @@ namespace TenTides.Audio
             }
 
             return _groups.Count > 0;
+        }
+
+        /// <summary>AUD-P0-FIX: tên nhóm mẫu của clip (null nếu clip không thuộc bộ mẫu, vd clip sinh lúc chạy).</summary>
+        public string GroupOf(AudioClip clip)
+        {
+            return clip != null && _groupOfClip.TryGetValue(clip, out string g) ? g : null;
         }
 
         public bool HasGroup(string group)
@@ -160,13 +177,16 @@ namespace TenTides.Audio
             }
 
             List<int> pool;
+            int key = RepeatKey;
+            int last = state.LastIndex;
+            if (key != 0 && !_lastByKey.TryGetValue((group, key), out last)) last = -1;
             if (_readyScratch.Count > 1)
             {
                 _choiceScratch.Clear();
                 for (int i = 0; i < _readyScratch.Count; i++)
                 {
                     int idx = _readyScratch[i];
-                    if (idx != state.LastIndex)
+                    if (idx != last)
                     {
                         _choiceScratch.Add(idx);
                     }
@@ -181,7 +201,50 @@ namespace TenTides.Audio
 
             int picked = pool[_rng.Next(pool.Count)];
             state.LastIndex = picked;
+            if (key != 0)
+            {
+                if (_lastByKey.Count >= 1024) _lastByKey.Clear();
+                _lastByKey[(group, key)] = picked;
+            }
             return entries[picked].Clip;
+        }
+
+        /// <summary>
+        /// AUD-OVERHAUL: clip có tên `clipName` (tên tệp không đuôi) trong nhóm, không ngẫu nhiên. Không có thì null.
+        /// </summary>
+        public AudioClip PickNamed(string group, string clipName)
+        {
+            if (string.IsNullOrEmpty(group) || string.IsNullOrEmpty(clipName) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return null;
+            }
+
+            List<SampleVariant> entries = state.Entries;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                SampleVariant v = entries[i];
+                if (v.Clip != null && string.Equals(v.Clip.name, clipName, StringComparison.Ordinal)) return v.Clip;
+            }
+
+            return null;
+        }
+
+        /// <summary>AUD-OVERHAUL: đoạn thứ `index` (theo thứ tự sample_index.json) của nhóm; ngoài khoảng thì đoạn đầu có clip.</summary>
+        public AudioClip PickIndex(string group, int index)
+        {
+            if (string.IsNullOrEmpty(group) || !_groups.TryGetValue(group, out GroupState state))
+            {
+                return null;
+            }
+
+            List<SampleVariant> entries = state.Entries;
+            if (index >= 0 && index < entries.Count && entries[index].Clip != null) return entries[index].Clip;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Clip != null) return entries[i].Clip;
+            }
+
+            return null;
         }
 
         private static bool ContainsId(IReadOnlyList<int> ids, int id)

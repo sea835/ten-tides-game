@@ -1,5 +1,24 @@
 /* Naval HUD stylesheet ported minimally from apps/client/src/game/naval/naval.css */
 
+/* Biến màu HUD tactical (giữ khớp BattleHud.uss :root; tài liệu này nằm trong UIDocument riêng nên khai báo lại). */
+:root {
+    --tt-friend: rgb(110, 168, 255);
+    --tt-enemy: rgb(255, 120, 104);
+    --tt-squad: rgb(126, 214, 138);
+    --tt-neutral: rgb(196, 200, 192);
+    --tt-hit: rgb(255, 232, 196);
+    --tt-kill: rgb(255, 84, 64);
+    --tt-warn: rgb(255, 178, 64);
+    --tt-accent: rgb(238, 184, 82);
+}
+
+.colorblind {
+    --tt-friend: rgb(96, 176, 255);
+    --tt-enemy: rgb(255, 170, 64);
+    --tt-kill: rgb(255, 150, 40);
+    --tt-warn: rgb(255, 224, 90);
+}
+
 .naval-hud {
     position: absolute;
     left: 0;
@@ -38,11 +57,11 @@ Label {
 }
 
 .nv-card.blue {
-    border-top-color: rgb(63, 116, 255);
+    border-top-color: var(--tt-friend);
 }
 
 .nv-card.red {
-    border-top-color: rgb(224, 57, 47);
+    border-top-color: var(--tt-enemy);
 }
 
 .nv-card.mine {
@@ -83,11 +102,11 @@ Label {
 }
 
 .blue-fill {
-    background-color: rgb(47, 107, 255);
+    background-color: var(--tt-friend);
 }
 
 .red-fill {
-    background-color: rgb(224, 57, 47);
+    background-color: var(--tt-enemy);
 }
 
 .nv-bar-text {

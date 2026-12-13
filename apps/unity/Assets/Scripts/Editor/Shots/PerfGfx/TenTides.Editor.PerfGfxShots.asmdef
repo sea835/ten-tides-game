@@ -1,0 +1,31 @@
+{
+    "name": "TenTides.Editor.PerfGfxShots",
+    "rootNamespace": "TenTides.EditorTools.Shots.PerfGfx",
+    "references": [
+        "TenTides.AtmosphereView",
+        "TenTides.Map",
+        "TenTides.GrassView",
+        "TenTides.TerrainView",
+        "TenTides.Net",
+        "TenTides.Settings",
+        "TenTides.Bench",
+        "TenTides.UI",
+        "TenTides.Game",
+        "TenTides.CommsView",
+        "TenTides.Core",
+        "ColyseusSDK",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -33,6 +33,11 @@ namespace TenTides.AtmosphereView
         public const float ShadowDay = 0.85f;
         /// <summary>Độ đậm bóng khi nắng thấp nhất: ánh trời lấp vào làm bóng dài mềm, nhạt hơn.</summary>
         public const float ShadowLow = 0.62f;
+        /// <summary>
+        /// Phần pha cam sâu vào màu nắng khi nắng sát chân trời (trước 0,5: nắng gần như đỏ thuần ≈ 1600 K làm cả cảnh một màu
+        /// nâu-đỏ; 0,22 giữ nắng chiều ấm ≈ 2200–2500 K). wave-l perf-gfx.
+        /// </summary>
+        public const float DeepSunMix = 0.22f;
 
         /// <summary>Mức giờ vàng từ độ cao y của hướng mặt trời (đã chuẩn hoá), độ tối và mây phủ.</summary>
         public static float Golden(float sunDirY, float night, float overcast, float fog)
@@ -54,7 +59,7 @@ namespace TenTides.AtmosphereView
                 Golden = golden,
                 GlowColor = AtmosphereMath.Mix(GlowDusk, GlowDawn, dawn),
                 AntiColor = Anti,
-                SunColor = AtmosphereMath.Mix(s.SunColor, DeepSun, golden * golden * 0.5f),
+                SunColor = AtmosphereMath.Mix(s.SunColor, DeepSun, golden * golden * DeepSunMix),
                 ShadowStrength = shadow,
             };
         }

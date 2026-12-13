@@ -16,22 +16,17 @@ namespace TenTides.Weapons
     /// Súng và hai tay ở góc nhìn thứ nhất: dùng Overlay Camera riêng (clearDepth) ở layer ViewModel
     /// để không bao giờ bị tường cắt; quán tính (ViewInertia), ADS căn theo anchor sight, giật lò xo,
     /// nạp đạn, kiểm tra súng (F), chớp nòng, cửa thoát vỏ đạn.
+    /// Thứ tự khung (gun-recoil-vis): WeaponController (50) gọi <see cref="UpdateViewModel"/> rồi CameraDirector (68) còn xoay camera
+    /// (cú ngóc FireJolt, Impulse, brain); <see cref="LateUpdate"/> ở 95 chép lại tư thế camera CUỐI vào gốc súng để chuyển động giật của
+    /// súng trên màn hình không bị cú ngóc camera triệt tiêu.
     /// </summary>
+    [DefaultExecutionOrder(LateSyncOrder)]
     public sealed class WeaponViewModel : MonoBehaviour
     {
         public const int DefaultViewLayer = 7;
 
-        private struct Spring
-        {
-            public float X;
-            public float V;
-
-            public void Step(float dt, float k, float c)
-            {
-                V += (-k * X - c * V) * dt;
-                X += V * dt;
-            }
-        }
+        /// <summary>Thứ tự LateUpdate: sau WeaponController (50) và CameraDirector (68, chạy brain + cú ngóc camera).</summary>
+        public const int LateSyncOrder = 95;
 
         [Header("References")]
         [SerializeField] private Camera mainCamera;
@@ -44,6 +39,12 @@ namespace TenTides.Weapons
         private Transform _leftG;
         private Transform _spareMag;
         private Transform _ejectRef;
+        /// <summary>Bật lại 3 quad lửa cũ trên viewmodel (đã thay bằng hạt nhiều lớp ở WeaponFxPool.Muzzle). Chỉ để so sánh/gỡ lỗi.</summary>
+        public static bool LegacyFlashQuads = false;
+
+        /// <summary>Gốc nhóm chớp lửa cũ (dưới Muzzle); rỗng khi <see cref="LegacyFlashQuads"/> tắt. Dùng cho test.</summary>
+        public Transform LegacyFlashRoot => _flashGroup;
+
         private Transform _muzzleRef;
         private Transform _flashGroup;
         private Transform _magTransform;
@@ -64,7 +65,11 @@ namespace TenTides.Weapons
         private readonly ViewInspect _inspect = new ViewInspect();
         private ViewInspect.Pose _inspectPose;
 
-        private Spring _back, _rise, _side, _roll;
+        // Giật súng trên tay: lùi về vai, nâng nòng, lắc ngang, nghiêng (RecoilFeel.cs; trước là bốn lò xo k=300/220/200/170).
+        private readonly RecoilViewSim _recoil = new RecoilViewSim();
+
+        /// <summary>Trạng thái giật của súng trên tay (cho ảnh chụp và test).</summary>
+        public RecoilViewSim RecoilSim => _recoil;
         private float _aim;
         private float _bob;
         private float _wall;
@@ -77,6 +82,8 @@ namespace TenTides.Weapons
         private int _lastFiredCount;
 
         private string _builtKey = "";
+        // Bốn trường đã dựng mô hình (so từng trường thay vì dựng chuỗi khoá mỗi khung: 0 B GC/khung).
+        private string _builtW, _builtSight, _builtAtts, _builtSkin;
         private string _weaponId = "";
         private string _weaponClass = "";
         private string _sightId = "";
@@ -113,6 +120,41 @@ namespace TenTides.Weapons
         public Vector3 WorldEjectRight { get; private set; }
         public bool IsInspecting => _inspect.IsActive;
         public Camera ViewCamera => viewCamera;
+
+        /// <summary>Nhóm súng (con của gốc đi theo camera): mọi giật/quán tính đặt ở đây (cho test, ảnh chụp).</summary>
+        public Transform GunGroup => _gunG;
+        /// <summary>Điểm đầu nòng (con của nhóm súng).</summary>
+        public Transform MuzzleAnchor => _muzzleRef;
+        /// <summary>Khoá nòng / khối trượt của mô hình (null nếu mô hình không có nút "action": m416, ump45, scar, vector, minigun).</summary>
+        public Transform ActionPart => _actionTransform;
+        /// <summary>Vị trí nghỉ của khoá nòng và hành trình lùi (m).</summary>
+        public Vector3 ActionRestLocal => _actionBasePos;
+        public float ActionTravel => _actionTravel;
+        /// <summary>Chỗ đỡ tay trái (con của nhóm súng; xương tay trái gắn vào đây).</summary>
+        public Transform SupportAnchor => _leftG;
+        /// <summary>Hai cánh tay đang gắn (null nếu thiếu prefab).</summary>
+        public ViewArmsRig ArmsRig => _armsRig;
+        /// <summary>Số lần <see cref="LateSyncToCamera"/> đã chép lại tư thế camera (chẩn đoán trong trận).</summary>
+        public int LateSyncCount { get; private set; }
+
+        private void LateUpdate()
+        {
+            LateSyncToCamera();
+        }
+
+        /// <summary>
+        /// Chép tư thế camera CUỐI khung (sau CameraDirector: cú ngóc FireJolt, Impulse, brain) vào gốc súng rồi cập nhật lại đầu nòng.
+        /// Trước wave L gốc súng chỉ chép ở UpdateViewModel (thứ tự 50) nên cú ngóc camera sau đó kéo súng xuống trên màn hình, triệt tiêu
+        /// ~50% độ dịch đầu nòng của AK (đo RecoilVisShots: 9,8 → 4,9 px). Giật đặt trong toạ độ của gốc nên không đổi; chỉ gốc đi theo camera.
+        /// </summary>
+        public void LateSyncToCamera()
+        {
+            if (_root == null || mainCamera == null || !_root.gameObject.activeSelf) return;
+            Transform camT = mainCamera.transform;
+            _root.SetPositionAndRotation(camT.position, camT.rotation);
+            RefreshAnchors();
+            LateSyncCount++;
+        }
 
         public void Initialize(WeaponDatabase db, WeaponTables tables, Camera mainCam)
         {
@@ -185,12 +227,20 @@ namespace TenTides.Weapons
 
             string wId = def != null ? def.Id : "";
             string skinId = ResolveSkinId(wId);
-            string key = $"{wId}|{sightId}|{atts}|{skinId}";
-            if (key != _builtKey)
+            if (_builtW == null
+                || !string.Equals(wId, _builtW, StringComparison.Ordinal)
+                || !string.Equals(sightId ?? "", _builtSight, StringComparison.Ordinal)
+                || !string.Equals(atts ?? "", _builtAtts, StringComparison.Ordinal)
+                || !string.Equals(skinId ?? "", _builtSkin, StringComparison.Ordinal))
             {
                 RebuildWeaponVisual(def, sightId, atts, skinId);
-                _builtKey = key;
+                _builtW = wId;
+                _builtSight = sightId ?? "";
+                _builtAtts = atts ?? "";
+                _builtSkin = skinId ?? "";
+                _builtKey = $"{wId}|{sightId}|{atts}|{skinId}";
             }
+            string key = _builtKey;
 
             bool visible = show && firstPerson && def != null && !(stance.Aiming && stance.Scoped && stance.AdsT > 0.85f);
             if (_root.gameObject.activeSelf != visible)
@@ -207,6 +257,7 @@ namespace TenTides.Weapons
                 HasValidMuzzle = false;
                 HasValidEject = false;
                 _lastFiredCount = fireState.Recoil.Fired;
+                _recoil.Reset();
                 ViewInertia.ResetInertia(_inertia, -viewYawDeg * Mathf.Deg2Rad, viewPitchDeg * Mathf.Deg2Rad);
                 _hadPos = false;
                 if (_inspect.IsActive) _inspect.Cancel();
@@ -282,11 +333,8 @@ namespace TenTides.Weapons
             {
                 int n = fireState.Recoil.Fired - _lastFiredCount;
                 _lastFiredCount = fireState.Recoil.Fired;
-                float p = (float)fireState.Recoil.Power * n * (1f - _aim * 0.3f);
-                _back.V += 2.4f * p;
-                _rise.V += 4.6f * p;
-                _side.V += (UnityEngine.Random.value - 0.5f) * 2.4f * p;
-                _roll.V += (UnityEngine.Random.value - 0.5f) * 6f * p;
+                RecoilProfile recoilProfile = RecoilFeel.ProfileFor(_weaponClass);
+                _recoil.Fire(in recoilProfile, _aim, n, UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.value);
                 _actionAtMs = nowMs;
                 _flashUntilMs = nowMs + 45.0;
 
@@ -299,10 +347,8 @@ namespace TenTides.Weapons
                 }
             }
 
-            _back.Step(dt, 300f, 24f);
-            _rise.Step(dt, 220f, 20f);
-            _side.Step(dt, 200f, 20f);
-            _roll.Step(dt, 170f, 17f);
+            RecoilProfile stepProfile = RecoilFeel.ProfileFor(_weaponClass);
+            _recoil.Step(in stepProfile, dt);
 
             // Quán tính súng.
             Vector3 velCam = Quaternion.Inverse(camT.rotation) * velWorld;
@@ -335,15 +381,15 @@ namespace TenTides.Weapons
             bool isPistol = _weaponClass == "pistol";
 
             // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
-            float gx = 0.24f * hip + bobX + _side.X * 0.025f - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
-            float gy = -0.25f * hip - _sightHeight * _aim + bobY - _wall * 0.06f - _sprint * 0.03f + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
-            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _back.X * 0.07f + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            float gx = 0.24f * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
+            float gy = -0.25f * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY - _wall * 0.06f - _sprint * 0.03f + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
+            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
             _gunG.localPosition = new Vector3(gx, gy, -gzThree);
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
-            float rx = _rise.X * 0.11f + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
-            float ry = _side.X * 0.05f + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
-            float rz = _roll.X * 0.07f + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
+            float rx = _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
+            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
+            float rz = _recoil.RollDeg * Mathf.Deg2Rad + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
             _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);
@@ -413,7 +459,7 @@ namespace TenTides.Weapons
                 float k = 0f;
                 if (_weaponClass == "sniper") k = Bump(since, 0.35f, 0.95f);
                 else if (def.Pump) k = Bump(since, 0.12f, 0.50f);
-                else k = since < 0.07f ? 1f - since / 0.07f : 0f;
+                else k = RecoilVisMath.ActionCycle(since, isPistol);
 
                 if (isPistol && magCount <= 0 && !reloadingNow) k = 1f;
                 if (reloadingNow && !isPistol && def.Shell <= 0) k = Mathf.Max(k, Bump(rProg, 0.80f, 0.94f));
@@ -431,13 +477,19 @@ namespace TenTides.Weapons
             // Chớp lửa đầu nòng.
             if (_flashGroup != null)
             {
-                bool flashOn = nowMs < _flashUntilMs && !_flashless;
+                bool flashOn = LegacyFlashQuads && nowMs < _flashUntilMs && !_flashless;
                 if (_flashGroup.gameObject.activeSelf != flashOn)
                 {
                     _flashGroup.gameObject.SetActive(flashOn);
                 }
             }
 
+            RefreshAnchors();
+        }
+
+        /// <summary>Cập nhật vị trí đầu nòng / cửa thoát vỏ đạn theo tư thế súng hiện tại.</summary>
+        private void RefreshAnchors()
+        {
             if (_muzzleRef != null)
             {
                 WorldMuzzlePos = _muzzleRef.position;
@@ -761,7 +813,9 @@ namespace TenTides.Weapons
 
             _flashGroup = new GameObject("MuzzleFlash").transform;
             _flashGroup.SetParent(_muzzleRef, false);
-            BuildMuzzleFlashVisual(_flashGroup);
+            // Wave L thay chớp lửa nòng bằng hệ hạt nhiều lớp (WeaponFxPool.Muzzle, layer viewmodel). 3 quad cũ (Star + 2 lưỡi) chỉ còn dựng khi
+            // bật cờ này; mặc định ẩn hẳn (không tạo, không vẽ) để không chồng thành khối cam phẳng trên nòng.
+            if (LegacyFlashQuads) BuildMuzzleFlashVisual(_flashGroup);
             _flashGroup.gameObject.SetActive(false);
         }
 

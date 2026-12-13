@@ -31,6 +31,24 @@ namespace TenTides.Localization
         /// <summary>Tên ngôn ngữ viết bằng chính ngôn ngữ đó (nút chọn ngôn ngữ), không đếm là sót.</summary>
         private static readonly HashSet<string> NativeNames = new HashSet<string> { "Tiếng Việt" };
 
+        /// <summary>
+        /// Lớp USS đánh dấu "đừng dịch": phần tử mang lớp này và mọi phần tử con bị bộ dịch bỏ qua (chữ, tooltip, placeholder).
+        /// Dùng cho nhãn là ký hiệu chứ không phải câu chữ (nhãn cờ A–G, mã phím...). Thêm bằng <see cref="MarkNoTranslate"/>.
+        /// </summary>
+        public const string NoTranslateClass = "tt-notranslate";
+
+        /// <summary>Lớp của nhãn la bàn: chỉ phần tử này được phép dịch khoá "common.compass.*" (B → N khi ra tiếng Anh).</summary>
+        public const string CompassMarkClass = "b-compass-mark";
+
+        /// <summary>Tiền tố khoá của bốn hướng la bàn trong bảng chuỗi.</summary>
+        private const string CompassKeyPrefix = "common.compass.";
+
+        /// <summary>
+        /// Lớp nhãn cờ đã có sẵn trong HUD (chữ cờ A–G trên thanh cờ, bản đồ nhỏ, bản đồ chỉ huy): luôn bỏ qua dù chưa gắn <see cref="NoTranslateClass"/>.
+        /// Nhãn cờ "B" trùng chữ la bàn "B" (Bắc) trong bảng nên trước đây bị dịch thành "N".
+        /// </summary>
+        private static readonly string[] FlagLetterClasses = { "w-flag-letter", "bm-flag-letter", "wc-flag-letter" };
+
         private static readonly ConditionalWeakTable<VisualElement, Rec> Recs = new ConditionalWeakTable<VisualElement, Rec>();
 
         /// <summary>Số phần tử đã duyệt ở lần gọi gần nhất (đo chi phí).</summary>
@@ -51,16 +69,36 @@ namespace TenTides.Localization
             Walk(root, Loc.Language, Loc.Index, force);
         }
 
+        /// <summary>Đánh dấu phần tử (và con) không được dịch: nhãn ký hiệu như chữ cờ.</summary>
+        public static void MarkNoTranslate(VisualElement ve)
+        {
+            if (ve != null) ve.AddToClassList(NoTranslateClass);
+        }
+
+        /// <summary>True nếu bộ dịch phải bỏ qua phần tử này cùng cây con.</summary>
+        public static bool IsNoTranslate(VisualElement ve)
+        {
+            if (ve.ClassListContains(NoTranslateClass)) return true;
+            for (int i = 0; i < FlagLetterClasses.Length; i++)
+            {
+                if (ve.ClassListContains(FlagLetterClasses[i])) return true;
+            }
+
+            return false;
+        }
+
         private static void Walk(VisualElement ve, string lang, LocIndex index, bool force)
         {
             Visited++;
+            if (IsNoTranslate(ve)) return;
             if (ve is TextElement te)
             {
                 if (!IsTypedText(ve) && !string.IsNullOrEmpty(te.text))
                 {
                     Rec rec = Recs.GetOrCreateValue(ve);
                     string cur = te.text;
-                    if (Apply(rec.Text, cur, lang, index, force, out string next)) te.text = next;
+                    bool compass = ve.ClassListContains(CompassMarkClass);
+                    if (Apply(rec.Text, cur, lang, index, force, compass, out string next)) te.text = next;
                 }
             }
 
@@ -71,7 +109,7 @@ namespace TenTides.Localization
                 {
                     Rec rec = Recs.GetOrCreateValue(ve);
                     rec.Placeholder = rec.Placeholder ?? new Slot();
-                    if (Apply(rec.Placeholder, ph, lang, index, force, out string next)) tf.textEdition.placeholder = next;
+                    if (Apply(rec.Placeholder, ph, lang, index, force, false, out string next)) tf.textEdition.placeholder = next;
                 }
             }
 
@@ -80,7 +118,7 @@ namespace TenTides.Localization
             {
                 Rec rec = Recs.GetOrCreateValue(ve);
                 rec.Tip = rec.Tip ?? new Slot();
-                if (Apply(rec.Tip, tip, lang, index, force, out string next)) ve.tooltip = next;
+                if (Apply(rec.Tip, tip, lang, index, force, false, out string next)) ve.tooltip = next;
             }
 
             int n = ve.hierarchy.childCount;
@@ -94,7 +132,7 @@ namespace TenTides.Localization
         private static bool IsTypedText(VisualElement ve) => ve.ClassListContains("unity-base-text-field__input");
 
         /// <summary>Quyết định chuỗi hiển thị của một ô; trả true nếu phải gán next vào phần tử.</summary>
-        private static bool Apply(Slot slot, string cur, string lang, LocIndex index, bool force, out string next)
+        private static bool Apply(Slot slot, string cur, string lang, LocIndex index, bool force, bool compass, out string next)
         {
             next = null;
             if (slot.Shown != null && (ReferenceEquals(cur, slot.Shown) || cur == slot.Shown))
@@ -113,6 +151,8 @@ namespace TenTides.Localization
             // Chữ mới do mã (hoặc UXML) gán.
             LocIndex.Match m = index.Resolve(cur);
             slot.Lang = lang;
+            // Chữ hướng la bàn (B/Đ/N/T) chỉ có nghĩa trên nhãn la bàn; nhãn khác (cờ "B", cột "N"...) trùng chữ thì giữ nguyên.
+            if (m != null && !compass && m.Row != null && m.Row.Key != null && m.Row.Key.StartsWith(CompassKeyPrefix, System.StringComparison.Ordinal)) m = null;
             // Chữ tiếng Anh gặp lần đầu khi đang ở tiếng Việt, hoặc chữ tiếng Anh IN HOA (vd "DOUBLE KILL" trong UXML), là chữ cố ý để tiếng Anh: giữ nguyên ở mọi ngôn ngữ.
             if (m != null && !m.FromVi && (lang == Loc.Vi || m.Upper)) m = null;
             slot.Match = m;

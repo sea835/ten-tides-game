@@ -81,6 +81,8 @@ namespace TenTides.AtmosphereView
         // Môi trường (B-VIS-2..5): gió, độ ướt, sương theo độ cao, vật liệu ướt/cây lắc của bản đồ đang chơi.
         private readonly WetSurfaces _wetSurfaces = new WetSurfaces();
         private readonly VegetationWind _vegetationWind = new VegetationWind();
+        private readonly PuddleState _puddles = new PuddleState();
+        private readonly RainOcclusion _rainOcclusion = new RainOcclusion();
         private LoadedMap _manualMap;
         private bool _hasManualMap;
         private bool _fogHooked;
@@ -127,6 +129,10 @@ namespace TenTides.AtmosphereView
         /// <summary>Vật liệu bản đồ đang được làm ướt (bản sao).</summary>
         public WetSurfaces WetSurfaces => _wetSurfaces;
         public VegetationWind VegetationWind => _vegetationWind;
+        /// <summary>Vũng nước và gợn mưa (mức đầy theo thời gian mưa, giá trị toàn cục đã đẩy).</summary>
+        public PuddleState Puddles => _puddles;
+        /// <summary>Mái che mưa của bản đồ đang gắn (sàn trong nhà, gầm cầu không có vũng).</summary>
+        public RainOcclusion RainOcclusion => _rainOcclusion;
         /// <summary>Sương theo độ cao đang thay sương Linear cho vật đục (pass Render Graph đã cắm).</summary>
         public bool HeightFogActive => _fogHooked && HeightFogHook.Enabled;
         /// <summary>Tia nắng đã cắm vào URP (độ mạnh theo giờ/thời tiết/hướng nhìn: <see cref="GodRaysHook.LastStrength"/>).</summary>
@@ -161,6 +167,7 @@ namespace TenTides.AtmosphereView
             _raysTried = false;
             _wetSurfaces.Restore();
             _vegetationWind.Restore();
+            _rainOcclusion.Release();
         }
 
         /// <summary>
@@ -206,8 +213,10 @@ namespace TenTides.AtmosphereView
                 if (_sunFlare != null) _baseFlareIntensity = _sunFlare.intensity;
             }
             if (viewCamera == null) viewCamera = Camera.main;
+            TenTides.RainGlass.RainGlassHook.Register(ShaderLibrary.Find(TenTides.RainGlass.RainGlassHook.ShaderName));
             if (weather == null) weather = GetComponentInChildren<AtmosphereWeather>();
             if (terrainSnowShader == null) terrainSnowShader = ShaderLibrary.Find(ShaderLibrary.SnowLitName);
+            if (_wetSurfaces.PuddleShader == null) _wetSurfaces.PuddleShader = PuddleSurfaces.ResolveShader();
             if (lightningShader == null) lightningShader = ShaderLibrary.Find(ShaderLibrary.LightningBoltName);
             // Vòm trời: shader TenTides/Sky 1-pass (gradient, mặt trời, mây 2D cuộn, trăng/sao).
             if (_sky == null)
@@ -299,6 +308,7 @@ namespace TenTides.AtmosphereView
             if (!_manual) ReadState();
             Step(Time.deltaTime);
             Apply(Current, _levels, _exposure);
+            TenTides.RainGlass.RainGlassHook.Tick(Mathf.Clamp01(_levels.Rain), viewCamera, Time.unscaledDeltaTime);
         }
 
         /// <summary>Đặt giờ/thời tiết thủ công (không có phòng, hoặc test), áp ngay không làm mượt.</summary>
@@ -312,9 +322,22 @@ namespace TenTides.AtmosphereView
             _levels = AtmosphereMath.LevelsFor(weatherName, biome);
             _snowCover = _levels.Snow > 0.5f ? 1f : 0f;
             _wetness = WetnessMath.Target(in _levels);
+            _puddles.Set(PuddleMath.Cap(PuddleMath.RainFor(in _levels)));
             _exposure = AtmosphereMath.ComputeWith(clock, _levels).ExposureTarget;
             Current = AtmosphereMath.ComputeWith(clock, _levels);
             ApplyInternal(Current, _levels, _exposure, forceProbes: true);
+        }
+
+        /// <summary>
+        /// Đặt thẳng độ ướt và mức đầy vũng (dựng ảnh "mưa 10 s", "tạnh 60 s"…; trận thật thì Step tự tiến), áp ngay.
+        /// </summary>
+        public void SetSurfaceWater(float wetness, float puddleFill)
+        {
+            Wire();
+            _wetness = Mathf.Clamp01(wetness);
+            _puddles.Set(puddleFill);
+            ApplyInternal(Current, _levels, _exposure, forceProbes: false);
+            _wetSurfaces.Apply(_wetness, true);
         }
 
         /// <summary>Đặt lượng tuyết phủ mặt đất (0–1) phục vụ test và dựng cảnh.</summary>
@@ -399,6 +422,7 @@ namespace TenTides.AtmosphereView
                 Color baseCol = s.Night > 0.001f
                     ? Color.Lerp(s.SunColor, new Color(0.76f, 0.84f, 0.96f), s.Night * 0.45f)
                     : _paint.SunColor;
+                if (s.Night > 0.001f) baseCol = NightTone.Neutralize(baseCol, NightTone.Amount(in s));
                 float nightAtten = s.Night > 0.001f ? Mathf.Lerp(1f, 0.68f, s.Night) : 1f;
                 float baseInt = s.SunIntensity * SunGain * nightAtten;
 
@@ -434,6 +458,7 @@ namespace TenTides.AtmosphereView
 
             LoadedMap map = CurrentMap();
             _wetSurfaces.Bind(map);
+            _rainOcclusion.Bind(map);
             _vegetationWind.Bind(map);
             float seaLevel = map != null && map.Meta != null ? map.Meta.seaLevel : 0f;
             _fog = AtmosphereFog.Build(in s, in w, seaLevel);
@@ -447,9 +472,12 @@ namespace TenTides.AtmosphereView
                 Vector3 sunDir = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z).normalized;
                 if (_sky.HasProperty("_TopColor"))
                 {
-                    _sky.SetColor("_TopColor", s.Top);
-                    _sky.SetColor("_HorizonColor", s.Horizon);
-                    _sky.SetColor("_GroundColor", s.GroundColor);
+                    // Wave M: vòm trời đêm/bão bớt xanh lam (cũng là nội dung của reflection probe nên vũng/mặt ướt phản chiếu
+                    // trời xám tối thay vì xanh).
+                    float skyNeutral = NightTone.Amount(in s) * 0.7f;
+                    _sky.SetColor("_TopColor", NightTone.Neutralize(s.Top, skyNeutral));
+                    _sky.SetColor("_HorizonColor", NightTone.Neutralize(s.Horizon, skyNeutral));
+                    _sky.SetColor("_GroundColor", NightTone.Neutralize(s.GroundColor, skyNeutral));
                     _sky.SetColor("_SunColor", s.SunColor);
                     _sky.SetVector("_SunDir", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
                     _sky.SetVector("_MoonDir", new Vector4(AtmosphereMath.UnityMoonDir.x, AtmosphereMath.UnityMoonDir.y, AtmosphereMath.UnityMoonDir.z, 0f));
@@ -520,8 +548,9 @@ namespace TenTides.AtmosphereView
                 _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
-                Color night = new Color(0.90f, 0.95f, 1.08f);
-                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.5f);
+                // Wave M: bộ lọc đêm bớt xanh (0,90/0,95/1,08 → 0,95/0,975/1,05) và còn rất nhẹ khi mây dày/bão.
+                Color night = new Color(0.95f, 0.975f, 1.05f);
+                _colorAdjust.colorFilter.value = AtmosphereMath.Mix(day, night, s.NightGrade * 0.5f * (1f - 0.6f * s.Overcast));
             }
             if (_vignette != null) _vignette.intensity.value = VignetteIntensity;
 
@@ -536,6 +565,8 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalFloat(WetnessId, _wetness);
             Shader.SetGlobalFloat(RainId, Mathf.Clamp01(w.Rain));
             _wetSurfaces.Apply(_wetness, forceProbes);
+            // Vũng + gợn (B-VIS-4): mức chất lượng đọc từ GameSettings, "trong nhà" từ RainGlassInputs (AudioDirector ghi).
+            _puddles.Push(PuddleMath.RainFor(in w), TenTides.RainGlass.RainGlassInputs.Indoor, GameSettings.Current.quality);
 
             if (weather != null)
             {
@@ -587,6 +618,7 @@ namespace TenTides.AtmosphereView
             _cloudDrift += dt * (0.012f + 0.05f * _levels.Storm);
             _snowCover = AtmosphereMath.SnowCoverStep(_snowCover, _levels.Snow, dt);
             _wetness = WetnessMath.Step(_wetness, WetnessMath.Target(in _levels), dt);
+            _puddles.Step(PuddleMath.RainFor(in _levels), dt);
             _windTime += dt;
 
             float now = Application.isPlaying ? Time.time : Time.realtimeSinceStartup;

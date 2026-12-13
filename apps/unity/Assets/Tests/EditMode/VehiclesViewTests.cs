@@ -331,7 +331,9 @@ namespace TenTides.Tests.EditMode
             Assert.AreEqual(1, pool.ActiveFlashCount);
 
             pool.HandleBoom(new BoomMessage { kind = BoomMessage.KindValues.Shell, x = 5, y = 0.5, z = 5 }, 1f);
-            Assert.AreEqual(1, pool.ActiveBoomCount);
+            // VIS-FX-COMBAT (wave L): vụ nổ vẽ bằng hệ dùng chung CombatFx (vòng sóng xung kích là hạt HorizontalBillboard ở đó,
+            // test ở Tests/EditMode/FxCombat); quad sóng xung kích riêng của pool xe không còn dùng.
+            Assert.AreEqual(0, pool.ActiveBoomCount);
 
             pool.HandleMortarFx(new MortarFxMessage { kind = MortarFxMessage.KindValues.Fire, vid = "m1", x = 0, y = 2, z = 0, vx = 10, vy = 45, vz = 0 }, 1f);
             Assert.AreEqual(1, pool.ActiveMortarShellCount);

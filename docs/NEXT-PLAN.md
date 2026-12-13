@@ -79,8 +79,8 @@ Hiện trạng:
 | B-GUN-3 | = B-AUD-6 (tiếng dấu trúng/hạ/giáp) | | | | | | | | **[XONG]** = B-AUD-6 |
 | B-GUN-4 | Nhiệt nòng: dùng `Core/Weapons/BarrelHeat.cs` cho khí nóng méo hình (shader dùng `_CameraOpaqueTexture`, chỉ lớp view model) + vệt khói mỏng ở đầu nòng và cửa thoát vỏ | Bắn liên thanh có cảm giác súng nóng | `Weapons/WeaponViewModel.cs`, shader mới `Shaders/Weapons/` | M | P2 | — | Có | opus | **[XONG]** wave B (GUN-FEEL): Weapons/BarrelHeatSim.cs bọc Core BarrelHeat; Weapons/BarrelHeatFx.cs:37–44 (shader TenTidesBarrelHeat). Chưa đo GPU, chưa có ảnh 15 viên — Cách kiểm: Ảnh sau 15 viên M249; đo GPU < 0,2 ms |
 | B-GUN-5 | Rung camera nhỏ khi tự bắn (Impulse riêng, theo lớp súng: sniper/shotgun/launcher mạnh, SMG gần như không), tắt theo cài đặt "tắt rung" như các Impulse khác | Súng nặng có lực đẩy vai | `Camera/CameraDirector.cs`, `Camera/CameraImpulseLogic.cs` | S | P1 | — | Có | sonnet | **[XONG]** wave B (GUN-FEEL): Settings/FeelMath.cs:77 (ComputeFireStrength); Weapons/WeaponController.Feel.cs:123; Camera/CameraDirector.Feel.cs:84 — Cách kiểm: EditMode: `ComputeFireStrength` = 0 khi tắt rung; quay video AWM |
-| B-GUN-6 | Ống ngắm (ngoài phần U3a): bóng mép ống, thị sai khi lắc/đi, lệch tâm theo nín thở, chớp kính địch (glint) khi ống địch hướng về mình | Ngắm ống ra dáng súng thật; glint giúp chống bắn tỉa | `UI/HudView.cs`, `Weapons/WeaponViewModel.cs`, `Character/SoldierAnimator.cs` (glint) | M | P1 | U3a | Có | opus | **[MỘT PHẦN]** có parallax và lắc ống (UI/ScopeMath.cs:146–205); glint địch (UI/HudOverlayElements.cs:211–227, UI/HudEffects.cs:379 theo tuổi 0,7 s, chưa theo góc dưới 10°). Thiếu bóng mép ống và lệch tâm theo nín thở — Cách kiểm: Ảnh ống 4x/8x; kiểm glint chỉ hiện khi góc < 10° |
-| B-GUN-7 | Áp chế: khi đạn sượt (`TryComputeWhiz` báo miss < 4 m), tối mép + mờ nhẹ + giảm âm thế giới ~0,3 s (port `battle/Suppression.tsx`) | Biết mình đang bị bắn trúng chỗ ẩn nấp | `UI/HudView.cs`, `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs` | S | P1 | — | Có | sonnet | **[MỘT PHẦN]** HUD áp chế có (UI/HudEffects.cs:12–112, giảm theo exp(-3,2t)). Giảm âm thế giới: wave I (sup-duck) Audio/AudioEngine.Suppression.cs (duck 0,36/0,7 s như web `playSuppressed`); còn thiếu loop SampleLoop — Cách kiểm: EditMode: amount giảm theo `exp(-3.2t)` như web |
+| B-GUN-6 | Ống ngắm (ngoài phần U3a): bóng mép ống, thị sai khi lắc/đi, lệch tâm theo nín thở, chớp kính địch (glint) khi ống địch hướng về mình | Ngắm ống ra dáng súng thật; glint giúp chống bắn tỉa | `UI/HudView.cs`, `Weapons/WeaponViewModel.cs`, `Character/SoldierAnimator.cs` (glint) | M | P1 | U3a | Có | opus | **[MỘT PHẦN]** parallax và lắc ống (UI/ScopeMath.cs). Wave J: bóng mép ống (`ScopeMath.ShadowOffset`), nín thở Shift chỉ ở HUD (`ScopeBreath`), chớp kính địch < 10° (Character/GlintMath.cs, ScopeGlint.cs; trước đây ghi nhầm ánh đầu lâu là glint). Còn: nín thở giảm lắc camera thật, kiểm trong trận — Cách kiểm: Ảnh ống 4x/8x; kiểm glint chỉ hiện khi góc < 10° |
+| B-GUN-7 | Áp chế: khi đạn sượt (`TryComputeWhiz` báo miss < 4 m), tối mép + mờ nhẹ + giảm âm thế giới ~0,3 s (port `battle/Suppression.tsx`) | Biết mình đang bị bắn trúng chỗ ẩn nấp | `UI/HudView.cs`, `Weapons/WeaponController.cs:797–812`, `Audio/AudioEngine.cs` | S | P1 | — | Có | sonnet | **[MỘT PHẦN]** HUD áp chế có (UI/HudEffects.cs:12–112, giảm theo exp(-3,2t)). Giảm âm thế giới: wave I (sup-duck) Audio/AudioEngine.Suppression.cs (duck 0,36/0,7 s như web `playSuppressed`); loop SampleLoop giảm theo ở wave J; HUD chỉ khi còn sống (wave J). Còn: rung màn hình khi đạn sượt — Cách kiểm: EditMode: amount giảm theo `exp(-3.2t)` như web |
 
 ### B-MOV. Di chuyển và nhân vật
 
@@ -296,7 +296,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-10 ~06:15 (Claude tạm dừng, Kiro làm orchestrator; wave I gộp xong, chờ commit; credit Kiro 55,0%)
+## E. Trạng thái bàn giao — 2026-12-11 ~18:20 (Kiro orchestrator; wave M gộp xong, CHƯA COMMIT — chờ Claude nghiệm thu; LUẬT CỨNG: chỉ orchestrator dùng opus, mọi agent thợ dùng sonnet/haiku)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -408,7 +408,7 @@ Patch + log: `~/tt-work/orch/wave-h/wreck-smoke.patch|.out.txt`. Báo cáo: `~/t
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa 900 hạt, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-h/live_storm_night.png`.
   Chưa xem khói xác xe/máy bay trong trận (không có xác trong khung chụp).
 
-### E-2g. Wave I — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator, 10/12 ~05:35–06:15)
+### E-2g. Wave I — đã commit `76b2882` (và `4aa85b3 fix LOC bug`) (Kiro orchestrator, 10/12 ~05:35–06:15)
 Base `1d9c96c` (= HEAD `d4b6165`, cây sạch). 1 agent claude-haiku-5.5, 2 lượt (credit 54,8–54,9% lúc chạy), gộp bằng `merge_wt.sh` không xung đột;
 worktree + nhánh đã gỡ. Patch + log: `~/tt-work/orch/wave-i/sup-duck.patch|.out.txt` (lượt 1: `sup-duck/out-1.txt`, `sup-duck-1.md`).
 Báo cáo: `~/tt-work/orch/REPORT-wave-i.md`.
@@ -424,6 +424,140 @@ Báo cáo: `~/tt-work/orch/REPORT-wave-i.md`.
 - Cổng sau gộp: EditMode 1372/1372 (trước 1359), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1121 khoá.
   Trận thật bão/đêm (server cũ cổng 2567): vào trận, 32 lính, mưa 900 hạt, HUD en, console 0 lỗi. Ảnh `~/tt-work/orch/wave-i/live_storm_night.png`.
 
+### E-2h. Wave J — đã commit `ed01808` trên `test/code-with-openCode` (Kiro orchestrator, 11/12 ~10:40–11:20)
+Base `12f3e2f` (= HEAD `4aa85b3` + sửa docs CLAUDE.md/NEXT-PLAN của chủ dự án). 5 agent song song (4 sonnet-5.5, 1 opus-5.5), gộp bằng
+`merge_wt.sh` không xung đột; worktree + nhánh `oc/*` đã gỡ. Patch + log: `~/tt-work/orch/wave-j/<tên>.patch|.out.txt`. Báo cáo: `~/tt-work/orch/REPORT-wave-j.md`.
+- **hitstop (U3a):** `Weapons/HitStopClock.cs` + `WeaponController.HitStop.cs`; hạ gục bằng awm/kar98k (không `crew`, bắn cuối < 1500 ms) → dt súng trên tay ×0,15 trong 40 ms
+  (`runtime.ts:203–229`, `killConfirm.ts:75`); 2 dòng hook WeaponController.cs (dt của `UpdateViewModel`, `HandleServerHit`). 14 test.
+- **xp-feed:** `UI/XpFeedState.cs`, `UI/HudView.XpFeed.cs`, `NetClient.OnXpReceived`, `HudBinder.HandleXp`; "+N XP · loại" 1,8 s, "Lên quân hàm X!" 3,2 s, giữ 4 dòng
+  (`BattleProgress.tsx:61–105`); nhãn dùng lại khoá `meta.xp.*`, khoá mới `hud.xp.rankup`. 13 test. Ảnh `~/tt-work/orch/wave-j/xp-feed/xp_feed_{vi,en}.png`.
+- **loop-duck (B-GUN-7 còn lại):** `SampleLoop` tách `_gain` (chưa nhân duck) và volume thực = `_gain × SuppressionGain` trên bus Sfx/Weapons/Ambience; fade-out/dừng
+  tính trên `_gain`. `NotifyWhiz` (HUD) chỉ khi còn sống như web. 9 test.
+- **rain-glass (A17):** `Scripts/Fx/RainGlass/` (asmdef mới `TenTides.RainGlass`, chỉ ref URP), mô phỏng 48 giọt đúng số web, pass URP
+  `AfterRenderingPostProcessing` chèn qua `beginCameraRendering` chỉ khi còn giọt, shader `Hidden/TenTides/RainGlass` (ExtraNames + ShaderLibrary.asset).
+  Đầu vào `RainGlassInputs`: mưa (AtmosphereController), Indoor/Underwater (AudioDirector.World), Scoped (HudBinder). CPU ~0,001 ms/bước, 0 B cấp phát. 12 test.
+  Ảnh `~/tt-work/orch/wave-j/rain-glass/{a_clear,b_rain,c_storm}.png`.
+- **scope-b6 (B-GUN-6):** bóng mép ống lệch theo mắt (`ScopeMath.ShadowOffset`, kẹp 35% bán kính), nín thở giữ Shift khi ngắm (port `Shooter.tsx:738–757`, CHỈ hiệu ứng HUD),
+  chớp kính địch `Character/GlintMath.cs` + `ScopeGlint.cs` (địch đang ngắm ống ≥ 4x/súng tỉa, góc < 10°, billboard cộng sáng), hook 2 dòng `SoldierAnimator.cs`,
+  1 dòng HudBinder. 31 test. Ảnh `~/tt-work/orch/wave-j/scope-b6/shots/`.
+- Orchestrator khi gộp: nhập `pending/xp-feed.csv` (1 dòng, sửa nguồn → HudView.XpFeed.cs:17), xoá pending, dựng lại `LocalizationTable.asset`.
+- Cổng sau gộp: EditMode 1451/1451 (trước 1372), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1122 khoá (1121).
+  Trận thật bão/đêm (server MỚI do orchestrator mở cổng 2567, code hiện tại): vào trận, 31 lính, mưa 900 hạt, giọt mưa trên kính hiện, HUD en, console 0 lỗi.
+  Ảnh `~/tt-work/orch/wave-j/live_storm_night.png`. Editor chính lúc đầu mở cảnh trống: orchestrator mở `Assets/Scenes/P2_Battle.unity`.
+
+### E-2i. Wave K — đã commit `a197813` trên `test/code-with-openCode` (Kiro orchestrator, 11/12 ~11:55–13:10)
+Base `f46d40c` (= HEAD `ed01808` + sửa NEXT-PLAN của chủ dự án). 5 agent song song (aud-fix opus, gun-recoil sonnet, ui-game-hud opus, u4-access sonnet,
+vis-puddles opus). Gộp bằng `merge_wt.sh`; 1 xung đột ở `UI/HudView.cs` (hai dòng hook liền nhau của ui-game-hud và u4-access, đã hợp cả hai). Worktree +
+nhánh `oc/*` đã gỡ. Patch + log: `~/tt-work/orch/wave-k/<tên>.patch|.out.txt`, spec `~/tt-work/orch/wave-k/<tên>.md`. Báo cáo: `~/tt-work/orch/REPORT-wave-k.md`.
+- **aud-fix (P0 âm thanh):** nguyên nhân gốc có bằng chứng (bàn đo `Editor/Audio/AudioFixBench.cs`, 40 bot + m416 10 phát/s): (1) `AudioEngine.PlayClipInternal`
+  thêm tiếng mới vào VoiceLimiter SAU `Play()` nên khi pool đầy nạn nhân bị cướp chính là tiếng vừa phát (cả cũ lẫn mới im); (2) mỗi phát súng mình giữ
+  thân 2,1 s + đuôi 2 s + phản xạ → 10 phát/s chiếm hết 32 voice; (3) `LoudnessWindow` bỏ hẳn tiếng Combat khi thấp hơn đỉnh 42 dB; (4) occlusion hết ngân
+  sách tia thì coi là hở → tiếng sau tường bật sáng rồi bí lại; (5) m249/minigun dùng mẫu là CẢ LOẠT (web dùng `gun_556`), độ to các mẫu cùng khẩu lệch tới
+  7,8 dB, không lặp mẫu tính chung cả nhóm. Sửa: cướp trước rồi mới phát, nạn nhân mờ 30 ms; pool 48/trần 40; mỗi lớp/nguồn chỉ giữ vài voice mới nhất;
+  đuôi/phản xạ súng mình lên Vital; Combat chỉ duck ≤ 6 dB; occlusion có 4 lượt đo riêng cho tiếng mới + giữ giá trị cũ + làm mượt τ 0,1 s; chuẩn độ to từng
+  mẫu (`Guns/SampleLoudness.cs`, qua `HostGain`), bỏ đoạn im đầu mẫu (`timeSamples`); `AudioManager.asset` 128 voice thật; priority mình 8/Vital 32/Combat 96/
+  Distant 176. Đo: phát súng mình có tiếng 4/30 → 30/30, Vital 2/12 → 32/32, lệch độ to 7,8 → 1,0 dB, trùng mẫu liền 19/30 → 0. Doppler/rolloff/listener/
+  mixer ducking: không phải nguyên nhân. Log chẩn đoán: env `TT_AUDIO_STATS=1`. 15 test (`Tests/EditMode/Audio/Fix/`); sửa 3 test cũ vì pool 32→48 và Combat
+  không còn bị bỏ.
+- **gun-recoil:** `Weapons/RecoilFeel.cs` bảng theo lớp; viewmodel lùi AWM 4,3 → 26 mm, nâng 0,88 → 3,4°, đỉnh 43 ms, hồi 288 ms; AR ×3,9/×2,6; SMG ×3,4/×2,4;
+  ADS còn 60%. Aim kick khuếch ×1,35–1,6 cộng vào `PendPitch` (không đổi số Core), hồi tâm ±0,11° sau 5 s. `FireJolt` camera ngóc ~22 ms + rung 75 Hz. Rung khi
+  đạn sượt (snap +0,16 kẹp 0,5 trễ crackDelay; whiz < 2 m +0,04 kẹp 0,4) — 1 dòng hook `WeaponController.Audio.cs`. Nín thở thật: port `updateSteady` web
+  (`WeaponController.Sway.cs`, sway ảnh hưởng đường đạn như web), giữ hơi còn 12% lắc, cạn hơi 170%. 22 test; test cũ FeelMath SMG < 0,02 → 0,04–0,08.
+- **ui-game-hud:** HUD/bảng điểm Tab/menu B/màn cuối kiểu tactical (khung vát `UI/TacticalFrame.cs` Painter2D, nền tối viền 1 px, số lớn), biến màu
+  `--tt-friend|enemy|squad|neutral|hit|kill|warn|accent` ở `:root` BattleHud/CommsHud/NavalHud, `UI/HudPalette.cs`, máu < 30% viền đỏ nhịp, hết đạn/đang nạp,
+  `UI/ScoreboardView.cs` hai cột phe, huy hiệu `RankBadgeElement` ở dòng rankup (`TenTides.UI` thêm ref `TenTides.AccountView`, không vòng), XP trận trên màn
+  cuối (`MatchFlow` cộng `OnXpReceived`). 14 test. Ảnh `~/tt-work/orch/wave-k/ui-game-hud/{before,after}/`.
+- **u4-access (U4 còn lại):** tab Trợ năng: phụ đề âm thanh, chỉ báo hướng 8 cung, mù màu Deuteranopia/Protanopia/Tritanopia (Okabe–Ito, ΔE sau mô phỏng
+  Machado ≥ 90), USS `Assets/UI/Access/Resources/Access/Colorblind-*.uss`, minimap tròn/tam giác/vuông, hitmarker hạ X dày. Nguồn phụ đề: súng người khác, nổ,
+  choáng, cối, đạn sượt (`WeaponController.Captions.cs`, 2 dòng hook WeaponController.cs). 48 test. Ảnh `~/tt-work/orch/wave-k/u4-access/`.
+- **vis-puddles (B-VIS-4 còn lại):** `Atmosphere/PuddleMath|PuddleState|PuddleSurfaces|RainOcclusion.cs`, `Terrain/TerrainPuddleLayers.cs`, shader
+  `Shaders/Weather/TenTidesPuddleLit.shader` (ExtraNames + ShaderLibrary.asset); vũng đầy 60 s mưa to, khô 120 s, pháp tuyến y ≥ 0,92, gợn toán học trong
+  shader, tắt gợn trong nhà/mức Thấp, lưới mái che 1 m để sàn trong nhà không có vũng. GPU ước 0,05–0,15 ms (chưa đo). 17 test. Ảnh `~/tt-work/orch/wave-k/vis-puddles/`.
+- Orchestrator khi gộp: hợp hook HudView.cs; nối mù màu → HudPalette (`HudView.ToHudPalette` trong `HudView.Access.cs` + `Tests/EditMode/Access/PaletteBridgeTests.cs`, 4 test);
+  `HudBinder.FillWeapons` gán `IsReloading`/`MagCapacity` (+1 test `HudBinderTests`); nhập `pending/u4-access.csv` (18) + `pending/ui-game-hud.csv` (10), xoá
+  pending, dựng lại `LocalizationTable.asset`.
+- Cổng sau gộp: EditMode 1572/1572 (trước 1451), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1150 khoá (1122), `generate.mjs --check` OK.
+  Trận thật bão/đêm (server cổng 2567 có sẵn từ 11:37, không do orchestrator mở; wave K không đổi server): vào trận, 31 lính, mưa 900 hạt, HUD tactical en,
+  console 0 lỗi. Ảnh `~/tt-work/orch/wave-k/live_storm_night.png`. CHƯA ai NGHE âm thanh sau sửa.
+
+### E-2j. Wave L — đã commit `cfe115c` trên `test/code-with-openCode` (Kiro orchestrator, 11/12 ~13:35–15:15)
+Base `c8ff7f1` (= HEAD `a197813` + sửa NEXT-PLAN của chủ dự án). 6 agent opus-5.5 song song: aud-overhaul, gun-recoil-vis, vis-fx-combat, vis-water-grass,
+vis-soldier, perf-gfx. Gộp bằng `merge_wt.sh`, không xung đột. Worktree + nhánh `oc/*` đã gỡ. Patch + log + spec: `~/tt-work/orch/wave-l/<tên>.patch|.out.txt|.md`;
+ảnh + snippet trận thật `~/tt-work/orch/wave-l/<tên>/live_*.cs` (+ `live_README.md`). Số đo trước sửa của orchestrator: `~/tt-work/orch/wave-l/probe/`. Báo cáo: `~/tt-work/orch/REPORT-wave-l.md`.
+- **Đo trước sửa (trận thật, Editor chính):** đứng yên 17/25 voice là `explosion_far` 4–6 s ở vol 0,01–0,14; AKM của mình phát 3 clip thân khác nhau + đuôi open và urban cùng lúc;
+  viewmodel AKM chỉ lùi ~10 mm / ngóc 1,5° (đường hook chạy đúng, fired tăng).
+- **aud-overhaul:** pool 32/trần 30, ngân sách voice theo nhóm (`Audio/Mix/VoiceBudget.cs`), voice mờ rời limiter, thu hồi voice < −50 dBFS sau 0,12 s (`Mix/ClipEnvelope.cs`),
+  nổ xa 1 voice; `Guns/GunSampleTable.cs` mỗi khẩu 1 mẫu thân/xa/giảm thanh, 1 đuôi/môi trường (trễ 0,6 s), pitch ±1,8%, gain ±0,5 dB; trực thăng tổng hợp
+  (`Audio/Vehicles/HeliRotorSynth.cs`, `HeliRotorFx.cs`, `AudioEngine.Heli.cs`): blade 4 lá 18,4 Hz, tuabin lọc, buồng lái ≤ 750 Hz, tầm 1200 m; `Mix/MixBalance.cs` 26 dòng;
+  `AudioEngine.StatsEnabled`; DSP buffer 512. +20 test. Hook `AudioEngine.cs` 471/1326/1408. Điểm kém: thân súng địch < 150 m có tiếng 82/86 (bàn đo), tối đa 9 cùng lúc.
+- **gun-recoil-vis:** `RecoilFeel.cs` bảng mới (AR 45 mm/5,6°, sniper 72 mm/9,5°, shotgun 78 mm/10°, pistol 8°), `WeaponViewModel` `[DefaultExecutionOrder(95)]` +
+  `LateSyncToCamera` (camera punch không còn xoá chuyển động súng), bỏ GC chuỗi key; `Character/SoldierRecoilKick.cs` (giật thân bot góc 3, không đụng IK chân). +17 test; sửa ngưỡng
+  đỉnh `GunRecoilTests` 25–45 → 30–60 ms.
+- **vis-fx-combat:** gỡ `_ALPHAPREMULTIPLY_ON`/preserve-specular ở Mat_Fx_Smoke/Dust/SmokeLit (nguyên nhân ô vuông); `WeaponFxPool.Muzzle|Casings|Tracers.cs` (lửa nòng layer 7,
+  vỏ đạn cỡ thật, tracer theo pixel 1/4 AR); hệ nổ chung `Fx/WreckSmoke/Combat/CombatFx` (dedupe 4 pool), khói xác xe không còn bị tắt; asset sinh bởi `VFX/Editor/CombatFxGenerator.cs`.
+  Hook `WeaponController.cs:656`. +15 test; sửa `VehiclesViewTests`, `GadgetsViewTests` (bỏ quả cầu cũ).
+- **vis-water-grass:** `TenTidesWaterCommon.hlsl`, sông/biển hấp thụ theo độ sâu + Fresnel + bọt bờ; vũng phủ toàn cục ~20%, chặn phản chiếu đêm (`shUpLuma` 0,07); cỏ khóm 1–3 lá
+  (`Grass/GrassLook.cs`), màu/chiều cao theo nhiễu, AO gốc, bão rạp, số instance theo mức. +19 test; sửa `GrassFieldTests`.
+- **vis-soldier:** `Character/SoldierGear*.cs` (mũ MICH, kính, giáp, túi theo vai trò, balo, bốt…), 1 SkinnedMesh dùng chung xương, +1 draw, ≤ 4,3k tam giác; camo theo phe (ΔE 38),
+  texture tự sinh `Textures/Soldier/` (LFS 7,5 MB), `soldier_arms.glb` đổi ảnh nhúng. Hook `SoldierAnimator.cs` 70/404/424. +14 test.
+- **perf-gfx:** GC: `CommsUtils.BuildReplayPlayers` (~5 KB/khung) + `CommsWorld` closure + `HudView.cs:1513` chuỗi; `Map/MapPrewarm.cs` (camera tạm 12 khung + 57 vật liệu
+  `MapArtLibrary.prewarm` khi màn tải còn che, rồi GC.Collect); sương gần trong hơn (150 m: 58–65% → 28%), hoàng hôn bớt đỏ. `Bench/LivePerfProbe.cs`, `Editor/Shots/PerfGfx/GcSweep.cs`. +17 test. `docs/PERF.md` mục Wave L.
+- Orchestrator khi gộp: chạy lại `PrewarmLibrarySetup.Install()` để `MapArtLibrary.prewarm` có vật liệu mới của vis-soldier (test `Prewarm_LibraryCoversRuntimeMaterialsAndShaders`
+  hỏng do gộp chéo); sửa `vis-fx-combat/live_boom.cs` (codedom không nhận hàm cục bộ); trả 6 .mat bị Editor tự lưu (Fx_Blood, Guns/gear_*) về HEAD.
+- Cổng sau gộp: EditMode 1674/1674 (trước 1572), Core 580, ns2.1 OK, typecheck OK, pnpm 791/1 skip, check-strings 1150, `generate.mjs --check` OK (237). Không có chuỗi pending mới.
+- **Trận thật (server cổng 2567 có sẵn, không do orchestrator mở):** giật AKM/M416 hipfire: px đầu nòng 32–37 (trước 4,9), BackMeters đỉnh 52–56 mm, RiseDeg 6,7–7,1°, dao động 71%;
+  bot có SoldierRecoilKick (367 lần đá/15 s). Âm: AudioEngine 11–12/32 voice khi giữ cò, cướp tiếng nghe được 0, `explosion_far` ≤ 2, súng mình 1 clip `gun_762_156073`, 1 đuôi.
+  Fx: lửa nòng layer viewmodel, vỏ đạn 38,7×11,4 mm, khói premul tắt, nổ thử 0 B GC. Lính: 30/30 có trang bị, đúng phe, lod=0. Nước/cỏ: vũng 18,9%, reflCap 0,12.
+  Perf (Editor, chỉ tương đối): GC PlayerLoop ~29 KB/khung khi có Profiler, top: `UnitySynchronizationContext.ExecuteTasks` 8,4 KB, `VehicleWorld.Update` 6,4 KB, `NetClient.Update` 2,3 KB,
+  `WeaponController.Update` 2,3 KB, `SoldierAnimator.LateUpdate` 1,4 KB; 6 s sau nạp map (gồm đổi cài đặt): 6 khung > 50 ms, tệ nhất 545 ms. Console 0 lỗi.
+  Ảnh: `~/tt-work/orch/wave-l/live_storm_night.png`, `probe/before_*.png`, `probe/after_*.png`, `vis-fx-combat/live_after_*.png`, `vis-soldier/live_soldier_*.png`. CHƯA ai NGHE.
+
+### E-2k. Wave M — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator opus, 11/12 ~16:35–18:20)
+Base `064c643` (= HEAD `cfe115c` + sửa NEXT-PLAN của chủ dự án); aud-heli chạy sau trên base `46919d6` (= cây chính sau khi gộp aud-p0-fix). 6 agent claude-sonnet-5.5.
+Gộp bằng `merge_wt.sh`, không xung đột (`PerfGfxTests.cs` do perf-gc2 và vis-wet-terrain cùng sửa, hợp 3-way tự động). Worktree + nhánh `oc/*` đã gỡ.
+Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet trận thật `~/tt-work/orch/wave-m/<tên>/live_*.cs` (+ `live_README.md`);
+đo trước sửa của orchestrator `~/tt-work/orch/wave-m/probe/`. Báo cáo: `~/tt-work/orch/REPORT-wave-m.md`.
+- **Đo trước sửa (orchestrator, Alamein mây/ngày, 32 lính):** khối đen (vành tròn + 2 hộp) trước chân người chơi, tắt từng thứ để loại trừ (decal, nước, rubble, cỏ,
+  tay, ViewModelCamera, UI) → không phải Renderer ⇒ đồ vặt MapVegetation (`probe/before_alamein_1.png`, `crop_black.png`); cảnh báo `Ran out of Graphics Ring Buffer space`
+  tái hiện sau ~5 phút.
+- **aud-p0-fix (BUG P0 #1):** kênh riêng súng mình `Audio/Guns/SelfGunChannel.cs` (6 thân, 4 đuôi, 4 dội; luôn active, priority 0, GunLayerFx gắn sẵn, không qua
+  SetActive/VoiceLimiter/VoiceBudget/LoudnessWindow, cắt cũ bằng fade 5 ms trên luồng DSP); `Guns/GunClipTrim.cs` cắt sẵn im đầu (23–44 ms → 0) thay `timeSamples = lead`;
+  GunLayerFx đổi cấu hình bằng `Interlocked.Exchange` (không lock), thump chỉ chạy khi thân có tiếng; compressor Master −6/10/120 → −2 dB/15/60 ms (14 snapshot, giữ GUID);
+  nhóm `HeavyBody`/`HeavyTail`/`GunFoley` có trần + MaxLife (pháo/cối/súng nặng không còn rơi vào Other). Probe `Audio/Diagnostics/GunOutputProbe.cs`. Hook `AudioEngine.cs` 471/1326/1768/1807.
+  +25 test; sửa 11 test cũ (súng mình không còn trong pool chung). Trực thăng không làm → tách thành aud-heli.
+- **aud-heli:** `HeliRotorSynth` làm lại (nhịp cánh + thân xung 60–400 Hz, tuabin mềm, rotor đuôi, wash), `HeliDsp.cs`, lọc theo khoảng cách/buồng lái, Doppler; bàn đo WAV/phổ
+  `Editor/Audio/Heli/` (bản wave L giữ ở `HeliRotorSynthLegacy.cs` làm mốc). Số đo 30 m: > 6 kHz −51 → −69 dB, điều biến 55 → 75 %; 300 m điều biến 100 %; peak ≤ −4,9 dBFS. +20 test.
+- **fx-black-fix (BUG P0 #2):** nguyên nhân khối đen: `MapVegetation.Mat` đổi màu sRGB→linear rồi `SetColor` đổi thêm lần nữa ⇒ lốp (0,0,0), hộp đạn (17,17,1); đồ vặt nay truyền sRGB
+  (lốp 18,15,12; hộp 97,95,46; can 107,76,44). Ring buffer: ma trận cây không gửi cho camera không thấy layer 0 (ViewModelCamera), `TrackMarkRenderer` chỉ đẩy dải đổi, trần hạt
+  (WreckColumn 640→320, Cfx_Smoke 640→384, Debris 320→192, Smoke_Grenade 420→300, SmokeFx 900→660), `maxParticleSize` 4→1, GroundRing 40→1,5; khói lớn mờ 0,8–3 m sát camera;
+  bỏ 3 quad lửa cũ viewmodel; `SmokeLitGenerator` luôn tắt premultiply. Công cụ `Fx/Diagnostics/` (FxBudget, FxRingProbe, FxStressDriver). +23 test; sửa 2 test trần/cỡ hạt.
+- **vis-wet-terrain:** `Atmosphere/NightTone.cs` (đêm giữ độ chói, bỏ ngả lam), lớp ướt tối 20–35 %, smoothness ≤ 0,5, normal −35 %; `_BaseColor` 14 vật liệu Surfaces 1,6 → 1 (độ sáng
+  chuyển vào `Textures/Terrain/surface_detail_bright.png`, LFS 343 KB); vũng ngưỡng 0,56→0,59; sông hấp thụ theo kênh (`RiverColorMath.cs`); cỏ khóm 3/5 lá, đầu bo, mép dither. +22 test; sửa 4 test.
+- **perf-gc2:** gửi `move` dựng khung MsgPack tay (`NetClient.MoveWire.cs`, so byte với `Room.Send` 60 mẫu) 99 → 1 cấp phát; NetSim không cấp phát; `NetSimLabel` thay OnGUI;
+  `Mathf.Max` params ở SoldierAnimator; `WeaponController.Gc.cs` (nhớ `Fitting.WithAttachments`, delegate nạp đạn dựng 1 lần); Radio.Prune, ReplayBuffer.Record; LocalizationRuntime
+  chỉ duyệt cây khi đổi (+ lưới an toàn 0,1 s); MapPrewarm thêm 6 shader giữa trận. `docs/PERF.md` mục Wave M. +32 EditMode, +6 Core.
+- **ui-game-meta:** assembly mới `TenTides.UI.Frame` (FramePainter/TacticalUi/TextFit/UiText), `UI/Shared/Resources/TacticalUi.uss` + theme `TenTidesTheme.tss`; sảnh, tài khoản,
+  Gacha/Kho skin/Hồ sơ/Gunsmith, Cài đặt, màn tải, menu B theo kiểu tactical; `UI/ScoreboardGate.cs` (MatchFlow là bảng chính, bảng Comms chỉ khi không có MatchFlow; thêm cột
+  Gục/Điểm/Ping, thu gọn khi ≥ 26/phe); `UiTranslator` bỏ qua `tt-notranslate`/nhãn cờ, khoá la bàn chỉ dịch trên `b-compass-mark`; `:last-child` → lớp `tt-last`. +27 test.
+  Ảnh `~/tt-work/orch/wave-m/ui-game-meta/{before,after}/`.
+- **Orchestrator khi gộp:** trả 6 .mat Editor tự lưu (Fx_Blood, gear_*) về HEAD; khoá `ui.col.score` trùng cặp vi/en → dùng lại `hud.comms.colScore`; nhập `pending/ui-game-meta.csv`
+  (5 dòng), xoá pending, dựng lại `LocalizationTable.asset`; chạy `PrewarmLibrarySetup.Install()`; sửa `Core/MapGen/WarTerrain.cs` FlattenSites `foreach` → `for` (đề xuất của perf-gc2;
+  VehicleWorld.Update 5,9 KB → 9 B/khung); `FxRingProbe.Begin` tìm probe bằng `Resources.FindObjectsOfTypeAll` (DontSave nên FindFirstObjectByType không thấy, gọi lại tạo probe thứ hai);
+  sửa snippet `ui-game-meta/live_ui.cs` (codedom không nhận extension `Q/Query`) và `fx-black-fix/live_ring_read.cs`.
+- **Cổng sau gộp:** EditMode 1823/1823 (trước 1674), Core 586 (580), ns2.1 OK, typecheck OK, pnpm 791/1 skip, `generate.mjs --check` OK (237), check-strings 1155 khoá (1150).
+- **Trận thật (server cổng 2567 có sẵn, không do orchestrator mở):**
+  - Âm (AKM/M416, Frontier + Alamein): phát đơn 10/10 có peak ≥ −18 dBFS trên kênh súng mình (−14 … −4,8); sấy 30/30 (−5,6 … −4,6 dB, lệch 1 dB), cắt cứng 0, tắtGO 0,
+    voice súng/nổ trong Other 0, cướp tiếng nghe được 0. Peak sau Master khi sấy −11,5 … −1,2 dBFS (có nổ xung quanh). Bộ đếm `noOnset` của probe báo sai (= số phát dù dòng nào cũng onset+0).
+  - Trực thăng: 1 HeliRotorFx chạy ở 386 m, RPM 276, nhịp 18,4 Hz, cutoff 120 Hz, peakMax −8,4 dBFS, mẫu `eng_heli` cũ 0. CHƯA NGHE.
+  - Fx: đồ vặt hết đen (`probe/after_alamein_1.png`); stress Alamein (10 nổ, 3 khói, 4 xác, vết xích) đỉnh 1924 hạt, 0 hạt > 20 m, 0 NaN, ViewModelCamera bị bỏ qua mỗi khung
+    — VẪN 1 cảnh báo `Ran out of Graphics Ring Buffer space` trong ~2 phút Alamein có stress (trước: 1 cảnh báo sau ~5 phút không stress). Frontier bão đêm ~4 phút: 0 cảnh báo.
+  - Đêm bão Frontier: nửa dưới ảnh B>R+0,15 73,7 % (wave L) → 0,1 %, độ chói 0,27 → 0,10; `maxBase` vật liệu Wet 0,94 (`probe/after_storm_night.png`).
+  - UI (en, giữ Tab): 1 bảng điểm, cờ `ABCDEFG`, la bàn N/E, 0 tài liệu UI thiếu theme, 0 tràn chữ → PASS (`probe/after_tab_en.png`). Console 0 cảnh báo theme / `last-child`.
+  - Giật AKM/M416: BackMeters 39 mm, RiseDeg 5,0° sau 8 phát (vẫn chạy sau khi bỏ quad lửa cũ).
+  - GC (Editor + Profiler): PlayerLoop 21,5 KB/khung (Frontier bão), trong đó `ExecuteTasks` (SDK Colyseus) 14,1 KB, `UpdateAssetsInEditor` 2,5 KB (chỉ Editor); NetClient 0,
+    SoldierAnimator 0,1 KB, WeaponController 32 B, VehicleWorld 9 B, LocalizationRuntime 0,17–0,5 KB (vượt ngưỡng 64 B).
+  - Khựng đầu trận (LivePerfProbe cài ở sảnh): Alamein 3 khung > 50 ms, tệ nhất 786 ms (khung có 20 MB GC); Frontier bão 5 khung > 50 ms, tệ nhất 537 ms, một khung 49 MB GC. CHƯA ĐẠT.
+
 ### E-3. Vấn đề mở (chưa ai xử lý xong)
 - Chuỗi còn tiếng Việt khi en (sau wave F): chỉ `IslandRoom.ts` (chế độ bỏ). Lỗi vào phòng có mã từ wave F nhưng CHƯA thử qua trận thật
   (kick rồi vào lại bằng mã, người thứ 7) vì server cổng 2567 là tiến trình cũ. Tên bot là tên riêng tiếng Việt (giữ).
@@ -437,15 +571,55 @@ Báo cáo: `~/tt-work/orch/REPORT-wave-i.md`.
 - Chưa kiểm trong trận: skin trên súng (cần DB), bảng voice Esc, phím 8/9, god rays + TAA, đổi ngôn ngữ giữa trận (cửa hàng dựng lại, hồ sơ).
 - Skin chưa có cho súng góc 3 của người chơi cục bộ. VOICE chưa thử giữa 2 máy; build mac cần entitlement micro.
 - Chưa ai NGHE các âm mới. Tài khoản chưa thử thật (server local không có DB).
+- Wave J chưa kiểm trong trận: khựng AWM khi hạ, dòng XP (cần tài khoản + DB), loop bị duck khi đạn sượt, giọt kính khi vào nhà/lặn/ngắm, Shift khi ngắm
+  (nín thở) có làm nhân vật chạy/bỏ ngắm không, glint địch ở ≥ 300 m. Nín thở chưa giảm lắc camera thật. Chưa có rung màn hình khi đạn sượt (web snap +0,16, whiz < 2 m +0,04).
+- Unity headless trong worktree cần `XDG_CACHE_HOME` (lỗi giả "Stevedore cache-folder could not be inferred"); cả 5 agent wave J tự đặt. Nên thêm
+  `export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}` vào `unity_test.sh`/`unity_exec.sh`.
 
-### E-4. Hàng đợi — wave J (chỉ bắt đầu khi wave I đã commit; credit Kiro 55,0% lúc gộp wave I xong → theo luật KHÔNG chạy agent mới cho tới khi chủ dự án cho phép hoặc sang tháng)
-Danh sách việc còn lại có bằng chứng: bảng "Còn lại sau wave C" cuối `docs/PARITY-CHECKLIST.md`. Ứng viên (credit chỉ đủ ~1 agent trước 55%):
-1. Perf GC/khựng đầu trận (cần đo trong Editor chính, việc của orchestrator/Claude).
-2. MỘT PHẦN: B-GUN-6 (bóng mép ống, lệch tâm), B-GUN-7 (còn: loop SampleLoop chưa giảm), B-VIS-4 (vũng nước), hitStop; CHƯA: A17 giọt mưa trên kính, B-VIS-11 (cần BLENDSWAP_KEY).
-3. ~~Nhỏ: gom helper khói xác~~ → xong ở wave H.
-4. Để sau: B-REL-1 build Windows, nhạc B-AUD-14.
+- Wave K chưa kiểm/nghe trong trận: (1) NGHE 40 bot + giữ cò m416 3 s, đứng sau tường nghe địch, m249 giờ là phát đơn; xác nhận `HostGain` và
+  `timeSamples` + `PlayDelayed` chạy đúng trên Unity thật; compressor/limiter có bơm không. (2) Giật AWM/shotgun 26–28 mm có quá tay không, aim kick ×1,35–1,6
+  làm khó điều khiển, FireJolt chồng KickSpring. (3) HUD: 2 bảng điểm Tab (MatchFlow và Comms) có đè nhau không, 1280×720/2560×1440. (4) Mù màu trong trận,
+  Resources USS trong build IL2CPP. (5) Vũng nước đêm mưa to trông như ngập (mặt đường xanh gương — ảnh `vis-puddles/normandy_c_rain60s_*`), đường thẳng mép vũng
+  sát tường (lưới mái 1 m), GPU chưa đo.
+- Lỗi có sẵn (ui-game-hud phát hiện): ở en `UiTranslator` dịch chữ cờ "B" thành "N" (khoá la bàn Bắc) — thấy trên thanh cờ trong ảnh trận thật. Sửa ở `Localization/UiTranslator.cs`.
+- Phụ đề còn thiếu nguồn: bước chân (Audio/), xe (`VehicleAudioDriver.cs`), trực thăng (`Air/AirWorld.cs`) — hook `SoundCaptionBus.Report(...)` đề xuất trong `wave-k/u4-access.out.txt`.
+  `HudModel` chưa có danh sách địch cho minimap. `HudAccessibility.uss` còn tô cứng màu lớp cũ (nên chuyển sang ghi đè biến `--tt-*`).
 
-- ~~(Claude, 10/12 sau wave F) Mưa bão: giọt mưa sát camera vẽ thành vệt trắng rất to/sáng~~ → xong ở wave G (rain-near); nên xem lại bằng mắt ở 60 fps.
+- Wave L còn mở (ưu tiên cho wave M):
+  (1) **Mặt đất đêm/bão vẫn xanh như ngập**: ảnh `~/tt-work/orch/wave-l/live_storm_night.png` mặt đường xanh lam bóng. vis-water-grass chỉ ra nguồn là lớp ướt địa hình
+  (`Shaders/Weather/TenTidesTerrainSnow.shader` + layer terrain): giảm tối/độ bóng/normal khi ướt. Ảnh "storm night" chụp ra trời sáng như ngày — kiểm `cs/settings_only.cs`/server time.
+  (2) **Thân mình ở góc 3 là Capsule** (`visualRoot` PlayerMotor trong `P2_Battle.unity`, object 1670661026) — thay bằng Soldier.prefab (cần quyền sửa cảnh).
+  (3) GC còn ~29 KB/khung (Editor + Profiler): `ExecuteTasks` (async Colyseus?) 8,4 KB, `VehicleWorld.Update` 6,4 KB, `NetClient.Update`, `WeaponController.Update`, `SoldierAnimator.LateUpdate`,
+  `LocalizationRuntime.LateUpdate` duyệt cây UI mỗi khung, `Core/Comms/Radio.cs:39` RemoveAll lambda, `ReplayBuffer.Record` foreach IList. Khựng 6 s đầu chưa hết (Editor: 6 khung > 50 ms,
+  tệ nhất 545 ms; `LivePerfProbe` mode start phải cài TRƯỚC khi tạo phòng). `TenTidesMatch.graphicsstate` thiếu 9 shader mới — ghi lại bằng `-recordpso`.
+  (4) Âm: thân súng địch < 150 m có tiếng 82/86 khi đông (trần 9) — có thể nâng trần remBody; chưa NGHE trực thăng mới (không có trực thăng quay cánh lúc đo), DSP 512 trễ.
+  (5) Fx: viewmodel còn 3 quad lửa cũ (`WeaponViewModel` cần API ẩn); `Editor/Decals/SmokeLitGenerator.cs` sinh lại sẽ bật premultiply — sửa generator; shockwave chưa méo ảnh; bụi chưa theo bề mặt.
+  (6) Nước sông gần camera xanh lá quá bão hoà; cỏ hoàng hôn lá còn nhọn tối, lộ đất nâu. Vật liệu `Materials/Surfaces/*.mat` `_BaseColor` 1,6 làm albedo > 1 (khối trắng loá).
+  (7) Lính: tay góc 1 luôn camo phe Xanh (cần ref `TenTides.Character` trong Weapons asmdef + `ViewArmsRig.cs:154`); `CrowdSim` đổi shadowCasting không áp cho SMR trang bị; trang bị cận cảnh còn thô.
+  (8) Khoá nòng không có ở m416/ump45/scar/vector/minigun (glb thiếu nút `action`). Giật shotgun/sniper 9,5–10° cần chủ dự án xem có quá tay.
+  (9) Editor chính tự lưu lại `Materials/Fx/Fx_Blood.mat`, `Materials/Guns/gear_*.mat` khi chạy test/Play — orchestrator đã trả về HEAD; nếu lại hiện trong `git status` thì bỏ qua khi commit.
+
+- Wave M còn mở (ưu tiên cho wave N):
+  (1) Ring buffer: còn 1 cảnh báo khi stress Alamein (Editor có thêm Scene/Game view). Nguồn còn lại: hạt CPU (~375 KB/khung lúc đỉnh), ma trận cây 181 KB/khung lúc đỉnh,
+  vết xích đẩy liên tục khi có xe chạy (~20 MB tổng trong 2 phút stress), mesh biên khổng lồ Naval 1800 m. Cần đo trong bản build (không có Scene view) trước khi cắt tiếp.
+  (2) Khựng đầu trận chưa hết: khung 20–49 MB GC ở giây 2–5 sau màn tải (chưa biết nguồn: giải mã state Colyseus đầu trận? dựng map?) — đo bằng Profiler deep trong 6 s đầu.
+  (3) GC `ExecuteTasks` 8–16 KB/khung là SDK Colyseus (`Room.ParseMessage` async void + MemoryStream/MsgPack) — cần gói nhúng bản vá. `LocalizationRuntime` còn 0,2–0,5 KB/khung.
+  `Core/Character/FootSurface.cs:28` ToLowerInvariant mỗi bước; `VehicleUtils.GetOccupant` ToString; HeliController/VehicleController.Update ~1 KB (Editor).
+  (4) Âm: CHƯA AI NGHE kênh súng mình mới (dội 5 ms có "chặt" quá không), compressor mới, trực thăng mới. Probe `noOnset` đếm sai. `Mix/MixBalance.cs:84` heli −14 → −23,5 LUFS (ghi chú).
+  (5) Khói lựu đạn đứng trong tâm vẫn che 53–65 % (chủ ý); `Mat_Fx_Smoke/Dust` giữ mờ gần cũ. Cỏ mép dither răng cưa cận cảnh; Frontier hoàng hôn/đêm tối 50–60 %; vũng góc đường 16–37 %.
+  (6) Theme còn thiếu ở `Voice/VoiceSettingsPanel.cs:121`, `Comms/WarCommandController.cs:307`, `Bench/PerfOverlay.cs:103`, `Bench/PsoWarmup.cs:361`; la bàn en: "N" cho Nam, "T" cho Tây
+  (`HudView.cs:1735–1745`). Gacha còn thấy chữ sảnh phía sau. Ô nhập/slider vẫn theme mặc định. Chuỗi "Hold L to talk · U bộ đàm" lẫn vi/en.
+  (7) `TenTidesMatch.graphicsstate` vẫn thiếu 9 shader: phải build Player + `-recordpso`. MoveWire tự mã hoá — đã chạy trận thật 2 lần không rớt kết nối, cần thêm thử `-netsim`.
+  (8) Editor chính vẫn tự lưu `Materials/Fx/Fx_Blood.mat` + `Materials/Guns/gear_*.mat` (đã trả về HEAD; nếu lại hiện thì bỏ khi commit).
+
+### E-4. Hàng đợi — Wave N (chỉ chạy khi wave M đã commit; agent thợ CHỈ sonnet-5.5/haiku-5.5)
+Đề xuất (mỗi việc phải có số đo trong trận thật bằng `live_*.cs`):
+1. `perf-start` (sonnet): khựng đầu trận (khung 20–49 MB GC giây 2–5) + vá SDK Colyseus `ParseMessage`/giải mã không cấp phát (gói nhúng) + LocalizationRuntime còn lại + FootSurface/GetOccupant (E-3 M2, M3).
+2. `fx-ring2` (sonnet): đo ring buffer trong bản build Mac (không Scene view), cắt tiếp hạt CPU/vết xích/ma trận cây (GraphicsBuffer tĩnh + RenderMeshIndirect) (E-3 M1).
+3. `player-body` (sonnet): thân góc 3 của mình = Soldier.prefab (cảnh), tay góc 1 theo phe, khoá nòng cho glb thiếu `action` (E-3 L2, L7, L8).
+4. `aud-polish` (sonnet): nghe-đo lại kênh súng mình (dội), trần remBody địch gần, phụ đề bước chân/xe/trực thăng (SoundCaptionBus), nhạc nền `B-AUD-14` + phím N.
+5. `ui-polish` (sonnet): theme còn thiếu, la bàn S/W ở en, ô nhập/slider tactical, Gacha nền đục, chuỗi voice hint (E-3 M6).
+6. `vis-weapons` (sonnet) + `parity-doc` (haiku): material súng/phụ kiện; chốt `docs/PARITY-CHECKLIST.md`.
 
 ### E-5. Cần chủ dự án
 Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;

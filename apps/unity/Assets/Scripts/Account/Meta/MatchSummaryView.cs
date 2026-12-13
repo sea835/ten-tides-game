@@ -2,9 +2,16 @@
 // rồi bảng điểm đầy đủ có phù hiệu quân hàm cạnh tên. Dữ liệu từ MatchSummaryMessage (rank, card, emblem của từng dòng).
 // Chiến trường 100 người: mặc định 12 dòng đầu (cộng dòng của mình), bấm nút để xem hết. Kiểu dáng đặt trực tiếp (không phụ thuộc USS của HUD)
 // nhưng dùng thêm lớp m-entry / m-cell / me của HUD trận để ăn theo font, màu hàng của mình.
-// TS: apps/client/src/progress/MatchShowcase.tsx dòng 19–138 (MvpCard, MatchShowcase)
+// Kiểu tactical (UI-GAME-HUD): cột MVP, dải XP trận, chấm phe dùng lớp USS của BattleHud.uss (tt-frame, tt-mvp-col, tt-xp-strip,
+// tt-dot-blue/red/none → var(--tt-friend/enemy/neutral)); khung vát do TenTides.UI gắn qua sự kiện Rebuilt (assembly này không tham chiếu UI).
+// TS: apps/client/src/progress/MatchShowcase.tsx dòng 19–138 (MvpCard, MatchShowcase); XP trận: apps/client/src/progress/VictoryPodium.tsx dòng 121–131,
+// apps/client/src/progress/matchXp.ts dòng 1–19.
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using TenTides.Core.Meta;
 using TenTides.Core.Protocol;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,15 +22,20 @@ namespace TenTides.Account.Meta
         public const int RowLimit = 12;
         private const string BotPrefix = "🤖 ";
 
-        private static readonly Color TeamBlue = new Color(0.184f, 0.42f, 1f);
-        private static readonly Color TeamRed = new Color(0.878f, 0.2f, 0.169f);
-        private static readonly Color TeamNone = new Color(0.6f, 0.667f, 0.667f);
 
         private readonly VisualElement _host;
         private readonly List<CallingCardElement> _mvpCards = new List<CallingCardElement>();
         private MatchSummaryMessage _msg;
         private string _me = "";
         private bool _all;
+        private int _matchXp;
+        private int _matchXpRank;
+
+        /// <summary>Phát sau mỗi lần dựng lại (MatchFlow gắn khung vát + tô màu phe cho phần tử mới).</summary>
+        public event Action Rebuilt;
+
+        /// <summary>Tổng XP trận này của mình (0 với khách/máy), hiện ở dải XP đầu bảng.</summary>
+        public int MatchXp => _matchXp;
 
         public MatchSummaryView(VisualElement host)
         {
@@ -57,6 +69,19 @@ namespace TenTides.Account.Meta
             Rebuild();
         }
 
+        /// <summary>
+        /// XP trận này (message xp: trường match) và quân hàm hiện tại của mình; dựng lại nếu đang có bảng.
+        /// Cả hai bằng 0 (khách) thì dải XP chỉ nhắc đăng nhập.
+        /// </summary>
+        public void SetMatchXp(int total, int rank)
+        {
+            total = Math.Max(0, total);
+            if (total == _matchXp && rank == _matchXpRank) return;
+            _matchXp = total;
+            _matchXpRank = rank;
+            if (_msg != null) Rebuild();
+        }
+
         public void SetShowAll(bool all)
         {
             if (_all == all) return;
@@ -72,6 +97,7 @@ namespace TenTides.Account.Meta
             BadgeCount = 0;
             if (_msg == null || _msg.rows == null) return;
 
+            _host.Add(XpStrip());
             bool war = _msg.mode == "war";
             bool teams = war || _msg.mode == "squad";
 
@@ -98,6 +124,46 @@ namespace TenTides.Account.Meta
                 more.style.marginTop = 6;
                 _host.Add(more);
             }
+
+            Rebuilt?.Invoke();
+        }
+
+        /// <summary>Chuỗi mới của màn cuối (khoá hud.tac.*, pending/ui-game-hud.csv): tra bảng, chưa có thì chữ dự phòng theo ngôn ngữ.</summary>
+        private static string Text(string key, string vi, string en, params object[] args)
+        {
+            string f = Loc.TryGet(key, out string t) ? t : MetaText.Language == "en" ? en : vi;
+            return args == null || args.Length == 0 ? f : string.Format(CultureInfo.InvariantCulture, f, args);
+        }
+
+        /// <summary>"+1,250 XP" (dấu phẩy nghìn kiểu máy, giống "+{0} XP" của dòng XP trong trận).</summary>
+        public static string XpValueText(int xp) => "+" + xp.ToString("N0", CultureInfo.InvariantCulture) + " XP";
+
+        /// <summary>Dải "XP TRẬN NÀY  +1,250 XP" kèm phù hiệu và tên quân hàm; khách thì nhắc đăng nhập.</summary>
+        private VisualElement XpStrip()
+        {
+            var strip = new VisualElement { name = "match-xp", pickingMode = PickingMode.Ignore };
+            strip.AddToClassList("tt-xp-strip");
+            strip.AddToClassList("tt-frame");
+            var badge = new RankBadgeElement(_matchXpRank, 26f) { name = "match-xp-badge" };
+            badge.style.marginRight = 10;
+            strip.Add(badge);
+            Label cap = MetaUi.L(Text("hud.tac.matchXp", "XP TRẬN NÀY", "MATCH XP"), "tt-xp-cap");
+            strip.Add(cap);
+            bool guest = _matchXp <= 0 && _matchXpRank <= 0;
+            Label val = MetaUi.L(guest ? Text("hud.tac.matchXpGuest", "Đăng nhập để nhận XP và lên quân hàm", "Sign in to earn XP and rank up") : XpValueText(_matchXp),
+                guest ? "tt-xp-hint" : "tt-xp-value");
+            val.name = "match-xp-value";
+            if (!guest) val.AddToClassList("tt-num");
+            strip.Add(val);
+            RankDef d = Ranks.RankDefOf(_matchXpRank);
+            if (d != null)
+            {
+                Label rn = MetaUi.L(MetaText.RankName(d).ToUpperInvariant(), "tt-xp-rank");
+                rn.name = "match-xp-rank";
+                strip.Add(rn);
+            }
+
+            return strip;
         }
 
         private MatchSummaryMessage.MvpEntry FindMvp(string kind)
@@ -118,21 +184,11 @@ namespace TenTides.Account.Meta
         private VisualElement MvpColumn(string kind, MatchSummaryMessage.MatchSummaryRow row, double value, bool tall)
         {
             var col = new VisualElement { name = "mvp-" + kind };
-            col.style.flexGrow = 1;
-            col.style.flexBasis = 0;
-            col.style.marginRight = 8;
-            col.style.paddingTop = tall ? 10 : 4;
-            col.style.paddingBottom = 6;
-            col.style.paddingLeft = col.style.paddingRight = 6;
-            col.style.borderTopLeftRadius = col.style.borderTopRightRadius = 8;
-            col.style.borderTopWidth = 2;
-            col.style.borderTopColor = tall ? new Color(1f, 0.82f, 0.3f, 0.9f) : new Color(1f, 1f, 1f, 0.25f);
-            col.style.backgroundColor = new Color(1f, 1f, 1f, tall ? 0.07f : 0.04f);
+            col.AddToClassList("tt-mvp-col");
+            col.AddToClassList("tt-frame");
+            if (tall) col.AddToClassList("tall");
 
-            Label title = MetaUi.L(InMatchText.T("match.mvp." + kind));
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.fontSize = 13;
-            title.style.marginBottom = 4;
+            Label title = MetaUi.L(InMatchText.T("match.mvp." + kind).ToUpperInvariant(), "tt-mvp-title");
             col.Add(title);
 
             if (row == null)
@@ -152,15 +208,10 @@ namespace TenTides.Account.Meta
             _mvpCards.Add(card);
 
             string v = ((int)value).ToString();
-            Label val = MetaUi.L(kind == "kills" ? InMatchText.T("hud.battle.kills", v) : InMatchText.T(kind == "captures" ? "match.mvp.valueCaptures" : "match.mvp.valueSupport", v));
-            val.style.fontSize = 15;
-            val.style.unityFontStyleAndWeight = FontStyle.Bold;
-            val.style.marginTop = 6;
+            Label val = MetaUi.L(kind == "kills" ? InMatchText.T("hud.battle.kills", v) : InMatchText.T(kind == "captures" ? "match.mvp.valueCaptures" : "match.mvp.valueSupport", v), "tt-mvp-value");
             col.Add(val);
 
-            Label line = MetaUi.L(InMatchText.T("match.mvp.line", (int)row.kills, (int)row.assists, (int)row.deaths));
-            line.style.fontSize = 11;
-            line.style.opacity = 0.75f;
+            Label line = MetaUi.L(InMatchText.T("match.mvp.line", (int)row.kills, (int)row.assists, (int)row.deaths), "tt-mvp-line");
             col.Add(line);
             return col;
         }
@@ -190,6 +241,7 @@ namespace TenTides.Account.Meta
         {
             VisualElement row = EntryRow(false);
             row.name = "mvp-head";
+            row.AddToClassList("tt-sum-head");
             row.Add(Cell(InMatchText.T("match.col.place"), 34f, true, false));
             VisualElement name = Cell(InMatchText.T("lobby.player.players"), 0f, true, false);
             name.style.flexGrow = 1;
@@ -217,11 +269,10 @@ namespace TenTides.Account.Meta
             nameCell.style.overflow = Overflow.Hidden;
             if (teams && !string.IsNullOrEmpty(r.team))
             {
+                // Vạch phe: màu từ biến USS --tt-friend / --tt-enemy / --tt-neutral (chế độ mù màu ghi đè được).
                 var dot = new VisualElement { name = "team-dot", pickingMode = PickingMode.Ignore };
-                dot.style.width = dot.style.height = 8;
-                dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = 4;
-                dot.style.marginRight = 6;
-                dot.style.backgroundColor = r.team == "blue" ? TeamBlue : r.team == "red" ? TeamRed : TeamNone;
+                dot.AddToClassList("tt-team-dot");
+                dot.AddToClassList(r.team == "blue" ? "tt-dot-blue" : r.team == "red" ? "tt-dot-red" : "tt-dot-none");
                 nameCell.Add(dot);
             }
 
@@ -235,15 +286,8 @@ namespace TenTides.Account.Meta
             nameCell.Add(name);
             if (IsMvp(r.id))
             {
-                Label tag = MetaUi.L("MVP");
+                Label tag = MetaUi.L("MVP", "tt-mvp-tag");
                 tag.name = "mvp-tag";
-                tag.style.fontSize = 10;
-                tag.style.unityFontStyleAndWeight = FontStyle.Bold;
-                tag.style.color = new Color(0.1f, 0.08f, 0f);
-                tag.style.backgroundColor = new Color(1f, 0.82f, 0.3f);
-                tag.style.borderTopLeftRadius = tag.style.borderTopRightRadius = tag.style.borderBottomLeftRadius = tag.style.borderBottomRightRadius = 3;
-                tag.style.paddingLeft = tag.style.paddingRight = 4;
-                tag.style.marginLeft = 6;
                 nameCell.Add(tag);
             }
 
@@ -254,7 +298,7 @@ namespace TenTides.Account.Meta
             if (war) row.Add(Cell(((int)r.captures).ToString(), 70f, false));
             row.Add(Cell(((int)r.support).ToString(), 62f, false));
             Label score = Cell(((int)r.score).ToString(), 62f, false);
-            score.style.unityFontStyleAndWeight = FontStyle.Bold;
+            score.AddToClassList("tt-score");
             row.Add(score);
             return row;
         }
@@ -280,16 +324,13 @@ namespace TenTides.Account.Meta
 
         private static Label Cell(string text, float width, bool head, bool center = true)
         {
-            Label l = MetaUi.L(text, "m-cell");
+            Label l = MetaUi.L(head ? text.ToUpperInvariant() : text, "m-cell");
             if (width > 0f) l.style.width = width;
             l.style.flexShrink = 0;
-            l.style.unityTextAlign = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-            if (head)
-            {
-                l.style.unityFontStyleAndWeight = FontStyle.Bold;
-                l.style.opacity = 0.7f;
-            }
-
+            // Cột số canh phải (font số); cột chữ canh trái.
+            l.style.unityTextAlign = center ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            if (center && !head) l.AddToClassList("tt-num");
+            if (head) l.AddToClassList("tt-col-head");
             return l;
         }
     }

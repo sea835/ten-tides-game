@@ -28,6 +28,15 @@ namespace TenTides.FxEditor
         /// <summary>Ô flipbook 4×4; mép mỗi ô luôn trong suốt (xem <see cref="EdgeFadeStart"/>).</summary>
         public const int GridCells = Grid;
         public const int AtlasSize = Size;
+        /// <summary>
+        /// Mờ khi sát camera (m) của khói lớn (bom khói, nổ, sập nhà, bụi to): alpha 0 ở 0,8 m, đầy ở 3 m. Trước đây 0,35–1,6 m nên đứng trong
+        /// đám khói vẫn bị các hạt rộng 3–10 m ở 1,6–5 m phủ trắng 50–80% màn hình (FX-BLACK-FIX, mục C).
+        /// </summary>
+        public const float BigSmokeCameraNear = 0.8f;
+        public const float BigSmokeCameraFar = 3.0f;
+        /// <summary>Mờ sát camera của khói súng/bụi nhỏ (hạt 0,3–1,5 m, đứng gần là chuyện thường).</summary>
+        public const float SmallSmokeCameraNear = 0.35f;
+        public const float SmallSmokeCameraFar = 1.6f;
         public const string LibraryPath = "Assets/Materials/Fx/Resources/" + DestructionFxLibrary.ResourcePath + ".asset";
 
         [MenuItem("TenTides/Decals/Generate Smoke Lit")]
@@ -60,7 +69,7 @@ namespace TenTides.FxEditor
                 AssetDatabase.CreateAsset(mat, MatPath);
             }
             mat.shader = shader;
-            SetupLitSmoke(mat, AssetDatabase.LoadAssetAtPath<Texture2D>(TexPath), AssetDatabase.LoadAssetAtPath<Texture2D>(NormalPath));
+            SetupLitSmoke(mat, AssetDatabase.LoadAssetAtPath<Texture2D>(TexPath), AssetDatabase.LoadAssetAtPath<Texture2D>(NormalPath), BigSmokeCameraNear, BigSmokeCameraFar);
             EditorUtility.SetDirty(mat);
 
             DestructionFxLibrary lib = AssetDatabase.LoadAssetAtPath<DestructionFxLibrary>(LibraryPath);
@@ -113,7 +122,14 @@ namespace TenTides.FxEditor
         }
 
         /// <summary>Thông số vật liệu khói lit (dùng chung với ảnh chụp).</summary>
-        public static void SetupLitSmoke(Material mat, Texture2D tex, Texture2D normal)
+        public static void SetupLitSmoke(Material mat, Texture2D tex, Texture2D normal) =>
+            SetupLitSmoke(mat, tex, normal, SmallSmokeCameraNear, SmallSmokeCameraFar);
+
+        /// <summary>
+        /// Như trên, kèm khoảng mờ sát camera. Luôn tắt premultiply/preserve-specular/modulate: khói dùng alpha thường (SrcAlpha, OneMinusSrcAlpha);
+        /// vật liệu từng bị bật premultiply (wave L: ô vuông) thì sinh lại không được bật lại.
+        /// </summary>
+        public static void SetupLitSmoke(Material mat, Texture2D tex, Texture2D normal, float cameraNear, float cameraFar)
         {
             mat.enableInstancing = true;
             mat.SetTexture("_BaseMap", tex);
@@ -137,15 +153,18 @@ namespace TenTides.FxEditor
             mat.SetFloat("_ZWrite", 0f);
             mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ColorMode", 0f);
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.DisableKeyword("_ALPHAMODULATE_ON");
+            mat.SetFloat("_BlendModePreserveSpecular", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.SetOverrideTag("RenderType", "Transparent");
             mat.renderQueue = (int)RenderQueue.Transparent;
             SetSoft(mat, 0.05f, 1.6f);
             // Mờ dần khi hạt sát camera (không đập vào mặt thành tấm xám).
             mat.SetFloat("_CameraFadingEnabled", 1f);
-            mat.SetFloat("_CameraNearFadeDistance", 0.35f);
-            mat.SetFloat("_CameraFarFadeDistance", 1.6f);
-            mat.SetVector("_CameraFadeParams", new Vector4(0.35f, 1f / 1.25f, 0f, 0f));
+            mat.SetFloat("_CameraNearFadeDistance", cameraNear);
+            mat.SetFloat("_CameraFarFadeDistance", cameraFar);
+            mat.SetVector("_CameraFadeParams", new Vector4(cameraNear, 1f / Mathf.Max(0.01f, cameraFar - cameraNear), 0f, 0f));
             mat.EnableKeyword("_FADING_ON");
             mat.SetFloat("_FlipbookBlending", 1f);
             mat.SetFloat("_FlipbookMode", 1f);

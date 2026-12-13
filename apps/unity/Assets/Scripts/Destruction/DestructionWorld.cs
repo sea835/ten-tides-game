@@ -10,6 +10,7 @@ using TenTides.Map;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Settings;
+using TenTides.WreckSmoke;
 using UnityEngine;
 
 namespace TenTides.DestructionView
@@ -335,7 +336,9 @@ namespace TenTides.DestructionView
             if (msg == null) return;
             EnsureDeps();
             bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
-            debrisPool.SpawnBlast(msg.x, msg.y, msg.z, big, CurrentQuality());
+            bool blast = ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind blastKind);
+            // VIS-FX-COMBAT: bom khói / bom choáng không hất đất đá (trước đây mọi BoomMessage đều sinh mảnh vỡ).
+            if (blast) debrisPool.SpawnBlast(msg.x, msg.y, msg.z, big, CurrentQuality());
 
             if (smokeFx != null && smokeFx.EnsureBuilt())
             {
@@ -343,11 +346,12 @@ namespace TenTides.DestructionView
                 if (msg.kind == BoomMessage.KindValues.Smoke)
                 {
                     // Phần còn lại của đám khói phát theo state.smokes (StepGrenadeSmokes); đây là luồng đầu khi bom nổ.
-                    for (int i = 0; i < 6; i++) smokeFx.EmitGrenadePuff(at, 20.0);
+                    for (int i = 0; i < SmokeFx.GrenadeOpeningPuffs; i++) smokeFx.EmitGrenadePuff(at, 20.0);
                 }
-                else
+                else if (blast)
                 {
-                    smokeFx.EmitBlast(at, big, CurrentQuality());
+                    // Khói đen cuộn + cầu lửa + bụi: hệ dùng chung CombatFx (bỏ bản trùng khi VehicleFxPool đã phát cùng vụ).
+                    CombatFx.Instance.Explode(blastKind, at, ExplosionProfile.DensityOf(CurrentQuality()));
                 }
                 return;
             }

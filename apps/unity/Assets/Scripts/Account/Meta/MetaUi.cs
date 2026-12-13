@@ -1,6 +1,7 @@
 // Hàm dựng phần tử UI Toolkit dùng chung cho các màn meta, và nạp bảng kiểu MetaScreens.uss từ Resources (chạy được trong bản build).
 using System;
 using TenTides.Core.Meta;
+using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -29,6 +30,8 @@ namespace TenTides.Account.Meta
         {
             StyleSheet s = Sheet;
             if (s != null && !root.styleSheets.Contains(s)) root.styleSheets.Add(s);
+            // Ngôn ngữ tactical chung (biến --tt-*, khung vát tt-frame, tab, nút) của UI ngoài trận.
+            TacticalUi.Apply(root);
         }
 
         public static VisualElement V(params string[] classes)
@@ -58,6 +61,17 @@ namespace TenTides.Account.Meta
             if (classes == null) return;
             foreach (string c in classes)
                 if (!string.IsNullOrEmpty(c)) e.AddToClassList(c);
+            // Phần tử có lớp tt-frame tự vẽ khung vát (dựng sau lúc ApplyStyle nên phải gắn ở đây).
+            if (e.ClassListContains(FramePainter.ClassName)) FramePainter.Attach(e);
+        }
+
+        /// <summary>Thanh phím tắt ở đáy màn meta: [ESC] Đóng.</summary>
+        public static VisualElement CloseHintBar()
+        {
+            VisualElement bar = V("tt-hintbar", "mt-hintbar");
+            bar.pickingMode = PickingMode.Ignore;
+            bar.Add(TacticalUi.KeyHint("ESC", MetaText.T("common.action.close")));
+            return bar;
         }
 
         public static void Show(VisualElement e, bool shown)

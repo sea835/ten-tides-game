@@ -22,7 +22,7 @@ Skill: `~/.claude/skills/tentides-delegate/SKILL.md` (giao việc, chạy song s
 9. `assets/audio-preview.html` không phải của ta: luôn loại khỏi commit và base commit.
 10. **Không LOD nhân vật, không giảm hoạt ảnh nhân vật ở bất kỳ khoảng cách nào** (IK chân bật mọi khoảng cách).
 11. Web client đóng băng (chỉ đọc). Server được sửa, nhưng mỗi đợt chỉ MỘT agent được giao vùng server.
-12. **Credit Kiro: dừng mọi việc Kiro khi đạt 60% hạn mức tháng, rồi tắt Unity (cả Editor chính lẫn bản headless)** (`kiro_usage.py`, canh tự động bằng `kiro_guard.sh`; tệp `~/tt-work/KIRO_STOP` = đã chạm ngưỡng).
+12. *(Đã bỏ theo yêu cầu chủ dự án 2026-12-11: không giới hạn 60% credit Kiro, không dùng `kiro_guard.sh`.)*
 
 ## Quyết định của chủ dự án (2026-12-09)
 Gói miễn phí OK; nguồn âm thanh/bộ mẫu nào cũng được (miễn hợp lệ, miễn phí); có tai nghe; công cụ test miễn phí, 1–2 máy;

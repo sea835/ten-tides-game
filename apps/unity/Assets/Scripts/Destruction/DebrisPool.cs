@@ -453,7 +453,7 @@ namespace TenTides.DestructionView
             psr.sortMode = ParticleSystemSortMode.Distance;
             psr.shadowCastingMode = ShadowCastingMode.Off;
             psr.receiveShadows = true;
-            psr.maxParticleSize = 4f;
+            psr.maxParticleSize = 1f; // tối đa bằng màn hình (trước 4 = gấp 4 lần màn hình, phủ trắng khi sát camera); phần sát camera mờ dần bằng _CameraFading
             psr.minParticleSize = 0f;
             psr.alignment = ParticleSystemRenderSpace.View;
             psr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>

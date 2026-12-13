@@ -2,6 +2,7 @@
     "name": "TenTides.AtmosphereView",
     "rootNamespace": "TenTides.AtmosphereView",
     "references": [
+        "TenTides.RainGlass",
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Map",

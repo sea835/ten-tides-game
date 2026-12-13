@@ -259,6 +259,7 @@ namespace TenTides.UI
 
         private void OnDestroy()
         {
+            UnbindTactical();
             if (_runtimePanelSettings != null)
             {
                 if (Application.isPlaying)
@@ -542,6 +543,9 @@ namespace TenTides.UI
 
             _overlays = new HudOverlays();
             _overlays.Attach(_hudRoot);
+            BuildXpFeed();
+            BindTactical(root);
+            BuildAccess(); // U4-ACCESS (HudView.Access.cs)
 
             _isBound = true;
         }
@@ -734,6 +738,9 @@ namespace TenTides.UI
             UpdateReticleAndHitmarker(m);
             UpdateVitalsAndWeapons(m);
             UpdateAlerts(m);
+            UpdateXpFeed(m);
+            UpdateTactical(m);
+            UpdateAccess(m); // U4-ACCESS (HudView.Access.cs)
             if (_overlays != null)
             {
                 Rect hudRect = _hudRoot.layout;
@@ -1504,9 +1511,19 @@ namespace TenTides.UI
                 }
 
                 string modeLabel = HudModel.FireModeLabel(m.FireMode);
-                string meta = string.IsNullOrEmpty(m.AmmoTypeName)
-                    ? $"{m.WeaponName} · {modeLabel}"
-                    : $"{m.WeaponName} · {modeLabel} · {m.AmmoTypeName}";
+                // Chỉ dựng chuỗi khi tên súng/chế độ/loại đạn đổi (trước đây nối chuỗi mỗi khung: 1–2 lần cấp phát/khung, wave-l perf-gfx).
+                if (!ReferenceEquals(_metaWeaponName, m.WeaponName) || !ReferenceEquals(_metaModeLabel, modeLabel)
+                    || !ReferenceEquals(_metaAmmoName, m.AmmoTypeName) || _lastWeaponMeta == null)
+                {
+                    _metaWeaponName = m.WeaponName;
+                    _metaModeLabel = modeLabel;
+                    _metaAmmoName = m.AmmoTypeName;
+                    _metaBuilt = string.IsNullOrEmpty(m.AmmoTypeName)
+                        ? $"{m.WeaponName} · {modeLabel}"
+                        : $"{m.WeaponName} · {modeLabel} · {m.AmmoTypeName}";
+                }
+
+                string meta = _metaBuilt;
                 if (!string.Equals(_lastWeaponMeta, meta, StringComparison.Ordinal))
                 {
                     _lastWeaponMeta = meta;
@@ -1527,6 +1544,11 @@ namespace TenTides.UI
                 }
             }
         }
+
+        private string _metaWeaponName;
+        private string _metaModeLabel;
+        private string _metaAmmoName;
+        private string _metaBuilt;
 
         private void UpdateItemPill(int index, string prefix, int count, ref int cachedCount, bool isOn)
         {

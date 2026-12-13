@@ -62,6 +62,8 @@ namespace TenTides.Voice
             _panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panel.match = 0.5f;
             _panel.sortingOrder = SortingOrder;
+            // PanelSettings tạo bằng mã không có theme → Unity cảnh báo "No Theme Style Sheet set to PanelSettings VoiceHudPanel". Gắn theme mặc định (Resources/TenTidesTheme).
+            _panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
             var go = new GameObject("VoiceHudUI");
             go.SetActive(false);
             go.transform.SetParent(transform, false);

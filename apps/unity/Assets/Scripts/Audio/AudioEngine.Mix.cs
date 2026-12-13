@@ -169,14 +169,19 @@ namespace TenTides.Audio
             if (!o.LoudnessWindow) return true;
             prio = MixPriority.Resolve(bus, prio, dist);
             double at = now + Math.Max(0f, delay);
-            float mul = _mixLoudness.Evaluate(prio, gain, at, out bool cull);
-            if (cull) return false;
+            int source = _fixSourcePending; // AUD-FIX: khoá nguồn (AudioEngine.Voices.cs) để tiếng cùng nguồn không tự đè nhau
+            float mul = _mixLoudness.Evaluate(prio, gain, at, source, out bool cull);
+            if (cull)
+            {
+                FixDiagCulled(prio); // AUD-FIX (AudioEngine.Diagnostics.cs)
+                return false;
+            }
             if (mul < 1f)
             {
                 gain *= mul;
                 volume *= mul;
             }
-            _mixLoudness.Register(gain, at);
+            _mixLoudness.Register(gain, at, source);
             return true;
         }
 
@@ -229,7 +234,8 @@ namespace TenTides.Audio
                 ReflectionLayer layer = _mixLayers[i];
                 float rate = AudioMath.RandomPitch(_rng) * layer.RateMul;
                 double end = now + delay + layer.Delay + clip.length / Math.Max(0.1f, rate);
-                if (!MixReserveReflection(now, end)) break;
+                int reserved = MixReserveReflection(now, end);
+                if (reserved < 0) break;
 
                 Vector3 pos;
                 if (isLocal)
@@ -244,19 +250,30 @@ namespace TenTides.Audio
                     pos = position.Value;
                 }
 
-                bool ok = PlayClipInternal(
+                // AUD-FIX: chuỗi cùng nguồn (giữ phản xạ của 1 phát gần nhất, phát cũ mờ dần) và trả chỗ giữ khi voice hết;
+                // phản xạ của súng mình là Vital để súng địch không cướp mất giữa loạt (lúc có lúc không).
+                FixPrepareLayer(isLocal ? ChainLocalReflection : FixRemoteChain(at, 4), ChainCapReflection, isLocal ? 1 : FixRemoteSource(at), reserved);
+                bool ok;
+                try
+                {
+                    ok = PlayClipInternal(
                     clip,
                     pos,
                     shotVolume * layer.Gain,
                     Bus.Weapons,
                     rate: rate,
-                    priority: VoicePriority.Distant,
+                    priority: isLocal ? VoicePriority.Vital : VoicePriority.Distant,
                     hearing: isLocal ? 60f : hearing,
                     delay: delay + layer.Delay,
                     useGunshotCurve: !isLocal,
                     useDistantCutoff: !isLocal,
                     refDistance: isLocal ? 20f : 32f,
                     maxCutoffOverride: layer.CutoffHz);
+                }
+                finally
+                {
+                    if (!FixFinishLayer()) _mixReflectionEnds[reserved] = 0; // không phát được: trả chỗ giữ ngay
+                }
                 if (ok) MixReflectionsPlayed++;
             }
         }
@@ -393,7 +410,8 @@ namespace TenTides.Audio
             return sum;
         }
 
-        private bool MixReserveReflection(double now, double end)
+        /// <summary>Giữ một chỗ voice phản xạ tới `end`; trả chỉ số chỗ, −1 khi đã đủ MixMaxReflectionVoices.</summary>
+        private int MixReserveReflection(double now, double end)
         {
             int free = -1;
             for (int i = 0; i < _mixReflectionEnds.Length; i++)
@@ -404,10 +422,19 @@ namespace TenTides.Audio
                     break;
                 }
             }
-            if (free < 0) return false;
+            if (free < 0) return -1;
             _mixReflectionEnds[free] = end;
-            return true;
+            return free;
         }
+
+        /// <summary>AUD-FIX: voice phản xạ dừng sớm (bị thay trong chuỗi, bị cướp) thì trả chỗ giữ cho phát sau.</summary>
+        private void MixReleaseReflection(int index, double reservedEnd)
+        {
+            // Chỉ trả khi chỗ vẫn là của voice này (chưa bị phản xạ khác giữ lại sau khi hết hạn).
+            if (index >= 0 && index < _mixReflectionEnds.Length && _mixReflectionEnds[index] == reservedEnd) _mixReflectionEnds[index] = 0;
+        }
+
+        private double MixReflectionEnd(int index) => index >= 0 && index < _mixReflectionEnds.Length ? _mixReflectionEnds[index] : 0;
 
         private void MixAttachLimiters()
         {

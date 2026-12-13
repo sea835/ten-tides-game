@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using TenTides.Settings;
+using TenTides.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,12 +9,15 @@ namespace TenTides.UI.Settings
 {
     /// <summary>
     /// Áp dụng cài đặt trợ năng lên các UIDocument HUD:
-    /// - Thêm/gỡ lớp USS "colorblind" ở gốc HUD để đổi màu phe Xanh/Đỏ sang Xanh dương/Cam.
+    /// - Thêm/gỡ lớp USS "colorblind" (Deuteranopia / Protanopia) hoặc "colorblind-tritan" (Tritanopia) ở gốc HUD để đổi màu phe Xanh/Đỏ,
+    ///   và gắn stylesheet biến màu <c>--tt-*</c> của chế độ đó (<see cref="ColorblindStyles"/>).
     /// - Điều chỉnh cỡ chữ HUD (TextElement) theo GameSettings.GetEffectiveHudFontScale.
     /// </summary>
     public static class HudAccessibilityApplier
     {
         public const string ColorblindClass = "colorblind";
+        /// <summary>Lớp riêng cho Tritanopia (bảng màu Ngọc lam / Đỏ thay vì Xanh da trời / Cam).</summary>
+        public const string ColorblindTritanClass = "colorblind-tritan";
 
         private sealed class BaseFontInfo
         {
@@ -46,7 +50,8 @@ namespace TenTides.UI.Settings
                 root.styleSheets.Add(accessibilitySheet);
             }
 
-            ApplyColorblindClass(root, data.colorblindMode);
+            ColorblindMode mode = AccessSettingsBridge.ModeOf(in data);
+            ApplyColorblind(root, mode);
 
             if (scaleFonts)
             {
@@ -55,31 +60,53 @@ namespace TenTides.UI.Settings
             }
         }
 
+        /// <summary>Bật / tắt lớp "colorblind" (kiểu đỏ–lục) ở gốc và các gốc con HUD; giữ cho mã cũ.</summary>
         public static void ApplyColorblindClass(VisualElement root, bool enabled)
+        {
+            ApplyClass(root, ColorblindClass, enabled);
+        }
+
+        /// <summary>
+        /// Áp chế độ mù màu: lớp USS cũ (colorblind / colorblind-tritan) ở gốc và gốc con, cùng stylesheet biến màu của chế độ ở gốc.
+        /// Chế độ Tắt gỡ tất cả. Gọi lặp với cùng chế độ không đổi gì.
+        /// </summary>
+        public static void ApplyColorblind(VisualElement root, ColorblindMode mode)
         {
             if (root == null)
             {
                 return;
             }
 
-            root.EnableInClassList(ColorblindClass, enabled);
+            ApplyClass(root, ColorblindClass, mode == ColorblindMode.Deuteranopia || mode == ColorblindMode.Protanopia);
+            ApplyClass(root, ColorblindTritanClass, mode == ColorblindMode.Tritanopia);
+            ColorblindStyles.Apply(root, mode);
+        }
+
+        private static void ApplyClass(VisualElement root, string className, bool enabled)
+        {
+            if (root == null)
+            {
+                return;
+            }
+
+            root.EnableInClassList(className, enabled);
 
             VisualElement hudRoot = root.Q<VisualElement>("hud-root");
             if (hudRoot != null && hudRoot != root)
             {
-                hudRoot.EnableInClassList(ColorblindClass, enabled);
+                hudRoot.EnableInClassList(className, enabled);
             }
 
             VisualElement matchRoot = root.Q<VisualElement>("match-root");
             if (matchRoot != null && matchRoot != root)
             {
-                matchRoot.EnableInClassList(ColorblindClass, enabled);
+                matchRoot.EnableInClassList(className, enabled);
             }
 
             VisualElement lobbyRoot = root.Q<VisualElement>("lobby-root");
             if (lobbyRoot != null && lobbyRoot != root)
             {
-                lobbyRoot.EnableInClassList(ColorblindClass, enabled);
+                lobbyRoot.EnableInClassList(className, enabled);
             }
         }
 

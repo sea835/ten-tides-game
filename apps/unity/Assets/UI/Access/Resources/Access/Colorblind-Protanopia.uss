@@ -1,0 +1,11 @@
+/* Bảng màu mù màu Protanopia (U4-ACCESS). Sinh từ ColorblindPalette.ToUss; khớp bởi test ColorblindPaletteTests. */
+.tt-cb-protanopia {
+    --tt-friend: rgb(86, 180, 233);
+    --tt-enemy: rgb(232, 101, 10);
+    --tt-squad: rgb(159, 232, 208);
+    --tt-neutral: rgb(200, 200, 190);
+    --tt-hit: rgb(255, 255, 255);
+    --tt-kill: rgb(255, 154, 64);
+    --tt-warn: rgb(240, 228, 66);
+    --tt-accent: rgb(255, 210, 58);
+}

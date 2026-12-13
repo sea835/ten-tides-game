@@ -1,0 +1,243 @@
+/* Ngôn ngữ thiết kế tactical dùng chung cho UI NGOÀI trận (sảnh, cửa hàng B, Gunsmith/Gacha/Kho skin/hồ sơ, tài khoản, cài đặt, màn tải)
+   — cùng gốc với HUD wave K (Assets/UI/Hud/BattleHud.uss): khung vát tt-frame (vẽ bởi UI/Frame/FramePainter.cs), nền tối viền 1 px,
+   nhãn CHỮ HOA giãn chữ, số lớn đậm, màu nhấn --tt-accent. Nạp bằng TacticalUi.Apply(root) (Resources/TacticalUi) hoặc <Style> trong UXML.
+   Màu phe/trạng thái CHỈ qua biến --tt-*: giá trị mặc định khớp UI/HudPalette.cs. */
+
+:root {
+    --tt-friend: rgb(110, 168, 255);
+    --tt-enemy: rgb(255, 120, 104);
+    --tt-squad: rgb(126, 214, 138);
+    --tt-neutral: rgb(196, 200, 192);
+    --tt-hit: rgb(255, 232, 196);
+    --tt-kill: rgb(255, 84, 64);
+    --tt-warn: rgb(255, 178, 64);
+    --tt-accent: rgb(238, 184, 82);
+    --tt-ui-bg: rgb(9, 12, 15);
+    --tt-ui-text: rgb(238, 240, 234);
+    --tt-ui-dim: rgb(150, 156, 150);
+    --tt-ui-line: rgba(255, 255, 255, 0.16);
+}
+
+/* Khung vát: thông số đọc bởi FramePainter. Phần tử có tt-frame không đặt background-color/border (khung tự vẽ). */
+.tt-frame {
+    --tt-cut: 8;
+    --tt-fill: rgba(8, 11, 14, 0.88);
+    --tt-line: rgba(255, 255, 255, 0.16);
+    --tt-stripe: 0;
+    --tt-tick: 0;
+    -unity-background-image-tint-color: var(--tt-accent);
+}
+
+.tt-frame.tt-accent {
+    --tt-stripe: 3;
+}
+
+.tt-frame.tt-hot {
+    --tt-line: rgba(238, 184, 82, 0.85);
+    --tt-fill: rgba(40, 30, 10, 0.88);
+    --tt-stripe: 3;
+}
+
+.tt-screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--tt-ui-bg);
+    color: var(--tt-ui-text);
+}
+
+/* Thanh tiêu đề màn: nhãn nhỏ (kicker) trên tên màn lớn, tab nằm giữa/phải, nút phụ góc phải. */
+.tt-titlebar {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 68px;
+    padding: 0 28px;
+    background-color: rgb(16, 20, 25);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--tt-ui-line);
+}
+
+.tt-title-col {
+    justify-content: center;
+    margin-right: 28px;
+}
+
+.tt-kicker {
+    font-size: 11px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    color: var(--tt-accent);
+}
+
+.tt-title {
+    font-size: 26px;
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    color: var(--tt-ui-text);
+}
+
+.tt-grow {
+    flex-grow: 1;
+}
+
+.tt-tabbar {
+    flex-direction: row;
+    align-self: stretch;
+    align-items: stretch;
+}
+
+.tt-tab {
+    margin: 0;
+    padding: 0 20px;
+    border-width: 0;
+    border-bottom-width: 3px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--tt-ui-dim);
+    font-size: 13px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+}
+
+.tt-tab:hover {
+    color: var(--tt-ui-text);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.tt-tab.on {
+    color: var(--tt-accent);
+    border-bottom-color: var(--tt-accent);
+    background-color: rgba(238, 184, 82, 0.10);
+}
+
+.tt-tab:disabled {
+    opacity: 0.4;
+}
+
+/* Nút: phụ (viền sáng), chính (nền nhấn, chữ tối), nguy hiểm. */
+.tt-btn {
+    height: 36px;
+    margin: 0;
+    padding: 0 18px;
+    border-radius: 2px;
+    border-width: 1px;
+    border-color: var(--tt-ui-line);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: var(--tt-ui-text);
+    font-size: 13px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}
+
+.tt-btn:hover {
+    border-color: var(--tt-accent);
+    background-color: rgba(238, 184, 82, 0.14);
+}
+
+.tt-btn:disabled {
+    opacity: 0.4;
+}
+
+.tt-btn.primary {
+    border-color: var(--tt-accent);
+    background-color: var(--tt-accent);
+    color: rgb(24, 18, 6);
+}
+
+.tt-btn.primary:hover {
+    background-color: rgb(252, 208, 120);
+}
+
+.tt-btn.primary:disabled {
+    background-color: rgba(238, 184, 82, 0.35);
+    border-color: rgba(238, 184, 82, 0.35);
+}
+
+.tt-btn.danger {
+    border-color: rgba(255, 84, 64, 0.6);
+    background-color: rgba(120, 30, 24, 0.55);
+}
+
+.tt-btn.big {
+    height: 52px;
+    padding: 0 44px;
+    font-size: 17px;
+    letter-spacing: 3px;
+}
+
+/* Thẻ lưới: hover/chọn/khoá. */
+.tt-card:hover {
+    --tt-line: rgba(238, 184, 82, 0.55);
+}
+
+.tt-card.on {
+    --tt-line: rgba(238, 184, 82, 0.95);
+    --tt-stripe: 3;
+}
+
+.tt-card.locked {
+    opacity: 0.45;
+}
+
+/* Số lớn và nhãn chữ hoa nhỏ. */
+.tt-num {
+    -unity-font-style: bold;
+    font-size: 22px;
+}
+
+.tt-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--tt-ui-dim);
+    -unity-font-style: bold;
+}
+
+/* Phím tắt hiển thị: ô phím + chữ mô tả. */
+.tt-hintbar {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 0;
+    height: 40px;
+    padding: 0 28px;
+    border-top-width: 1px;
+    border-top-color: rgba(255, 255, 255, 0.16);
+    background-color: rgb(13, 17, 21);
+}
+
+.tt-hint {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 22px;
+}
+
+.tt-key {
+    min-width: 24px;
+    height: 20px;
+    padding: 0 6px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    margin-right: 4px;
+    background-color: rgba(255, 255, 255, 0.10);
+    color: rgb(238, 240, 234);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.tt-hint-text {
+    margin-left: 7px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: rgb(150, 156, 150);
+}
+
+/* Cột cuối của hàng (thay :last-child mà UI Toolkit không hỗ trợ): code gắn lớp này cho phần tử cuối. */
+.tt-last {
+    margin-right: 0;
+}

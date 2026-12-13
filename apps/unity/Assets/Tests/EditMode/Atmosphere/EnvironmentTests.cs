@@ -149,7 +149,7 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(rough, Is.LessThan(smooth), "mặt nhám (gạch, đất) tối hơn mặt nhẵn");
             Assert.That(metal, Is.GreaterThan(rough), "kim loại hầu như không tối");
             Assert.That(rough, Is.InRange(0.5f, 0.8f));
-            Assert.That(WetnessMath.Smoothness(1f, 0.1f), Is.GreaterThan(0.6f), "ướt hẳn thì bóng");
+            Assert.That(WetnessMath.Smoothness(1f, 0.1f), Is.GreaterThan(0.4f), "ướt hẳn thì bóng"); // wave M: WetSmoothness 0,72 → 0,50 (đất ướt hết gương), ngưỡng 0,6 → 0,4
             Assert.That(WetnessMath.Smoothness(1f, 0.95f), Is.EqualTo(0.95f).Within(1e-4f), "vật liệu vốn bóng giữ nguyên");
         }
 
@@ -233,7 +233,7 @@ namespace TenTides.Tests.Atmosphere
 
             wet.Apply(1f);
             Assert.That(copy.GetColor("_BaseColor").r, Is.LessThan(0.6f * 0.85f), "ướt thì tối");
-            Assert.That(copy.GetFloat("_Smoothness"), Is.GreaterThan(0.6f), "ướt thì bóng");
+            Assert.That(copy.GetFloat("_Smoothness"), Is.GreaterThan(0.4f), "ướt thì bóng"); // wave M: WetSmoothness 0,72 → 0,50
             Assert.That(original.GetColor("_BaseColor").r, Is.EqualTo(0.6f).Within(1e-4f), "vật liệu gốc không bị sửa");
             Assert.That(original.GetFloat("_Smoothness"), Is.EqualTo(0.1f).Within(1e-4f));
 

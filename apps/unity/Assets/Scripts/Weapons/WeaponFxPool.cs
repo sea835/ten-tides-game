@@ -61,6 +61,8 @@ namespace TenTides.Weapons
             public float RestSec;
             public int Bounces;
             public Vector3 Scale;
+            /// <summary>Cỡ cũ (0,75 / 1 / 1,3) cho âm thanh vỏ rơi (DetailRules.IsShotgunShell).</summary>
+            public float AudioSize;
         }
 
         private struct FlashSlot
@@ -275,6 +277,9 @@ namespace TenTides.Weapons
             _splashPs = CreateBillboardPs("Pool_WaterSplashPs", useSplash, 256, 0.24f, 0.65f, 1.5f, drag: 1.4f, gridX: 4, gridY: 4, randomTile: false, fadeAlpha: true, growEndScale: 1.8f);
             _bloodMistPs = CreateBillboardPs("Pool_BloodMistPs", useBloodMist, 192, 0.18f, 0.38f, 0.12f, drag: 3.2f, gridX: 2, gridY: 2, randomTile: true, fadeAlpha: true, growEndScale: 2.1f);
             _bloodDropsPs = CreateStretchedPs("Pool_BloodDropsPs", useBloodMist, 320, 0.025f, 0.055f, 1.5f, lengthScale: 0.5f, velocityScale: 0.03f);
+            MuzzleLayersSetup(); // VIS-FX-COMBAT (WeaponFxPool.Muzzle.cs): lửa nòng nhiều lớp, góc 1 trên layer viewmodel
+            CasingSetup(); // VIS-FX-COMBAT (WeaponFxPool.Casings.cs): vỏ đạn đúng cỡ, đồng thau PBR
+            TracerSetup(); // VIS-FX-COMBAT (WeaponFxPool.Tracers.cs): vệt lõi trắng + quầng, rộng theo pixel
         }
 
         public static WeaponImpactSurface SurfaceForDecal(DecalKind kind)
@@ -315,6 +320,11 @@ namespace TenTides.Weapons
             if (!_prewarmed) Prewarm();
             float len = Vector3.Distance(origin, end);
             if (len < 0.05f || speed <= 1f) return;
+            if (!PassTracerGate(mine, boost.HasValue))
+            {
+                TracersSkipped++; // VIS-FX-COMBAT: không phải viên vạch (WeaponFxPool.Tracers.cs)
+                return;
+            }
 
             ref TracerSlot slot = ref _tracers[_nextTracer];
             _nextTracer = (_nextTracer + 1) % MaxTracers;
@@ -349,6 +359,8 @@ namespace TenTides.Weapons
             if (right.sqrMagnitude < 1e-4f) right = Vector3.right;
             right.Normalize();
             Vector3 up = Vector3.Cross(fwd, right);
+            ArmTracerGate(weaponClass); // VIS-FX-COMBAT: các SpawnTracer ngay sau thuộc phát này (lọc viên vạch)
+            if (EmitMuzzleLayers(pos, fwd, right, up, weaponClass ?? "", firstPerson, flashless, nowSec)) return; // VIS-FX-COMBAT (WeaponFxPool.Muzzle.cs)
 
             bool isHeavy = weaponClass == "sniper" || weaponClass == "shotgun" || weaponClass == "dmr";
             bool isLight = weaponClass == "pistol" || weaponClass == "smg";
@@ -514,20 +526,25 @@ namespace TenTides.Weapons
             ref CasingSlot slot = ref _casings[_nextCasing];
             _nextCasing = (_nextCasing + 1) % MaxCasings;
 
-            float sp = 1.6f + UnityEngine.Random.value * 1.2f;
+            int slotIndex = (_nextCasing + MaxCasings - 1) % MaxCasings;
+            // VIS-FX-COMBAT: văng nhanh hơn (2,4–3,6 m/s sang phải, 1–1,9 m/s lên) như cửa nhả vỏ thật.
+            float sp = 2.4f + UnityEngine.Random.value * 1.2f;
             slot.Active = true;
             slot.Started = false;
             slot.Settled = false;
             slot.Pos = pos;
-            slot.Vel = ejectRight * sp + fwd * (UnityEngine.Random.value * 0.6f - 0.4f) + Vector3.up * (1.2f + UnityEngine.Random.value * 1.1f);
+            slot.Vel = ejectRight * sp + fwd * (UnityEngine.Random.value * 0.5f - 0.35f) + Vector3.up * (1.0f + UnityEngine.Random.value * 0.9f);
             slot.RotDeg = new Vector3(UnityEngine.Random.value * 360f, UnityEngine.Random.value * 360f, 0f);
             slot.SpinDeg = (18f + UnityEngine.Random.value * 20f) * Mathf.Rad2Deg;
             slot.FloorY = pos.y - 1.5f;
             slot.StartAtSec = nowSec + delaySec;
             slot.RestSec = 0f;
             slot.Bounces = 0;
-            float lenScale = size > 1.1f ? 1.25f : (size < 0.9f ? 0.55f : 1f);
-            slot.Scale = new Vector3(size, size * lenScale, size);
+            // VIS-FX-COMBAT (WeaponFxPool.Casings.cs): cỡ thật theo loại đạn của phát (SetShotAmmo) hoặc lớp súng.
+            CasingCaliber cal = CaliberFor(_shotAmmo, _shotAmmoClass ?? LastMuzzleWeaponClass, size);
+            LastCasingCaliber = cal;
+            slot.Scale = ApplyCaliber(slotIndex, in cal);
+            slot.AudioSize = cal.Form == CasingForm.Shotshell ? 1.3f : size;
             slot.Go.SetActive(false);
         }
 
@@ -551,6 +568,8 @@ namespace TenTides.Weapons
         {
             if (!_prewarmed) return;
             float clampedDt = Mathf.Min(dt, 0.05f);
+            _tracerGateArmed = false; // VIS-FX-COMBAT: lọc viên vạch chỉ áp cho SpawnTracer ngay sau SpawnMuzzleFx
+            UpdateTracerPixelScale();
 
             for (int i = 0; i < MaxTracers; i++)
             {
@@ -566,10 +585,7 @@ namespace TenTides.Weapons
 
                 Vector3 head = TracerPosAt(in t, age);
                 Vector3 tail = TracerPosAt(in t, age - t.LagSec);
-                float dist = Vector3.Distance(camPos, tail);
-                float w = t.Width * Mathf.Max(1f, dist / 45f);
-                t.Line.startWidth = w;
-                t.Line.endWidth = w * 0.5f;
+                StepTracerWidth(ref t, camPos, tail, head); // VIS-FX-COMBAT: rộng theo pixel (WeaponFxPool.Tracers.cs)
                 t.Line.SetPosition(0, tail);
                 t.Line.SetPosition(1, head);
             }
@@ -647,12 +663,12 @@ namespace TenTides.Weapons
                 c.RotDeg.x += c.SpinDeg * clampedDt;
                 c.RotDeg.z += c.SpinDeg * 0.6f * clampedDt;
 
-                float r = 0.005f * c.Scale.x;
+                float r = CasingRadius(in c.Scale);
                 if (c.Pos.y < c.FloorY + r)
                 {
                     c.Pos.y = c.FloorY + r;
                     c.Bounces++;
-                    if (c.Bounces == 1) DetailSfxHooks.CasingDrop(c.Pos, DetailRules.IsShotgunShell(c.Scale.x)); // âm thanh: vỏ đạn rơi (B-AUD-8)
+                    if (c.Bounces == 1) DetailSfxHooks.CasingDrop(c.Pos, DetailRules.IsShotgunShell(c.AudioSize)); // âm thanh: vỏ đạn rơi (B-AUD-8)
                     c.Vel.y = Mathf.Abs(c.Vel.y) * 0.35f;
                     c.Vel.x *= 0.5f;
                     c.Vel.z *= 0.5f;

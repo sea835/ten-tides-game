@@ -1,0 +1,39 @@
+{
+    "name": "TenTides.Tests.EditMode.UiMeta",
+    "rootNamespace": "TenTides.Tests.EditMode.UiMeta",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.Localization",
+        "TenTides.UI",
+        "TenTides.UI.Frame",
+        "TenTides.UI.Battle",
+        "TenTides.UI.Settings",
+        "TenTides.LobbyView",
+        "TenTides.AccountView",
+        "TenTides.Game",
+        "TenTides.CommsView",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Input",
+        "TenTides.Settings",
+        "TenTides.Voice",
+        "TenTides.Weapons",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

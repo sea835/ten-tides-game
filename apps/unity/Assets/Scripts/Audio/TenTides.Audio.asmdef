@@ -2,6 +2,7 @@
     "name": "TenTides.Audio",
     "rootNamespace": "TenTides.Audio",
     "references": [
+        "TenTides.RainGlass",
         "TenTides.Core",
         "TenTides.Settings",
         "TenTides.Net",

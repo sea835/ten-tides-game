@@ -212,8 +212,19 @@ namespace TenTides.Audio
             ResolveGunEnvironment(envAt, labEnv, out Acoustic env, out System.Collections.Generic.IReadOnlyList<double> walls);
 
             double now = Clock();
+            // AUD-FIX: khoá chuỗi theo nguồn (súng mình / ô 2 m của người bắn).
+            int source = isLocal ? 1 : FixRemoteSource(position.Value);
+            // AUD-OVERHAUL (B): môi trường có trễ theo nguồn, đổi thì đuôi môi trường cũ tắt (không chồng open + urban).
+            if (!labEnv.HasValue && !GunEnvironmentOverride.HasValue)
+            {
+                env = OvStableEnv(source, env, now, isLocal ? ChainLocalTail : FixRemoteChain(position.Value, 3));
+            }
             bool burst = isLocal && now - _gunLastLocalShot < 0.2;
-            if (isLocal) _gunLastLocalShot = now;
+            if (isLocal)
+            {
+                _gunLastLocalShot = now;
+                SelfGunNoteShot(); // AUD-P0-FIX: đếm phát của mình cho probe
+            }
 
             var input = new GunShotInput
             {
@@ -225,9 +236,11 @@ namespace TenTides.Audio
                 Burst = burst,
                 D = webD,
                 Env = env,
-                RRate = _rng.NextDouble(),
-                RLoud = _rng.NextDouble(),
-                RRec = _rng.NextDouble(),
+                // AUD-OVERHAUL (B): biến thiên chỉ còn micro-pitch ±1–2 % và gain ±0,5 dB (GunSound.Mix: Lerp(0.97, 1.03, r) cho
+                // cao độ, Lerp(0.92, 1.04, r) cho độ to → thu hẹp r quanh 0,5).
+                RRate = 0.5 + (_rng.NextDouble() - 0.5) * 0.33,
+                RLoud = 0.5 + (_rng.NextDouble() - 0.5) * 0.9,
+                RRec = 0.5 + (_rng.NextDouble() - 0.5) * 0.6,
                 RHill = _rng.NextDouble(),
             };
             GunShotMix mix = GunSound.Mix(input);
@@ -262,6 +275,7 @@ namespace TenTides.Audio
                 ? VoicePriority.Self
                 : (d3 > VoiceLimiter.DISTANT_GUNFIRE ? VoicePriority.Distant : VoicePriority.Combat);
             bool hadClip = false;
+            _bank.RepeatKey = source; // trả về 0 ngay trước return cuối hàm
 
             // 1. Thân súng gần: mẫu của khẩu (hoặc giảm thanh), cơ khí của mình, thump, phản xạ sớm, dội vách.
             if (nearW > 1e-3)
@@ -275,18 +289,21 @@ namespace TenTides.Audio
                     if (isLocal)
                     {
                         string mech = GunSampleMap.MechGroup(cls);
-                        if (mech != null && _gunSpec.AddOverlay(_gunPcm.Get(_bank.Pick(mech)), (float)(0.97 + 0.06 * _rng.NextDouble()), (float)(GunSampleMap.MechLevel(cls) * (suppressed ? 1.25 : 1) / level), 0f))
+                        if (mech != null && _gunSpec.AddOverlay(_gunPcm.Get(_bank.PickIndex(mech, 0)), (float)(0.99 + 0.02 * _rng.NextDouble()), (float)(GunSampleMap.MechLevel(cls) * (suppressed ? 1.25 : 1) / level), 0f))
                         {
                             rep.Mech = true;
                         }
                     }
-                    if (mix.Thump > 0 && _gunSpec.AddOverlay(_gunPcm.Get(_bank.Pick(GunSampleMap.ThumpGroup(cls))), (float)(1.1 - 0.3 * mix.Heavy), (float)(0.8 * mix.Thump / level), 0f))
+                    if (mix.Thump > 0 && _gunSpec.AddOverlay(_gunPcm.Get(_bank.PickIndex(GunSampleMap.ThumpGroup(cls), 0)), (float)(1.1 - 0.3 * mix.Heavy), (float)(0.8 * mix.Thump / level), 0f))
                     {
                         rep.Thump = true;
                     }
                     if (nearHost) AddRoomTaps(mix, walls, isLocal, level);
-                    PooledVoice v = PlayGunLayer(body, position, (float)(level * scale / gU), (float)mix.RecRate, prio, hearing, delay, !isLocal);
-                    if (v != null)
+                    // AUD-FIX: chuẩn độ to mẫu trong bộ mẫu của khẩu (GunNormGain) và bỏ đoạn im đầu mẫu.
+                    _gunSpec.HostGain = GunNormGain(body, wId, cls, suppressed, false);
+                    FixPrepareLayer(isLocal ? ChainLocalBody : FixRemoteChain(position.Value, 1), isLocal ? ChainCapLocalBody : ChainCapRemoteBody, source, -1, skipLead: true);
+                    bool v = PlayGunLayer(body, position, (float)(level * scale / gU), (float)mix.RecRate, prio, hearing, delay, !isLocal);
+                    if (v)
                     {
                         rep.Body = true;
                         rep.Voices++;
@@ -301,15 +318,17 @@ namespace TenTides.Audio
             // 2. Bản xa (đã có vọng sẵn trong bản ghi), lọc thấp theo khoảng cách, crossfade với bản gần.
             if (farW > 1e-3)
             {
-                AudioClip far = PickDistantGunshotClip(cls);
+                AudioClip far = PickDistantGunshotClip(wId, cls);
                 double level = GunSound.DistantLevel(mix) * farW;
                 hadClip |= far != null;
                 if (far != null && level > 1e-5)
                 {
                     _gunSpec.Clear();
                     if (!nearHost) AddRoomTaps(mix, walls, false, level);
-                    PooledVoice v = PlayGunLayer(far, position, (float)(level * scale / gU), (float)mix.RecRate, VoicePriority.Distant, hearing, delay, true);
-                    if (v != null)
+                    _gunSpec.HostGain = GunNormGain(far, wId, cls, false, true); // AUD-FIX
+                    FixPrepareLayer(FixRemoteChain(position.Value, 2), ChainCapFar, source, -1, skipLead: true);
+                    bool v = PlayGunLayer(far, position, (float)(level * scale / gU), (float)mix.RecRate, VoicePriority.Distant, hearing, delay, true);
+                    if (v)
                     {
                         rep.Distant = true;
                         rep.Voices++;
@@ -323,8 +342,9 @@ namespace TenTides.Audio
             double tailLevel = mix.TailLevel * GunSound.TailRecFactor(x);
             if (tailLevel * scale > 1e-3)
             {
-                string group = GunSampleMap.TailGroup(env, cls, mix.HillEcho);
-                AudioClip tail = _bank.Pick(group) ?? _bank.Pick(GunSampleMap.TailOpen);
+                // AUD-OVERHAUL (B): một đoạn đuôi cố định mỗi môi trường, nhóm không đổi theo khoảng cách / dội đồi.
+                string group = GunSampleTable.TailGroup(env, cls);
+                AudioClip tail = _bank.PickIndex(group, GunSampleTable.TailVariant(group)) ?? _bank.PickIndex(GunSampleMap.TailOpen, GunSampleTable.TailVariant(GunSampleMap.TailOpen));
                 hadClip |= tail != null;
                 if (tail != null)
                 {
@@ -334,8 +354,10 @@ namespace TenTides.Audio
                     bool hill = mix.HillEcho && _gunSpec.AddTap(
                         Mathf.Min((float)mix.HillDelay, GunLayerFx.MaxTapDelaySeconds),
                         (float)(mix.HillLevel / tailLevel), 0f, 1500f);
-                    PooledVoice v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), VoicePriority.Distant, hearing, delay + 0.004f, true);
-                    if (v != null)
+                    // AUD-FIX: đuôi của súng mình là Vital (súng địch không cướp mất đuôi giữa loạt → lúc có đuôi lúc không).
+                    FixPrepareLayer(isLocal ? ChainLocalTail : FixRemoteChain(position.Value, 3), isLocal ? ChainCapTail : ChainCapRemoteTail, source, -1);
+                    bool v = PlayGunLayer(tail, position, (float)(tailLevel * scale / gU), Mathf.Sqrt((float)mix.Rate), isLocal ? VoicePriority.Vital : VoicePriority.Distant, hearing, delay + 0.004f, true);
+                    if (v)
                     {
                         rep.Tail = true;
                         rep.HillEcho = hill;
@@ -347,6 +369,7 @@ namespace TenTides.Audio
             }
 
             // Như PlaySample: true khi đã phát hoặc bị cắt có chủ đích (giới hạn voice, tắt tiếng); false khi thiếu mẫu.
+            _bank.RepeatKey = 0;
             return hadClip;
         }
 
@@ -406,11 +429,12 @@ namespace TenTides.Audio
             walls = null;
         }
 
-        /// <summary>Phát một lớp với thông số _gunSpec đã điền; trả voice đã chiếm (null nếu bị cắt / im lặng).</summary>
-        private PooledVoice PlayGunLayer(AudioClip clip, Vector3? pos, float volume, float rate, VoicePriority prio, float hearing, float delay, bool distantCutoff)
+        /// <summary>Phát một lớp với thông số _gunSpec đã điền; trả true nếu đã chiếm một voice (bể chung hoặc kênh riêng súng mình), false nếu bị cắt / im lặng.</summary>
+        private bool PlayGunLayer(AudioClip clip, Vector3? pos, float volume, float rate, VoicePriority prio, float hearing, float delay, bool distantCutoff)
         {
             _gunLastVoice = null;
             _gunSpecPending = true;
+            bool started = false;
             try
             {
                 PlayClipInternal(clip, pos, volume, Bus.Weapons, rate, prio, hearing, delay,
@@ -419,8 +443,9 @@ namespace TenTides.Audio
             finally
             {
                 _gunSpecPending = false;
+                started = FixFinishLayer(); // AUD-FIX: xoá thông số chuỗi đang chờ dù tiếng bị bỏ
             }
-            return _gunLastVoice;
+            return started;
         }
 
         // ------------------------------------------------------------------ đạn bay ngang tai
@@ -459,8 +484,16 @@ namespace TenTides.Audio
             float level = (float)p.Level * (supersonic ? 0.6f + 0.4f * mach : 1f);
             float rate = supersonic ? 0.95f + 0.1f * mach : 0.92f + 0.16f * (float)_rng.NextDouble();
             float vol = level * 0.8f / gU;
-            PlayGunLayer(main, closestPoint, vol, rate * (0.97f + 0.06f * (float)_rng.NextDouble()), VoicePriority.Vital,
-                (float)GunSoundFlyby.Range, Mathf.Max(0f, delaySeconds), false);
+            _ovFlybyPending = true; // AUD-OVERHAUL: nhóm ngân sách Flyby
+            try
+            {
+                PlayGunLayer(main, closestPoint, vol, rate * (0.97f + 0.06f * (float)_rng.NextDouble()), VoicePriority.Vital,
+                    (float)GunSoundFlyby.Range, Mathf.Max(0f, delaySeconds), false);
+            }
+            finally
+            {
+                _ovFlybyPending = false;
+            }
             return true;
         }
 
@@ -528,14 +561,19 @@ namespace TenTides.Audio
                 _foley[i].Active = false;
                 FoleyItem it = _foley[i];
                 string group = GunSampleMap.FoleyGroup(it.Kind);
-                float rate = GunSampleMap.FoleyPitch(it.Kind) * (0.97f + 0.06f * (float)_rng.NextDouble());
+                float rate = GunSampleMap.FoleyPitch(it.Kind) * (0.985f + 0.03f * (float)_rng.NextDouble());
+                // AUD-OVERHAUL: một mẫu cố định mỗi thao tác (GunSampleTable.FoleyClip), không xoay vòng đoạn lệch độ to.
+                AudioClip clip = _bank.PickNamed(group, GunSampleTable.FoleyClip(it.Kind)) ?? _bank.Pick(group);
+                if (clip == null) continue;
                 if (it.HasPos)
                 {
-                    PlaySample(group, it.Pos, it.Gain * 0.85f, Bus.Weapons, rate, null, VoicePriority.Combat, RemoteFoleyHearing, 0f);
+                    PlayClipInternal(clip, it.Pos, it.Gain * 0.85f, Bus.Weapons, rate, VoicePriority.Combat, RemoteFoleyHearing, 0f,
+                        useGunshotCurve: false, useDistantCutoff: false, refDistance: 20f);
                 }
                 else
                 {
-                    PlaySample(group, null, it.Gain * 0.7f, Bus.Weapons, rate, null, VoicePriority.Self);
+                    PlayClipInternal(clip, null, it.Gain * 0.7f, Bus.Weapons, rate, VoicePriority.Self, AudioDefaults.DefaultHearing, 0f,
+                        useGunshotCurve: false, useDistantCutoff: false, refDistance: 20f);
                 }
             }
         }

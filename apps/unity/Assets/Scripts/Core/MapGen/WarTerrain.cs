@@ -49,9 +49,10 @@ namespace TenTides.Core.MapGen
         /// <summary>Nền h san về độ cao từng khu trong `blend` mét ngoài mép (TS: flattenSites).</summary>
         public static double FlattenSites(IReadOnlyList<Site> sites, double x, double z, double h, double blend = 18)
         {
-            foreach (var raw in sites)
+            // for theo chỉ số: foreach trên IReadOnlyList đóng hộp enumerator, mỗi lần HeightAt của xe cấp phát (wave M perf-gc2).
+            for (int i = 0; i < sites.Count; i++)
             {
-                var s = Padded(raw);
+                var s = Padded(sites[i]);
                 if (SiteMath.FarFrom(s, x, z, blend)) continue;
                 double o = SiteMath.Outside(s, x, z);
                 if (o > blend) continue;

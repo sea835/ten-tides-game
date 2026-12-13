@@ -28,6 +28,8 @@ namespace TenTides.Audio
         private Vector3 _worldPos;
 
         private float _targetGain;
+        /// <summary>Gain hiện tại CHƯA nhân hệ số áp chế (B-GUN-7); âm lượng thực = _gain · hệ số duck. Fade-out và điều kiện dừng đọc trên đây.</summary>
+        private float _gain;
         private float _targetPitch = 1f;
         private float _targetPan;
         private float _targetCutoff = AudioMath.UnfilteredCutoffHz;
@@ -49,6 +51,8 @@ namespace TenTides.Audio
         public AudioSource Source => _source;
         public AudioLowPassFilter LowPass => _lowPass;
         public float TargetGain => _targetGain;
+        /// <summary>Gain hiện tại chưa nhân hệ số áp chế (dùng cho test và chẩn đoán).</summary>
+        public float CurrentGain => _gain;
         public float TargetPitch => _targetPitch;
         public float TargetPan => _targetPan;
         public float TargetCutoff => _targetCutoff;
@@ -71,6 +75,7 @@ namespace TenTides.Audio
             Bus = bus;
             _onDisposed = onDisposed;
 
+            _gain = 0f;
             _source.gameObject.SetActive(true);
             _source.transform.localPosition = Vector3.zero;
             _source.clip = clip;
@@ -199,7 +204,8 @@ namespace TenTides.Audio
                 return;
             }
 
-            _source.volume = _targetGain;
+            _gain = _targetGain;
+            _source.volume = _gain * SuppressionFactorFor(_engine, Bus);
             _source.pitch = _targetPitch;
             _source.panStereo = _targetPan;
             if (_lowPass != null)
@@ -225,7 +231,9 @@ namespace TenTides.Audio
 
             if (dt > 0f)
             {
-                _source.volume = ExpApproach(_source.volume, _targetGain, dt, GainTimeConstant);
+                // B-GUN-7: gain tự làm mượt như cũ, âm lượng thực nhân thêm hệ số áp chế của bus (TS: engine.ts dòng 99–110, 198–230).
+                _gain = ExpApproach(_gain, _targetGain, dt, GainTimeConstant);
+                _source.volume = _gain * SuppressionFactorFor(_engine, Bus);
                 _source.pitch = ExpApproach(_source.pitch, _targetPitch, dt, PitchTimeConstant);
                 _source.panStereo = ExpApproach(_source.panStereo, _targetPan, dt, PanTimeConstant);
                 if (_lowPass != null)
@@ -240,7 +248,7 @@ namespace TenTides.Audio
             if (_stopped)
             {
                 _stopElapsed += Mathf.Max(0f, dt);
-                if (_stopElapsed >= StopFadeOutSeconds || _source.volume <= 0.001f)
+                if (_stopElapsed >= StopFadeOutSeconds || _gain <= 0.001f)
                 {
                     DisposeImmediate();
                     return false;
@@ -277,6 +285,7 @@ namespace TenTides.Audio
             {
                 _source.Stop();
                 _source.clip = null;
+                _gain = 0f;
                 _source.volume = 0f;
                 _source.pitch = 1f;
                 _source.panStereo = 0f;
@@ -317,6 +326,15 @@ namespace TenTides.Audio
             {
                 _itdFilter.SetItdSeconds(_targetItdSeconds);
             }
+        }
+
+        /// <summary>
+        /// Hệ số áp chế áp lên loop trên <paramref name="bus"/>: <see cref="AudioEngine.SuppressionGain"/> nếu bus chịu giảm
+        /// (<see cref="SuppressionDuck.IsDuckedBus"/>), ngược lại 1. Engine null (đã huỷ) thì 1. Không cấp phát.
+        /// </summary>
+        public static float SuppressionFactorFor(AudioEngine engine, Bus bus)
+        {
+            return engine != null && SuppressionDuck.IsDuckedBus(bus) ? engine.SuppressionGain : 1f;
         }
 
         private static float ExpApproach(float current, float target, float dt, float tau)

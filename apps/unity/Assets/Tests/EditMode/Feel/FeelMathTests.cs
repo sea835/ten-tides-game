@@ -128,7 +128,8 @@ namespace TenTides.Tests.EditMode.Feel
             float shotgun = FeelMath.ComputeFireStrength("s686", "shotgun", 0f, in s);
             float awm = FeelMath.ComputeFireStrength("awm", "sniper", 0f, in s);
 
-            Assert.Less(smg, 0.02f, "SMG gần như không rung");
+            Assert.Less(smg, 0.08f, "SMG vẫn là nhẹ nhất");
+            Assert.GreaterOrEqual(smg, 0.04f, "gun-recoil (wave K): SMG nhẹ nhưng phải cảm nhận được (trước đây < 0,02)");
             Assert.Less(smg, pistol);
             Assert.Less(pistol, ar);
             Assert.Less(ar, lmg);
