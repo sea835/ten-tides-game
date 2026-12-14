@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Core;
 using TenTides.Core.Naval;
 using TenTides.Core.Protocol;
+using TenTides.FxGuards;
 using TenTides.Net.Schema;
 using TenTides.Settings;
 using UnityEngine;
@@ -579,8 +580,17 @@ namespace TenTides.NavalView
                 {
                     float headDist = Mathf.Min(tr.Range, age * tr.Speed);
                     float tailDist = Mathf.Max(0f, headDist - 18f);
-                    tr.Line.SetPosition(0, tr.Origin + tr.Dir * tailDist);
-                    tr.Line.SetPosition(1, tr.Origin + tr.Dir * headDist);
+                    Vector3 tail = tr.Origin + tr.Dir * tailDist;
+                    Vector3 head = tr.Origin + tr.Dir * headDist;
+                    if (!FxRenderGuard.IsValidTracerEndpoints(tail, head, FxGuardSource.NavalTracer))
+                    {
+                        tr.Active = false;
+                        tr.Line.gameObject.SetActive(false);
+                        continue;
+                    }
+
+                    tr.Line.SetPosition(0, tail);
+                    tr.Line.SetPosition(1, head);
                 }
             }
 
@@ -777,13 +787,15 @@ namespace TenTides.NavalView
 
         private void SpawnTracer(Vector3 origin, Vector3 dir, float speed, float range, float nowSec)
         {
+            if (!FxRenderGuard.IsValidNavalTracer(origin, dir, speed, range, nowSec, out float effectiveSpeed, out float effectiveRange)) return;
+
             ref TracerSlot slot = ref _tracers[_nextTracer];
             _nextTracer = (_nextTracer + 1) % MaxTracers;
             slot.Active = true;
             slot.Origin = origin;
             slot.Dir = dir;
-            slot.Speed = Mathf.Max(50f, speed);
-            slot.Range = Mathf.Max(50f, range);
+            slot.Speed = effectiveSpeed;
+            slot.Range = effectiveRange;
             slot.BornSec = nowSec;
             slot.Duration = slot.Range / slot.Speed;
             slot.Line.SetPosition(0, origin);

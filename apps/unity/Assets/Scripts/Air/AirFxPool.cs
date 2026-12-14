@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TenTides.Core.Air;
 using TenTides.Core.Protocol;
+using TenTides.FxGuards;
 using TenTides.Net;
 using TenTides.Settings;
 using TenTides.WreckSmoke;
@@ -396,8 +397,8 @@ namespace TenTides.AirView
 
         public void SpawnTracer(Vector3 uOrigin, Vector3 uEnd, float speed, float width, float nowSec)
         {
+            if (!FxRenderGuard.IsValidTracer(uOrigin, uEnd, speed, width, nowSec, FxGuardSource.AirTracer, out float len)) return;
             Prewarm();
-            float len = Vector3.Distance(uOrigin, uEnd);
             if (len < 0.05f || speed <= 1f) return;
 
             ref TracerSlot slot = ref _tracers[_nextTracer];
@@ -481,8 +482,17 @@ namespace TenTides.AirView
                 {
                     float headT = Mathf.Clamp01(age / Mathf.Max(0.001f, s.FlightSec));
                     float tailT = Mathf.Clamp01((age - s.LagSec) / Mathf.Max(0.001f, s.FlightSec));
-                    s.Line.SetPosition(0, Vector3.LerpUnclamped(s.Origin, s.End, tailT));
-                    s.Line.SetPosition(1, Vector3.LerpUnclamped(s.Origin, s.End, headT));
+                    Vector3 tail = Vector3.LerpUnclamped(s.Origin, s.End, tailT);
+                    Vector3 head = Vector3.LerpUnclamped(s.Origin, s.End, headT);
+                    if (!FxRenderGuard.IsValidTracerEndpoints(tail, head, FxGuardSource.AirTracer))
+                    {
+                        s.Active = false;
+                        s.Line.gameObject.SetActive(false);
+                        continue;
+                    }
+
+                    s.Line.SetPosition(0, tail);
+                    s.Line.SetPosition(1, head);
                 }
             }
 
@@ -529,7 +539,7 @@ namespace TenTides.AirView
                         _emitParams.startSize = UnityEngine.Random.Range(0.04f, 0.08f);
                         _emitParams.startLifetime = UnityEngine.Random.Range(0.15f, 0.30f);
                         _emitParams.startColor = new Color(1f, 0.82f, 0.35f, 1f);
-                        _sparksPs.Emit(_emitParams, 1);
+                        if (FxRenderGuard.IsValidStretchEmission(_sparksPs, _sparksPs.GetComponent<ParticleSystemRenderer>(), _emitParams)) _sparksPs.Emit(_emitParams, 1);
                     }
                 }
             }
@@ -750,6 +760,7 @@ namespace TenTides.AirView
         {
             if (_sparksPs == null) return;
             if (!_sparksPs.isPlaying) _sparksPs.Play(false);
+            ParticleSystemRenderer sparksRenderer = _sparksPs.GetComponent<ParticleSystemRenderer>();
             for (int i = 0; i < count; i++)
             {
                 Vector3 dir = (UnityEngine.Random.onUnitSphere + biasDir * 0.4f).normalized;
@@ -758,7 +769,7 @@ namespace TenTides.AirView
                 _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
                 _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
                 _emitParams.startColor = color;
-                _sparksPs.Emit(_emitParams, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_sparksPs, sparksRenderer, _emitParams)) _sparksPs.Emit(_emitParams, 1);
             }
         }
 

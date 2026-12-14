@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TenTides.FxGuards;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -219,6 +220,8 @@ namespace TenTides.Weapons
             ParticleSystem core = view ? _cfxCoreView : _cfxCoreWorld;
             ParticleSystem petals = view ? _cfxPetalView : _cfxPetalWorld;
             ParticleSystem sparks = view ? _cfxSparkView : _cfxSparkWorld;
+            ParticleSystemRenderer petalsRenderer = petals != null ? petals.GetComponent<ParticleSystemRenderer>() : null;
+            ParticleSystemRenderer sparksRenderer = sparks != null ? sparks.GetComponent<ParticleSystemRenderer>() : null;
             LastMuzzleOnViewLayer = view;
             LastMuzzleCores = 0;
             LastMuzzlePetals = 0;
@@ -239,7 +242,7 @@ namespace TenTides.Weapons
                 LastMuzzleCores = 1;
 
                 // Nón lửa phía trước + cánh hoa quanh trục nòng (xoay ngẫu nhiên mỗi phát).
-                LastMuzzlePetals += EmitPetal(petals, pos, fwd, s.ConeLen * var, s.ConeWidth * var);
+                LastMuzzlePetals += EmitPetal(petals, petalsRenderer, pos, fwd, s.ConeLen * var, s.ConeWidth * var);
                 float spin = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
                 bool dropped = false; // tối đa một cánh bị bỏ mỗi phát (biến thiên hình dạng)
                 for (int i = 0; i < s.Petals; i++)
@@ -254,7 +257,7 @@ namespace TenTides.Weapons
                     Vector3 radial = right * Mathf.Cos(a) + up * Mathf.Sin(a);
                     Vector3 dir = (radial * 0.85f + fwd * UnityEngine.Random.Range(0.35f, 0.7f)).normalized;
                     float len = s.PetalLen * UnityEngine.Random.Range(0.75f, 1.25f) * var;
-                    LastMuzzlePetals += EmitPetal(petals, pos + fwd * 0.01f, dir, len, s.PetalWidth * UnityEngine.Random.Range(0.8f, 1.15f) * var);
+                    LastMuzzlePetals += EmitPetal(petals, petalsRenderer, pos + fwd * 0.01f, dir, len, s.PetalWidth * UnityEngine.Random.Range(0.8f, 1.15f) * var);
                 }
 
                 if (s.Brake)
@@ -263,7 +266,7 @@ namespace TenTides.Weapons
                     for (int k = -1; k <= 1; k += 2)
                     {
                         Vector3 dir = (right * k + fwd * 0.18f).normalized;
-                        LastMuzzlePetals += EmitPetal(petals, pos - fwd * 0.02f, dir, s.PetalLen * UnityEngine.Random.Range(0.85f, 1.2f) * var, s.PetalWidth * var);
+                        LastMuzzlePetals += EmitPetal(petals, petalsRenderer, pos - fwd * 0.02f, dir, s.PetalLen * UnityEngine.Random.Range(0.85f, 1.2f) * var, s.PetalWidth * var);
                     }
                 }
 
@@ -279,7 +282,7 @@ namespace TenTides.Weapons
                         _emitParams.startSize = UnityEngine.Random.Range(0.004f, 0.008f) * (view ? 1f : 2.2f);
                         _emitParams.startLifetime = UnityEngine.Random.Range(0.05f, 0.12f);
                         _emitParams.startColor = new Color(1f, 0.8f, 0.45f, 1f);
-                        sparks.Emit(_emitParams, 1);
+                        if (FxRenderGuard.IsValidStretchEmission(sparks, sparksRenderer, _emitParams)) sparks.Emit(_emitParams, 1);
                     }
 
                     LastMuzzleSparks = n;
@@ -314,7 +317,7 @@ namespace TenTides.Weapons
         }
 
         /// <summary>Một cánh/nón lửa: billboard kéo dài theo hướng <paramref name="dir"/>, gốc ở <paramref name="from"/>.</summary>
-        private int EmitPetal(ParticleSystem ps, Vector3 from, Vector3 dir, float len, float width)
+        private int EmitPetal(ParticleSystem ps, ParticleSystemRenderer renderer, Vector3 from, Vector3 dir, float len, float width)
         {
             if (len <= width) len = width * 1.05f;
             _emitParams.position = from + dir * (len * 0.5f);
@@ -324,6 +327,7 @@ namespace TenTides.Weapons
             _emitParams.startLifetime = UnityEngine.Random.Range(0.03f, 0.05f);
             _emitParams.rotation = 0f;
             _emitParams.startColor = new Color(1f, 0.82f, 0.6f, 1f);
+            if (!FxRenderGuard.IsValidStretchEmission(ps, renderer, _emitParams)) return 0;
             ps.Emit(_emitParams, 1);
             return 1;
         }

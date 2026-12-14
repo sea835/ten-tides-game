@@ -11,6 +11,7 @@
         "TenTides.Audio",
         "TenTides.AccountView",
         "TenTides.UI",
+        "TenTides.FxGuards",
         "ColyseusSDK",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime"

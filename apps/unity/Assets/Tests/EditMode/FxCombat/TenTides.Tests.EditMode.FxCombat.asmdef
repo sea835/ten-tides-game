@@ -8,6 +8,7 @@
         "TenTides.VehiclesView",
         "TenTides.AirView",
         "TenTides.DestructionView",
+        "TenTides.FxGuards",
         "TenTides.GadgetsView",
         "TenTides.VFX.Editor",
         "TenTides.Net",

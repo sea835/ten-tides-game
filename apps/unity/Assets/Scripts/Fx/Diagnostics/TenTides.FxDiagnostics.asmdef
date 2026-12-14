@@ -5,7 +5,8 @@
         "TenTides.Map",
         "TenTides.VehiclesView",
         "TenTides.WreckSmoke",
-        "TenTides.DestructionView"
+        "TenTides.DestructionView",
+        "TenTides.FxGuards"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

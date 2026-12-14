@@ -1,4 +1,5 @@
 using System;
+using TenTides.FxGuards;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -41,6 +42,7 @@ namespace TenTides.AtmosphereView
         private const int BoltVariants = 5;
 
         private ParticleSystem _rain;
+        private ParticleSystemRenderer _rainRenderer;
         private ParticleSystem.Particle[] _rainBuf;
         private ParticleSystem _dust;
         private ParticleSystem _snow;
@@ -307,6 +309,7 @@ namespace TenTides.AtmosphereView
             Kill(_streak);
             _streak = null;
             _rain = null;
+            _rainRenderer = null;
             _rainBuf = null;
             _dust = null;
             _snow = null;
@@ -348,6 +351,12 @@ namespace TenTides.AtmosphereView
             float inv = 1f / Mathf.Max(0.01f, RainFarFadeDistance - RainNearFadeDistance);
             for (int i = 0; i < n; i++)
             {
+                if (!FxRenderGuard.IsValidStretchParticle(_rain, _rainRenderer, _rainBuf[i]))
+                {
+                    _rainBuf[i].remainingLifetime = 0f;
+                    continue;
+                }
+
                 float d = (_rainBuf[i].position - camPos).magnitude;
                 float t = Mathf.Clamp01((d - RainNearFadeDistance) * inv);
                 _rainBuf[i].startColor = new Color32(255, 255, 255, (byte)(255f * t * t * (3f - 2f * t)));
@@ -369,10 +378,10 @@ namespace TenTides.AtmosphereView
             var vel = _rain.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
-            var psr = _rain.GetComponent<ParticleSystemRenderer>();
-            psr.renderMode = ParticleSystemRenderMode.Stretch;
-            psr.velocityScale = 0.06f;
-            psr.lengthScale = 1f;
+            _rainRenderer = _rain.GetComponent<ParticleSystemRenderer>();
+            _rainRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+            _rainRenderer.velocityScale = 0.06f;
+            _rainRenderer.lengthScale = 1f;
             _rain.Play();
         }
 

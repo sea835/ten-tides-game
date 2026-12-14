@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using TenTides.FxGuards;
 using UnityEngine;
 
 namespace TenTides.FxDiagnostics
@@ -12,6 +13,14 @@ namespace TenTides.FxDiagnostics
     [ExecuteAlways]
     public sealed class FxRingProbe : MonoBehaviour
     {
+        public struct RingBufferWarningEvent
+        {
+            public float ElapsedSeconds;
+            public int Frame;
+        }
+
+        private const int RingBufferWarningHistoryCapacity = 16;
+
         /// <summary>Chụp mỗi N khung (mặc định 15 ≈ 4 lần/giây ở 60 fps).</summary>
         public int SampleEvery = 15;
 
@@ -23,6 +32,7 @@ namespace TenTides.FxDiagnostics
         public int PeakVegetationInstances { get; private set; }
         public float PeakSizeMeters { get; private set; }
         public string PeakSizeSystem { get; private set; }
+        public IReadOnlyList<RingBufferWarningEvent> RingBufferWarningHistory => _ringBufferWarningHistory;
         public int OversizedSeen { get; private set; }
         public int NonFiniteSeen { get; private set; }
         public int PeakHugeBounds { get; private set; }
@@ -30,6 +40,7 @@ namespace TenTides.FxDiagnostics
         public float Seconds => Time.realtimeSinceStartup - StartTime;
         public FxBudget.Report Last { get; private set; }
         private readonly Dictionary<string, int> _peakBySystem = new Dictionary<string, int>();
+        private readonly List<RingBufferWarningEvent> _ringBufferWarningHistory = new List<RingBufferWarningEvent>(RingBufferWarningHistoryCapacity);
         private int _vertexUploadsAtStart;
         private int _colorUploadsAtStart;
         private bool _baselineSet;
@@ -63,6 +74,8 @@ namespace TenTides.FxDiagnostics
             Frames = 0;
             Samples = 0;
             RingBufferWarnings = 0;
+            _ringBufferWarningHistory.Clear();
+            FxRenderGuard.ResetCounters();
             PeakAlive = 0;
             PeakParticleBytes = 0;
             PeakVegetationInstances = 0;
@@ -82,7 +95,14 @@ namespace TenTides.FxDiagnostics
 
         private void OnLog(string condition, string stackTrace, LogType type)
         {
-            if (condition != null && condition.Contains(FxBudget.RingBufferWarning)) RingBufferWarnings++;
+            if (condition == null || !condition.Contains(FxBudget.RingBufferWarning)) return;
+            RingBufferWarnings++;
+            if (_ringBufferWarningHistory.Count == RingBufferWarningHistoryCapacity) _ringBufferWarningHistory.RemoveAt(0);
+            _ringBufferWarningHistory.Add(new RingBufferWarningEvent
+            {
+                ElapsedSeconds = Seconds,
+                Frame = Time.frameCount,
+            });
         }
 
         private void LateUpdate()
@@ -124,12 +144,42 @@ namespace TenTides.FxDiagnostics
             }
         }
 
-        /// <summary>Tóm tắt một dòng cho snippet: đạt ngưỡng khi RingBufferWarnings = 0, OversizedSeen = 0, NonFiniteSeen = 0.</summary>
+        /// <summary>Tóm tắt số liệu FX và các lần dữ liệu render bất thường bị từ chối.</summary>
         public string Summary()
         {
             var sb = new StringBuilder();
             sb.Append("giây=").Append(Seconds.ToString("F1")).Append(" khung=").Append(Frames).Append(" mẫu=").Append(Samples);
             sb.Append(" | RINGBUFFER_WARNINGS=").Append(RingBufferWarnings);
+            if (_ringBufferWarningHistory.Count > 0)
+            {
+                sb.Append(" ringAt=[");
+                for (int i = 0; i < _ringBufferWarningHistory.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    RingBufferWarningEvent warning = _ringBufferWarningHistory[i];
+                    sb.Append(warning.ElapsedSeconds.ToString("F1")).Append("s#").Append(warning.Frame);
+                }
+
+                sb.Append(']');
+            }
+            sb.Append(" | FX_REJECTED weaponTracer=").Append(FxRenderGuard.RejectedCount(FxGuardSource.WeaponTracer));
+            sb.Append(" airTracer=").Append(FxRenderGuard.RejectedCount(FxGuardSource.AirTracer));
+            sb.Append(" vehicleTracer=").Append(FxRenderGuard.RejectedCount(FxGuardSource.VehicleTracer));
+            sb.Append(" navalTracer=").Append(FxRenderGuard.RejectedCount(FxGuardSource.NavalTracer));
+            sb.Append(" stretch=").Append(FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle));
+            sb.Append(" vegetation=").Append(FxRenderGuard.RejectedCount(FxGuardSource.VegetationInstance));
+            if (FxRenderGuard.RejectionHistoryCount > 0)
+            {
+                sb.Append(" rejectedAt=[");
+                for (int i = 0; i < FxRenderGuard.RejectionHistoryCount; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    if (!FxRenderGuard.TryGetRejectionHistory(i, out FxGuardRejection rejection)) continue;
+                    sb.Append(rejection.Source).Append('@').Append(rejection.RealtimeSeconds.ToString("F1")).Append("s#").Append(rejection.Frame);
+                }
+
+                sb.Append(']');
+            }
             sb.Append(" | hạtSốngĐỉnh=").Append(PeakAlive).Append(" byteHạtĐỉnh≈").Append(PeakParticleBytes / 1024).Append("KB");
             sb.Append(" | câyĐỉnh=").Append(PeakVegetationInstances).Append("inst(").Append(PeakVegetationInstances * 64 / 1024).Append("KB)");
             sb.Append(" | kíchThướcLớnNhất=").Append(PeakSizeMeters.ToString("F1")).Append("m(").Append(PeakSizeSystem).Append(')');

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Combat;
+using TenTides.FxGuards;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -317,8 +318,9 @@ namespace TenTides.Weapons
 
         public void SpawnTracer(Vector3 origin, Vector3 end, float speed, float nowSec, bool mine, Boost? boost = null)
         {
+            float width = mine ? 0.026f : 0.040f;
+            if (!FxRenderGuard.IsValidTracer(origin, end, speed, width, nowSec, FxGuardSource.WeaponTracer, out float len)) return;
             if (!_prewarmed) Prewarm();
-            float len = Vector3.Distance(origin, end);
             if (len < 0.05f || speed <= 1f) return;
             if (!PassTracerGate(mine, boost.HasValue))
             {
@@ -339,7 +341,7 @@ namespace TenTides.Weapons
             slot.FlightSec = TracerFlightSec(speed, len, boost); // B-GUN-1: lực cản (WeaponFxPool.Impacts.cs)
             float streak = Mathf.Min(len, Mathf.Clamp(speed * 0.016f, 4f, 14f));
             slot.LagSec = streak / speed;
-            slot.Width = mine ? 0.026f : 0.040f;
+            slot.Width = width;
 
             slot.Line.startWidth = slot.Width;
             slot.Line.endWidth = slot.Width * 0.5f;
@@ -389,6 +391,7 @@ namespace TenTides.Weapons
 
                 if (_sparksPs != null)
                 {
+                    ParticleSystemRenderer sparksRenderer = _sparksPs.GetComponent<ParticleSystemRenderer>();
                     int sparkCount = isHeavy ? 6 : (isLight ? 2 : 4);
                     float minSp = isHeavy ? 5f : 3f;
                     float maxSp = isHeavy ? 11f : 7f;
@@ -400,7 +403,7 @@ namespace TenTides.Weapons
                         _emitParams.startSize = UnityEngine.Random.Range(0.018f, 0.036f);
                         _emitParams.startLifetime = UnityEngine.Random.Range(0.05f, 0.12f);
                         _emitParams.startColor = new Color(1f, 0.78f, 0.35f, 1f);
-                        _sparksPs.Emit(_emitParams, 1);
+                        if (FxRenderGuard.IsValidStretchEmission(_sparksPs, sparksRenderer, _emitParams)) _sparksPs.Emit(_emitParams, 1);
                     }
                 }
             }
@@ -503,6 +506,7 @@ namespace TenTides.Weapons
 
             if (_bloodDropsPs != null)
             {
+                ParticleSystemRenderer dropsRenderer = _bloodDropsPs.GetComponent<ParticleSystemRenderer>();
                 int count = headshot ? 16 : 10;
                 for (int i = 0; i < count; i++)
                 {
@@ -515,7 +519,7 @@ namespace TenTides.Weapons
                     _emitParams.startSize = UnityEngine.Random.Range(0.025f, headshot ? 0.06f : 0.045f);
                     _emitParams.startLifetime = UnityEngine.Random.Range(0.25f, 0.55f);
                     _emitParams.startColor = new Color(0.52f, 0.02f, 0.02f, 0.95f);
-                    _bloodDropsPs.Emit(_emitParams, 1);
+                    if (FxRenderGuard.IsValidStretchEmission(_bloodDropsPs, dropsRenderer, _emitParams)) _bloodDropsPs.Emit(_emitParams, 1);
                 }
             }
         }
@@ -585,7 +589,20 @@ namespace TenTides.Weapons
 
                 Vector3 head = TracerPosAt(in t, age);
                 Vector3 tail = TracerPosAt(in t, age - t.LagSec);
-                StepTracerWidth(ref t, camPos, tail, head); // VIS-FX-COMBAT: rộng theo pixel (WeaponFxPool.Tracers.cs)
+                if (!FxRenderGuard.IsValidTracerEndpoints(tail, head, FxGuardSource.WeaponTracer))
+                {
+                    t.Active = false;
+                    t.Line.gameObject.SetActive(false);
+                    continue;
+                }
+
+                if (!StepTracerWidth(ref t, camPos, tail, head))
+                {
+                    t.Active = false;
+                    t.Line.gameObject.SetActive(false);
+                    continue;
+                }
+
                 t.Line.SetPosition(0, tail);
                 t.Line.SetPosition(1, head);
             }
@@ -735,6 +752,7 @@ namespace TenTides.Weapons
         {
             if (_sparksPs == null) return;
             if (!_sparksPs.isPlaying) _sparksPs.Play(false);
+            ParticleSystemRenderer sparksRenderer = _sparksPs.GetComponent<ParticleSystemRenderer>();
             for (int i = 0; i < count; i++)
             {
                 Vector3 v = (normal * 0.8f + UnityEngine.Random.insideUnitSphere * 0.85f).normalized * UnityEngine.Random.Range(minSpeed, maxSpeed);
@@ -743,7 +761,7 @@ namespace TenTides.Weapons
                 _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
                 _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
                 _emitParams.startColor = color;
-                _sparksPs.Emit(_emitParams, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_sparksPs, sparksRenderer, _emitParams)) _sparksPs.Emit(_emitParams, 1);
             }
         }
 

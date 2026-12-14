@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TenTides.AirView;
 using TenTides.Audio;
 using TenTides.Core.Protocol;
+using TenTides.FxGuards;
 using TenTides.Settings;
 using TenTides.VehiclesView;
 using TenTides.Weapons;
@@ -165,6 +166,30 @@ namespace TenTides.Tests.EditMode.Fx
             Assert.LessOrEqual(aPool.ActiveBoomCount, AirFxPool.MaxBooms);
             Assert.LessOrEqual(aPool.ActiveTracerCount, AirFxPool.MaxTracers);
             Assert.IsTrue(aPool.DebrisParticleSystem.GetComponent<ParticleSystemRenderer>().enableGPUInstancing);
+        }
+
+        [Test]
+        public void TracerPools_RejectNonFiniteOriginsBeforeActivatingSlots()
+        {
+            FxRenderGuard.ResetCounters();
+
+            var weaponGo = Track(new GameObject("WeaponFxInvalidTracerTest"));
+            WeaponFxPool weapon = weaponGo.AddComponent<WeaponFxPool>();
+            weapon.SpawnTracer(new Vector3(float.NaN, 0f, 0f), Vector3.forward, 850f, 0f, mine: true);
+            Assert.AreEqual(0, weapon.ActiveTracerCount);
+            Assert.AreEqual(1, FxRenderGuard.RejectedCount(FxGuardSource.WeaponTracer));
+
+            var airGo = Track(new GameObject("AirFxInvalidTracerTest"));
+            AirFxPool air = airGo.AddComponent<AirFxPool>();
+            air.SpawnTracer(new Vector3(0f, 0f, 0f), new Vector3(float.PositiveInfinity, 0f, 1f), 150f, 0.18f, 0f);
+            Assert.AreEqual(0, air.ActiveTracerCount);
+            Assert.AreEqual(1, FxRenderGuard.RejectedCount(FxGuardSource.AirTracer));
+
+            var vehicleGo = Track(new GameObject("VehicleFxInvalidTracerTest"));
+            VehicleFxPool vehicle = vehicleGo.AddComponent<VehicleFxPool>();
+            vehicle.SpawnTracer(Vector3.zero, Vector3.forward, float.PositiveInfinity, 0.08f, 0f);
+            Assert.AreEqual(0, vehicle.ActiveTracerCount);
+            Assert.AreEqual(1, FxRenderGuard.RejectedCount(FxGuardSource.VehicleTracer));
         }
 
         [Test]
