@@ -17,6 +17,20 @@ namespace TenTides.Tests.EditMode.Fx
 
         private static Color32[] _generated;
 
+        // Sàn độ phủ của bản gốc (fx_smoke_billow.png trước round 8), theo thứ tự khung f: cột f%4, hàng Grid-1-f/4.
+        // Đo bằng chính công thức dưới đây (trung bình alpha và diện tích alpha > 0,08 của ô, làm tròn xuống 4 số).
+        // Lý do không so từng texel: khói mới là ảnh thật nên không thể ≥ bản đĩa ở mọi điểm; cái cần giữ là độ phủ.
+        private static readonly float[] BaseMeanFloor =
+        {
+            0.1822f, 0.1534f, 0.1626f, 0.1545f, 0.1349f, 0.1542f, 0.1483f, 0.1523f,
+            0.1561f, 0.1802f, 0.1392f, 0.1748f, 0.1505f, 0.1691f, 0.1526f, 0.1615f,
+        };
+        private static readonly float[] BaseAreaFloor =
+        {
+            0.2739f, 0.2662f, 0.2610f, 0.2652f, 0.2645f, 0.2623f, 0.2591f, 0.2719f,
+            0.2689f, 0.2749f, 0.2613f, 0.2706f, 0.2615f, 0.2819f, 0.2684f, 0.2631f,
+        };
+
         private static Color32[] Generated()
         {
             if (_generated == null)
@@ -137,6 +151,69 @@ namespace TenTides.Tests.EditMode.Fx
                 }
             }
             Assert.AreEqual(Grid * Grid, hashes.Count, "16 ô phải khác nhau");
+        }
+
+        [Test]
+        public void Atlas_CoverageNotBelowOriginal_PerCell()
+        {
+            // Mỗi ô: trung bình alpha và diện tích alpha > 0,08 không thấp hơn bản gốc (sàn ở trên).
+            Color32[] px = Generated();
+            for (int f = 0; f < Grid * Grid; f++)
+            {
+                int cx = f % Grid, cy = Grid - 1 - f / Grid;
+                float sum = 0f, area = 0f;
+                for (int y = 0; y < Cell; y++)
+                    for (int x = 0; x < Cell; x++)
+                    {
+                        float a = A(px, cx, cy, x, y);
+                        sum += a;
+                        if (a > 0.08f) area += 1f;
+                    }
+                float mean = sum / (Cell * Cell), cover = area / (Cell * Cell);
+                Assert.GreaterOrEqual(mean, BaseMeanFloor[f], $"khung {f}: trung bình alpha {mean:F4} < bản gốc {BaseMeanFloor[f]:F4}");
+                Assert.GreaterOrEqual(cover, BaseAreaFloor[f], $"khung {f}: diện tích alpha>0,08 {cover:F4} < bản gốc {BaseAreaFloor[f]:F4}");
+            }
+        }
+
+        [Test]
+        public void Atlas_AlphaAboveThreshold_IsOneConnectedBlob_PerCell()
+        {
+            // Mọi texel alpha > 0,08 trong ô phải liền một khối; chỉ cho phép vài đốm nhỏ (< 0,2% ô).
+            const float threshold = 0.08f;
+            int maxSpeck = Mathf.RoundToInt(Cell * Cell * 0.002f);
+            Color32[] px = Generated();
+            for (int cy = 0; cy < Grid; cy++)
+            {
+                for (int cx = 0; cx < Grid; cx++)
+                {
+                    var seen = new bool[Cell * Cell];
+                    var sizes = new System.Collections.Generic.List<int>();
+                    var queue = new System.Collections.Generic.Queue<int>();
+                    for (int start = 0; start < Cell * Cell; start++)
+                    {
+                        if (seen[start] || A(px, cx, cy, start % Cell, start / Cell) <= threshold) continue;
+                        int n = 0;
+                        seen[start] = true; queue.Enqueue(start);
+                        while (queue.Count > 0)
+                        {
+                            int i = queue.Dequeue(); n++;
+                            int x = i % Cell, y = i / Cell;
+                            if (x > 0) TryVisit(i - 1);
+                            if (x < Cell - 1) TryVisit(i + 1);
+                            if (y > 0) TryVisit(i - Cell);
+                            if (y < Cell - 1) TryVisit(i + Cell);
+                            void TryVisit(int j)
+                            {
+                                if (!seen[j] && A(px, cx, cy, j % Cell, j / Cell) > threshold) { seen[j] = true; queue.Enqueue(j); }
+                            }
+                        }
+                        sizes.Add(n);
+                    }
+                    sizes.Sort();
+                    for (int k = 0; k < sizes.Count - 1; k++)
+                        Assert.LessOrEqual(sizes[k], maxSpeck, $"ô ({cx},{cy}) có đảo rời {sizes[k]} texel");
+                }
+            }
         }
 
         [Test]

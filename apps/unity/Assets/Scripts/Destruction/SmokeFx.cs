@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TenTides.WreckSmoke;
 using UnityEngine.Rendering;
 
 namespace TenTides.DestructionView
@@ -182,12 +183,13 @@ namespace TenTides.DestructionView
             _ep.velocity = new Vector3(Mathf.Cos(a) * sp, 0.25f + R() * 0.45f, Mathf.Sin(a) * sp);
             // VIS-FX-COMBAT: cụm to và đặc hơn (2,6–3,2 m, alpha 0,88) để màn khói che tầm nhìn thật (server cũng chặn tầm nhìn
             // theo vị trí bom); trắng xám sáng hơn vì khói lit (normal map) dễ thẫm khi ngược nắng.
-            _ep.startSize = 2.6f + R() * 0.6f;
+            // Cỡ đa dạng theo hạt (E[cỡ²] 8,57 m² ≥ 8,44 m² của bản cũ) để các cụm chồng lên nhau; alpha giữ 0,88 cố định.
+            _ep.startSize = 2.2f + R() * 1.4f;
             _ep.startLifetime = Mathf.Min(9f, (float)timeLeft + 2f);
             _ep.rotation = R() * 360f;
             _ep.angularVelocity = (R() - 0.5f) * 16f;
             float grey = 0.86f + R() * 0.12f;
-            _ep.startColor = new Color(grey, grey, Mathf.Min(1f, grey * 1.02f), 0.88f);
+            _ep.startColor = SmokeLightFollow.Scale(new Color(grey, grey, Mathf.Min(1f, grey * 1.02f), 0.88f));
             _dense.Emit(_ep, 1);
         }
 
