@@ -152,7 +152,7 @@ namespace TenTides.Map
         }
 
         /// <summary>
-        /// Dựng các nhóm bao cát (LOD0 chi tiết + LOD1 khối đơn 12 tam giác) dưới `Sandbags` và đánh dấu `placed[i] = true`
+        /// Dựng các lô bao cát (LOD0 GPU instancing + LOD1 khối đơn gộp theo chunk) dưới `Sandbags` và đánh dấu `placed[i] = true`
         /// để `CreateMergedBoxes` bỏ tam giác gốc nhưng giữ collider/phá huỷ. Trả về số khối đã thay thế.
         /// </summary>
         public static int Place(Transform mapRoot, BoxPlacement[] boxes, bool[] placed, LoadedMap loaded, Material material)
@@ -163,8 +163,8 @@ namespace TenTides.Map
             }
 
             Transform sandbagsRoot = null;
+            DressBatchBuilder builder = null;
             var combinedCache = new Dictionary<(int w, int h, int d, int variant), Mesh>();
-            var lodBoxCache = new Dictionary<(int w, int h, int d), Mesh>();
             Mesh pillow = GetPillowMesh();
 
             int count = Mathf.Min(boxes.Length, placed.Length);
@@ -179,8 +179,11 @@ namespace TenTides.Map
                 if (sandbagsRoot == null)
                 {
                     // Đặt ngang hàng với Boxes/Props để tách khỏi chunk phá huỷ của CreateMergedBoxes.
-                    sandbagsRoot = new GameObject("Sandbags").transform;
+                    var rootGo = new GameObject("Sandbags");
+                    rootGo.layer = mapRoot.gameObject.layer;
+                    sandbagsRoot = rootGo.transform;
                     sandbagsRoot.SetParent(mapRoot, false);
+                    builder = new DressBatchBuilder(sandbagsRoot, loaded, "Sandbag");
                 }
 
                 int kw = Mathf.RoundToInt(b.w * 10f);
@@ -196,36 +199,12 @@ namespace TenTides.Map
                     combinedCache[meshKey] = stackMesh;
                 }
 
-                var boxKey = (kw, kh, kd);
-                if (!lodBoxCache.TryGetValue(boxKey, out Mesh lodBoxMesh))
-                {
-                    lodBoxMesh = BuildPlainBoxMesh($"SandbagLodBox_{kw}_{kh}_{kd}", b.w, b.h, b.d);
-                    loaded?.TrackAsset(lodBoxMesh);
-                    lodBoxCache[boxKey] = lodBoxMesh;
-                }
-
-                var group = new GameObject($"Sandbag_{i}");
-                group.transform.SetParent(sandbagsRoot, false);
-                group.transform.localPosition = new Vector3(-b.x, b.y, b.z);
-                group.transform.localRotation = MapLoader.BoxRotation(b);
-
-                MeshRenderer r0 = CreatePart(group.transform, "LOD0", stackMesh, material);
-                MeshRenderer r1 = CreatePart(group.transform, "LOD1", lodBoxMesh, material);
-
-                LODGroup lodGroup = group.AddComponent<LODGroup>();
-                lodGroup.SetLODs(new[]
-                {
-                    new LOD(LodScreenHeight, new Renderer[] { r0 }),
-                    // Giữ LOD1 luôn hiện ở mọi khoảng cách xa (0f) giống hộp gốc, chỉ tốn 12 tam giác.
-                    new LOD(0f, new Renderer[] { r1 }),
-                });
-                lodGroup.RecalculateBounds();
-
-                loaded?.SetPropGroup(i, group);
+                builder.Add(i, b, stackMesh, Quaternion.identity, material);
                 placed[i] = true;
                 dressed++;
             }
 
+            builder?.Build();
             return dressed;
         }
 
@@ -315,19 +294,6 @@ namespace TenTides.Map
             }
         }
 
-        private static MeshRenderer CreatePart(Transform parent, string name, Mesh mesh, Material material)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            MeshFilter mf = go.AddComponent<MeshFilter>();
-            mf.sharedMesh = mesh;
-            MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = material;
-            mr.shadowCastingMode = ShadowCastingMode.On;
-            mr.receiveShadows = true;
-            return mr;
-        }
-
         private static Mesh BuildCombinedMesh(string name, Mesh pillow, List<Bag> bags)
         {
             var instances = new CombineInstance[bags.Count];
@@ -347,52 +313,6 @@ namespace TenTides.Map
                 mesh.indexFormat = IndexFormat.UInt32;
             }
             mesh.CombineMeshes(instances, true, true);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        private static Mesh BuildPlainBoxMesh(string name, float w, float h, float d)
-        {
-            var verts = new Vector3[24];
-            var norms = new Vector3[24];
-            var tans = new Vector4[24];
-            var uvs = new Vector2[24];
-            var tris = new int[36];
-            var size = new Vector3(w, h, d);
-
-            for (int f = 0; f < 6; f++)
-            {
-                Vector3 n = MapLoader.CubeFaceNormals[f];
-                Vector3 uDir = MapLoader.FaceAxisU[f];
-                Vector3 vDir = MapLoader.FaceAxisV[f];
-                float handed = Vector3.Dot(Vector3.Cross(n, uDir), vDir) < 0f ? -1f : 1f;
-                var tan = new Vector4(uDir.x, uDir.y, uDir.z, handed);
-
-                int q = f * 4;
-                for (int c = 0; c < 4; c++)
-                {
-                    Vector3 p = Vector3.Scale(MapLoader.CubeFaceCorners[f, c], size);
-                    verts[q + c] = p;
-                    norms[q + c] = n;
-                    tans[q + c] = tan;
-                    uvs[q + c] = new Vector2(Vector3.Dot(p, uDir), Vector3.Dot(p, vDir)) / MapLoader.SurfaceTileMeters;
-                }
-
-                int t = f * 6;
-                tris[t + 0] = q + 0;
-                tris[t + 1] = q + 1;
-                tris[t + 2] = q + 2;
-                tris[t + 3] = q + 0;
-                tris[t + 4] = q + 2;
-                tris[t + 5] = q + 3;
-            }
-
-            var mesh = new Mesh { name = name };
-            mesh.vertices = verts;
-            mesh.normals = norms;
-            mesh.tangents = tans;
-            mesh.uv = uvs;
-            mesh.triangles = tris;
             mesh.RecalculateBounds();
             return mesh;
         }

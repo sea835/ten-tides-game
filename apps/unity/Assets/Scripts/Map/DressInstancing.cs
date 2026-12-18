@@ -1,0 +1,442 @@
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+[assembly: InternalsVisibleTo("TenTides.Tests.EditMode")]
+
+namespace TenTides.Map
+{
+    /// <summary>
+    /// Gom các khối sandbag/plank cùng (chunk 48 m, vật liệu): vẽ LOD0 bằng GPU instancing từ mesh dùng chung
+    /// và gộp LOD1 khối đơn 24 đỉnh theo chunk để giảm draw call mà không nhân bản đỉnh LOD0.
+    /// </summary>
+    // Chạy sau CameraDirector/script camera để chọn LOD theo vị trí camera của chính khung này.
+    [DefaultExecutionOrder(10000)]
+    public sealed class DressBatch : MonoBehaviour
+    {
+        public const float Lod0Distance = 70f;
+        private const int MaxInstancesPerCall = 1023;
+
+        private sealed class Lod0Group
+        {
+            public Mesh Mesh;
+            public readonly List<Matrix4x4> AllMatrices = new List<Matrix4x4>();
+            public readonly List<int> OwnerSlots = new List<int>();
+            public readonly List<Matrix4x4> VisibleMatrices = new List<Matrix4x4>();
+        }
+
+        internal struct SlotEntry
+        {
+            public Mesh Lod0Mesh;
+            public Matrix4x4 Lod0WorldMatrix;
+            public Matrix4x4 BoxWorldMatrix;
+            public Vector3 ChunkLocalPos;
+            public Quaternion LocalRot;
+            public Vector3 BoxSize;
+        }
+
+        private readonly List<Lod0Group> _lod0Groups = new List<Lod0Group>();
+        private readonly List<SlotEntry> _slots = new List<SlotEntry>();
+        private readonly List<bool> _hidden = new List<bool>();
+
+        private readonly List<Vector3> _lod1Verts = new List<Vector3>();
+        private readonly List<Vector3> _lod1Norms = new List<Vector3>();
+        private readonly List<Vector4> _lod1Tans = new List<Vector4>();
+        private readonly List<Vector2> _lod1Uvs = new List<Vector2>();
+        private readonly List<int> _lod1Tris = new List<int>();
+
+        private Mesh _lod1Mesh;
+        private MeshRenderer _lod1Renderer;
+        private Bounds _chunkBounds;
+        private RenderParams _renderParams;
+        private int _visibleInstanceCount;
+        private bool _dirty;
+
+        public int VisibleInstanceCount => _visibleInstanceCount;
+        public int Lod0MeshCount => _lod0Groups.Count;
+        public bool LastFrameDrawnLod0 { get; private set; }
+
+        public Mesh GetLod0Mesh(int groupIndex) => _lod0Groups[groupIndex].Mesh;
+        public Mesh GetSlotLod0Mesh(int slot) => _slots[slot].Lod0Mesh;
+
+        internal void Initialize(
+            string batchName,
+            List<SlotEntry> entries,
+            Material instancedMaterial,
+            int rootLayer,
+            LoadedMap loaded)
+        {
+            _lod0Groups.Clear();
+            _slots.Clear();
+            _hidden.Clear();
+
+            var groupByMesh = new Dictionary<Mesh, Lod0Group>();
+            var bounds = default(Bounds);
+            bool hasBounds = false;
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                SlotEntry entry = entries[i];
+                _slots.Add(entry);
+                _hidden.Add(false);
+
+                if (!groupByMesh.TryGetValue(entry.Lod0Mesh, out Lod0Group group))
+                {
+                    group = new Lod0Group { Mesh = entry.Lod0Mesh };
+                    groupByMesh[entry.Lod0Mesh] = group;
+                    _lod0Groups.Add(group);
+                }
+                group.AllMatrices.Add(entry.Lod0WorldMatrix);
+                group.OwnerSlots.Add(i);
+
+                if (entry.Lod0Mesh != null)
+                {
+                    EncapsulateTransformedBounds(ref bounds, ref hasBounds, entry.Lod0Mesh.bounds, entry.Lod0WorldMatrix);
+                }
+                EncapsulateTransformedBounds(ref bounds, ref hasBounds, new Bounds(Vector3.zero, entry.BoxSize), entry.BoxWorldMatrix);
+            }
+
+            _chunkBounds = hasBounds ? bounds : new Bounds(transform.position, Vector3.zero);
+            Bounds worldBounds = _chunkBounds;
+            worldBounds.Expand(2f);
+
+            _renderParams = new RenderParams(instancedMaterial)
+            {
+                shadowCastingMode = ShadowCastingMode.On,
+                receiveShadows = true,
+                layer = rootLayer,
+                worldBounds = worldBounds,
+                lightProbeUsage = LightProbeUsage.Off,
+            };
+
+            _lod1Mesh = new Mesh { name = batchName + "_LOD1" };
+            loaded?.TrackAsset(_lod1Mesh);
+
+            var lod1Go = new GameObject("LOD1");
+            lod1Go.layer = rootLayer;
+            lod1Go.transform.SetParent(transform, false);
+            lod1Go.AddComponent<MeshFilter>().sharedMesh = _lod1Mesh;
+            _lod1Renderer = lod1Go.AddComponent<MeshRenderer>();
+            _lod1Renderer.sharedMaterial = instancedMaterial;
+            _lod1Renderer.shadowCastingMode = ShadowCastingMode.On;
+            _lod1Renderer.receiveShadows = true;
+
+            LastFrameDrawnLod0 = false;
+            RebuildVisible();
+        }
+
+        public void SetHidden(int slot, bool hidden)
+        {
+            if (slot < 0 || slot >= _hidden.Count || _hidden[slot] == hidden) return;
+            _hidden[slot] = hidden;
+            _dirty = true;
+            // Cập nhật ngay trong EditMode (LateUpdate không chạy ngoài PlayMode).
+            RebuildVisible();
+        }
+
+        private void LateUpdate()
+        {
+            Tick();
+        }
+
+        internal void Tick()
+        {
+            if (_dirty)
+            {
+                RebuildVisible();
+            }
+
+            if (_visibleInstanceCount == 0)
+            {
+                if (_lod1Renderer != null) _lod1Renderer.enabled = false;
+                LastFrameDrawnLod0 = false;
+                return;
+            }
+
+            Camera cam = Camera.main;
+            bool drawLod0 = cam != null && _chunkBounds.SqrDistance(cam.transform.position) < Lod0Distance * Lod0Distance;
+
+            if (drawLod0)
+            {
+                if (_lod1Renderer != null) _lod1Renderer.enabled = false;
+                for (int g = 0; g < _lod0Groups.Count; g++)
+                {
+                    Lod0Group group = _lod0Groups[g];
+                    List<Matrix4x4> matrices = group.VisibleMatrices;
+                    int total = matrices.Count;
+                    if (group.Mesh == null || total == 0) continue;
+
+                    for (int start = 0; start < total; start += MaxInstancesPerCall)
+                    {
+                        int count = Mathf.Min(MaxInstancesPerCall, total - start);
+                        Graphics.RenderMeshInstanced(_renderParams, group.Mesh, 0, matrices, count, start);
+                    }
+                }
+                LastFrameDrawnLod0 = true;
+            }
+            else
+            {
+                if (_lod1Renderer != null) _lod1Renderer.enabled = true;
+                LastFrameDrawnLod0 = false;
+            }
+        }
+
+        private void RebuildVisible()
+        {
+            _dirty = false;
+            int visibleCount = 0;
+
+            for (int g = 0; g < _lod0Groups.Count; g++)
+            {
+                Lod0Group group = _lod0Groups[g];
+                group.VisibleMatrices.Clear();
+                for (int i = 0; i < group.AllMatrices.Count; i++)
+                {
+                    if (!_hidden[group.OwnerSlots[i]])
+                    {
+                        group.VisibleMatrices.Add(group.AllMatrices[i]);
+                    }
+                }
+                visibleCount += group.VisibleMatrices.Count;
+            }
+
+            _visibleInstanceCount = visibleCount;
+            RebuildLod1Mesh();
+
+            if (_lod1Renderer != null)
+            {
+                _lod1Renderer.enabled = !LastFrameDrawnLod0 && _visibleInstanceCount > 0;
+            }
+        }
+
+        private void RebuildLod1Mesh()
+        {
+            if (_lod1Mesh == null) return;
+
+            _lod1Verts.Clear();
+            _lod1Norms.Clear();
+            _lod1Tans.Clear();
+            _lod1Uvs.Clear();
+            _lod1Tris.Clear();
+
+            for (int s = 0; s < _slots.Count; s++)
+            {
+                if (_hidden[s]) continue;
+                SlotEntry entry = _slots[s];
+                AppendBoxGeometry(entry.ChunkLocalPos, entry.LocalRot, entry.BoxSize);
+            }
+
+            _lod1Mesh.Clear();
+            if (_lod1Verts.Count == 0) return;
+
+            _lod1Mesh.indexFormat = _lod1Verts.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            _lod1Mesh.SetVertices(_lod1Verts);
+            _lod1Mesh.SetNormals(_lod1Norms);
+            _lod1Mesh.SetTangents(_lod1Tans);
+            _lod1Mesh.SetUVs(0, _lod1Uvs);
+            _lod1Mesh.SetTriangles(_lod1Tris, 0, true);
+        }
+
+        private void AppendBoxGeometry(Vector3 center, Quaternion rot, Vector3 size)
+        {
+            int boxBase = _lod1Verts.Count;
+            for (int f = 0; f < 6; f++)
+            {
+                Vector3 n = rot * MapLoader.CubeFaceNormals[f];
+                Vector3 uDir = rot * MapLoader.FaceAxisU[f];
+                Vector3 vDir = rot * MapLoader.FaceAxisV[f];
+                float handed = Vector3.Dot(Vector3.Cross(n, uDir), vDir) < 0f ? -1f : 1f;
+                var tan = new Vector4(uDir.x, uDir.y, uDir.z, handed);
+
+                Vector3 localU = MapLoader.FaceAxisU[f];
+                Vector3 localV = MapLoader.FaceAxisV[f];
+                int q = boxBase + f * 4;
+                for (int c = 0; c < 4; c++)
+                {
+                    Vector3 pLocal = Vector3.Scale(MapLoader.CubeFaceCorners[f, c], size);
+                    _lod1Verts.Add(center + rot * pLocal);
+                    _lod1Norms.Add(n);
+                    _lod1Tans.Add(tan);
+                    _lod1Uvs.Add(new Vector2(Vector3.Dot(pLocal, localU), Vector3.Dot(pLocal, localV)) / MapLoader.SurfaceTileMeters);
+                }
+
+                _lod1Tris.Add(q);
+                _lod1Tris.Add(q + 1);
+                _lod1Tris.Add(q + 2);
+                _lod1Tris.Add(q);
+                _lod1Tris.Add(q + 2);
+                _lod1Tris.Add(q + 3);
+            }
+        }
+
+        private static void EncapsulateTransformedBounds(ref Bounds bounds, ref bool hasBounds, Bounds localBounds, Matrix4x4 matrix)
+        {
+            Vector3 min = localBounds.min;
+            Vector3 max = localBounds.max;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3(
+                    (i & 1) == 0 ? min.x : max.x,
+                    (i & 2) == 0 ? min.y : max.y,
+                    (i & 4) == 0 ? min.z : max.z);
+                Vector3 worldPt = matrix.MultiplyPoint3x4(corner);
+                if (!hasBounds)
+                {
+                    bounds = new Bounds(worldPt, Vector3.zero);
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(worldPt);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// GameObject rỗng đại diện từng khối để DestructionWorld gọi LoadedMap.SetPropVisible trực tiếp.
+    /// </summary>
+    public sealed class DressProxy : MonoBehaviour
+    {
+        [SerializeField] private DressBatch batch;
+        [SerializeField] private int slot;
+
+        public DressBatch Batch => batch;
+        public int Slot => slot;
+
+        internal void Initialize(DressBatch ownerBatch, int ownerSlot)
+        {
+            batch = ownerBatch;
+            slot = ownerSlot;
+        }
+
+        // Gọi trực tiếp từ LoadedMap.SetPropVisible vì OnDisable không chạy trong EditMode.
+        internal void SetVisible(bool v)
+        {
+            if (batch != null) batch.SetHidden(slot, !v);
+        }
+    }
+
+    internal sealed class DressBatchBuilder
+    {
+        private struct PendingEntry
+        {
+            public int BoxIndex;
+            public Mesh Lod0Mesh;
+            public Vector3 BoxLocalPos;
+            public Quaternion BoxLocalRot;
+            public Quaternion Lod0ExtraRot;
+            public Vector3 BoxSize;
+        }
+
+        private readonly Transform _root;
+        private readonly LoadedMap _loaded;
+        private readonly float _half;
+        private readonly string _proxyPrefix;
+        private readonly Dictionary<Material, Material> _instancedMaterials = new Dictionary<Material, Material>();
+        private readonly Dictionary<(int cx, int cz, Material mat), List<PendingEntry>> _groups =
+            new Dictionary<(int cx, int cz, Material mat), List<PendingEntry>>();
+        private readonly List<(int cx, int cz, Material mat)> _groupOrder =
+            new List<(int cx, int cz, Material mat)>();
+
+        public DressBatchBuilder(Transform root, LoadedMap loaded, string proxyPrefix)
+        {
+            _root = root;
+            _loaded = loaded;
+            _half = MapLoader.MapHalf(loaded?.Meta);
+            _proxyPrefix = proxyPrefix;
+        }
+
+        public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial)
+        {
+            (int cx, int cz) = MapLoader.ChunkCoords(-b.x, b.z, _half);
+            Material instancedMat = GetInstancedMaterial(sourceMaterial);
+            var key = (cx, cz, instancedMat);
+
+            if (!_groups.TryGetValue(key, out List<PendingEntry> list))
+            {
+                list = new List<PendingEntry>();
+                _groups[key] = list;
+                _groupOrder.Add(key);
+            }
+
+            list.Add(new PendingEntry
+            {
+                BoxIndex = boxIndex,
+                Lod0Mesh = lod0Mesh,
+                BoxLocalPos = new Vector3(-b.x, b.y, b.z),
+                BoxLocalRot = MapLoader.BoxRotation(b),
+                Lod0ExtraRot = lod0ExtraRot,
+                BoxSize = new Vector3(b.w, b.h, b.d),
+            });
+        }
+
+        public void Build()
+        {
+            int rootLayer = _root.gameObject.layer;
+            Matrix4x4 rootWorld = _root.localToWorldMatrix;
+
+            for (int g = 0; g < _groupOrder.Count; g++)
+            {
+                (int cx, int cz, Material mat) = _groupOrder[g];
+                List<PendingEntry> pending = _groups[(cx, cz, mat)];
+                Vector3 chunkOrigin = MapLoader.ChunkOrigin(cx, cz, _half);
+
+                string batchName = $"Batch_{cx}_{cz}_{g}";
+                var batchGo = new GameObject(batchName);
+                batchGo.layer = rootLayer;
+                batchGo.transform.SetParent(_root, false);
+                batchGo.transform.localPosition = chunkOrigin;
+
+                var slotEntries = new List<DressBatch.SlotEntry>(pending.Count);
+                DressBatch batch = batchGo.AddComponent<DressBatch>();
+
+                for (int s = 0; s < pending.Count; s++)
+                {
+                    PendingEntry p = pending[s];
+                    Matrix4x4 boxWorld = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot, Vector3.one);
+                    Matrix4x4 lod0World = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot * p.Lod0ExtraRot, Vector3.one);
+
+                    slotEntries.Add(new DressBatch.SlotEntry
+                    {
+                        Lod0Mesh = p.Lod0Mesh,
+                        Lod0WorldMatrix = lod0World,
+                        BoxWorldMatrix = boxWorld,
+                        ChunkLocalPos = p.BoxLocalPos - chunkOrigin,
+                        LocalRot = p.BoxLocalRot,
+                        BoxSize = p.BoxSize,
+                    });
+
+                    var proxyGo = new GameObject($"{_proxyPrefix}_{p.BoxIndex}");
+                    proxyGo.layer = rootLayer;
+                    proxyGo.transform.SetParent(_root, false);
+                    proxyGo.transform.localPosition = p.BoxLocalPos;
+                    proxyGo.transform.localRotation = p.BoxLocalRot;
+
+                    DressProxy proxy = proxyGo.AddComponent<DressProxy>();
+                    proxy.Initialize(batch, s);
+                    _loaded?.SetPropGroup(p.BoxIndex, proxyGo);
+                }
+
+                batch.Initialize(batchName, slotEntries, mat, rootLayer, _loaded);
+            }
+        }
+
+        private Material GetInstancedMaterial(Material src)
+        {
+            if (src == null) return null;
+            if (_instancedMaterials.TryGetValue(src, out Material cached)) return cached;
+
+            // Tạo bản sao riêng mỗi lần nạp để không sửa thuộc tính enableInstancing trên asset gốc.
+            var copy = new Material(src)
+            {
+                name = src.name + "_Instanced",
+                enableInstancing = true,
+            };
+            _loaded?.TrackAsset(copy);
+            _instancedMaterials[src] = copy;
+            return copy;
+        }
+    }
+}
