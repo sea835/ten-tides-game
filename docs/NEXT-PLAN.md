@@ -326,6 +326,13 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   ở Pha Đin. Làm lại bằng `Graphics.RenderMeshInstanced` từ mesh dùng chung (spec `~/tt-work/dress-inst-task/task.md`).
 - Bao cát chỉ xếp lớp vỏ thấy được, trần 160 → 320 bao/khối: 1027/1047 khối trước để trơn nay được xếp (Pha Đin 533 khối, gồm tường chuẩn 4,4×0,9×0,9 m),
   tổng số bao gần như cũ.
+- Kiểm trận thật 19/12 (`~/tt-work/live-check/`): Verdun mỗi bến 2 xuồng nổi, cầu bắc qua hai bờ; Điện Biên ~4 xuồng; tường bao cát vỏ Pha Đin ổn.
+  Chỗ lội trông như nước sâu (chưa có dấu hiệu nhìn). Mặt khuất nắng (cầu, lòng hào, lõi khói) gần đen: A/B `~/tt-work/shadow-ab/` — chờ chủ dự án chọn
+  (V2 AmbientGain 1,35 đẹp nhất ở nhà gỗ, không giúp lòng hào; cần A/B đêm/hoàng hôn trước khi áp).
+- Bao cát/ván vẽ instanced (`DressInstancing.cs`): mỗi chunk 48 m × vật liệu một `DressBatch`, `Graphics.RenderMeshInstanced` mesh dùng chung khi
+  camera trong 70 m biên chunk, xa thì 1 renderer hộp gộp (24 đỉnh/khối); proxy rỗng + `SetPropVisible` → ẩn từng khối. Draw call −32…35 %,
+  Pha Đin FPS ~74 → ~95 (2 lượt), bộ nhớ không tăng (tổng cấp phát 515 → 512 MB). Bóng đổ giữ nguyên (`~/tt-work/dress-inst/sheets/shadow_check_5m.png`).
+  `[DefaultExecutionOrder(10000)]` để chọn LOD sau CameraDirector. `BenchBuilder` trỏ `P0_Battle.unity` (không có NetClient) — bench phải dùng P2.
 Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: kiểm trận thật — player headless treo sau PsoWarmup; gộp draw call bao cát/ván;
 khựng đầu trận; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).

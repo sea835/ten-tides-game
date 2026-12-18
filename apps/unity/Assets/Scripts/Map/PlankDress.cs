@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace TenTides.Map
 {
@@ -117,7 +116,7 @@ namespace TenTides.Map
         }
 
         /// <summary>
-        /// Dựng các nhóm vách ván gỗ (LOD0 ván + cọc, LOD1 hộp đơn 12 tam giác) dưới `Planks` và đánh dấu `placed[i] = true`
+        /// Dựng các lô vách ván gỗ (LOD0 GPU instancing + LOD1 khối đơn gộp theo chunk) dưới `Planks` và đánh dấu `placed[i] = true`
         /// để `CreateMergedBoxes` bỏ qua tam giác gốc nhưng giữ nguyên collider/phá huỷ.
         /// </summary>
         public static int Place(Transform mapRoot, BoxPlacement[] boxes, bool[] placed, LoadedMap loaded, Material material,
@@ -126,8 +125,8 @@ namespace TenTides.Map
             if (material == null || mapRoot == null || boxes == null || boxes.Length == 0 || placed == null) return 0;
 
             Transform planksRoot = null;
+            DressBatchBuilder builder = null;
             var combinedCache = new Dictionary<(int len, int h, int thick, int variant), Mesh>();
-            var lodBoxCache = new Dictionary<(int w, int h, int d), Mesh>();
             int count = Mathf.Min(boxes.Length, placed.Length);
             int dressed = 0;
 
@@ -139,8 +138,11 @@ namespace TenTides.Map
 
                 if (planksRoot == null)
                 {
-                    planksRoot = new GameObject("Planks").transform;
+                    var rootGo = new GameObject("Planks");
+                    rootGo.layer = mapRoot.gameObject.layer;
+                    planksRoot = rootGo.transform;
                     planksRoot.SetParent(mapRoot, false);
+                    builder = new DressBatchBuilder(planksRoot, loaded, "Plank");
                 }
 
                 bool rotatedZ = b.d > b.w;
@@ -160,41 +162,17 @@ namespace TenTides.Map
                     combinedCache[meshKey] = wallMesh;
                 }
 
-                int kw = Mathf.RoundToInt(b.w * 10f);
-                int kd = Mathf.RoundToInt(b.d * 10f);
-                var boxKey = (kw, kh, kd);
-                if (!lodBoxCache.TryGetValue(boxKey, out Mesh lodBoxMesh))
-                {
-                    lodBoxMesh = BuildPlainBoxMesh($"PlankLodBox_{kw}_{kh}_{kd}", b.w, b.h, b.d);
-                    loaded?.TrackAsset(lodBoxMesh);
-                    lodBoxCache[boxKey] = lodBoxMesh;
-                }
-
                 // Giữ màu tint riêng của từng khối (vd gỗ tối Verdun #5d4a34) như khối gộp.
                 Material boxMat = materialForTint?.Invoke(b.tint) ?? material;
-                var group = new GameObject($"Plank_{i}");
-                group.transform.SetParent(planksRoot, false);
-                group.transform.localPosition = new Vector3(-b.x, b.y, b.z);
-                group.transform.localRotation = MapLoader.BoxRotation(b);
-
-                MeshRenderer r0 = CreatePart(group.transform, "LOD0", wallMesh, boxMat);
                 // Xoay +90° quanh Y đưa trục dài X sang Z và giữ mặt hào -Z thành -X (-thin).
-                if (rotatedZ) r0.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                MeshRenderer r1 = CreatePart(group.transform, "LOD1", lodBoxMesh, boxMat);
+                Quaternion lod0ExtraRot = rotatedZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
 
-                LODGroup lodGroup = group.AddComponent<LODGroup>();
-                lodGroup.SetLODs(new[]
-                {
-                    new LOD(LodScreenHeight, new Renderer[] { r0 }),
-                    new LOD(0f, new Renderer[] { r1 }),
-                });
-                lodGroup.RecalculateBounds();
-
-                loaded?.SetPropGroup(i, group);
+                builder.Add(i, b, wallMesh, lod0ExtraRot, boxMat);
                 placed[i] = true;
                 dressed++;
             }
 
+            builder?.Build();
             return dressed;
         }
 
@@ -308,50 +286,6 @@ namespace TenTides.Map
                 tris.Add(flipWinding ? i1 : i0);
                 tris.Add(flipWinding ? i0 : i1);
             }
-        }
-
-        private static MeshRenderer CreatePart(Transform parent, string name, Mesh mesh, Material material)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = material;
-            mr.shadowCastingMode = ShadowCastingMode.On;
-            mr.receiveShadows = true;
-            return mr;
-        }
-
-        private static Mesh BuildPlainBoxMesh(string name, float w, float h, float d)
-        {
-            var verts = new Vector3[24];
-            var norms = new Vector3[24];
-            var tans = new Vector4[24];
-            var uvs = new Vector2[24];
-            var tris = new int[36];
-            var size = new Vector3(w, h, d);
-
-            for (int f = 0; f < 6; f++)
-            {
-                Vector3 n = MapLoader.CubeFaceNormals[f], uDir = MapLoader.FaceAxisU[f], vDir = MapLoader.FaceAxisV[f];
-                var tan = new Vector4(uDir.x, uDir.y, uDir.z, Vector3.Dot(Vector3.Cross(n, uDir), vDir) < 0f ? -1f : 1f);
-                int q = f * 4, t = f * 6;
-
-                for (int c = 0; c < 4; c++)
-                {
-                    Vector3 p = Vector3.Scale(MapLoader.CubeFaceCorners[f, c], size);
-                    verts[q + c] = p;
-                    norms[q + c] = n;
-                    tans[q + c] = tan;
-                    uvs[q + c] = new Vector2(Vector3.Dot(p, uDir), Vector3.Dot(p, vDir)) / MapLoader.SurfaceTileMeters;
-                }
-                tris[t] = q; tris[t + 1] = q + 1; tris[t + 2] = q + 2;
-                tris[t + 3] = q; tris[t + 4] = q + 2; tris[t + 5] = q + 3;
-            }
-
-            var mesh = new Mesh { name = name, vertices = verts, normals = norms, tangents = tans, uv = uvs, triangles = tris };
-            mesh.RecalculateBounds();
-            return mesh;
         }
 
         private static float NextRange(System.Random rng, float min, float max) => min + (float)rng.NextDouble() * (max - min);

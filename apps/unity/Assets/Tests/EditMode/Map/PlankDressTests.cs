@@ -133,7 +133,7 @@ namespace TenTides.Tests.EditMode
                     new BoxPlacement { x = 15f, y = 0.5f, z = 0f, w = 0.1f, h = 1.0f, d = 0.1f, mat = "wood", solid = true },
                     new BoxPlacement { x = 16f, y = 0.5f, z = 0f, w = 0.1f, h = 1.0f, d = 0.1f, mat = "wood", solid = true },
                     new BoxPlacement { x = 17f, y = 0.5f, z = 0f, w = 0.1f, h = 1.0f, d = 0.1f, mat = "wood", solid = true },
-                    new BoxPlacement { x = 20f, y = 0.5f, z = 0f, w = 2.0f, h = 1.0f, d = 0.2f, mat = "wood", solid = true },
+                    new BoxPlacement { x = -20f, y = 0.5f, z = 0f, w = 2.0f, h = 1.0f, d = 0.2f, mat = "wood", solid = true },
                     new BoxPlacement { x = 24f, y = 1.5f, z = 0f, w = 1.8f, h = 3.0f, d = 0.2f, mat = "wood", solid = true },
                 };
                 var placed = new bool[boxes.Length];
@@ -155,37 +155,45 @@ namespace TenTides.Tests.EditMode
 
                 Assert.IsNull(root.transform.Find("Planks/Plank_4"));
 
+                Transform planksRoot = root.transform.Find("Planks");
+                Assert.IsNotNull(planksRoot);
+                DressBatch[] batches = planksRoot.GetComponentsInChildren<DressBatch>(true);
+                Assert.AreEqual(2, batches.Length, "2 chunk khác nhau phải tạo đúng 2 DressBatch");
+
                 int[] dressedIndices = { 0, 3, 8 };
                 foreach (int idx in dressedIndices)
                 {
                     Transform group = root.transform.Find($"Planks/Plank_{idx}");
                     Assert.IsNotNull(group);
                     Assert.IsNull(group.GetComponentInChildren<Collider>(), "không tự thêm collider lên mô hình ván");
+                    Assert.IsNull(group.GetComponent<LODGroup>());
 
-                    LODGroup lodGroup = group.GetComponent<LODGroup>();
-                    Assert.IsNotNull(lodGroup);
-                    Assert.AreEqual(2, lodGroup.lodCount);
-
-                    LOD[] lods = lodGroup.GetLODs();
-                    Assert.AreEqual(1, lods[0].renderers.Length);
-                    Assert.AreEqual(1, lods[1].renderers.Length);
-                    Mesh lod1Mesh = lods[1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
-                    Assert.AreEqual(12, lod1Mesh.triangles.Length / 3);
+                    DressProxy proxy = group.GetComponent<DressProxy>();
+                    Assert.IsNotNull(proxy);
+                    Assert.IsNotNull(proxy.Batch);
                 }
 
-                Transform g0 = root.transform.Find("Planks/Plank_0");
-                Transform g8 = root.transform.Find("Planks/Plank_8");
-                Assert.AreSame(
-                    g0.Find("LOD0").GetComponent<MeshFilter>().sharedMesh,
-                    g8.Find("LOD0").GetComponent<MeshFilter>().sharedMesh);
-                Assert.AreSame(
-                    g0.Find("LOD1").GetComponent<MeshFilter>().sharedMesh,
-                    g8.Find("LOD1").GetComponent<MeshFilter>().sharedMesh);
+                DressProxy p0 = root.transform.Find("Planks/Plank_0").GetComponent<DressProxy>();
+                DressProxy p3 = root.transform.Find("Planks/Plank_3").GetComponent<DressProxy>();
+                DressProxy p8 = root.transform.Find("Planks/Plank_8").GetComponent<DressProxy>();
+
+                Assert.AreSame(p0.Batch, p8.Batch, "cùng chunk và vật liệu phải dùng chung một DressBatch");
+                Assert.AreNotSame(p0.Batch, p3.Batch, "chunk khác nhau phải tạo DressBatch riêng");
+                Assert.AreEqual(1, p0.Batch.Lod0MeshCount, "hai vách giống nhau trong cùng batch dùng chung LOD0 mesh");
+                Assert.AreEqual(2, p0.Batch.VisibleInstanceCount);
+                Assert.AreSame(p0.Batch.GetSlotLod0Mesh(p0.Slot), p8.Batch.GetSlotLod0Mesh(p8.Slot));
+
+                Mesh lod1Batch0 = p0.Batch.transform.Find("LOD1").GetComponent<MeshFilter>().sharedMesh;
+                Mesh lod1Batch3 = p3.Batch.transform.Find("LOD1").GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(24, lod1Batch0.triangles.Length / 3);
+                Assert.AreEqual(12, lod1Batch3.triangles.Length / 3);
 
                 loaded.SetPropVisible(0, false);
-                Assert.IsFalse(g0.gameObject.activeSelf);
+                Assert.IsFalse(p0.gameObject.activeSelf);
+                Assert.AreEqual(1, p0.Batch.VisibleInstanceCount);
                 loaded.SetPropVisible(0, true);
-                Assert.IsTrue(g0.gameObject.activeSelf);
+                Assert.IsTrue(p0.gameObject.activeSelf);
+                Assert.AreEqual(2, p0.Batch.VisibleInstanceCount);
             }
             finally
             {

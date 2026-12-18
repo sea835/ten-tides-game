@@ -187,30 +187,51 @@ namespace TenTides.Tests.EditMode
                 var boxes = new[]
                 {
                     new BoxPlacement { x = 3f, y = 0.45f, z = -2f, w = 2.6f, h = 0.9f, d = 0.8f, rot = 0.3f, mat = "sandbag", solid = true },
+                    new BoxPlacement { mat = "concrete" },
+                    new BoxPlacement { mat = "concrete" },
+                    new BoxPlacement { mat = "concrete" },
+                    new BoxPlacement { x = 6f, y = 0.45f, z = -2f, w = 2.6f, h = 0.9f, d = 0.8f, rot = 0.3f, mat = "sandbag", solid = true },
                 };
                 var placed = new bool[boxes.Length];
 
                 int dressed = SandbagDress.Place(root.transform, boxes, placed, loaded, mat);
-                Assert.AreEqual(1, dressed);
+                Assert.AreEqual(2, dressed);
                 Assert.IsTrue(placed[0]);
+                Assert.IsTrue(placed[4]);
 
-                Transform group = root.transform.Find("Sandbags/Sandbag_0");
-                Assert.IsNotNull(group);
+                Transform sandbagsRoot = root.transform.Find("Sandbags");
+                Assert.IsNotNull(sandbagsRoot);
+                DressBatch[] batches = sandbagsRoot.GetComponentsInChildren<DressBatch>(true);
+                Assert.AreEqual(1, batches.Length, "cùng chunk và vật liệu phải gom thành đúng một DressBatch");
 
-                LODGroup lodGroup = group.GetComponent<LODGroup>();
-                Assert.IsNotNull(lodGroup);
-                Assert.AreEqual(2, lodGroup.lodCount);
+                DressBatch batch = batches[0];
+                Assert.AreEqual(1, batch.Lod0MeshCount, "hai khối giống nhau trong batch phải dùng chung một LOD0 mesh");
+                Assert.AreEqual(2, batch.VisibleInstanceCount);
 
-                LOD[] lods = lodGroup.GetLODs();
-                Assert.AreEqual(1, lods[0].renderers.Length);
-                Assert.AreEqual(1, lods[1].renderers.Length);
-                Mesh lod1Mesh = lods[1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
-                Assert.AreEqual(12, lod1Mesh.triangles.Length / 3, "LOD1 phải là hộp đơn 12 tam giác");
+                Transform group0 = root.transform.Find("Sandbags/Sandbag_0");
+                Transform group4 = root.transform.Find("Sandbags/Sandbag_4");
+                Assert.IsNotNull(group0);
+                Assert.IsNotNull(group4);
+                Assert.IsNull(group0.GetComponent<LODGroup>());
+                Assert.IsNull(group4.GetComponent<LODGroup>());
+
+                DressProxy proxy0 = group0.GetComponent<DressProxy>();
+                DressProxy proxy4 = group4.GetComponent<DressProxy>();
+                Assert.IsNotNull(proxy0);
+                Assert.IsNotNull(proxy4);
+                Assert.AreSame(batch, proxy0.Batch);
+                Assert.AreSame(batch, proxy4.Batch);
+                Assert.AreSame(batch.GetSlotLod0Mesh(proxy0.Slot), batch.GetSlotLod0Mesh(proxy4.Slot));
+
+                Mesh lod1Mesh = batch.transform.Find("LOD1").GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(24, lod1Mesh.triangles.Length / 3, "LOD1 phải là 2 hộp đơn × 12 tam giác");
 
                 loaded.SetPropVisible(0, false);
-                Assert.IsFalse(group.gameObject.activeSelf);
+                Assert.IsFalse(group0.gameObject.activeSelf);
+                Assert.AreEqual(1, batch.VisibleInstanceCount);
                 loaded.SetPropVisible(0, true);
-                Assert.IsTrue(group.gameObject.activeSelf);
+                Assert.IsTrue(group0.gameObject.activeSelf);
+                Assert.AreEqual(2, batch.VisibleInstanceCount);
             }
             finally
             {
