@@ -41,6 +41,7 @@ namespace TenTides.Map
         public GameObject WaterObject { get; internal set; }
         public int BoxCount { get; internal set; }
         public int BoxRendererCount { get; internal set; }
+        public int SandbagBoxCount { get; internal set; }
         public int BuildingDetailRendererCount { get; internal set; }
         public int BoxColliderCount { get; internal set; }
         public int FlagCount { get; internal set; }
@@ -291,6 +292,9 @@ namespace TenTides.Map
                 loaded.BoxesRoot = boxesRoot;
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
                 bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
+                // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
+                loaded.SandbagBoxCount = SandbagDress.Place(root.transform, placements.boxes, propPlaced, loaded,
+                    GetSharedBoxMaterial("sandbag", options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded));
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
                 loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
@@ -984,7 +988,7 @@ namespace TenTides.Map
             }
         }
 
-        private static Material GetSharedBoxMaterial(
+        internal static Material GetSharedBoxMaterial(
             string matKey,
             Shader shader,
             MapVisualOptions options,
