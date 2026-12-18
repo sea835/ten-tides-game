@@ -42,8 +42,8 @@ namespace TenTides.GrassView
     }
 
     /// <summary>
-    /// Bố trí cỏ theo mức chất lượng (wave L): hai vòng + số lá mỗi khóm (mỗi instance là một khóm 1–3 lá, mỗi lá
-    /// 8 đỉnh). Thấp giữ đúng bố trí cũ (1 lá/khóm, 140 725 instance); Cao ít instance hơn nhưng mỗi khóm nhiều lá.
+    /// Bố trí cỏ theo mức chất lượng (wave L): hai vòng + số lá mỗi khóm (mỗi instance là một khóm 1–9 lá, mỗi lá
+    /// 8 đỉnh). Thấp giữ đúng bố trí cũ (1 lá/khóm, 140 725 instance); Cao nhiều lá mảnh mỗi khóm để giữ độ phủ.
     /// </summary>
     public readonly struct GrassTierLayout
     {
@@ -89,20 +89,19 @@ namespace TenTides.GrassView
         public static readonly GrassTierLayout Low = new GrassTierLayout(Near, 1, Far, 1);
 
         /// <summary>
-        /// Trung bình (wave M): khóm 3 lá gần (mật độ 14 khóm/m², ≈ 42 lá/m²), xa như cũ. Trước: 20 khóm × 2 lá; số tam giác
-        /// đổi +2,5 % nhưng khóm chụm hơn nên đồng giống mảng cỏ hơn là gai rời.
+        /// Trung bình: khóm 5 lá mảnh gần (8,4 khóm/m² = 42 lá/m², bằng trước, giữ ngân sách đỉnh), xa như cũ.
         /// </summary>
         public static readonly GrassTierLayout Medium = new GrassTierLayout(
-            new GrassRing("near", tile: 44f, density: 14f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 3,
+            new GrassRing("near", tile: 44f, density: 8.4f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 5,
             Far, 1);
 
         /// <summary>
-        /// Cao (wave M): khóm 5 lá gần (12 khóm/m² ≈ 60 lá/m², bằng trước) và khóm 2 lá xa. Ít instance hơn (23 104 so
-        /// với 38 809), cùng số lá và số tam giác (−0,4 %) nhưng chụm thành khóm dày thay vì 3 lá rời.
+        /// Cao: khóm 9 lá mảnh gần (6,6 khóm/m² ≈ 59 lá/m²) và khóm 3 lá xa (3 khóm/m²): cùng số lá như trước (ngân sách
+        /// đỉnh giữ nguyên) nhưng chụm thành bụi dày như cỏ thật thay vì lá rộng rời.
         /// </summary>
         public static readonly GrassTierLayout High = new GrassTierLayout(
-            new GrassRing("near", tile: 44f, density: 12f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 5,
-            new GrassRing("far", tile: 120f, density: 4.5f, fadeInFrom: 16f, fadeInTo: 20f, fadeOutFrom: 50f, fadeOutTo: 56f), 2);
+            new GrassRing("near", tile: 44f, density: 6.6f, fadeInFrom: -2f, fadeInTo: -1f, fadeOutFrom: 18f, fadeOutTo: 22f), 9,
+            new GrassRing("far", tile: 120f, density: 3f, fadeInFrom: 16f, fadeInTo: 20f, fadeOutFrom: 50f, fadeOutTo: 56f), 3);
 
         /// <summary>Bố trí theo mức chất lượng (mức lạ dưới Thấp dùng Thấp).</summary>
         public static GrassTierLayout For(GraphicsQuality quality)
@@ -138,7 +137,8 @@ namespace TenTides.GrassView
                 case "mud":
                     lush = Hex("#5a6a32"); dry = Hex("#8a7448"); return;
                 case "jungle":
-                    lush = Hex("#3a6e28"); dry = Hex("#7a8a3a"); return;
+                    // Rừng nhiệt đới sáng hơn và bớt rực để không tối sầm thành nón xanh đậm.
+                    lush = Hex("#4d7a34"); dry = Hex("#8c8a4c"); return;
                 case "temperate":
                     lush = Hex("#5a7d30"); dry = Hex("#958d52"); return;
                 default:
