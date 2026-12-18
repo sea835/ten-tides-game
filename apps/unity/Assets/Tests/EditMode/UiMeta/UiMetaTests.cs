@@ -328,18 +328,14 @@ namespace TenTides.Tests.EditMode.UiMeta
         [Test]
         public void RuntimePanelSettings_InUiCode_AllGetATheme()
         {
-            // Mọi tệp trong vùng UI/Voice HUD tạo PanelSettings bằng mã phải gắn theme (Unity cảnh báo "No Theme Style Sheet" nếu không).
-            foreach (string dir in new[] { "Assets/Scripts/UI", "Assets/Scripts/Voice" })
+            // Mọi tệp mã chạy lúc chơi tạo PanelSettings bằng mã phải gắn theme (Unity cảnh báo "No Theme Style Sheet" nếu không).
+            foreach (string f in Paths.Files("Assets/Scripts", "*.cs"))
             {
-                foreach (string f in Paths.Files(dir, "*.cs"))
-                {
-                    string text = File.ReadAllText(f);
-                    if (!text.Contains("CreateInstance<PanelSettings>")) continue;
-                    string name = Path.GetFileName(f);
-                    // VoiceSettingsPanel nằm ngoài vùng tệp của việc này (đề xuất trong báo cáo); HudView là hub (scene luôn gán PanelSettings có theme).
-                    if (name == "VoiceSettingsPanel.cs" || name == "HudView.cs") continue;
-                    Assert.IsTrue(text.Contains("EnsureTheme") || text.Contains("themeStyleSheet"), name + " tạo PanelSettings mà không gắn theme");
-                }
+                if (f.Replace('\\', '/').Contains("/Editor/")) continue;
+                string text = File.ReadAllText(f);
+                if (!text.Contains("CreateInstance<PanelSettings>")) continue;
+                string name = Path.GetFileName(f);
+                Assert.IsTrue(text.Contains("EnsureTheme") || text.Contains("themeStyleSheet"), name + " tạo PanelSettings mà không gắn theme");
             }
         }
 

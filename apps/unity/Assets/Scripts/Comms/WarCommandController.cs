@@ -311,6 +311,8 @@ namespace TenTides.CommsView
             _runtimePanel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _runtimePanel.match = 0.5f;
             _runtimePanel.sortingOrder = 60;
+            // PanelSettings tạo bằng mã không có theme nên cần gắn theme mặc định (assembly không tham chiếu TenTides.UI.Frame).
+            _runtimePanel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
 
             _uiObject = new GameObject("WarCommandUI");
             _uiObject.SetActive(false);

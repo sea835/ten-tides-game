@@ -357,6 +357,7 @@ namespace TenTides.UI
                 else
                 {
                     _runtimePanelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+                    TacticalUi.EnsureTheme(_runtimePanelSettings);
                     _runtimePanelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
                     _runtimePanelSettings.referenceResolution = new Vector2Int(1920, 1080);
                     _runtimePanelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;

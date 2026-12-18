@@ -125,6 +125,8 @@ namespace TenTides.Voice
             _panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panel.match = 0.5f;
             _panel.sortingOrder = SortingOrder;
+            // PanelSettings tạo bằng mã không có theme nên cần gắn theme mặc định (assembly không tham chiếu TenTides.UI.Frame).
+            _panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
             var go = new GameObject("VoiceSettingsUI");
             go.SetActive(false);
             go.transform.SetParent(transform, false);

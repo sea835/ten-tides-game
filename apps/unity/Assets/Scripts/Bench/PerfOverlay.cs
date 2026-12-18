@@ -103,6 +103,8 @@ namespace TenTides.Bench
                     _runtimePanelSettings = ScriptableObject.CreateInstance<PanelSettings>();
                     _runtimePanelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
                     _runtimePanelSettings.sortingOrder = 100;
+                    // PanelSettings tạo bằng mã không có theme nên cần gắn theme mặc định (assembly không tham chiếu TenTides.UI.Frame).
+                    _runtimePanelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
                     uiDocument.panelSettings = _runtimePanelSettings;
                 }
             }

@@ -302,7 +302,7 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 Đã commit: wave M (`98faf1b`, `65891be`, chủ dự án), `492c9ec` sọc đen màn hình (luồng đỉnh hạt instanced lệch `DefaultParticleInstanceData`
 khi renderer Mesh — chỉ đặt vertex stream cho billboard; A/B trận thật cũ ≥ 8 lần/200 nổ → 0/144), `4e22a08` FX render guards (của chủ dự án),
 `c33a83b` khói thật (Unity Labs Cloud01 CC0, 16 khung, `Textures/Fx/SmokeSource/LICENSE.txt`) cho lựu đạn khói, bụi, sập nhà.
-Đã gộp vào cây làm việc, CHƯA COMMIT (chờ "commit đi"):
+Đã commit 18/12 (`adc2b45` sương, `9735939` GC, `2d4889d` tài liệu):
 - **Sương nâng cấp:** cây/cỏ có pass DepthOnly + DepthNormals (`TenTidesInstanced.shader`, `TenTidesGrass.shader`) — trước đó SSAO bật prepass nên cây
   không có trong depth và sương theo độ cao phủ thành tấm phẳng lên cây; trời phủ sương khi thời tiết fog (`TT_SkyAmount`, cover 0 = y như cũ);
   bờ sương trôi theo giờ server (`NetClient.TryEstimateServerTime`, nhiễu thế giới chu kỳ 128 ô, trung bình ≈ 1); nắng dịu −40 % / bóng −50 % khi sương
@@ -312,6 +312,8 @@ khi renderer Mesh — chỉ đặt vertex stream cho billboard; A/B trận thậ
 - **GC:** `FootSurface.Classify` (mỗi bước chân) và `GetOccupant` xe/máy bay (mỗi khung) không còn cấp phát; test bước chân siết 8 → 0 (agy viết).
 - Cổng trên cây làm việc 18/12: EditMode 1848/1849 (hỏng duy nhất `FxRenderGuard_RejectsInvalidStretchEmissions_AndVegetationMatrices`: startColor là
   Color32 nên NaN mất trước khi kiểm — test viết không thể đạt, chờ chủ dự án quyết), Core 588, ns2.1 OK, typecheck OK, pnpm 791/1 skip, chuỗi 1155 khoá.
+- **Theme UI (agy, gộp 18/12):** PanelSettings tạo bằng mã ở VoiceSettingsPanel, WarCommandController, PerfOverlay, PsoWarmup và nhánh dự phòng HudView
+  nay có theme; test `RuntimePanelSettings_InUiCode_AllGetATheme` quét mọi mã ngoài Editor, không còn ngoại lệ. EditMode 1848/1849 (hỏng như trên).
 - KHÔNG commit: `ProjectSettings.asset` (Editor tự ghi `organizationId: ngohai835`), `UnityConnectSettings.asset`, `Assets/_Recovery/`.
 Chưa kiểm: sương mới trong trận thật (mới chỉ ảnh dựng bằng harness), khói mới ở trận thật, `cfx_smoke.png` (khói nổ lớn) vẫn là art thủ tục cũ.
 Chờ chủ dự án: tầm nhìn sương (ngày 50 % ở ~40 m, 90 % ở ~95 m; đêm 30/70 m) giữ hay nới gấp đôi; test NaN ở trên.
