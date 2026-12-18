@@ -339,7 +339,12 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   `RemoteCount` không đổi), theo vị trí/hướng `LocalPlayer`, hiện khi Capsule (`visualRoot` của PlayerMotor) bật = góc 3 và không ngồi xe;
   tắt MeshRenderer của Capsule (giữ collider). `RemoteSoldierMotion.Self` bỏ tiếng bước chân (đã có `PlayerFootsteps`) và chớp kính ống.
   Test `SelfBodyTests` (5).
-Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: fx-ring2; tay góc 1 theo phe; lộ trình E-6).
+- Bộ rằn ri mua được hiện trên lính: desert/urban/digital/snow/ghillie → `Soldier_Suit_<bộ>` (Resources), woodland/mặc định giữ bộ theo phe;
+  tay áo góc 1 `Soldier_Sleeve_<khoá>` theo phe/bộ (trước đây mọi phe dùng vân pixel xanh-be của glb). Bot đã được server phát bộ luân phiên
+  nên ~4/5 bot giờ mặc rằn ri theo bộ; phe nhận qua băng mũ/băng tay (ảnh `~/tt-work/outfits-live/sheet.png`, băng xanh rõ ở 6 m; đội đỏ chưa chụp).
+  `SoldierLookBake` nướng vân; chạy bake headless (batchmode) làm hỏng vật liệu cũ (mất tag RenderType, _MainTex) — chỉ chạy trong Editor
+  hoặc khôi phục `.mat` cũ sau bake; vật liệu mới được sao từ `Soldier_Suit_Blue.mat` rồi đổi texture. `sleeve_fp_albedo.png` cũ không còn dùng.
+Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: fx-ring2; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
 
 ### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)

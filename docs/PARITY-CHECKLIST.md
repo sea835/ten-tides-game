@@ -285,6 +285,7 @@ khi có. Mục khác là ước lượng, ghi "(ước lượng)".
 
 | ID | Thiếu gì | Ước lượng |
 |---|---|---|
+| (đã xong 19/12) | Bộ rằn ri mua được hiện trên lính và tay áo góc 1 (Net/OutfitLook.cs) | — |
 | A10 / B-AUD-14 | Nhạc nền theo nhịp trận, phím N, stinger thắng và thua (CHƯA) | M |
 | B-VIS-4 | Vũng nước và gợn mưa ở chỗ phẳng (MỘT PHẦN, wetness đã có) | M |
 | B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA) | M (ước lượng) |
