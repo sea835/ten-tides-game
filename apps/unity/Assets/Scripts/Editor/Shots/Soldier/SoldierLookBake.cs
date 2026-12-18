@@ -34,7 +34,10 @@ namespace TenTides.EditorTools.Shots
             public Color Base, A, B, C, D;
             public float DCut = 2f;
             public Color Nylon, Team, Knee;
+            public bool Pixel;
         }
+
+        private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
         public static readonly Palette Blue = new Palette
         {
@@ -60,6 +63,82 @@ namespace TenTides.EditorTools.Shots
             Knee = new Color(0.42f, 0.32f, 0.22f),
         };
 
+        public static readonly Palette Desert = new Palette
+        {
+            Base = Hex(0xcd, 0xb8, 0x8c),
+            A = Hex(0xb3, 0x94, 0x68),
+            B = Hex(0x8f, 0x72, 0x53),
+            C = Hex(0xe2, 0xd3, 0xae),
+            Nylon = Hex(0x8a, 0x76, 0x58),
+            Team = new Color(0.55f, 0.52f, 0.45f),
+            Knee = Hex(0x72, 0x5e, 0x45),
+        };
+
+        public static readonly Palette Urban = new Palette
+        {
+            Base = Hex(0x8e, 0x91, 0x96),
+            A = Hex(0xb9, 0xbb, 0xbd),
+            B = Hex(0x5f, 0x63, 0x68),
+            C = Hex(0x2f, 0x32, 0x36),
+            Nylon = Hex(0x2e, 0x30, 0x32),
+            Team = new Color(0.55f, 0.56f, 0.58f),
+            Knee = Hex(0x2a, 0x2c, 0x2f),
+        };
+
+        public static readonly Palette Digital = new Palette
+        {
+            Base = Hex(0x7b, 0x7a, 0x52),
+            A = Hex(0x56, 0x5c, 0x38),
+            B = Hex(0x6d, 0x5a, 0x3e),
+            C = Hex(0x2c, 0x2f, 0x22),
+            Pixel = true,
+            Nylon = Hex(0x5b, 0x5c, 0x42),
+            Team = new Color(0.45f, 0.46f, 0.35f),
+            Knee = Hex(0x3b, 0x3d, 0x2c),
+        };
+
+        public static readonly Palette Snow = new Palette
+        {
+            Base = Hex(0xe9, 0xec, 0xef),
+            A = Hex(0xc3, 0xc8, 0xcd),
+            B = Hex(0x8f, 0x95, 0x9b),
+            C = Hex(0xf7, 0xf9, 0xfa),
+            Nylon = Hex(0xc9, 0xcd, 0xcc),
+            Team = new Color(0.76f, 0.78f, 0.80f),
+            Knee = Hex(0x8f, 0x95, 0x9b),
+        };
+
+        public static readonly Palette Ghillie = new Palette
+        {
+            Base = new Color(0.33f, 0.36f, 0.22f),
+            A = new Color(0.24f, 0.30f, 0.15f),
+            B = new Color(0.38f, 0.32f, 0.20f),
+            C = new Color(0.16f, 0.18f, 0.11f),
+            Nylon = Hex(0x3f, 0x44, 0x30),
+            Team = new Color(0.30f, 0.34f, 0.22f),
+            Knee = Hex(0x28, 0x2c, 0x1e),
+        };
+
+        private static readonly (string key, Palette palette)[] OutfitPalettes =
+        {
+            ("desert", Desert),
+            ("urban", Urban),
+            ("digital", Digital),
+            ("snow", Snow),
+            ("ghillie", Ghillie),
+        };
+
+        private static readonly (string key, Palette palette)[] SleevePalettes =
+        {
+            ("blue", Blue),
+            ("red", Red),
+            ("desert", Desert),
+            ("urban", Urban),
+            ("digital", Digital),
+            ("snow", Snow),
+            ("ghillie", Ghillie),
+        };
+
         public static void Bake()
         {
             Directory.CreateDirectory(TexDir);
@@ -75,9 +154,16 @@ namespace TenTides.EditorTools.Shots
             WritePng(TexDir + "/suit_blue_albedo.png", SuitAlbedo(suitD, Blue, 11f), Size);
             WritePng(TexDir + "/suit_red_albedo.png", SuitAlbedo(suitD, Red, 11f), Size);
             WritePng(TexDir + "/suit_normal.png", SuitNormal(suitN), Size);
+            foreach ((string key, Palette palette) in OutfitPalettes)
+            {
+                WritePng($"{TexDir}/suit_{key}_albedo.png", SuitAlbedo(suitD, palette, 11f), Size);
+            }
             // Tay góc 1 (soldier_arms.glb): UV ống tay rải từng mặt khắp atlas, camo mảng to thành ô chắp vá →
             // camo mảng nhỏ (64 ô, ~4 cm trên ống tay) đều về thống kê nên các mặt liền nhau trông liền mạch.
-            WritePng(TexDir + "/sleeve_fp_albedo.png", SuitAlbedo(suitD, Blue, 64f), Size);
+            foreach ((string key, Palette palette) in SleevePalettes)
+            {
+                WritePng($"{TexDir}/sleeve_{key}_albedo.png", Downsample2x(SuitAlbedo(suitD, palette, 64f), Size), Size / 2);
+            }
             WritePng(TexDir + "/gear_blue_albedo.png", GearAlbedo(Blue), Size);
             WritePng(TexDir + "/gear_red_albedo.png", GearAlbedo(Red), Size);
             WritePng(TexDir + "/gear_normal.png", GearNormal(), Size);
@@ -92,7 +178,14 @@ namespace TenTides.EditorTools.Shots
             ImportAs(TexDir + "/suit_blue_albedo.png", Kind.Albedo, true);
             ImportAs(TexDir + "/suit_red_albedo.png", Kind.Albedo, true);
             ImportAs(TexDir + "/suit_normal.png", Kind.Normal, true);
-            ImportAs(TexDir + "/sleeve_fp_albedo.png", Kind.Albedo, true);
+            foreach ((string key, Palette _) in OutfitPalettes)
+            {
+                ImportAs($"{TexDir}/suit_{key}_albedo.png", Kind.Albedo, true);
+            }
+            foreach ((string key, Palette _) in SleevePalettes)
+            {
+                ImportAs($"{TexDir}/sleeve_{key}_albedo.png", Kind.Albedo, true);
+            }
             ImportAs(TexDir + "/gear_blue_albedo.png", Kind.Albedo, false);
             ImportAs(TexDir + "/gear_red_albedo.png", Kind.Albedo, false);
             ImportAs(TexDir + "/gear_normal.png", Kind.Normal, false);
@@ -105,6 +198,14 @@ namespace TenTides.EditorTools.Shots
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
             Material suitBlue = LitInto(MatDir + "/Soldier_Suit_Blue.mat", lit, "suit_blue_albedo", "suit_normal", null, 0.14f, 1f);
             Material suitRed = LitInto(MatDir + "/Soldier_Suit_Red.mat", lit, "suit_red_albedo", "suit_normal", null, 0.14f, 1f);
+            foreach ((string key, Palette _) in OutfitPalettes)
+            {
+                LitInto($"{ResDir}/Soldier_Suit_{key}.mat", lit, $"suit_{key}_albedo", "suit_normal", null, 0.14f, 1f);
+            }
+            foreach ((string key, Palette _) in SleevePalettes)
+            {
+                LitInto($"{ResDir}/Soldier_Sleeve_{key}.mat", lit, $"sleeve_{key}_albedo", "suit_normal", null, 0.14f, 1f);
+            }
             Material gearBlue = LitInto(MatDir + "/Soldier_Gear_Blue.mat", lit, "gear_blue_albedo", "gear_normal", "gear_mask", 1f, 1f);
             Material gearRed = LitInto(MatDir + "/Soldier_Gear_Red.mat", lit, "gear_red_albedo", "gear_normal", "gear_mask", 1f, 1f);
             Material gloves = LitInto(MatDir + "/Human_toigo_gloves_short.mat", lit, "gloves_albedo", "gloves_normal", null, 0.22f, 1f);
@@ -227,6 +328,12 @@ namespace TenTides.EditorTools.Shots
         /// <summary>Camo (sRGB) tại toạ độ tuần hoàn (u, v) ∈ [0,1), cells = số ô lớn trên một chu kỳ.</summary>
         public static Color Camo(Palette p, float u, float v, int cells)
         {
+            if (p.Pixel)
+            {
+                float grid = Mathf.Max(1, cells * 4);
+                u = (Mathf.Floor(u * grid) + 0.5f) / grid;
+                v = (Mathf.Floor(v * grid) + 0.5f) / grid;
+            }
             // Hai lớp uốn miền (thô + mịn) để mép mảng camo cong tự nhiên, không bám lưới nhiễu giá trị (mảng vuông).
             float wu = u + 0.07f * (Fbm(u, v, cells, 501) - 0.5f);
             float wv = v + 0.07f * (Fbm(u, v, cells, 733) - 0.5f);
@@ -262,6 +369,28 @@ namespace TenTides.EditorTools.Shots
         }
 
         private static Color[] Resample(Texture2D src, int size) => Resized(src, size);
+
+        private static Color[] Downsample2x(Color[] src, int srcSize)
+        {
+            int dstSize = srcSize / 2;
+            var dst = new Color[dstSize * dstSize];
+            for (int y = 0; y < dstSize; y++)
+            {
+                for (int x = 0; x < dstSize; x++)
+                {
+                    int sy = y * 2, sx = x * 2;
+                    Color c00 = src[sy * srcSize + sx];
+                    Color c10 = src[sy * srcSize + sx + 1];
+                    Color c01 = src[(sy + 1) * srcSize + sx];
+                    Color c11 = src[(sy + 1) * srcSize + sx + 1];
+                    Color lin = (c00.linear + c10.linear + c01.linear + c11.linear) * 0.25f;
+                    Color c = lin.gamma;
+                    c.a = (c00.a + c10.a + c01.a + c11.a) * 0.25f;
+                    dst[y * dstSize + x] = c;
+                }
+            }
+            return dst;
+        }
 
         /// <summary>Trung bình khối (size/n) để lấy độ sáng nền, rồi nội suy song tuyến.</summary>
         private static float[] LumaMean(Color[] px, int size, int n)

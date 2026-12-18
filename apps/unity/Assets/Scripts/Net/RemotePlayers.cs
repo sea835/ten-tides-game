@@ -100,6 +100,7 @@ namespace TenTides.Net
             public string LastWeaponId = "";
             public double SwapStartedAt;
             public string LastTeam = "";
+            public string LastOutfit = "";
         }
 
         private readonly Dictionary<string, SoldierEntry> _soldiers = new Dictionary<string, SoldierEntry>();
@@ -123,6 +124,13 @@ namespace TenTides.Net
             soldierPrefab = prefab;
             localVisualRoot = capsuleRoot;
             _testLocalPlayerId = localPlayerId;
+        }
+
+        /// <summary>Test.</summary>
+        public void SetTestSuitMaterials(Material blue, Material red)
+        {
+            blueSuitMaterial = blue;
+            redSuitMaterial = red;
         }
 
         /// <summary>Test.</summary>
@@ -249,10 +257,13 @@ namespace TenTides.Net
             }
 
             string team = player.team ?? "";
-            if (!string.Equals(team, entry.LastTeam, StringComparison.Ordinal))
+            string outfit = player.kit?.outfit ?? "";
+            if (!string.Equals(team, entry.LastTeam, StringComparison.Ordinal) ||
+                !string.Equals(outfit, entry.LastOutfit, StringComparison.Ordinal))
             {
                 entry.LastTeam = team;
-                ApplyTeamSuit(go, team);
+                entry.LastOutfit = outfit;
+                ApplySuit(go, team, outfit);
             }
 
             Vector3 pos;
@@ -657,7 +668,7 @@ namespace TenTides.Net
             go.name = $"{tag}_{id}_{player.name}";
 
             bool alive = player.alive && (player.maxHp <= 0 || player.hp > 0);
-            SoldierEntry entry = CreateSoldierEntry(go, player.team ?? "", alive, pos);
+            SoldierEntry entry = CreateSoldierEntry(go, player.team ?? "", player.kit?.outfit ?? "", alive, pos);
             go.SetActive(alive && string.IsNullOrEmpty(player.vehicle));
             _soldiers[id] = entry;
         }
@@ -687,7 +698,7 @@ namespace TenTides.Net
             go.name = $"Player_{id}_{player.name}"; // cùng quy ước tên với lính khác: SoldierGunSkin tìm skin súng theo tiền tố này
 
             bool alive = player.alive && (player.maxHp <= 0 || player.hp > 0);
-            SoldierEntry entry = CreateSoldierEntry(go, player.team ?? "", alive, pos);
+            SoldierEntry entry = CreateSoldierEntry(go, player.team ?? "", player.kit?.outfit ?? "", alive, pos);
             go.SetActive(localVisualRoot.activeInHierarchy && alive);
 
             _capsuleRenderer = localVisualRoot.GetComponent<MeshRenderer>();
@@ -700,7 +711,7 @@ namespace TenTides.Net
             _self = entry;
         }
 
-        private SoldierEntry CreateSoldierEntry(GameObject go, string team, bool alive, Vector3 pos)
+        private SoldierEntry CreateSoldierEntry(GameObject go, string team, string outfit, bool alive, Vector3 pos)
         {
             IRemoteSoldierAnimator anim = go.GetComponent<IRemoteSoldierAnimator>();
             if (anim == null && s_fallbackAnimatorType != null)
@@ -708,7 +719,7 @@ namespace TenTides.Net
                 anim = go.AddComponent(s_fallbackAnimatorType) as IRemoteSoldierAnimator;
             }
 
-            ApplyTeamSuit(go, team);
+            ApplySuit(go, team, outfit);
             return new SoldierEntry
             {
                 Go = go,
@@ -717,17 +728,14 @@ namespace TenTides.Net
                 HasPrevPos = true,
                 PrevPos = pos,
                 LastTeam = team,
+                LastOutfit = outfit,
             };
         }
 
-        private void ApplyTeamSuit(GameObject go, string team)
+        private void ApplySuit(GameObject go, string team, string outfit)
         {
-            if (string.IsNullOrEmpty(team))
-            {
-                return;
-            }
-
-            Material mat = team == "red" ? redSuitMaterial : team == "blue" ? blueSuitMaterial : null;
+            Material teamMat = team == "red" ? redSuitMaterial : team == "blue" ? blueSuitMaterial : null;
+            Material mat = OutfitLook.SuitMaterial(OutfitLook.SuitKey(team, outfit)) ?? teamMat;
             if (mat == null)
             {
                 return;

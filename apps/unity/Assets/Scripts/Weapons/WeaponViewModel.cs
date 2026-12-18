@@ -88,6 +88,7 @@ namespace TenTides.Weapons
         private string _weaponClass = "";
         private string _sightId = "";
         private string _atts = "";
+        private string _sleeveKey = "blue";
         private float _sightHeight;
         private Vector3 _supportOffset;
         private Vector3 _magCenter;
@@ -183,6 +184,58 @@ namespace TenTides.Weapons
         public void CancelInspect()
         {
             _inspect.Cancel();
+        }
+
+        /// <summary>Đổi tay áo góc 1 theo khoá trang phục ("blue", "red", "desert"…), nhớ lại để áp dụng khi dựng lại tay.</summary>
+        public void SetSleeveKey(string key)
+        {
+            string next = string.IsNullOrEmpty(key) ? "blue" : key;
+            _sleeveKey = next;
+            if (_armsRig != null && _armsRig.Root != null)
+            {
+                ApplySleeve(_armsRig.Root, OutfitLook.SleeveMaterial(next));
+            }
+        }
+
+        /// <summary>Thay vật liệu tay áo trên mọi renderer có tên vật liệu chứa "casualsuit", "shirt" hoặc "Soldier_Sleeve_".</summary>
+        public static int ApplySleeve(GameObject armsRoot, Material sleeve)
+        {
+            if (armsRoot == null || sleeve == null) return 0;
+
+            Renderer[] renderers = armsRoot.GetComponentsInChildren<Renderer>(true);
+            int swapped = 0;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer rend = renderers[i];
+                if (rend == null) continue;
+                Material[] shared = rend.sharedMaterials;
+                if (shared == null || shared.Length == 0) continue;
+
+                bool changed = false;
+                for (int j = 0; j < shared.Length; j++)
+                {
+                    Material m = shared[j];
+                    if (m == null || string.IsNullOrEmpty(m.name)) continue;
+                    if (!IsSleeveMaterialName(m.name)) continue;
+                    shared[j] = sleeve;
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    rend.sharedMaterials = shared;
+                    swapped++;
+                }
+            }
+
+            return swapped;
+        }
+
+        private static bool IsSleeveMaterialName(string matName)
+        {
+            return matName.IndexOf("casualsuit", StringComparison.OrdinalIgnoreCase) >= 0
+                || matName.IndexOf("shirt", StringComparison.OrdinalIgnoreCase) >= 0
+                || matName.StartsWith("Soldier_Sleeve_", StringComparison.OrdinalIgnoreCase);
         }
 
         public void TriggerLandKick(float power, float randVal)
@@ -732,6 +785,7 @@ namespace TenTides.Weapons
             {
                 _armsRig = new ViewArmsRig(_db.soldierArmsPrefab, _gunG, _leftG, viewLayer);
                 _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true);
+                ApplySleeve(_armsRig.Root, OutfitLook.SleeveMaterial(_sleeveKey));
             }
 
             ApplyViewLayerAndShadows(_gunVisualRoot.gameObject);
