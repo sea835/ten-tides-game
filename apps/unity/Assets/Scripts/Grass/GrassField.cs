@@ -109,10 +109,12 @@ namespace TenTides.GrassView
             // Gió mặc định (trời quang, không giật) khi chưa có AtmosphereController; có rồi thì nó đặt _GrassWind mỗi khung
             // theo thời tiết (WindMath) và không bị ghi đè ở đây.
             if (Shader.GetGlobalVector(WindId).sqrMagnitude < 1e-8f) Shader.SetGlobalVector(WindId, DefaultWind);
-            if (mapLoader != null)
+            // Nướng sau khi TerrainTexturer áp splat xong (MapLoaded gọi từng listener mỗi khung nên GrassField từng nướng trước khi có vân cỏ).
+            TerrainTexturer.Applied += OnTerrainApplied;
+            if (mapLoader != null && mapLoader.CurrentMap != null && ReferenceEquals(TerrainTexturer.LastApplied, mapLoader.CurrentMap))
             {
-                mapLoader.MapLoaded += OnMapLoaded;
-                if (mapLoader.CurrentMap != null) _pending = mapLoader.CurrentMap;
+                if (Application.isPlaying) _pending = mapLoader.CurrentMap;
+                else Build(mapLoader.CurrentMap);
             }
 
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
@@ -126,7 +128,7 @@ namespace TenTides.GrassView
                 RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
                 _subscribed = false;
             }
-            if (mapLoader != null) mapLoader.MapLoaded -= OnMapLoaded;
+            TerrainTexturer.Applied -= OnTerrainApplied;
             _qualityForced = false;
             ReleaseMap();
             // Giải phóng bộ đệm và vật liệu ở đây (OnDestroy không luôn chạy trong Editor, dễ rò bộ đệm).
@@ -172,10 +174,12 @@ namespace TenTides.GrassView
             SetRing(_farMat, _layout.Far, _layout.FarBlades);
         }
 
-        private void OnMapLoaded(LoadedMap map)
+        private void OnTerrainApplied(LoadedMap map)
         {
-            // Sự kiện bắn trước khi TerrainTexturer trộn vân (thứ tự đăng ký không xác định): nướng ở khung kế tiếp.
-            _pending = map;
+            // Nướng sau khi TerrainTexturer áp splat xong; EditMode không có vòng Update nên nướng ngay.
+            if (map == null) return;
+            if (Application.isPlaying) _pending = map;
+            else BuildNow(map);
         }
 
         private void Update()

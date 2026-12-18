@@ -106,6 +106,7 @@ Shader "TenTides/Grass/Blades"
             #define TT_GRASS_TIP_TAPER 0.78
             #define TT_GRASS_HALF_WIDTH 0.034
             #define TT_GRASS_SKY_FILL 1.2
+            #define TT_GRASS_KEEP_GAIN 1.10
 
             float TT_GrassHash21(float2 p)
             {
@@ -156,7 +157,9 @@ Shader "TenTides/Grass/Blades"
                 float clumpN = TT_GrassNoise(xz / TT_GRASS_CLUMP + float2(11.3, -5.1));
                 float clumpS = clumpN * clumpN * (3.0 - 2.0 * clumpN);
 
-                bool keep = inside && fade > 0.001 && Hash01(id * 3u + 7u) < mask.r * lerp(0.6, 1.2, clumpS);
+                // Giữ khóm theo mảng nhiễu mượt cỡ 2,5 m + chút băm ở rìa để tránh rải đều kiểu muối tiêu khi mask < 1.
+                float keepThr = 0.85 * TT_GrassNoise(xz / 2.5 + float2(7.1, 3.3)) + 0.15 * Hash01(id * 3u + 7u);
+                bool keep = inside && fade > 0.001 && keepThr < mask.r * TT_GRASS_KEEP_GAIN;
                 if (!keep)
                 {
                     OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
@@ -186,6 +189,8 @@ Shader "TenTides/Grass/Blades"
                 // Dạng lá: lá rộng ngắn (cỏ lá), lá mảnh dài (cỏ tranh), theo băm của lá.
                 float wide = step(0.72, h3);
                 float halfW = lerp(TT_GRASS_HALF_WIDTH + 0.016 * h3, 0.064, wide);
+                // Mở rộng lá mảnh theo khoảng cách (tối đa 1,6×) để lá xa không co còn 1–2 px; lá rộng giữ nguyên, nhân thêm thì thành hình nón.
+                halfW *= lerp(1.0, lerp(1.6, 1.0, wide), smoothstep(12.0, 50.0, dist));
 
                 float t = IN.positionOS.y;
                 float width = IN.positionOS.x * 2.0 * halfW * (1.0 - TT_GRASS_TIP_TAPER * pow(t, lerp(2.4, 1.8, wide)));
@@ -266,7 +271,9 @@ Shader "TenTides/Grass/Blades"
             void TT_GrassClip(Varyings IN)
             {
                 float ign = frac(52.9829189 * frac(dot(IN.positionCS.xy, float2(0.06711056, 0.00583715))));
-                clip(IN.fade * smoothstep(1.02, 0.55, abs(IN.edge)) - ign);
+                // Vòng xa đảo ngưỡng dither để vùng chồng 16–22 m cộng độ phủ giữa hai vòng thay vì hở cùng lỗ.
+                float thr = _RingFade.x > 0.0 ? (1.0 - ign) : ign;
+                clip(IN.fade * smoothstep(1.02, 0.55, abs(IN.edge)) - thr);
             }
 
         ENDHLSL

@@ -42,6 +42,8 @@ namespace TenTides.GrassView
         /// <summary>Độ rộng còn lại của mép mềm: độ phủ dither = 1 ở giữa lá, về 0 ở mép (từ |x| 0,55 đến 1,02).</summary>
         public const float EdgeSoftFrom = 0.55f;
         public const float EdgeSoftTo = 1.02f;
+        /// <summary>Hệ số nhân ngưỡng giữ khóm theo mảng (khớp shader TT_GRASS_KEEP_GAIN).</summary>
+        public const float KeepGain = 1.10f;
 
         /// <summary>Hệ số bề rộng lá theo vị trí dọc lá t (0 gốc, 1 ngọn); wide = lá rộng (ngọn nhọn hơn một chút).</summary>
         public static float WidthProfile(float t, bool wide)
@@ -62,6 +64,31 @@ namespace TenTides.GrassView
         public static float BladesPerSquareMeter(GrassTierLayout tier) => tier.Near.Density * tier.NearBlades;
 
         private static float Frac(float x) => x - Mathf.Floor(x);
+
+        /// <summary>Băm nguyên 32-bit → [0, 1) khớp HashU/Hash01 trong shader.</summary>
+        public static float Hash01(uint x)
+        {
+            unchecked
+            {
+                x ^= x >> 16;
+                x *= 0x7feb352du;
+                x ^= x >> 15;
+                x *= 0x846ca68bu;
+                x ^= x >> 16;
+                return x * (1f / 4294967296f);
+            }
+        }
+
+        /// <summary>
+        /// Luật giữ khóm theo mảng (khớp shader): ngưỡng là nhiễu mượt cỡ khóm (2,5 m) cộng chút băm ở rìa
+        /// để mask thấp tạo mảng cỏ dày tách khỏi đất trống thay vì rải đều kiểu muối tiêu.
+        /// </summary>
+        public static bool KeepClump(uint id, float x, float z, float maskDensity, float fade = 1f, bool inside = true)
+        {
+            if (!inside || fade <= 0.001f) return false;
+            float thr = 0.85f * ValueNoise(x / 2.5f + 7.1f, z / 2.5f + 3.3f) + 0.15f * Hash01(unchecked(id * 3u + 7u));
+            return thr < maskDensity * KeepGain;
+        }
 
         /// <summary>Băm 2D → 0–1 (TT_GrassHash21 trong shader).</summary>
         public static float Hash21(float x, float y)
