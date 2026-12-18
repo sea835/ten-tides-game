@@ -422,8 +422,8 @@ namespace TenTides.GrassView
         }
 
         /// <summary>Một lá cỏ: 2 cột × 4 hàng (8 đỉnh, 6 tam giác). Toạ độ: x ∈ [-0,5; 0,5], y ∈ [0; 1] (đơn vị = chiều cao).</summary>
-        /// <summary>Số lá tối đa mỗi khóm (shader băm lá theo id × 8 + chỉ số lá).</summary>
-        public const int MaxBladesPerClump = 6;
+        /// <summary>Số lá tối đa mỗi khóm (shader băm lá theo id × 16 + chỉ số lá, nên tối đa 15; giữ 12 cho gọn).</summary>
+        public const int MaxBladesPerClump = 12;
 
         public static Mesh CreateBladeMesh() => CreateClumpMesh(1);
 

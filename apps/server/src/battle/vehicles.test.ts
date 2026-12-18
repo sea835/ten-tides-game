@@ -184,6 +184,21 @@ describe("chiến trường: xe trinh sát ở căn cứ, thuyền ngoài bờ b
     for (const v of all.filter((x) => x.kind === "tank")) expect(v.driver).not.toBe("");
     for (const v of [...jeeps, ...boats]) expect(v.driver).toBe("");
   });
+  it("Điện Biên: đặt ít nhất 2 thuyền / xuồng đứng trên mặt nước", () => {
+    const room = new BattleRoom();
+    room.broadcast = (() => {}) as typeof room.broadcast;
+    room.state.battleMode = "war";
+    room.state.settings.warMap = "dienbien";
+    room.bots = new Bots(room);
+    room.vehicles = new Vehicles(room);
+    room.war = new War(room);
+    (room as unknown as { setupMap: (seed: number) => void }).setupMap(7);
+    room.state.bots = 10;
+    (room as unknown as { startMatch: () => void }).startMatch();
+    const boats = [...room.state.vehicles.values()].filter((v) => v.kind === "boat" || v.kind === "rhib");
+    expect(boats.length).toBeGreaterThanOrEqual(2);
+    for (const b of boats) expect(room.map.world.heightAt(b.x, b.z)).toBeLessThan(-0.5);
+  });
 });
 
 describe("đảo sinh tồn: xe trinh sát, thuyền bỏ trống", () => {

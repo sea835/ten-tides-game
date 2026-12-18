@@ -231,5 +231,14 @@ namespace TenTides.Tests.EditMode.Grass
                 Assert.GreaterOrEqual(roadPx[grassIz2 * res + grassIx2].r, 220, "ô cỏ ngoài đường đọc từ splat chứ không rơi về DefaultDensity");
             }
         }
+
+        [Test]
+        public void JunglePalette_LushIsLighterThanBefore()
+        {
+            Assert.IsTrue(ColorUtility.TryParseHtmlString("#3a6e28", out Color oldLush));
+            GrassLayout.PaletteFor("jungle", out Color newLush, out _);
+            float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+            Assert.Greater(Lum(newLush), Lum(oldLush), "màu xanh rừng mới phải sáng hơn #3a6e28");
+        }
     }
 }

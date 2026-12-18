@@ -379,7 +379,8 @@ namespace TenTides.Tests.WaterGrass
             GrassTierLayout high = GrassLayout.For(GraphicsQuality.High);
             Assert.That(high.TotalInstances, Is.LessThanOrEqualTo(GrassLayout.MaxInstances));
             Assert.That(high.NearBladeDensity, Is.GreaterThan(low.NearBladeDensity * 1.8f), "Cao: dày gấp đôi ở gần");
-            Assert.That(high.TotalVertices, Is.LessThan((long)oldInstances * 8 * 2), "Cao: số đỉnh < 2 lần trước");
+            // Khóm 9 lá mảnh tăng số đỉnh Cao lên ~2,86 lần Thấp để bù bề rộng lá hẹp đi.
+            Assert.That(high.TotalVertices, Is.LessThan((long)oldInstances * 8 * 3), "Cao: số đỉnh < 3 lần trước");
             GrassTierLayout mid = GrassLayout.For(GraphicsQuality.Medium);
             Assert.That(mid.TotalVertices, Is.InRange(low.TotalVertices, high.TotalVertices));
         }
@@ -506,6 +507,30 @@ namespace TenTides.Tests.WaterGrass
             StringAssert.Contains("mask.r * TT_GRASS_KEEP_GAIN", src);
             StringAssert.Contains("halfW *= lerp(1.0, lerp(1.6, 1.0, wide), smoothstep(12.0, 50.0, dist))", src);
             StringAssert.Contains("_RingFade.x > 0.0 ? (1.0 - ign) : ign", src);
+        }
+
+        [Test]
+        public void Grass_BladesAreNarrowAndClumpsDenser()
+        {
+            Assert.That(GrassLook.HalfWidth, Is.LessThanOrEqualTo(0.02f));
+            Assert.That(GrassLook.WideHalfWidth, Is.LessThanOrEqualTo(0.03f));
+            Assert.That(GrassLayout.High.NearBlades, Is.GreaterThanOrEqualTo(9));
+            Assert.That(GrassLook.BladesPerSquareMeter(GrassLayout.High), Is.GreaterThanOrEqualTo(55f), "lá mảnh hơn nhưng số lá/m² giữ như trước (≈ 60)");
+        }
+
+        [Test]
+        public void Grass_ShaderMirrorsLookConstants()
+        {
+            string src = File.ReadAllText(GrassShader);
+            Assert.That(Define(GrassShader, "TT_GRASS_HALF_WIDTH"), Is.EqualTo(GrassLook.HalfWidth));
+            Assert.That(Define(GrassShader, "TT_GRASS_WIDE_HALF_WIDTH"), Is.EqualTo(GrassLook.WideHalfWidth));
+            Assert.That(Define(GrassShader, "TT_GRASS_WIDE_SHARE"), Is.EqualTo(GrassLook.WideShare));
+            Assert.That(Define(GrassShader, "TT_GRASS_DEAD_SHARE"), Is.EqualTo(GrassLook.DeadShare));
+            Assert.That(Define(GrassShader, "TT_GRASS_BEND_BASE"), Is.EqualTo(GrassLook.BendBase));
+            StringAssert.Contains("#define TT_GRASS_HALF_WIDTH " + GrassLook.HalfWidth.ToString("0.000", CultureInfo.InvariantCulture), src);
+            StringAssert.Contains("#define TT_GRASS_BEND_BASE " + GrassLook.BendBase.ToString("0.00", CultureInfo.InvariantCulture), src);
+            StringAssert.Contains("step(0.88, Hash01(bid * 23u + 29u))", src);
+            StringAssert.Contains("id * 16u + b", src);
         }
     }
 }

@@ -22,8 +22,8 @@ namespace TenTides.GrassView
         public const float HeightMax = 1.45f;
         /// <summary>Độ sáng còn lại ở gốc lá (tối gốc: lá che nhau, đất ẩm).</summary>
         public const float RootAo = 0.38f;
-        /// <summary>Góc cong sẵn (rad) của lá khi lặng gió, nhân chiều cao tương đối.</summary>
-        public const float BendBase = 0.30f;
+        /// <summary>Góc cong sẵn (rad) của lá khi lặng gió, nhân chiều cao tương đối (lá cao rủ mạnh hơn).</summary>
+        public const float BendBase = 0.50f;
         /// <summary>Góc cong (rad) trên mỗi đơn vị biên độ gió (_GrassWind.z) và nhịp giật.</summary>
         public const float BendWind = 1.05f;
         /// <summary>Góc cong tối đa (rad ≈ 77°): bão rạp gần sát đất nhưng không lật ngược.</summary>
@@ -35,8 +35,16 @@ namespace TenTides.GrassView
         /// Phần bề rộng lá mất đi ở ngọn (wave M): trước 92 % (lá thành gai nhọn); nay 78 % nên ngọn còn 22 % bề rộng, đầu tròn.
         /// </summary>
         public const float TipTaper = 0.78f;
-        /// <summary>Nửa bề rộng lá mảnh cơ bản (m); lá rộng 0,064 m. Trước 0,026 và 0,052.</summary>
-        public const float HalfWidth = 0.034f;
+        /// <summary>Nửa bề rộng lá mảnh cơ bản (m): lá thật hẹp 0,5–3 cm thay vì dải rộng dễ thành hình nón.</summary>
+        public const float HalfWidth = 0.016f;
+        /// <summary>Nửa bề rộng lá bản rộng (m) để xen ít lá to tự nhiên mà không phồng thành nón.</summary>
+        public const float WideHalfWidth = 0.026f;
+        /// <summary>Tỉ lệ lá bản rộng (~15 %) trong khóm.</summary>
+        public const float WideShare = 0.15f;
+        /// <summary>Tỉ lệ lá khô vàng (~12 %) xen trong mỗi khóm.</summary>
+        public const float DeadShare = 0.12f;
+        /// <summary>Bước chỉ số băm mỗi khóm (id × 16 + b) để khóm 9 lá không đè chỉ số băm.</summary>
+        public const uint ClumpBladeStride = 16u;
         /// <summary>Hệ số ánh trời lấp lên lá (nhân SH); trước 1 (hoàng hôn dưới bóng cây gần đen).</summary>
         public const float SkyFill = 1.2f;
         /// <summary>Độ rộng còn lại của mép mềm: độ phủ dither = 1 ở giữa lá, về 0 ở mép (từ |x| 0,55 đến 1,02).</summary>
@@ -150,12 +158,13 @@ namespace TenTides.GrassView
 
         /// <summary>
         /// Góc cong của lá (rad) theo biên độ gió (_GrassWind.z: 0,22 trời quang … ~0,94 bão), nhịp giật ≥ 0 tại chỗ và
-        /// chiều cao tương đối (hệ số HeightFactor). Shader cộng véc-tơ (nghiêng sẵn theo hướng lá × (0,4 + 0,6·băm) + gió
-        /// theo hướng gió + giẫm); hàm này là trường hợp lá cùng hướng gió, băm = 1, không giẫm.
+        /// chiều cao tương đối (hệ số HeightFactor). Shader cộng véc-tơ (nghiêng sẵn theo hướng lá × (0,3 + 0,9·băm) + gió
+        /// theo hướng gió + giẫm); hàm này là trường hợp lá cùng hướng gió, mặc định băm = 1 (lá cao nhất), không giẫm.
         /// </summary>
-        public static float BendAngle(float windAmp, float gust, float relHeight)
+        public static float BendAngle(float windAmp, float gust, float relHeight, float bladeHash = 1f)
         {
-            float a = BendBase * relHeight + Mathf.Max(0f, windAmp) * BendWind * (0.35f + Mathf.Max(0f, gust));
+            float a = BendBase * relHeight * (0.3f + 0.9f * Mathf.Clamp01(bladeHash))
+                    + Mathf.Max(0f, windAmp) * BendWind * (0.35f + Mathf.Max(0f, gust));
             return Mathf.Clamp(a, 0f, BendMax);
         }
 

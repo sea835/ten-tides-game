@@ -99,12 +99,15 @@ Shader "TenTides/Grass/Blades"
             #define TT_GRASS_HEIGHT_MIN 0.55
             #define TT_GRASS_HEIGHT_MAX 1.45
             #define TT_GRASS_ROOT_AO 0.38
-            #define TT_GRASS_BEND_BASE 0.30
+            #define TT_GRASS_BEND_BASE 0.50
             #define TT_GRASS_BEND_WIND 1.05
             #define TT_GRASS_BEND_MAX 1.35
             #define TT_GRASS_GROUND_ROOT 0.45
             #define TT_GRASS_TIP_TAPER 0.78
-            #define TT_GRASS_HALF_WIDTH 0.034
+            #define TT_GRASS_HALF_WIDTH 0.016
+            #define TT_GRASS_WIDE_HALF_WIDTH 0.026
+            #define TT_GRASS_WIDE_SHARE 0.15
+            #define TT_GRASS_DEAD_SHARE 0.12
             #define TT_GRASS_SKY_FILL 1.2
             #define TT_GRASS_KEEP_GAIN 1.10
 
@@ -166,9 +169,9 @@ Shader "TenTides/Grass/Blades"
                     return OUT;
                 }
 
-                // Lá thứ b trong khóm (z của đỉnh): lệch quanh tâm khóm, hướng/dáng/chiều cao riêng.
+                // Lá thứ b trong khóm (z của đỉnh): bước 16 để khóm 9 lá không trùng id khi băm.
                 uint b = (uint)(IN.positionOS.z + 0.5);
-                uint bid = id * 8u + b;
+                uint bid = id * 16u + b;
                 float spread = _ClumpBlades > 1.5 ? 0.05 + 0.014 * _ClumpBlades : 0.0;
                 float2 off = (float2(Hash01(bid * 17u + 3u), Hash01(bid * 19u + 5u)) - 0.5) * 2.0 * spread;
                 float2 xzB = xz + off;
@@ -186,9 +189,9 @@ Shader "TenTides/Grass/Blades"
                 float ang = h2 * 6.2831853;
                 float2 dir = float2(cos(ang), sin(ang));
                 float2 perp = float2(-dir.y, dir.x);
-                // Dạng lá: lá rộng ngắn (cỏ lá), lá mảnh dài (cỏ tranh), theo băm của lá.
-                float wide = step(0.72, h3);
-                float halfW = lerp(TT_GRASS_HALF_WIDTH + 0.016 * h3, 0.064, wide);
+                // Dạng lá: ~15 % lá rộng (cỏ lá), phần còn lại là lá mảnh thực tế (0,5–3 cm) theo băm của lá.
+                float wide = step(0.85, h3);
+                float halfW = lerp(TT_GRASS_HALF_WIDTH + 0.008 * h3, TT_GRASS_WIDE_HALF_WIDTH, wide);
                 // Mở rộng lá mảnh theo khoảng cách (tối đa 1,6×) để lá xa không co còn 1–2 px; lá rộng giữ nguyên, nhân thêm thì thành hình nón.
                 halfW *= lerp(1.0, lerp(1.6, 1.0, wide), smoothstep(12.0, 50.0, dist));
 
@@ -223,9 +226,9 @@ Shader "TenTides/Grass/Blades"
                     }
                 }
 
-                // Cong theo cung tròn (giữ chiều dài lá): góc = nghiêng sẵn + gió (GrassLook.BendAngle) + giẫm.
+                // Cong theo cung tròn (giữ chiều dài lá): lá càng cao càng rủ tự nhiên + gió (GrassLook.BendAngle) + giẫm.
                 float windBend = max(0.0, _GrassWind.z) * TT_GRASS_BEND_WIND * (0.35 + gust);
-                float2 bendVec = dir * (TT_GRASS_BEND_BASE * relH * (0.4 + 0.6 * h1)) + (_GrassWind.xy + flutter) * windBend + push * 1.3;
+                float2 bendVec = dir * (TT_GRASS_BEND_BASE * relH * (0.3 + 0.9 * h1)) + (_GrassWind.xy + flutter) * windBend + push * 1.3;
                 float theta = min(length(bendVec), TT_GRASS_BEND_MAX);
                 float2 bdir = bendVec / max(length(bendVec), 1e-4);
                 float a = theta * t;
@@ -249,8 +252,13 @@ Shader "TenTides/Grass/Blades"
                 float shade = 0.82 + 0.34 * h2;
                 half3 hueTint = lerp(half3(0.94, 1.03, 0.90), half3(1.10, 1.04, 0.82), smoothstep(0.55, 1.0, h4));
                 half3 bladeBase = biomeCol * hueTint * shade;
+                // Trộn ~12 % lá khô vàng và biến thiên độ sáng theo khóm để thảm cỏ không bệt thành khối đồng nhất.
+                float dead = step(0.88, Hash01(bid * 23u + 29u));
+                bladeBase = lerp(bladeBase, dryC * 1.05, 0.7 * dead);
+                bladeBase *= lerp(0.85, 1.12, Hash01(id * 31u + 37u));
                 half3 rootCol = lerp(bladeBase * 0.75, groundCol * 0.9, TT_GRASS_GROUND_ROOT);
-                half3 tipCol = bladeBase * 1.18;
+                // Ngọn pha màu khô nhẹ để bớt gắt xanh.
+                half3 tipCol = lerp(bladeBase * 1.15, dryC, 0.18);
                 half3 bladeCol = lerp(rootCol, tipCol, pow(t, 0.8));
                 if (_SnowCover > 0.001)
                 {
