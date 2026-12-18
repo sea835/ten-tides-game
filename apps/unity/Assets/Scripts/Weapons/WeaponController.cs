@@ -173,6 +173,7 @@ namespace TenTides.Weapons
             _shotWorld.SyncMap(roomMapLoader != null ? roomMapLoader.CurrentMap : null);
             TickWeaponAudio(nowMs); // AUD-GUNS: WeaponController.Audio.cs
             TickOutfitSleeves(nowMs); // WeaponController.Outfit.cs
+            TickWorldCaptions(nowMs); // U4-ACCESS: WeaponController.CaptionsWorld.cs
 
             bool connected = netClient != null && netClient.IsConnected;
             PlayerState me = null;
