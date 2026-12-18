@@ -129,15 +129,23 @@ namespace TenTides.VehiclesView
             }
         }
 
+        // Khoá ghế dựng sẵn 0..31 để tránh seatIndex.ToString() cấp phát chuỗi mỗi khung; giữ riêng vì AirView không tham chiếu VehiclesView và VehicleWorld.SeatKeys là private (0..15, thiếu kiểm âm).
+        private static readonly string[] SeatKeys =
+        {
+            "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "10", "11", "12", "13", "14", "15",
+            "16", "17", "18", "19", "20", "21", "22", "23",
+            "24", "25", "26", "27", "28", "29", "30", "31",
+        };
+
+        /// <summary>Mã người ngồi ghế seatIndex (ghế 0 là lái xe); trả rỗng nếu trống.</summary>
         public static string GetOccupant(VehicleState v, int seatIndex)
         {
             if (v == null) return "";
             if (seatIndex == 0) return v.driver ?? "";
-            if (v.seats != null && v.seats.TryGetValue(seatIndex.ToString(), out string id))
-            {
-                return id ?? "";
-            }
-            return "";
+            if (v.seats == null) return "";
+            string key = (uint)seatIndex < (uint)SeatKeys.Length ? SeatKeys[seatIndex] : seatIndex.ToString();
+            return v.seats.TryGetValue(key, out string id) ? id ?? "" : "";
         }
 
         public static int FindPlayerSeat(VehicleState v, string playerId)

@@ -1,3 +1,4 @@
+using TenTides.FxGuards;
 using UnityEngine;
 
 namespace TenTides.Weapons
@@ -93,11 +94,15 @@ namespace TenTides.Weapons
             _tracerPxPerMeterAt1m = 1080f / (2f * Mathf.Tan(Mathf.Clamp(fov, 10f, 120f) * 0.5f * Mathf.Deg2Rad));
         }
 
-        private void StepTracerWidth(ref TracerSlot t, Vector3 camPos, Vector3 tail, Vector3 head)
+        private bool StepTracerWidth(ref TracerSlot t, Vector3 camPos, Vector3 tail, Vector3 head)
         {
             float px = t.Width < 0.03f ? TracerPxMine : TracerPxOther;
-            t.Line.startWidth = TracerWidthAt(Vector3.Distance(camPos, tail), px, _tracerPxPerMeterAt1m);
-            t.Line.endWidth = TracerWidthAt(Vector3.Distance(camPos, head), px, _tracerPxPerMeterAt1m);
+            float startWidth = TracerWidthAt(Vector3.Distance(camPos, tail), px, _tracerPxPerMeterAt1m);
+            float endWidth = TracerWidthAt(Vector3.Distance(camPos, head), px, _tracerPxPerMeterAt1m);
+            if (!FxRenderGuard.IsValidTracerWidths(startWidth, endWidth, FxGuardSource.WeaponTracer)) return false;
+            t.Line.startWidth = startWidth;
+            t.Line.endWidth = endWidth;
+            return true;
         }
     }
 }

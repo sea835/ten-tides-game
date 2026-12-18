@@ -6,6 +6,7 @@ using TenTides.Core.Fire;
 using TenTides.Core.Weapons;
 using TenTides.DestructionView;
 using TenTides.FxDiagnostics;
+using TenTides.FxGuards;
 using TenTides.FxEditor;
 using TenTides.Map;
 using TenTides.VehiclesView;
@@ -321,6 +322,118 @@ namespace TenTides.Tests.EditMode.FxBlack
         }
 
         [Test]
+        public void FxRenderGuard_RejectsInvalidTracerInputs_AndPreservesOrdinaryValues()
+        {
+            FxRenderGuard.ResetCounters();
+
+            Assert.IsTrue(FxRenderGuard.IsValidTracer(Vector3.zero, Vector3.forward * 120f, 850f, 0.04f, 1f,
+                FxGuardSource.WeaponTracer, out float length));
+            Assert.AreEqual(120f, length, 1e-3f);
+            Assert.IsTrue(FxRenderGuard.IsValidTracerWidths(0.005f, 0.3f, FxGuardSource.WeaponTracer));
+
+            Assert.IsFalse(FxRenderGuard.IsValidTracer(new Vector3(float.NaN, 0f, 0f), Vector3.forward, 850f, 0.04f, 1f,
+                FxGuardSource.WeaponTracer, out _));
+            Assert.IsFalse(FxRenderGuard.IsValidTracerWidths(float.NaN, 0.1f, FxGuardSource.WeaponTracer));
+            Assert.IsFalse(FxRenderGuard.IsValidTracer(Vector3.zero, Vector3.forward * 10001f, 850f, 0.04f, 1f,
+                FxGuardSource.AirTracer, out _));
+            Assert.IsTrue(FxRenderGuard.IsValidNavalTracer(Vector3.zero, Vector3.forward, 150f, 1600f, 1f,
+                out float navalSpeed, out float navalRange));
+            Assert.AreEqual(150f, navalSpeed);
+            Assert.AreEqual(1600f, navalRange);
+            Assert.IsFalse(FxRenderGuard.IsValidNavalTracer(Vector3.zero, Vector3.zero, 150f, 1600f, 1f,
+                out _, out _));
+            Assert.AreEqual(2, FxRenderGuard.RejectedCount(FxGuardSource.WeaponTracer));
+            Assert.AreEqual(1, FxRenderGuard.RejectedCount(FxGuardSource.AirTracer));
+            Assert.AreEqual(1, FxRenderGuard.RejectedCount(FxGuardSource.NavalTracer));
+        }
+
+        [Test]
+        public void FxRenderGuard_RejectsInvalidStretchEmissions_AndVegetationMatrices()
+        {
+            FxRenderGuard.ResetCounters();
+            var psGo = Track(new GameObject("FxGuard_Stretch"));
+            ParticleSystem ps = psGo.AddComponent<ParticleSystem>();
+            ParticleSystemRenderer renderer = psGo.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = 1.5f;
+            renderer.velocityScale = 0.025f;
+
+            var emitParams = new ParticleSystem.EmitParams
+            {
+                position = Vector3.one,
+                velocity = Vector3.right * 10f,
+                startSize = 0.1f,
+                startLifetime = 1f,
+            };
+            Assert.IsTrue(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
+
+            emitParams.velocity = Vector3.right * 1000f;
+            Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
+            emitParams.velocity = Vector3.right;
+            emitParams.position = new Vector3(float.PositiveInfinity, 0f, 0f);
+            Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
+            emitParams.position = Vector3.one;
+            emitParams.startLifetime = 61f;
+            Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
+            emitParams.startLifetime = 1f;
+            emitParams.startColor = new Color(float.NaN, 1f, 1f, 1f);
+            Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
+            Assert.AreEqual(4, FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle));
+
+            var particle = new ParticleSystem.Particle
+            {
+                position = Vector3.one,
+                velocity = Vector3.right * 10f,
+                startSize = 0.1f,
+                remainingLifetime = 1f,
+                startColor = Color.white,
+            };
+            Assert.IsTrue(FxRenderGuard.IsValidStretchParticle(ps, renderer, particle));
+            particle.velocity = Vector3.right * 1000f;
+            Assert.IsFalse(FxRenderGuard.IsValidStretchParticle(ps, renderer, particle));
+            Assert.AreEqual(5, FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle));
+
+            Assert.IsTrue(FxRenderGuard.IsValidVegetationMatrix(Matrix4x4.identity, Vector3.one));
+            Matrix4x4 invalid = Matrix4x4.identity;
+            invalid.m03 = 10001f;
+            Assert.IsFalse(FxRenderGuard.IsValidVegetationMatrix(invalid, Vector3.one));
+            invalid = Matrix4x4.identity;
+            invalid.m00 = 251f;
+            Assert.IsFalse(FxRenderGuard.IsValidVegetationMatrix(invalid, Vector3.one));
+            invalid = Matrix4x4.identity;
+            invalid.m00 = 60f;
+            Assert.IsFalse(FxRenderGuard.IsValidVegetationMatrix(invalid, new Vector3(5f, 1f, 1f)));
+            invalid = Matrix4x4.identity;
+            invalid.m30 = 1f;
+            Assert.IsFalse(FxRenderGuard.IsValidVegetationMatrix(invalid, Vector3.one));
+            Assert.AreEqual(4, FxRenderGuard.RejectedCount(FxGuardSource.VegetationInstance));
+        }
+
+        [Test]
+        public void FxRenderGuard_BoundsRecentRejectionHistory()
+        {
+            FxRenderGuard.ResetCounters();
+            for (int i = 0; i < 40; i++)
+            {
+                FxRenderGuard.IsValidTracer(
+                    new Vector3(float.NaN, 0f, 0f),
+                    Vector3.forward,
+                    850f,
+                    0.04f,
+                    1f,
+                    FxGuardSource.WeaponTracer,
+                    out _);
+            }
+
+            Assert.AreEqual(40, FxRenderGuard.RejectedCount(FxGuardSource.WeaponTracer));
+            Assert.AreEqual(32, FxRenderGuard.RejectionHistoryCount);
+            Assert.IsTrue(FxRenderGuard.TryGetRejectionHistory(0, out FxGuardRejection oldest));
+            Assert.AreEqual(FxGuardSource.WeaponTracer, oldest.Source);
+            Assert.GreaterOrEqual(oldest.RealtimeSeconds, 0f);
+            Assert.IsFalse(FxRenderGuard.TryGetRejectionHistory(32, out _));
+        }
+
+        [Test]
         public void FxRingProbe_CountsRingBufferWarnings()
         {
             FxRingProbe p = FxRingProbe.Begin(1);
@@ -329,6 +442,21 @@ namespace TenTides.Tests.EditMode.FxBlack
             Assert.AreEqual(1, p.RingBufferWarnings);
             p.Sample();
             StringAssert.Contains("RINGBUFFER_WARNINGS=1", p.Summary());
+            StringAssert.Contains("ringAt=[", p.Summary());
+        }
+
+        [Test]
+        public void FxRingProbe_BoundsRingBufferWarningHistory()
+        {
+            FxRingProbe p = FxRingProbe.Begin(1);
+            _created.Add(p.gameObject);
+
+            for (int i = 0; i < 20; i++) Debug.Log(FxBudget.RingBufferWarning);
+
+            Assert.AreEqual(20, p.RingBufferWarnings);
+            Assert.AreEqual(16, p.RingBufferWarningHistory.Count);
+            Assert.GreaterOrEqual(p.RingBufferWarningHistory[0].ElapsedSeconds, 0f);
+            Assert.GreaterOrEqual(p.RingBufferWarningHistory[0].Frame, 0);
         }
 
         // ------------------------------------------------------------------ C. khói sát camera

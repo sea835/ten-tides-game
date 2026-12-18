@@ -155,7 +155,8 @@ namespace TenTides.WreckSmoke
                 streams.Add(ParticleSystemVertexStream.AnimBlend);
             }
 
-            psr.SetActiveVertexStreams(streams);
+            // Mesh + GPU instancing: URP đọc bố cục instance có AnimFrame; luồng tùy chỉnh làm lệch dữ liệu (NaN, dải đen).
+            if (s.Mode != ParticleSystemRenderMode.Mesh) psr.SetActiveVertexStreams(streams);
             ps.Play(false);
             return ps;
         }

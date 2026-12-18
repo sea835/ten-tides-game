@@ -6,6 +6,7 @@ using NUnit.Framework;
 using TenTides.AirView;
 using TenTides.Core.Protocol;
 using TenTides.DestructionView;
+using TenTides.FxGuards;
 using TenTides.GadgetsView;
 using TenTides.Net.Schema;
 using TenTides.VehiclesView;
@@ -214,6 +215,7 @@ namespace TenTides.Tests.EditMode.FxCombat
         [Test]
         public void MuzzleFx_FirstPerson_DrawsLayeredFlashOnViewmodelLayer_PerClass()
         {
+            FxRenderGuard.ResetCounters();
             WeaponFxPool pool = NewWeaponPool();
             pool.SpawnMuzzleFx(Vector3.up, Vector3.forward, "ar", true, false, 1f);
             Assert.IsTrue(pool.LastMuzzleOnViewLayer);
@@ -233,6 +235,7 @@ namespace TenTides.Tests.EditMode.FxCombat
             Assert.GreaterOrEqual(pool.LastMuzzlePetals, 6, "shotgun: nón rộng + ≥ 5 cánh");
             pool.SpawnMuzzleFx(Vector3.up, Vector3.forward, "ar", false, true, 4f);
             Assert.AreEqual(0, pool.LastMuzzlePetals, "giảm thanh/giấu lửa: không chớp");
+            Assert.AreEqual(0, FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle), "normal muzzle petals and sparks stay within guard limits");
         }
 
         [Test]

@@ -6,6 +6,7 @@ using TenTides.Core.Gadgets;
 using TenTides.Core.MapGen;
 using TenTides.Map;
 using TenTides.Net;
+using TenTides.WreckSmoke;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -399,7 +400,7 @@ namespace TenTides.DestructionView
                 p.position = new Vector3(slot.OriginUnity.x, slot.OriginUnity.y + slot.RiseSpeed * slot.Age, slot.OriginUnity.z);
                 p.velocity = Vector3.zero;
                 p.startSize = scale * DustQuadScale;
-                p.startColor = c;
+                p.startColor = SmokeLightFollow.Scale(c);
                 p.rotation = slot.Rot + slot.Age * 8f;
                 p.randomSeed = slot.Seed;
                 p.startLifetime = 1000f;

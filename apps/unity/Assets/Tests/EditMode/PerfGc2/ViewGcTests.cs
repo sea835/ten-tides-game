@@ -72,9 +72,9 @@ namespace TenTides.Tests.PerfGc2
 
         [TestCase("m416", false, false, false, 0)]
         [TestCase("awm", false, false, true, 0)]
-        [TestCase("m416", true, false, false, 8)]
-        // Đi/chạy: mỗi bước chân (≈ 3 lần/s) gọi FootSurface.Classify (Core/Character, ngoài vùng) cấp phát 1 lần: cho phép tối đa 1 lần/bước chân (~8 trong 90 khung).
-        [TestCase("m416", true, true, false, 8)]
+        [TestCase("m416", true, false, false, 0)]
+        // Đi/chạy: đã bỏ cấp phát trong FootSurface.Classify nên bước chân không còn cấp phát.
+        [TestCase("m416", true, true, false, 0)]
         public void SoldierAnimatorStep_ZeroAllocations(string weapon, bool moving, bool running, bool aimingCrouch, int allowed)
         {
             SoldierAnimator a = SpawnSoldier();
@@ -134,6 +134,50 @@ namespace TenTides.Tests.PerfGc2
             string sink = null;
             Assert.AreEqual(0, GcMeter.Total(() => { sink = VehicleWorld.OccupantOf(v, 1); }, 30, 5), "tra ghế 1 vẫn cấp phát");
             Assert.AreEqual("s1", sink);
+        }
+
+        [Test]
+        public void GetOccupant_BothVehicleAndAir_ZeroAllocations()
+        {
+            // PerfGc2.asmdef không tham chiếu TenTides.AirView (và .asmdef ngoài vùng sửa), nên gọi AirUtils.GetOccupant qua delegate tĩnh (0 cấp phát khi gọi).
+            Type airUtilsType = Type.GetType("TenTides.AirView.AirUtils, TenTides.AirView");
+            Assert.IsNotNull(airUtilsType, "không tìm thấy TenTides.AirView.AirUtils");
+            MethodInfo airMethod = airUtilsType.GetMethod("GetOccupant", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(VehicleState), typeof(int) }, null);
+            Assert.IsNotNull(airMethod, "không tìm thấy AirUtils.GetOccupant");
+            var airGetOccupant = (Func<VehicleState, int, string>)Delegate.CreateDelegate(typeof(Func<VehicleState, int, string>), airMethod);
+
+            var v = new VehicleState { kind = "jeep", driver = "d0" };
+            for (int seat = 1; seat <= 5; seat++)
+            {
+                v.seats.Add(seat.ToString(), "s" + seat);
+            }
+
+            // Một lần gọi khởi động cho static ctor và JIT; đồng thời kiểm đúng hành vi các biên.
+            for (int seat = 1; seat <= 5; seat++)
+            {
+                Assert.AreEqual("s" + seat, VehicleUtils.GetOccupant(v, seat));
+                Assert.AreEqual("s" + seat, airGetOccupant(v, seat));
+            }
+            Assert.AreEqual("d0", VehicleUtils.GetOccupant(v, 0));
+            Assert.AreEqual("d0", airGetOccupant(v, 0));
+            Assert.AreEqual("", VehicleUtils.GetOccupant(v, -1));
+            Assert.AreEqual("", airGetOccupant(v, -1));
+            Assert.AreEqual("", VehicleUtils.GetOccupant(v, 32));
+            Assert.AreEqual("", airGetOccupant(v, 32));
+            Assert.AreEqual("", VehicleUtils.GetOccupant(null, 1));
+            Assert.AreEqual("", airGetOccupant(null, 1));
+
+            string sink = null;
+            // GC.GetAllocatedBytesForCurrentThread() luôn trả 0 trên Mono của Unity: đo bằng Recorder "GC.Alloc" (GcMeter).
+            Assert.AreEqual(0, GcMeter.Total(() =>
+            {
+                for (int seat = 1; seat <= 5; seat++) sink = VehicleUtils.GetOccupant(v, seat);
+            }, frames: 60, warm: 5), "VehicleUtils.GetOccupant cấp phát trên Profiler Recorder");
+            Assert.AreEqual(0, GcMeter.Total(() =>
+            {
+                for (int seat = 1; seat <= 5; seat++) sink = airGetOccupant(v, seat);
+            }, frames: 60, warm: 5), "AirUtils.GetOccupant cấp phát trên Profiler Recorder");
+            Assert.AreEqual("s5", sink);
         }
 
         // ------------------------------------------------------------------ WeaponController

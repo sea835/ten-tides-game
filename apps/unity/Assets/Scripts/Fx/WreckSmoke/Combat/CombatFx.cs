@@ -1,3 +1,4 @@
+using TenTides.FxGuards;
 using UnityEngine;
 
 namespace TenTides.WreckSmoke
@@ -379,6 +380,7 @@ namespace TenTides.WreckSmoke
 
             // 5. Tia lửa + mảnh văng có trọng lực.
             int nSp = ExplosionProfile.Scaled(p.Sparks, density);
+            ParticleSystemRenderer sparksRenderer = _sparks.GetComponent<ParticleSystemRenderer>();
             for (int i = 0; i < nSp; i++)
             {
                 Vector3 d = InSphere();
@@ -388,7 +390,7 @@ namespace TenTides.WreckSmoke
                 _ep.startSize = R(0.03f, 0.07f);
                 _ep.startLifetime = R(0.35f, 1.1f);
                 _ep.startColor = Color.white;
-                _sparks.Emit(_ep, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_sparks, sparksRenderer, _ep)) _sparks.Emit(_ep, 1);
             }
 
             LastSparks = nSp;
@@ -443,6 +445,7 @@ namespace TenTides.WreckSmoke
             }
 
             int ns = ExplosionProfile.Scaled(20, density);
+            ParticleSystemRenderer sparksRenderer = _sparks.GetComponent<ParticleSystemRenderer>();
             for (int i = 0; i < ns; i++)
             {
                 Vector3 d = InSphere();
@@ -451,7 +454,7 @@ namespace TenTides.WreckSmoke
                 _ep.startSize = R(0.02f, 0.04f);
                 _ep.startLifetime = R(0.15f, 0.35f);
                 _ep.startColor = Color.white;
-                _sparks.Emit(_ep, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_sparks, sparksRenderer, _ep)) _sparks.Emit(_ep, 1);
             }
 
             SpawnLight(c + Vector3.up, 120f, 26f, 0.22f, white: true);
@@ -528,12 +531,13 @@ namespace TenTides.WreckSmoke
 
             if (R() < 0.35f * b)
             {
+                ParticleSystemRenderer embersRenderer = _embers.GetComponent<ParticleSystemRenderer>();
                 _ep.position = origin + new Vector3(R(-0.3f, 0.3f), 0.3f, R(-0.3f, 0.3f));
                 _ep.velocity = new Vector3(R(-1f, 1f) + wind.x * 0.5f, R(2.5f, 5f), R(-1f, 1f) + wind.y * 0.5f);
                 _ep.startSize = R(0.025f, 0.05f);
                 _ep.startLifetime = R(1f, 2f);
                 _ep.startColor = Color.white;
-                _embers.Emit(_ep, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_embers, embersRenderer, _ep)) _embers.Emit(_ep, 1);
             }
         }
 

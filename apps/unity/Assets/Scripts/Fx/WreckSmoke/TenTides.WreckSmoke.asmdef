@@ -1,7 +1,9 @@
 {
     "name": "TenTides.WreckSmoke",
     "rootNamespace": "TenTides.WreckSmoke",
-    "references": [],
+    "references": [
+        "TenTides.FxGuards"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using TenTides.AirView;
 using TenTides.Core.Air;
@@ -279,6 +280,76 @@ namespace TenTides.Tests.EditMode.Vehicles
                 }
             }
             uniqueBatches = batches.Count;
+        }
+
+        private static T GetPrivateField<T>(object target, string fieldName)
+        {
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, $"Không tìm thấy field {fieldName}");
+            return (T)field.GetValue(target);
+        }
+
+        [Test]
+        public void VehicleModelBuilder_PrewarmTwice_DoesNotCreateMoreAssets_AndReusesMaterials()
+        {
+            var owned = GetPrivateField<List<Object>>(_vehicleBuilder, "_ownedAssets");
+            Assert.AreEqual(0, owned.Count);
+
+            _vehicleBuilder.Prewarm();
+            int afterFirst = owned.Count;
+            Assert.Greater(afterFirst, 0, "Prewarm phải sinh atlas vật liệu xe");
+
+            Material groundMat = GetPrivateField<Material>(_vehicleBuilder, "_groundMat");
+            Material navalMat = GetPrivateField<Material>(_vehicleBuilder, "_navalMat");
+            Material glassMat = GetPrivateField<Material>(_vehicleBuilder, "_glassMat");
+            Assert.IsNotNull(groundMat);
+            Assert.IsNotNull(navalMat);
+            Assert.IsNotNull(glassMat);
+            Texture groundTex = groundMat.GetTexture("_BaseMap");
+            Assert.IsNotNull(groundTex);
+
+            _vehicleBuilder.Prewarm();
+            Assert.AreEqual(afterFirst, owned.Count, "Gọi Prewarm lần hai không được tạo thêm asset");
+            Assert.AreSame(groundMat, GetPrivateField<Material>(_vehicleBuilder, "_groundMat"));
+            Assert.AreSame(groundTex, GetPrivateField<Material>(_vehicleBuilder, "_groundMat").GetTexture("_BaseMap"));
+
+            VehicleVisualRefs tank = _vehicleBuilder.Build("prewarm_t1", "tank", "blue", wreck: false);
+            TrackRoot(tank.Root);
+            Assert.AreSame(groundMat, tank.BodyRenderers[0].sharedMaterial, "Xe đầu tiên sau Prewarm phải dùng lại đúng material");
+            Assert.AreSame(groundTex, tank.BodyRenderers[0].sharedMaterial.GetTexture("_BaseMap"));
+
+            VehicleVisualRefs jeep = _vehicleBuilder.Build("prewarm_j1", "jeep", "blue", wreck: false);
+            TrackRoot(jeep.Root);
+            Assert.AreSame(glassMat, jeep.GlassRenderers[0].sharedMaterial);
+        }
+
+        [Test]
+        public void AirModelBuilder_PrewarmTwice_DoesNotCreateMoreAssets_AndReusesMaterials()
+        {
+            var owned = GetPrivateField<List<Object>>(_airBuilder, "_ownedAssets");
+            Assert.AreEqual(0, owned.Count);
+
+            _airBuilder.Prewarm();
+            int afterFirst = owned.Count;
+            Assert.Greater(afterFirst, 0, "Prewarm phải sinh atlas vật liệu máy bay");
+
+            Material bodyMat = GetPrivateField<Material>(_airBuilder, "_bodyMat");
+            Material glassMat = GetPrivateField<Material>(_airBuilder, "_glassMat");
+            Assert.IsNotNull(bodyMat);
+            Assert.IsNotNull(glassMat);
+            Texture bodyTex = bodyMat.GetTexture("_BaseMap");
+            Assert.IsNotNull(bodyTex);
+
+            _airBuilder.Prewarm();
+            Assert.AreEqual(afterFirst, owned.Count, "Gọi Prewarm lần hai không được tạo thêm asset");
+            Assert.AreSame(bodyMat, GetPrivateField<Material>(_airBuilder, "_bodyMat"));
+            Assert.AreSame(bodyTex, GetPrivateField<Material>(_airBuilder, "_bodyMat").GetTexture("_BaseMap"));
+
+            AirVisualRefs heli = _airBuilder.BuildHeli("prewarm_h1", "blue", wreck: false);
+            TrackRoot(heli.Root);
+            Assert.AreSame(bodyMat, heli.BodyRenderers[0].sharedMaterial, "Trực thăng đầu tiên sau Prewarm phải dùng lại đúng material");
+            Assert.AreSame(bodyTex, heli.BodyRenderers[0].sharedMaterial.GetTexture("_BaseMap"));
+            Assert.AreSame(glassMat, heli.GlassRenderers[0].sharedMaterial);
         }
     }
 }

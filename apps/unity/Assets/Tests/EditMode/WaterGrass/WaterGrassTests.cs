@@ -398,6 +398,7 @@ namespace TenTides.Tests.WaterGrass
             Assert.That(Define(GrassShader, "TT_GRASS_BEND_WIND"), Is.EqualTo(GrassLook.BendWind));
             Assert.That(Define(GrassShader, "TT_GRASS_BEND_MAX"), Is.EqualTo(GrassLook.BendMax));
             Assert.That(Define(GrassShader, "TT_GRASS_GROUND_ROOT"), Is.EqualTo(GrassLook.GroundAtRoot));
+            Assert.That(Define(GrassShader, "TT_GRASS_KEEP_GAIN"), Is.EqualTo(GrassLook.KeepGain));
             Mesh m = GrassField.CreateClumpMesh(3);
             try
             {
@@ -450,6 +451,61 @@ namespace TenTides.Tests.WaterGrass
             {
                 foreach (UnityEngine.Object o in made) if (o != null) UnityEngine.Object.DestroyImmediate(o);
             }
+        }
+
+        [Test]
+        public void Grass_KeepClump_ClustersIntoPatchesAndRespectsMaskDensity()
+        {
+            const int N = 120;
+            const float Step = 0.3f;
+            var grid6 = new bool[N, N];
+            int kept0 = 0, kept6 = 0, kept9 = 0;
+
+            for (int gz = 0; gz < N; gz++)
+            {
+                for (int gx = 0; gx < N; gx++)
+                {
+                    float x = gx * Step;
+                    float z = gz * Step;
+                    uint id = (uint)(gz * N + gx);
+                    if (GrassLook.KeepClump(id, x, z, 0f)) kept0++;
+                    bool k6 = GrassLook.KeepClump(id, x, z, 0.6f);
+                    grid6[gz, gx] = k6;
+                    if (k6) kept6++;
+                    if (GrassLook.KeepClump(id, x, z, 0.9f)) kept9++;
+                }
+            }
+
+            int total = N * N;
+            float rate6 = (float)kept6 / total;
+            float rate9 = (float)kept9 / total;
+
+            int same = 0, pairs = 0;
+            for (int gz = 0; gz < N; gz++)
+            {
+                for (int gx = 0; gx < N; gx++)
+                {
+                    if (gx + 1 < N) { pairs++; if (grid6[gz, gx] == grid6[gz, gx + 1]) same++; }
+                    if (gz + 1 < N) { pairs++; if (grid6[gz, gx] == grid6[gz + 1, gx]) same++; }
+                }
+            }
+            float sameProb = (float)same / pairs;
+
+            Assert.AreEqual(0, kept0, "mask 0 phải bỏ toàn bộ khóm");
+            Assert.That(rate9, Is.GreaterThanOrEqualTo(0.9f), "mask 0,9 phải giữ gần kín");
+            Assert.That(rate6, Is.InRange(0.6f, 0.85f), $"mask 0,6 giữ {rate6:P1}");
+            Assert.That(sameProb, Is.GreaterThanOrEqualTo(0.75f), $"khóm giữ/bỏ phải tụ mảng trên lưới 0,3 m (cùng trạng thái {sameProb:P1})");
+        }
+
+        [Test]
+        public void Grass_ShaderContainsPatchKeepFarWidenAndRingInvertDither()
+        {
+            string src = File.ReadAllText(GrassShader);
+            StringAssert.Contains("#define TT_GRASS_KEEP_GAIN", src);
+            StringAssert.Contains("TT_GrassNoise(xz / 2.5 + float2(7.1, 3.3))", src);
+            StringAssert.Contains("mask.r * TT_GRASS_KEEP_GAIN", src);
+            StringAssert.Contains("halfW *= lerp(1.0, lerp(1.6, 1.0, wide), smoothstep(12.0, 50.0, dist))", src);
+            StringAssert.Contains("_RingFade.x > 0.0 ? (1.0 - ign) : ign", src);
         }
     }
 }

@@ -243,6 +243,11 @@ Kế hoạch chi tiết tiếp theo (K5, Kiro Opus): docs/NEXT-PLAN.md — U9, U
 | 4 | U7 | P6.2 chốt parity, thử web + Unity cùng phòng | Kiro sonnet-5.5 | Unity |
 | 4 | U8 | Voice chat (VoiceChat.tsx, tin `voiceSignal`/`voiceTalk`) bằng gói com.unity.webrtc (miễn phí của Unity) — hỏi chủ dự án trước khi thêm gói | Kiro sonnet-5.5 | Unity |
 
+Tiến độ sau 2b (cập nhật 18/12/2026): wave C–M đã commit (lịch sử chi tiết + hàng đợi: `docs/NEXT-PLAN.md` §E). 14–18/12: sửa sọc đen màn hình
+(`492c9ec`), khói thật CC0 (`c33a83b`), nâng cấp sương + GC bước chân (gộp, chờ commit). Còn lại để coi là "migrate xong": hàng §E-4 (khựng đầu trận,
+ring buffer trong build, thân góc 3/tay theo phe, nghe-đo âm, theme UI còn thiếu, PSO `-recordpso`), trận thật đủ thời tiết, CI có secrets, build Mac ký.
+Từ 18/12: mã do agy/Gemini viết (`AGY_REPO` worktree), haiku chạy Unity/test/đo, Claude viết đề bài + duyệt.
+
 Cần chủ dự án: thử tay lái xe/bay/tàu và nghe sấm bằng tai nghe (P3.11, P3.9); BLENDSWAP_KEY trong env cho 8 súng còn thiếu GLB;
 secrets UNITY_* trên GitHub cho CI; máy Windows để đo; quyết định ngừng bản web (P6.2).
 

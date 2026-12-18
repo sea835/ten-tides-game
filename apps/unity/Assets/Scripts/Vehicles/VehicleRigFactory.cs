@@ -22,6 +22,13 @@ namespace TenTides.VehiclesView
         public Material TreadMaterial => _treadMat;
         public float TreadTile => _gear != null ? _gear.TileLength : 0.68f;
 
+        // Dựng sẵn lưới bộ chạy, thân xe tăng và texture xích trong lúc màn tải còn hiện, tránh khung ~19 MB đầu trận.
+        public void Prewarm()
+        {
+            if (_disposed) return;
+            EnsureTankAssets();
+        }
+
         /// <summary>Tạo rig cho xe vừa dựng. Thuyền và ụ súng chỉ có phần khói/lửa hư hại (không treo, không xích).</summary>
         public VehicleRig Create(VehicleVisualRefs refs, string id)
         {

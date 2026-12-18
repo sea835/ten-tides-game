@@ -125,6 +125,8 @@ namespace TenTides.Voice
             _panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _panel.match = 0.5f;
             _panel.sortingOrder = SortingOrder;
+            // PanelSettings tạo bằng mã không có theme nên cần gắn theme mặc định (assembly không tham chiếu TenTides.UI.Frame).
+            _panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
             var go = new GameObject("VoiceSettingsUI");
             go.SetActive(false);
             go.transform.SetParent(transform, false);
@@ -132,6 +134,8 @@ namespace TenTides.Voice
             _doc.panelSettings = _panel;
             _doc.visualTreeAsset = tree;
             go.SetActive(true);
+            // Gốc UIDocument (sortingOrder 70 > HUD 50) mặc định PickingMode.Position phủ toàn màn hình nên sẽ nuốt hết chuột của HUD (như menu mua) kể cả khi bảng đóng.
+            if (_doc.rootVisualElement != null) _doc.rootVisualElement.pickingMode = PickingMode.Ignore;
             BindRoot(_doc.rootVisualElement);
             if (Application.isPlaying) _doc.rootVisualElement.style.unityFontDefinition = new StyleFontDefinition(VoiceIcons.UiFont);
             _root.style.display = DisplayStyle.None;

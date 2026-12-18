@@ -587,6 +587,13 @@ namespace TenTides.VehiclesView
             }
         }
 
+        // Dựng sẵn atlas vật liệu xe trong lúc màn tải còn hiện, tránh khung ~19 MB đầu trận khi spawn xe đầu tiên.
+        public void Prewarm()
+        {
+            if (_disposed) return;
+            EnsureMaterials();
+        }
+
         private void EnsureMaterials()
         {
             if (_materialsReady) return;

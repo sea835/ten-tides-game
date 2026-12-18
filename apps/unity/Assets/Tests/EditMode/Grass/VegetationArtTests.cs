@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using TenTides.Map;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TenTides.Tests.EditMode.Grass
 {
@@ -21,6 +23,25 @@ namespace TenTides.Tests.EditMode.Grass
             Assert.IsNotNull(art.leafNormal);
             Assert.IsNotNull(art.palmFrond);
             Assert.IsNotNull(art.tallGrassAtlas);
+        }
+
+        // Vật opaque (cây, cỏ) không có pass DepthOnly/DepthNormals thì không vào _CameraDepthTexture: sương tô bầu trời lên tán (fog-depth).
+        [TestCase("TenTides/Vegetation/Instanced")]
+        [TestCase("TenTides/Grass/Blades")]
+        public void OpaqueVegetationShader_HasDepthOnlyAndDepthNormalsPasses(string shaderName)
+        {
+            Shader shader = Shader.Find(shaderName);
+            Assert.IsNotNull(shader, $"Thiếu shader {shaderName}");
+            var lightModes = new List<string>();
+            for (int i = 0; i < shader.passCount; i++)
+            {
+                lightModes.Add(shader.FindPassTagValue(i, new ShaderTagId("LightMode")).name);
+            }
+            // Unity đổi tag LightMode thành chữ hoa ở một số pass (SHADOWCASTER), nên so không phân biệt hoa thường.
+            Assert.IsTrue(lightModes.Exists(m => string.Equals(m, "DepthOnly", System.StringComparison.OrdinalIgnoreCase)),
+                $"{shaderName} thiếu pass DepthOnly (có: {string.Join(", ", lightModes)})");
+            Assert.IsTrue(lightModes.Exists(m => string.Equals(m, "DepthNormals", System.StringComparison.OrdinalIgnoreCase)),
+                $"{shaderName} thiếu pass DepthNormals (có: {string.Join(", ", lightModes)})");
         }
 
         [Test]

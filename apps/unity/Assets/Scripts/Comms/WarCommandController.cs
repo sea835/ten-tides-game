@@ -311,6 +311,8 @@ namespace TenTides.CommsView
             _runtimePanel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _runtimePanel.match = 0.5f;
             _runtimePanel.sortingOrder = 60;
+            // PanelSettings tạo bằng mã không có theme nên cần gắn theme mặc định (assembly không tham chiếu TenTides.UI.Frame).
+            _runtimePanel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("TenTidesTheme");
 
             _uiObject = new GameObject("WarCommandUI");
             _uiObject.SetActive(false);
@@ -319,6 +321,8 @@ namespace TenTides.CommsView
             _uiDoc.panelSettings = _runtimePanel;
             _uiDoc.visualTreeAsset = tree;
             _uiObject.SetActive(true);
+            // Gốc UIDocument (sortingOrder 60 > HUD 50) mặc định PickingMode.Position phủ toàn màn hình nên sẽ nuốt hết chuột của HUD (như menu mua) kể cả khi bảng đóng.
+            if (_uiDoc.rootVisualElement != null) _uiDoc.rootVisualElement.pickingMode = PickingMode.Ignore;
             BindRoot(_uiDoc.rootVisualElement);
         }
 

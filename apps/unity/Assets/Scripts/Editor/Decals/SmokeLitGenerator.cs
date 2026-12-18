@@ -7,8 +7,7 @@ using UnityEngine.Rendering;
 namespace TenTides.FxEditor
 {
     /// <summary>
-    /// Sinh khói lit cho phá huỷ: flipbook 4×4 cụm khói cuộn (1024²) + normal map dựng từ mật độ (mép cụm nghiêng ra
-    /// ngoài nên ngược sáng vẫn có viền sáng, không phải tấm phẳng), vật liệu URP Particles/Lit (soft particles,
+    /// Sinh khói lit cho phá huỷ: flipbook 4×4 (1024²) cắt từ 16 khung khói CC0 Unity Labs Cloud01 + normal map dựng từ alpha, vật liệu URP Particles/Lit (soft particles,
     /// flipbook blending, nhận bóng) và DestructionFxLibrary trong Resources. Cũng chuyển Mat_Fx_Smoke/Mat_Fx_Dust
     /// (khói súng, xe, trực thăng) sang Particles/Lit qua FxAssetGenerator.
     /// </summary>
@@ -25,7 +24,7 @@ namespace TenTides.FxEditor
         public const string MatPath = "Assets/Materials/Fx/Resources/" + ResourceName + ".mat";
         public const string SmokeMatPath = "Assets/Materials/Fx/Mat_Fx_Smoke.mat";
         public const string DustMatPath = "Assets/Materials/Fx/Mat_Fx_Dust.mat";
-        /// <summary>Ô flipbook 4×4; mép mỗi ô luôn trong suốt (xem <see cref="EdgeFadeStart"/>).</summary>
+        /// <summary>Ô flipbook 4×4 (16 khung nguồn, mỗi khung đã có mép trong suốt).</summary>
         public const int GridCells = Grid;
         public const int AtlasSize = Size;
         /// <summary>
@@ -171,11 +170,10 @@ namespace TenTides.FxEditor
             mat.EnableKeyword("_FLIPBOOKBLENDING_ON");
         }
 
-        /// <summary>Vòng tròn (theo bán kính chuẩn hoá của ô) bắt đầu và hết tắt alpha: ngoài <see cref="EdgeFadeEnd"/> alpha = 0.</summary>
-        public const float EdgeFadeStart = 0.45f;
-        public const float EdgeFadeEnd = 0.92f;
+        /// <summary>Thư mục 16 khung khói nguồn (CC0, Unity Labs Cloud01 đã cắt và làm phẳng), commit trong repo.</summary>
+        public const string SourceDir = "Assets/Textures/Fx/SmokeSource";
 
-        /// <summary>Sinh atlas 1024² (RGBA) + normal map; mỗi ô là một biến thể khói khác nhau.</summary>
+        /// <summary>Sinh atlas 1024² (RGBA) + normal map từ 16 khung nguồn; khung f nằm ở ô f (cùng thứ tự flipbook).</summary>
         public static void PaintAtlas(out Color32[] basePx, out Color32[] normalPx) => Paint(out basePx, out normalPx);
 
         private static void Paint(out Color32[] basePx, out Color32[] normalPx)
@@ -183,47 +181,13 @@ namespace TenTides.FxEditor
             int cell = Size / Grid;
             basePx = new Color32[Size * Size];
             normalPx = new Color32[Size * Size];
-            var dens = new float[cell * cell];
+            var fin = new float[cell * cell];
             for (int frame = 0; frame < Grid * Grid; frame++)
             {
-                var rng = new System.Random(500 + frame);
-                // Cụm khói: 7–10 khối cầu mềm chồng nhau, nở dần qua các khung (khung sau lệch nhẹ).
-                int blobs = 7 + rng.Next(4);
-                var bx = new float[blobs]; var by = new float[blobs]; var br = new float[blobs];
-                for (int b = 0; b < blobs; b++)
-                {
-                    float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-                    float d = (float)rng.NextDouble() * 0.38f;
-                    bx[b] = Mathf.Cos(a) * d;
-                    by[b] = Mathf.Sin(a) * d * 0.85f;
-                    br[b] = 0.22f + (float)rng.NextDouble() * 0.2f;
-                }
-                float ph = frame * 0.61f;
-                for (int y = 0; y < cell; y++)
-                {
-                    for (int x = 0; x < cell; x++)
-                    {
-                        float u = (x + 0.5f) / cell * 2f - 1f;
-                        float v = (y + 0.5f) / cell * 2f - 1f;
-                        float d = 0f;
-                        for (int b = 0; b < blobs; b++)
-                        {
-                            float dx = (u - bx[b]) / br[b], dy = (v - by[b]) / br[b];
-                            float q = dx * dx + dy * dy;
-                            if (q < 4f) d += Mathf.Exp(-q * 1.6f);
-                        }
-                        float n = Fbm(u * 3.2f + ph, v * 3.2f - ph * 0.7f, frame) * 0.65f + Fbm(u * 9f - ph, v * 9f, frame + 50) * 0.35f;
-                        // Nhiễu ăn mòn mép cụm (không còn hình tròn): mật độ trừ đi phần nhiễu thấp, rồi nhân nhiễu mịn.
-                        float erode = Fbm(u * 5.5f - ph * 0.5f, v * 5.5f + ph, frame + 90);
-                        d = Mathf.Max(0f, d * (0.5f + 0.8f * n) - (1f - erode) * 0.75f) * 1.0f;
-                        float r = Mathf.Sqrt(u * u + v * v);
-                        // Lõi dày ở giữa (nhiễu nhiều tầng làm lõi lệch/không tròn) để tâm luôn đặc.
-                        d += Mathf.Exp(-r * r * 6f) * (0.35f + 0.6f * n);
-                        // Tắt dần mượt về 0 trước mép ô: không còn mép cứng, và flipbook không rò sang ô bên.
-                        d *= 1f - Smooth(EdgeFadeStart, EdgeFadeEnd, r);
-                        dens[y * cell + x] = d;
-                    }
-                }
+                Color32[] src = LoadSource(frame, cell);
+                for (int i = 0; i < fin.Length; i++) fin[i] = src[i].a / 255f;
+                Color32[] rgb = DilateRgb(src, fin, cell);
+                Soften(fin, cell);
                 // Hàng flipbook: khung 0 ở trên cùng bên trái (thứ tự TextureSheetAnimation).
                 int gx = frame % Grid;
                 int gy = Grid - 1 - frame / Grid;
@@ -231,17 +195,21 @@ namespace TenTides.FxEditor
                 {
                     for (int x = 0; x < cell; x++)
                     {
-                        float d = dens[y * cell + x];
-                        float a = 1f - Mathf.Exp(-1.15f * d); // bão hoà mềm: alpha tăng dần theo mật độ, không có "bậc" ở rìa
-                        float shade = Mathf.Lerp(0.82f, 1f, Mathf.Clamp01(d * 0.9f)); // lõi dày hơi sáng (tán xạ), mép mỏng xám
-                        int o = (gy * cell + y) * Size + gx * cell + x;
-                        byte c = (byte)Mathf.Clamp(Mathf.RoundToInt(shade * 255f), 0, 255);
-                        basePx[o] = new Color32(c, c, c, (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f), 0, 255));
-
-                        float hl = H(dens, cell, x - 2, y), hr = H(dens, cell, x + 2, y);
-                        float hd = H(dens, cell, x, y - 2), hu = H(dens, cell, x, y + 2);
-                        var nrm = new Vector3((hl - hr) * 2.2f, (hd - hu) * 2.2f, 1f).normalized;
-                        normalPx[o] = new Color32(
+                        Color32 c = rgb[y * cell + x];
+                        c.a = (byte)Mathf.RoundToInt(fin[y * cell + x] * 255f);
+                        basePx[(gy * cell + y) * Size + gx * cell + x] = c;
+                    }
+                }
+                // Pháp tuyến theo alpha (theo hình khói), để sáng/tối đi theo hình.
+                for (int y = 0; y < cell; y++)
+                {
+                    for (int x = 0; x < cell; x++)
+                    {
+                        float hl = H(fin, cell, x - 2, y), hr = H(fin, cell, x + 2, y);
+                        float hd = H(fin, cell, x, y - 2), hu = H(fin, cell, x, y + 2);
+                        // Hệ số 0,6 (trước 2,2): viền nghiêng mạnh tạo vệt sáng/tối thẳng khi ngược sáng.
+                        var nrm = new Vector3((hl - hr) * 0.6f, (hd - hu) * 0.6f, 1f).normalized;
+                        normalPx[(gy * cell + y) * Size + gx * cell + x] = new Color32(
                             (byte)Mathf.RoundToInt((nrm.x * 0.5f + 0.5f) * 255f),
                             (byte)Mathf.RoundToInt((nrm.y * 0.5f + 0.5f) * 255f),
                             (byte)Mathf.RoundToInt((nrm.z * 0.5f + 0.5f) * 255f), 255);
@@ -250,11 +218,88 @@ namespace TenTides.FxEditor
             }
         }
 
+        private static Color32[] LoadSource(int frame, int cell)
+        {
+            string full = Path.GetFullPath(Path.Combine(Application.dataPath, "..", SourceDir, $"smoke_cloud01_{frame:00}.png"));
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
+            if (!tex.LoadImage(File.ReadAllBytes(full)) || tex.width != cell || tex.height != cell)
+                throw new System.InvalidOperationException($"[SmokeLit] khung nguồn sai: {full} (cần {cell}²)");
+            Color32[] px = tex.GetPixels32();
+            Object.DestroyImmediate(tex);
+            return px;
+        }
+
+        /// <summary>
+        /// Viền mờ và lõi loãng: hộp 17 px hai lượt, nhân 0,68 (lõi vẫn đặc, mép mỏng dần), cắt đuôi dưới 0,03 để mép ngoài bằng 0 đúng.
+        /// </summary>
+        private static void Soften(float[] a, int n)
+        {
+            const float Gain = 0.68f, Floor = 0.03f;
+            float[] b = Blur2(a, n);
+            for (int i = 0; i < a.Length; i++) a[i] = Mathf.Clamp01((Gain * b[i] - Floor) / (1f - Floor));
+        }
+
+        /// <summary>
+        /// RGB dưới alpha 0 của nguồn là 0 (đen) hoặc 240 tuỳ khung; lọc kéo màu đó vào viền. Texel đặc (alpha ≥ 0,5) giữ màu
+        /// gốc; còn lại lấy màu trung bình theo alpha lan từ vùng đặc, không có thì về nền trắng 240.
+        /// </summary>
+        private static Color32[] DilateRgb(Color32[] src, float[] a, int n)
+        {
+            const float Eps = 0.02f, White = 240f / 255f;
+            float[] den = Blur2(a, n);
+            float[] nr = Blur2(Weighted(src, a, c => c.r), n);
+            float[] ng = Blur2(Weighted(src, a, c => c.g), n);
+            float[] nb = Blur2(Weighted(src, a, c => c.b), n);
+            var outC = new Color32[src.Length];
+            for (int i = 0; i < src.Length; i++)
+            {
+                if (a[i] >= 0.5f) { outC[i] = src[i]; continue; }
+                float d = den[i] + Eps;
+                outC[i] = new Color32(To8((nr[i] + Eps * White) / d), To8((ng[i] + Eps * White) / d), To8((nb[i] + Eps * White) / d), 255);
+            }
+            return outC;
+        }
+
+        private static float[] Weighted(Color32[] src, float[] a, System.Func<Color32, byte> channel)
+        {
+            var p = new float[src.Length];
+            for (int i = 0; i < p.Length; i++) p[i] = channel(src[i]) / 255f * a[i];
+            return p;
+        }
+
+        private static float[] Blur2(float[] x, int n)
+        {
+            const int R = 8;
+            var tmp = new float[x.Length];
+            var dst = new float[x.Length];
+            BoxBlur(x, tmp, n, R, horizontal: true);
+            BoxBlur(tmp, dst, n, R, horizontal: false);
+            return dst;
+        }
+
+        private static byte To8(float v) => (byte)Mathf.Clamp(Mathf.RoundToInt(v * 255f), 0, 255);
+
+        private static void BoxBlur(float[] src, float[] dst, int n, int r, bool horizontal)
+        {
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float sum = 0f;
+                    for (int k = -r; k <= r; k++)
+                    {
+                        int sx = horizontal ? x + k : x, sy = horizontal ? y : y + k;
+                        if (sx >= 0 && sx < n && sy >= 0 && sy < n) sum += src[sy * n + sx];
+                    }
+                    dst[y * n + x] = sum / (2 * r + 1);
+                }
+        }
+
+        // Độ cao tuyến tính theo alpha: sqrt(alpha) có độ dốc vô hạn ở mép, làm viền sáng/tối thành vệt thẳng khi ngược sáng.
         private static float H(float[] d, int n, int x, int y)
         {
             x = Mathf.Clamp(x, 0, n - 1);
             y = Mathf.Clamp(y, 0, n - 1);
-            return Mathf.Sqrt(Mathf.Max(0f, d[y * n + x]));
+            return Mathf.Max(0f, d[y * n + x]);
         }
 
         private static void Write(string full, Color32[] px)
@@ -278,46 +323,6 @@ namespace TenTides.FxEditor
             imp.maxTextureSize = Size;
             imp.textureCompression = TextureImporterCompression.CompressedHQ;
             imp.SaveAndReimport();
-        }
-
-        private static float Smooth(float e0, float e1, float x)
-        {
-            float t = Mathf.Clamp01((x - e0) / (e1 - e0));
-            return t * t * (3f - 2f * t);
-        }
-
-        private static float Hash(int x, int y, int s)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 374761393 + y * 668265263 + s * 1442695041);
-                h = (h ^ (h >> 13)) * 1274126177u;
-                h ^= h >> 16;
-                return (h & 0xffffff) / 16777216f;
-            }
-        }
-
-        private static float VNoise(float x, float y, int s)
-        {
-            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
-            float fx = x - ix, fy = y - iy;
-            fx = fx * fx * (3f - 2f * fx);
-            fy = fy * fy * (3f - 2f * fy);
-            return Mathf.Lerp(Mathf.Lerp(Hash(ix, iy, s), Hash(ix + 1, iy, s), fx), Mathf.Lerp(Hash(ix, iy + 1, s), Hash(ix + 1, iy + 1, s), fx), fy);
-        }
-
-        private static float Fbm(float x, float y, int s)
-        {
-            float sum = 0f, amp = 0.5f, norm = 0f;
-            for (int o = 0; o < 4; o++)
-            {
-                sum += VNoise(x, y, s + o * 97) * amp;
-                norm += amp;
-                x *= 2.1f;
-                y *= 2.1f;
-                amp *= 0.5f;
-            }
-            return sum / norm;
         }
     }
 }

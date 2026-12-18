@@ -9,6 +9,7 @@
         "TenTides.WreckSmoke",
         "TenTides.DestructionView",
         "TenTides.FxDiagnostics",
+        "TenTides.FxGuards",
         "TenTides.Weapons",
         "TenTides.Fx.Editor",
         "TenTides.VFX.Editor",

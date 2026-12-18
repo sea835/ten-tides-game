@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TenTides.Core.Combat;
 using TenTides.Core.MapGen;
+using TenTides.FxGuards;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -422,15 +423,21 @@ namespace TenTides.Map
 
         private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull, float minDist = 0f)
         {
-            for (int start = 0; start < all.Count; start += MaxPerCall)
+            var valid = new List<Matrix4x4>(all.Count);
+            foreach (Matrix4x4 matrix in all)
             {
-                int n = Mathf.Min(MaxPerCall, all.Count - start);
+                if (FxRenderGuard.IsValidVegetationMatrix(matrix, mesh.bounds.extents)) valid.Add(matrix);
+            }
+
+            for (int start = 0; start < valid.Count; start += MaxPerCall)
+            {
+                int n = Mathf.Min(MaxPerCall, valid.Count - start);
                 var arr = new Matrix4x4[n];
                 Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
                 Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
                 for (int i = 0; i < n; i++)
                 {
-                    Matrix4x4 m = all[start + i];
+                    Matrix4x4 m = valid[start + i];
                     arr[i] = m;
                     Vector3 p = m.GetColumn(3);
                     min = Vector3.Min(min, p);

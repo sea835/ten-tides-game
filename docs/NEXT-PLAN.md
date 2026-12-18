@@ -296,7 +296,57 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-11 ~18:20 (Kiro orchestrator; wave M gộp xong, CHƯA COMMIT — chờ Claude nghiệm thu; LUẬT CỨNG: chỉ orchestrator dùng opus, mọi agent thợ dùng sonnet/haiku)
+## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
+
+### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)
+Đã commit: wave M (`98faf1b`, `65891be`, chủ dự án), `492c9ec` sọc đen màn hình (luồng đỉnh hạt instanced lệch `DefaultParticleInstanceData`
+khi renderer Mesh — chỉ đặt vertex stream cho billboard; A/B trận thật cũ ≥ 8 lần/200 nổ → 0/144), `4e22a08` FX render guards (của chủ dự án),
+`c33a83b` khói thật (Unity Labs Cloud01 CC0, 16 khung, `Textures/Fx/SmokeSource/LICENSE.txt`) cho lựu đạn khói, bụi, sập nhà.
+Đã commit 18/12 (`adc2b45` sương, `9735939` GC, `2d4889d` tài liệu):
+- **Sương nâng cấp:** cây/cỏ có pass DepthOnly + DepthNormals (`TenTidesInstanced.shader`, `TenTidesGrass.shader`) — trước đó SSAO bật prepass nên cây
+  không có trong depth và sương theo độ cao phủ thành tấm phẳng lên cây; trời phủ sương khi thời tiết fog (`TT_SkyAmount`, cover 0 = y như cũ);
+  bờ sương trôi theo giờ server (`NetClient.TryEstimateServerTime`, nhiễu thế giới chu kỳ 128 ô, trung bình ≈ 1); nắng dịu −40 % / bóng −50 % khi sương
+  đầy (`AtmosphereFog.FogSunSoftening`); quầng mặt trời trong sương; lens flare tắt theo Fog. Test `FogUpgradeTests` + đột biến (4/4 bị bắt).
+  Chi phí GPU (player dev Mac, rừng dày Điện Biên, A/B trong một tiến trình): pass depth cây/cỏ +0,52 ms ở 1080p (720p chưa tách khỏi nhiễu);
+  shader sương mới +0,12–0,16 ms ở 1080p. Ảnh: `~/tt-work/fog/part3–5/`.
+- **GC:** `FootSurface.Classify` (mỗi bước chân) và `GetOccupant` xe/máy bay (mỗi khung) không còn cấp phát; test bước chân siết 8 → 0 (agy viết).
+- Cổng trên cây làm việc 18/12: EditMode 1848/1849 (hỏng duy nhất `FxRenderGuard_RejectsInvalidStretchEmissions_AndVegetationMatrices`: startColor là
+  Color32 nên NaN mất trước khi kiểm — test viết không thể đạt, chờ chủ dự án quyết), Core 588, ns2.1 OK, typecheck OK, pnpm 791/1 skip, chuỗi 1155 khoá.
+- **Theme UI (agy, gộp 18/12):** PanelSettings tạo bằng mã ở VoiceSettingsPanel, WarCommandController, PerfOverlay, PsoWarmup và nhánh dự phòng HudView
+  nay có theme; test `RuntimePanelSettings_InUiCode_AllGetATheme` quét mọi mã ngoài Editor, không còn ngoại lệ. EditMode 1848/1849 (hỏng như trên).
+- **Chưa commit (18/12 tối):** (1) không bấm mua được bằng chuột — gốc UIDocument của WarCommandController (sortingOrder 60) và
+  VoiceSettingsPanel (70) để pickingMode Position phủ cả màn hình trên HUD (50), nuốt chuột kể cả khi đóng → đặt `PickingMode.Ignore` cho gốc
+  (agy); test `RuntimePanelSettings_InUiCode_AllIgnoreRootPicking`. (2) AK lốm đốm gỉ/gỗ trên thân thép: UV của `gun_akm.glb`, `gun_p92.glb`,
+  `gun_att_x4.glb` ngược chiều V (glTFast đọc đúng spec, dữ liệu sai) → lật V, ghi UV float (`~/tt-work/akm/tool/flipv.mjs`); `soldier.glb` đúng,
+  không đổi. Test `GunGlbUvTests` (đột biến: file cũ trượt). EditMode 1850/1851 (hỏng như trên). Chưa thử trong trận thật.
+- Kiểm đồ hoạ 18/12 (`~/tt-work/gfx-audit/AUDIT.md`): 8/18 súng chưa có mô hình (m249, dp28, s686, s1897, kar98k, rpg7, igla, tow — khối thủ tục);
+  8 GLB còn lại chỉ màu phẳng gear:*; lính 16 xương, 0 clip, hoạt ảnh thủ tục, thân trên cứng. Nghiên cứu nguồn: `~/tt-work/gfx-research/RESEARCH.md`.
+- **Đo khựng đầu trận (18/12, bản Development Mono, vào trận bằng `-tt-smoke`, 2 map × 2 lần; số liệu `~/tt-work/perf-start/`):** 10 s đầu sau màn
+  tải có 2 đợt: ~0,4–1,1 s (19–48 MB GC trong 1–3 khung) và ~4,7 s (một khung ~1,2 s); mỗi đợt kéo 3–7 GC gen2. ~97 % byte nằm dưới
+  `UnitySynchronizationContext.ExecuteTasks` (continuation SDK Colyseus: áp state đầu + Instantiate lính) nhưng callstack Mono không giải được —
+  việc tiếp: đo bản IL2CPP có symbol hoặc đặt ProfilerMarker quanh `NetClient.HandleStateChange` (NetClient.cs:570) / OnAdd của RemotePlayers.
+  Nguồn phụ: SoldierAnimator.Awake ~0,5 MB, glyph HUD `FontAsset.UpdateGlyphAdjustmentRecords` 5,3 MB, SoldierAnimator.LateUpdate 1,3–2,9 MB.
+  Ổn định sau 20 s: ~10–12 KB/khung (IMGUI 4,5 KB — nghi overlay bản Development; AudioDirector 1,7; Vehicle/HeliController ~1 mỗi bên).
+  Harness đo ở worktree `~/tt-wt/perf-start` (chưa gộp, chỉ để đo).
+- **Trận thật 18/12 (bản Development, frontier, `~/tt-work/live-check/`):** AK cầm tay đúng (thép tối + gỗ). Sương ngày dày đều, không vệt cứng.
+  **Lỗi mới thấy: sương đêm sáng xám như ban ngày** — trời giờ phủ màu sương (`TT_SkyAmount`) mà `FogColor` đêm chỉ trung hoà sắc độ, cộng phơi
+  sáng đêm ×2,1 (`ExposureTarget`) → cả khung xám nhạt. **Đã sửa (chưa commit):** `AtmosphereFog.NightFogDim = 0.08` (màu sương × 1 − 0,92·Night·fog; 0,35 vẫn như
+  chạng vạng vì gamma) — cùng góc máy: trời 165 → 30 luma (đêm quang 35), địa hình 69 → 60, ngày không đổi; test so theo gamma (đột biến 1 và 0,35
+  trượt). Ảnh `~/tt-work/live-check/night_fog_compare.png`. Banding 8-bit nhẹ trên trời đêm khi kéo tương phản. Đêm tối hơn là gu — chủ dự án xem. Log: 18 dòng/trận "Missing vertex input:
+  texcoord4/texcoord/normal" (Metal, chưa rõ mesh nào), 0 exception. Chưa chụp: menu mua (không có cờ mở), cây trong sương, lựu đạn khói.
+- **Khựng đầu trận — nguồn tìm ra (marker, 3 lần × 2 map):** ~19 MB là khởi tạo lười một lần khi xe/máy bay đầu tiên spawn
+  (VehicleTextureAtlas.CreateAll ~5 MB, AirTextureAtlas.CreateAll ~4,3, VehicleRigFactory.EnsureTankAssets ~4); SDK decode chỉ ~2 MB.
+  **Đã sửa (agy, gộp, chưa commit):** `RoomMapLoader.Prewarming` (sự kiện tĩnh, gọi trước MapPrewarm khi màn tải còn hiện) → VehicleWorld/AirWorld
+  `Prewarm()`. EditMode 1856/1857. **Đo lại (2 map × 2 lần, cùng ngày, build cũ vs mới):** khung tệ nhất 10 s đầu sau màn tải 2,4–2,7 s → 37–150 ms;
+  gen2 5–6 → 2–4; khung GC lớn nhất 20–56 MB → ≤ 8 MB. Prewarm chạy lúc màn tải 1,2–2,6 s main thread (chưa đo màn tải có đứng hình không).
+  Còn lại ~8 MB ở frontier ~3 s: glyph UI Toolkit `FontAsset.UpdateGlyphAdjustmentRecords` 5 MB (làm nóng chữ HUD), dựng mesh xe 3 MB.
+  RoomMapLoader/GrassField 15–21 MB nằm TRƯỚC khi tắt màn tải. Dữ liệu `~/tt-work/perf-mark/after/`.
+- KHÔNG commit: `ProjectSettings.asset` (Editor tự ghi `organizationId: ngohai835`), `UnityConnectSettings.asset`, `Assets/_Recovery/`.
+Chưa kiểm: sương mới trong trận thật (mới chỉ ảnh dựng bằng harness), khói mới ở trận thật, `cfx_smoke.png` (khói nổ lớn) vẫn là art thủ tục cũ.
+Chờ chủ dự án: tầm nhìn sương (ngày 50 % ở ~40 m, 90 % ở ~95 m; đêm 30/70 m) giữ hay nới gấp đôi; test NaN ở trên.
+Công cụ: `agy_run.sh` nhận `AGY_REPO=<worktree trong ~/tt-wt/>` + `AGY_NO_COMMON=1` (mẫu `unity-common.md` đã cũ); worktree trong `/private/tmp` mất khi khởi động lại.
+
+### E (cũ). Trạng thái bàn giao — 2026-12-11 ~18:20 (Kiro orchestrator; wave M gộp xong, CHƯA COMMIT — chờ Claude nghiệm thu; LUẬT CỨNG: chỉ orchestrator dùng opus, mọi agent thợ dùng sonnet/haiku)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -512,7 +562,7 @@ vis-soldier, perf-gfx. Gộp bằng `merge_wt.sh`, không xung đột. Worktree 
   `WeaponController.Update` 2,3 KB, `SoldierAnimator.LateUpdate` 1,4 KB; 6 s sau nạp map (gồm đổi cài đặt): 6 khung > 50 ms, tệ nhất 545 ms. Console 0 lỗi.
   Ảnh: `~/tt-work/orch/wave-l/live_storm_night.png`, `probe/before_*.png`, `probe/after_*.png`, `vis-fx-combat/live_after_*.png`, `vis-soldier/live_soldier_*.png`. CHƯA ai NGHE.
 
-### E-2k. Wave M — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator opus, 11/12 ~16:35–18:20)
+### E-2k. Wave M — đã commit `98faf1b` (+ `65891be`, chủ dự án tự commit) (Kiro orchestrator opus, 11/12 ~16:35–18:20)
 Base `064c643` (= HEAD `cfe115c` + sửa NEXT-PLAN của chủ dự án); aud-heli chạy sau trên base `46919d6` (= cây chính sau khi gộp aud-p0-fix). 6 agent claude-sonnet-5.5.
 Gộp bằng `merge_wt.sh`, không xung đột (`PerfGfxTests.cs` do perf-gc2 và vis-wet-terrain cùng sửa, hợp 3-way tự động). Worktree + nhánh `oc/*` đã gỡ.
 Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet trận thật `~/tt-work/orch/wave-m/<tên>/live_*.cs` (+ `live_README.md`);
@@ -612,7 +662,9 @@ Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet t
   (7) `TenTidesMatch.graphicsstate` vẫn thiếu 9 shader: phải build Player + `-recordpso`. MoveWire tự mã hoá — đã chạy trận thật 2 lần không rớt kết nối, cần thêm thử `-netsim`.
   (8) Editor chính vẫn tự lưu `Materials/Fx/Fx_Blood.mat` + `Materials/Guns/gear_*.mat` (đã trả về HEAD; nếu lại hiện thì bỏ khi commit).
 
-### E-4. Hàng đợi — Wave N (chỉ chạy khi wave M đã commit; agent thợ CHỈ sonnet-5.5/haiku-5.5)
+### E-4. Hàng đợi tiếp theo (cập nhật 18/12; wave M đã commit; mã do agy/Gemini viết, haiku chạy Unity + đo, Claude duyệt)
+0. Sau "commit đi": trận thật trời sương ngày/hoàng hôn/đêm (ảnh + console), xem khói mới trong trận; thay `cfx_smoke.png` bằng khói thật (cùng nguồn Cloud01).
+Hàng cũ của wave N vẫn giữ nguyên thứ tự dưới đây (mục 1 đã xong một phần: FootSurface/GetOccupant).
 Đề xuất (mỗi việc phải có số đo trong trận thật bằng `live_*.cs`):
 1. `perf-start` (sonnet): khựng đầu trận (khung 20–49 MB GC giây 2–5) + vá SDK Colyseus `ParseMessage`/giải mã không cấp phát (gói nhúng) + LocalizationRuntime còn lại + FootSurface/GetOccupant (E-3 M2, M3).
 2. `fx-ring2` (sonnet): đo ring buffer trong bản build Mac (không Scene view), cắt tiếp hạt CPU/vết xích/ma trận cây (GraphicsBuffer tĩnh + RenderMeshIndirect) (E-3 M1).
@@ -624,3 +676,25 @@ Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet t
 ### E-5. Cần chủ dự án
 Commit: Claude Code nghiệm thu + commit khi orchestrator báo xong một đợt; nghe AudioLab bằng tai nghe; thử lái xe/bay/tàu; secrets UNITY_* trên GitHub cho CI;
 BLENDSWAP_KEY trong env nếu muốn thêm súng GLB.
+
+### E-6. Lộ trình lên chất lượng AAA (chủ dự án yêu cầu 18/12; thứ tự = tác động / công sức; mỗi bước có tiêu chí đo)
+Nền đã có: hệ thống chơi đủ (battle room), âm thanh nhiều lớp, sương/thời tiết, phá huỷ, xe/bay/tàu, 1850+ test. Khoảng cách lớn nhất là **nghệ thuật
+(nhân vật, súng, vật liệu) và cảm giác tay**, không phải tính năng.
+- **G1 Nhân vật (lớn nhất):** rig Humanoid đầy đủ (MPFB ~50+ xương thay 16), bộ clip mocap (đi/chạy 8 hướng blend tree, ngồi, nằm, nạp đạn theo
+  loại súng, ném, trúng đạn, chết → ragdoll sẵn có), IK tay bám súng + IK chân (mọi khoảng cách, không LOD), aim offset thân trên, nghiêng/lắc
+  thủ tục. Da/quân phục PBR có normal. Tiêu chí: ảnh trận thật 3 khoảng cách + video 10 s, không trượt chân, tay không xuyên súng.
+- **G2 Súng + tay góc 1:** đủ 18 mô hình PBR (băng đạn/khoá nòng tách), hoạt ảnh góc 1 (rút, nạp nhanh/đầy, ngắm, chạy, xem súng), giật theo mẫu
+  + lò xo camera, rung theo cỡ đạn. 8 GLB màu phẳng: shader triplanar PBR ngay (không cần UV). Tiêu chí: ảnh cận 18 khẩu, không khẩu nào khối hộp.
+- **G3 Ánh sáng/hậu kỳ:** chỉnh tonemapping + LUT + phơi sáng vật lý, reflection probe theo map, APV (GI tĩnh) nếu Metal ổn, bóng tiếp xúc,
+  STP (upscale + khử răng cưa thời gian của URP 17) thay MSAA tắt, DoF/motion blur chỉ khi ngắm. Tiêu chí: A/B ảnh + chi phí GPU ms.
+- **G4 Vật liệu thế giới:** 50 material phẳng → quét CC0 (ambientCG/Poly Haven), decal bẩn/nứt, đất pha theo độ cao, nhà có cạnh vát/khung cửa,
+  cây thật hơn (thay nón/khối). Tiêu chí: ảnh 4 map cùng góc trước/sau.
+- **G5 Hiệu ứng:** lửa nòng flipbook, tia lửa, vết đạn decal theo bề mặt (thay ô vuông), mảnh vỡ có hình, máu decal, nổ có sóng xung kích +
+  méo nhiệt, khói thật cho nổ lớn (`cfx_smoke.png`). Tiêu chí: ảnh từng hiệu ứng trong trận + 0 B GC mỗi lần phát.
+- **G6 Mượt:** 0 khung > 50 ms sau màn tải (đang sửa: prewarm xe/bay; còn RoomMapLoader/GrassField lúc nạp), PSO ghi sẵn (`-recordpso`),
+  ring buffer, ổn định 60 fps p99 trên Mac M-series ở High, 120 fps ở Medium. Tiêu chí: trace 2 map × 2 lần.
+- **G7 Mạng/cảm giác bắn:** đo bù trễ/hit-reg ở 100–150 ms (netsim), dấu trúng/âm trúng tức thì, không giật khi đồng bộ. Tiêu chí: bot-harness + netsim.
+- **G8 UI/UX:** menu và HUD cùng một hệ thiết kế, hướng dẫn chơi lần đầu, cài đặt đủ (đồ hoạ/âm/điều khiển/khả năng tiếp cận), tay cầm.
+- **G9 Phát hành:** CI build ký, báo crash, phiên bản/changelog, chơi thử nhiều người, sửa theo phản hồi.
+Cần chủ dự án cho G1/G2: nguồn mô hình (BLENDSWAP_KEY / tài khoản Asset Store / Epic-Fab cho Megascans / mua gói), chấp nhận CC-BY, Mixamo hay chỉ
+Quaternius CC0. G3–G6 làm được ngay bằng nguồn miễn phí.

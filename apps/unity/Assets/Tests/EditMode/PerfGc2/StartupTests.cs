@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using TenTides.Bench;
 using TenTides.Map;
@@ -67,6 +69,53 @@ namespace TenTides.Tests.PerfGc2
             string v = LivePerfProbe.VerdictOf(ms, gc, at, 300, true);
             Assert.That(v, Does.StartWith("FAIL"), "khung 120 ms là trượt");
             Assert.That(v, Does.Contain("#40"), "phải liệt kê khung khựng");
+        }
+
+        [Test]
+        public void RoomMapLoader_Prewarming_FiresBeforeFinishLoad_AndWorldsSubscribe()
+        {
+            string loaderSrc = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Map/RoomMapLoader.cs"));
+            StringAssert.Contains("public static event Action Prewarming;", loaderSrc);
+
+            int routineIdx = loaderSrc.IndexOf("private IEnumerator LoadRoutine(", StringComparison.Ordinal);
+            int finishDeclIdx = loaderSrc.IndexOf("private void FinishLoad()", routineIdx, StringComparison.Ordinal);
+            Assert.Greater(routineIdx, 0);
+            Assert.Greater(finishDeclIdx, routineIdx);
+            int invokeIdx = loaderSrc.IndexOf("InvokePrewarming();", routineIdx, StringComparison.Ordinal);
+            int mapPrewarmIdx = loaderSrc.IndexOf("MapPrewarm.Run(", routineIdx, StringComparison.Ordinal);
+            int finishIdx = loaderSrc.LastIndexOf("FinishLoad();", finishDeclIdx, finishDeclIdx - routineIdx, StringComparison.Ordinal);
+            Assert.Greater(invokeIdx, routineIdx, "LoadRoutine phải gọi InvokePrewarming()");
+            Assert.Greater(mapPrewarmIdx, invokeIdx, "InvokePrewarming() phải chạy trước MapPrewarm.Run");
+            Assert.Greater(finishIdx, mapPrewarmIdx, "InvokePrewarming() và MapPrewarm.Run phải chạy trước FinishLoad() (trước khi tắt màn tải)");
+
+            MethodInfo invokePrewarm = typeof(RoomMapLoader).GetMethod("InvokePrewarming", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(invokePrewarm);
+            int calls = 0;
+            Action handler = () => calls++;
+            RoomMapLoader.Prewarming += handler;
+            try
+            {
+                invokePrewarm.Invoke(null, null);
+                Assert.AreEqual(1, calls);
+            }
+            finally
+            {
+                RoomMapLoader.Prewarming -= handler;
+            }
+
+            foreach (string rel in new[] { "Scripts/Vehicles/VehicleWorld.cs", "Scripts/Air/AirWorld.cs" })
+            {
+                string src = File.ReadAllText(Path.Combine(Application.dataPath, rel));
+                int onEnable = src.IndexOf("private void OnEnable()", StringComparison.Ordinal);
+                int onDisable = src.IndexOf("private void OnDisable()", StringComparison.Ordinal);
+                int onDestroy = src.IndexOf("private void OnDestroy()", StringComparison.Ordinal);
+                Assert.Greater(onEnable, 0, rel);
+                Assert.Greater(onDisable, onEnable, rel);
+                Assert.Greater(onDestroy, onDisable, rel);
+
+                StringAssert.Contains("RoomMapLoader.Prewarming += Prewarm;", src.Substring(onEnable, onDisable - onEnable), rel);
+                StringAssert.Contains("RoomMapLoader.Prewarming -= Prewarm;", src.Substring(onDisable, onDestroy - onDisable), rel);
+            }
         }
     }
 }

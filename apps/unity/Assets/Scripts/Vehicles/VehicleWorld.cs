@@ -88,6 +88,8 @@ namespace TenTides.VehiclesView
         private void OnEnable()
         {
             EnsureBuilderAndFx();
+            // Đăng ký làm nóng trước khi màn tải tắt, tránh khung ~19 MB đầu trận khi spawn xe đầu tiên.
+            RoomMapLoader.Prewarming += Prewarm;
             if (netClient != null)
             {
                 netClient.OnRoomReady += HandleRoomReady;
@@ -106,6 +108,7 @@ namespace TenTides.VehiclesView
 
         private void OnDisable()
         {
+            RoomMapLoader.Prewarming -= Prewarm;
             if (netClient != null)
             {
                 netClient.OnRoomReady -= HandleRoomReady;
@@ -143,6 +146,15 @@ namespace TenTides.VehiclesView
             roomMapLoader = mapLoader;
             if (pool != null) fxPool = pool;
             EnsureBuilderAndFx();
+        }
+
+        // Dựng trước atlas vật liệu xe và bộ chạy xe tăng trong lúc màn tải còn hiện, tránh khung ~19 MB đầu trận.
+        public void Prewarm()
+        {
+            _builder ??= new VehicleModelBuilder();
+            _rigFactory ??= new VehicleRigFactory();
+            _builder.Prewarm();
+            _rigFactory.Prewarm();
         }
 
         public void SetVehicleMapOverride(VehicleMap map)

@@ -29,6 +29,27 @@ Shader "TenTides/Vegetation/Instanced"
         LOD 100
 
         HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        TEXTURE2D(_MainTex);    SAMPLER(sampler_MainTex);
+        TEXTURE2D(_BumpMap);    SAMPLER(sampler_BumpMap);
+        TEXTURE2D(_ARM);        SAMPLER(sampler_ARM);
+
+        CBUFFER_START(UnityPerMaterial)
+            half4 _BaseColor;
+            half _Variation;
+            float _WindStrength;
+            float _WindSpeed;
+            float4 _MainTex_ST;
+            half _BumpScale;
+            half _Cutoff;
+            half _Translucency;
+            float _BarkMapping;
+            float _UVTile;
+            half _ShadowStrength;
+            float _Foliage;
+        CBUFFER_END
+
         // Gió toàn cục do AtmosphereController đặt (A-ENV): xy = vận tốc gió (m/s) trên mặt phẳng x-z Unity, z = tốc độ, w = hệ số giật.
         // Ngoài CBUFFER vật liệu nên không phá SRP Batcher. Chưa ai đặt (xy = 0) thì quay về hướng cũ (+x, +0,5 z).
         float4 _TT_Wind;
@@ -39,6 +60,62 @@ Shader "TenTides/Vegetation/Instanced"
             float len = length(_TT_Wind.xy);
             float2 dir = len > 1e-3 ? _TT_Wind.xy / len : float2(0.8944272, 0.4472136);
             return dir * 1.118034;
+        }
+
+        // Vị trí thế giới của đỉnh sau gió. Dùng chung cho ForwardLit và hai pass depth để depth khớp hình vẽ.
+        float3 TT_SwayPositionWS(float3 positionOS, float4 vertexColor)
+        {
+            float3 origin = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);
+            float3 posWS = TransformObjectToWorld(positionOS);
+            float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
+            float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
+            float sway = vertexColor.a * _WindStrength * gust;
+            posWS.xz += sway * TT_WindDir();
+            return posWS;
+        }
+
+        // UV vật liệu (bark mapping theo mét). Dùng chung để alpha clip của pass depth khớp ForwardLit.
+        float2 TT_MaterialUV(float2 uv, float4 positionOS)
+        {
+            if (_BarkMapping > 0.5)
+            {
+                float heightM = length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1]));
+                uv = float2(uv.x * 2.0, positionOS.y * heightM) * _UVTile;
+            }
+            return TRANSFORM_TEX(uv, _MainTex);
+        }
+
+        // Cắt alpha đúng như ForwardLit (_Cutoff > 0).
+        void TT_AlphaClip(float2 uv)
+        {
+            if (_Cutoff > 0) clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a - _Cutoff);
+        }
+
+        // Pass DepthOnly/DepthNormals (URP): cùng đỉnh, cùng cắt alpha với ForwardLit. Lá thì pháp tuyến hình học (không bump).
+        struct TTDepthAttributes
+        {
+            float4 positionOS : POSITION;
+            float3 normalOS : NORMAL;
+            float4 color : COLOR;
+            float2 uv : TEXCOORD0;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
+
+        struct TTDepthVaryings
+        {
+            float4 positionCS : SV_POSITION;
+            float3 normalWS : TEXCOORD0;
+            float2 uv : TEXCOORD1;
+        };
+
+        TTDepthVaryings TTDepthVert(TTDepthAttributes IN)
+        {
+            UNITY_SETUP_INSTANCE_ID(IN);
+            TTDepthVaryings OUT;
+            OUT.positionCS = TransformWorldToHClip(TT_SwayPositionWS(IN.positionOS.xyz, IN.color));
+            OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+            OUT.uv = TT_MaterialUV(IN.uv, IN.positionOS);
+            return OUT;
         }
         ENDHLSL
 
@@ -56,27 +133,7 @@ Shader "TenTides/Vegetation/Instanced"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _SHADOWS_SOFT
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-            TEXTURE2D(_MainTex);    SAMPLER(sampler_MainTex);
-            TEXTURE2D(_BumpMap);    SAMPLER(sampler_BumpMap);
-            TEXTURE2D(_ARM);        SAMPLER(sampler_ARM);
-
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor;
-                half _Variation;
-                float _WindStrength;
-                float _WindSpeed;
-                float4 _MainTex_ST;
-                half _BumpScale;
-                half _Cutoff;
-                half _Translucency;
-                float _BarkMapping;
-                float _UVTile;
-                half _ShadowStrength;
-                float _Foliage;
-            CBUFFER_END
 
             struct Attributes
             {
@@ -109,12 +166,7 @@ Shader "TenTides/Vegetation/Instanced"
                 Varyings OUT;
 
                 float3 origin = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);
-                float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
-
-                float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
-                float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
-                float sway = IN.color.a * _WindStrength * gust;
-                posWS.xz += sway * TT_WindDir();
+                float3 posWS = TT_SwayPositionWS(IN.positionOS.xyz, IN.color);
 
                 OUT.positionWS = posWS;
                 OUT.positionCS = TransformWorldToHClip(posWS);
@@ -123,14 +175,7 @@ Shader "TenTides/Vegetation/Instanced"
                 OUT.variation = Hash01(origin.xz);
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
 
-                // Vỏ: u quanh thân (một vòng ≈ 2 m), v theo độ cao thật (cột Y của ma trận instance = chiều cao m).
-                float2 uv = IN.uv;
-                if (_BarkMapping > 0.5)
-                {
-                    float heightM = length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1]));
-                    uv = float2(uv.x * 2.0, IN.positionOS.y * heightM) * _UVTile;
-                }
-                OUT.uv = TRANSFORM_TEX(uv, _MainTex);
+                OUT.uv = TT_MaterialUV(IN.uv, IN.positionOS);
                 return OUT;
             }
 
@@ -205,25 +250,7 @@ Shader "TenTides/Vegetation/Instanced"
             #pragma fragment ShadowFrag
             #pragma multi_compile_instancing
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
-
-            TEXTURE2D(_MainTex);    SAMPLER(sampler_MainTex);
-
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor;
-                half _Variation;
-                float _WindStrength;
-                float _WindSpeed;
-                float4 _MainTex_ST;
-                half _BumpScale;
-                half _Cutoff;
-                half _Translucency;
-                float _BarkMapping;
-                float _UVTile;
-                half _ShadowStrength;
-                float _Foliage;
-            CBUFFER_END
 
             float3 _LightDirection;
 
@@ -246,12 +273,7 @@ Shader "TenTides/Vegetation/Instanced"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 ShadowVaryings OUT;
-                float3 origin = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);
-                float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
-                float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
-                float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
-                float sway = IN.color.a * _WindStrength * gust;
-                posWS.xz += sway * TT_WindDir();
+                float3 posWS = TT_SwayPositionWS(IN.positionOS.xyz, IN.color);
                 float3 normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normalWS, _LightDirection));
 #if UNITY_REVERSED_Z
@@ -266,8 +288,53 @@ Shader "TenTides/Vegetation/Instanced"
             half4 ShadowFrag(ShadowVaryings IN) : SV_Target
             {
                 // Bóng lá cắt theo alpha như lá; thân cây và đồ vặt (alpha = 1) đổ bóng đặc.
-                if (_Cutoff > 0) clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv).a - _Cutoff);
+                TT_AlphaClip(IN.uv);
                 return 0;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            // Cùng Cull Off và cắt alpha với ForwardLit: không có pass này cây không vào _CameraDepthTexture (sương tô bầu trời lên tán).
+            ZWrite On
+            ColorMask R
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex TTDepthVert
+            #pragma fragment DepthOnlyFrag
+            #pragma multi_compile_instancing
+
+            half4 DepthOnlyFrag(TTDepthVaryings IN) : SV_Target
+            {
+                TT_AlphaClip(IN.uv);
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex TTDepthVert
+            #pragma fragment DepthNormalsFrag
+            #pragma multi_compile_instancing
+
+            // Mã hóa như URP Lit DepthNormals (không oct): xyz = pháp tuyến thế giới đã chuẩn hóa, w = 0.
+            half4 DepthNormalsFrag(TTDepthVaryings IN, bool isFrontFace : SV_IsFrontFace) : SV_Target
+            {
+                TT_AlphaClip(IN.uv);
+                float faceSign = _Foliage > 0.5 ? 1.0 : (isFrontFace ? 1.0 : -1.0);
+                return half4(normalize(normalize(IN.normalWS) * faceSign), 0.0);
             }
             ENDHLSL
         }

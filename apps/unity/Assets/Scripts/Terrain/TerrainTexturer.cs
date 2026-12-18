@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TenTides.Map;
 using TenTides.Settings;
@@ -24,6 +25,12 @@ namespace TenTides.TerrainView
         private Material _material;
         // Bản sao TerrainLayer có tint theo cảnh quan của map hiện tại (xoá khi đổi map, không sửa asset dùng chung).
         private readonly List<TerrainLayer> _copies = new List<TerrainLayer>();
+        private LoadedMap _appliedMap;
+
+        /// <summary>Phát sau khi áp xong bộ vân và splatmap lên Terrain để GrassField nướng đúng kênh cỏ/đường.</summary>
+        public static event Action<LoadedMap> Applied;
+        /// <summary>Bản đồ gần nhất đã áp vân xong (dùng khi GrassField bật lên sau TerrainTexturer).</summary>
+        public static LoadedMap LastApplied { get; private set; }
 
         private void Awake()
         {
@@ -41,12 +48,15 @@ namespace TenTides.TerrainView
         private void OnDisable()
         {
             if (mapLoader != null) mapLoader.MapLoaded -= Apply;
+            if (ReferenceEquals(LastApplied, _appliedMap)) LastApplied = null;
+            _appliedMap = null;
             TerrainPuddleLayers.Clear();
         }
 
         private void OnDestroy()
         {
-            if (_material != null) Destroy(_material);
+            Release(_material);
+            _material = null;
             ClearCopies();
         }
 
@@ -54,9 +64,16 @@ namespace TenTides.TerrainView
         {
             foreach (TerrainLayer copy in _copies)
             {
-                if (copy != null) Destroy(copy);
+                Release(copy);
             }
             _copies.Clear();
+        }
+
+        private static void Release(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
         }
 
         /// <summary>Gắn bộ vân và splatmap lên Terrain của bản đồ vừa nạp. Thiếu tệp vân thì giữ nguyên lớp đơn của MapLoader.</summary>
@@ -82,6 +99,7 @@ namespace TenTides.TerrainView
                 if (layer == null)
                 {
                     Debug.LogWarning($"[Terrain] thiếu TerrainLayer '{slots[k]}' cho biome '{biome}': giữ vân mặc định.");
+                    NotifyApplied(map);
                     return;
                 }
                 channelOf[k] = layers.Count;
@@ -121,8 +139,17 @@ namespace TenTides.TerrainView
             TerrainPuddleLayers.Push(terrain, TerrainPuddleLayers.Vector(slots, channelOf));
             foreach (TerrainLayer old in previous)
             {
-                if (old != null) Destroy(old);
+                Release(old);
             }
+            NotifyApplied(map);
+        }
+
+        private void NotifyApplied(LoadedMap map)
+        {
+            // Báo cho GrassField biết splatmap đã ghi xong để nướng cỏ đúng lớp cỏ/đường thay vì DefaultDensity.
+            _appliedMap = map;
+            LastApplied = map;
+            Applied?.Invoke(map);
         }
 
         private TerrainLayer TintedCopy(TerrainLayer src, Color tint)
@@ -135,14 +162,19 @@ namespace TenTides.TerrainView
                 maskMapTexture = src.maskMapTexture,
                 tileSize = src.tileSize,
                 normalScale = src.normalScale,
-                maskMapRemapMin = src.maskMapRemapMin,
-                maskMapRemapMax = src.maskMapRemapMax,
+                maskMapRemapMin = MatteRemap(src.maskMapRemapMin),
+                maskMapRemapMax = MatteRemap(src.maskMapRemapMax),
                 diffuseRemapMin = new Vector4(0f, 0f, 0f, src.diffuseRemapMin.w),
                 diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f),
             };
             _copies.Add(copy);
             return copy;
         }
+
+        /// <summary>Trần độ bóng của mặt đất: kênh A của mask map (độ bóng) bị kẹp ở đây để đất không loá nắng (chủ dự án 18/12).</summary>
+        public const float GroundMaxSmoothness = 0.12f;
+
+        public static Vector4 MatteRemap(Vector4 remap) => new Vector4(remap.x, remap.y, remap.z, Mathf.Min(remap.w, GroundMaxSmoothness));
 
         private TerrainLayer FindLayer(string id)
         {
@@ -197,7 +229,7 @@ namespace TenTides.TerrainView
             _material.EnableKeyword("_TERRAIN_BLEND_HEIGHT");
             terrain.materialTemplate = _material;
             terrain.basemapDistance = basemapDistance;
-            if (old != null) Destroy(old);
+            Release(old);
         }
     }
 }

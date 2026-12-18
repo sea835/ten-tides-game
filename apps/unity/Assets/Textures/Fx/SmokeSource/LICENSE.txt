@@ -1,0 +1,10 @@
+Smoke source frames (smoke_cloud01_00..15.png)
+
+Source: Cloud01 image sequence, Unity Labs (Unity Technologies, author Thomas Iché).
+Page: https://unity.com/en/blog/engine-platform/free-vfx-image-sequences-flipbooks
+Download: https://unity3d.com/files/labs/downloads/vfx/assets01/Cloud01/Cloud01-sequence-tga.zip
+Licence: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Quote from the page: "Here are some image sequences we want to share with you under CC0 license. Feel free to use them in your projects!"
+Access date: 2026-12-14
+
+Changes made: 16 of the 240 frames selected; alpha bounding box cropped and scaled to fit a 256 px cell with a transparent margin; RGB flattened to near-white with about 12% internal detail and the up/down gradient removed. The generator SmokeLitGenerator.cs applies the softening and colour dilation.

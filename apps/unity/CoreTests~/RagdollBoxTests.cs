@@ -281,6 +281,16 @@ namespace TenTides.Core.Tests
         }
 
         [Test]
+        public void Classify_CaseInsensitiveAndFallback()
+        {
+            Assert.That(FootSurface.Classify("SNOW", 2, 0, false, 0), Is.EqualTo(FootFxKind.Snow));
+            Assert.That(FootSurface.Classify("Desert", 2, 0, false, 0), Is.EqualTo(FootFxKind.Dust));
+            Assert.That(FootSurface.Classify(null, 2, 0, false, 0), Is.EqualTo(FootFxKind.None));
+            Assert.That(FootSurface.Classify(null, 2, 0, false, 0.9), Is.EqualTo(FootFxKind.Snow));
+            Assert.That(FootSurface.Classify("jungle", 2, 0, false, 0), Is.EqualTo(FootFxKind.None));
+        }
+
+        [Test]
         public void BurstCount_GrowsWithSpeed_AndIsZeroWhenWalkingOnDust()
         {
             Assert.That(FootSurface.BurstCount(FootFxKind.None, 8), Is.EqualTo(0));

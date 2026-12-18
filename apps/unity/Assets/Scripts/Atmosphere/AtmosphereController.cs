@@ -41,6 +41,15 @@ namespace TenTides.AtmosphereView
         public const float SunGain = 0.95f;
         public const float VignetteIntensity = 0.15f;
 
+        /// <summary>
+        /// Bù phơi sáng cho tonemap ACES (kiểu D, 18/12): ACES ép vùng tối hơn Neutral nên +0,5 EV giữ ngày/hoàng hôn ngang
+        /// grade cũ; đêm thêm tới +0,5 EV nữa để đêm/đêm sương còn đọc được (đo: đêm sương 96 % → 9 % điểm ảnh gần đen).
+        /// </summary>
+        public const float AcesExposureBias = 0.5f;
+        public const float NightExposureBias = 0.8f;
+
+        public static float GradeExposureBias(float night) => AcesExposureBias + NightExposureBias * Mathf.Clamp01(night);
+
         private const float AmbientUpdateInterval = 0.25f;
         private const double AmbientClockThreshold = 0.0015;
         private const float AmbientWeatherThreshold = 0.008f;
@@ -424,7 +433,9 @@ namespace TenTides.AtmosphereView
                     : _paint.SunColor;
                 if (s.Night > 0.001f) baseCol = NightTone.Neutralize(baseCol, NightTone.Amount(in s));
                 float nightAtten = s.Night > 0.001f ? Mathf.Lerp(1f, 0.68f, s.Night) : 1f;
-                float baseInt = s.SunIntensity * SunGain * nightAtten;
+                // Sương dày: nắng trực tiếp dịu đi (sét không đi qua hệ số này).
+                float fogSun = AtmosphereFog.FogSunSoftening(w.Fog, AtmosphereFog.FogSunIntensityLoss);
+                float baseInt = s.SunIntensity * SunGain * nightAtten * fogSun;
 
                 sun.color = flash > 0.001f
                     ? Color.Lerp(baseCol, new Color(0.86f, 0.92f, 1f), flash * 0.85f)
@@ -432,7 +443,8 @@ namespace TenTides.AtmosphereView
                 sun.intensity = baseInt + flash * 2.8f;
                 sun.transform.rotation = Quaternion.LookRotation(-toLight);
                 // Nắng thấp: bóng dài nhạt và mềm (ánh trời lấp vào), sát chân trời thì tắt hẳn.
-                if (sun.shadows != LightShadows.None) sun.shadowStrength = _paint.ShadowStrength;
+                if (sun.shadows != LightShadows.None)
+                    sun.shadowStrength = _paint.ShadowStrength * AtmosphereFog.FogSunSoftening(w.Fog, AtmosphereFog.FogSunShadowLoss);
             }
             if (_raysHooked)
             {
@@ -443,7 +455,8 @@ namespace TenTides.AtmosphereView
             }
             if (_sunFlare != null)
             {
-                float flareGain = Mathf.Clamp01(1f - s.Night * 2f) * Mathf.Clamp01(1f - w.Cloud * 0.85f);
+                // Sương dày che mặt trời: quầng và đĩa lens flare cũng tắt theo (Fog 1 → không vẽ, Fog 0 → như cũ).
+                float flareGain = Mathf.Clamp01(1f - s.Night * 2f) * Mathf.Clamp01(1f - w.Cloud * 0.85f) * Mathf.Clamp01(1f - w.Fog);
                 _sunFlare.intensity = _baseFlareIntensity * flareGain;
                 _sunFlare.enabled = flareGain > 0.02f;
             }
@@ -461,7 +474,10 @@ namespace TenTides.AtmosphereView
             _rainOcclusion.Bind(map);
             _vegetationWind.Bind(map);
             float seaLevel = map != null && map.Meta != null ? map.Meta.seaLevel : 0f;
-            _fog = AtmosphereFog.Build(in s, in w, seaLevel);
+            // Bờ sương trôi theo giờ server (cùng đồng hồ cho mọi người chơi); chưa có ước lượng thì dùng giờ máy.
+            double clockSec = Time.realtimeSinceStartupAsDouble;
+            if (netClient != null && netClient.TryEstimateServerTime(clockSec, out double serverSec)) clockSec = serverSec;
+            _fog = AtmosphereFog.Build(in s, in w, seaLevel, clockSec);
             _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w);
             bool heightFog = HeightFogActive;
             AtmosphereFog.PushGlobals(in _fog, heightFog);
@@ -545,7 +561,7 @@ namespace TenTides.AtmosphereView
             if (_colorAdjust != null)
             {
                 float effectiveExposure = exposure * (1f + flash * 0.65f);
-                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f);
+                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f) + GradeExposureBias(s.Night);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
                 // Wave M: bộ lọc đêm bớt xanh (0,90/0,95/1,08 → 0,95/0,975/1,05) và còn rất nhẹ khi mây dày/bão.

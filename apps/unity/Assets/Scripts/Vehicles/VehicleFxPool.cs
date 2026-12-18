@@ -4,6 +4,7 @@ using TenTides.Core.Combat;
 using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
+using TenTides.FxGuards;
 using TenTides.Net;
 using TenTides.Settings;
 using TenTides.WreckSmoke;
@@ -328,6 +329,7 @@ namespace TenTides.VehiclesView
             EmitProfileOn(_damageSmokePs, pos, vel * 0.4f, foam, 0.9f + 0.6f * intensity);
             if (_dropsPs == null) return;
             if (!_dropsPs.isPlaying) _dropsPs.Play(false);
+            ParticleSystemRenderer dropsRenderer = _dropsPs.GetComponent<ParticleSystemRenderer>();
             int drops = intensity > 0.5f ? 2 : 1;
             for (int i = 0; i < drops; i++)
             {
@@ -336,7 +338,7 @@ namespace TenTides.VehiclesView
                 _emitParams.startSize = UnityEngine.Random.Range(0.04f, 0.09f);
                 _emitParams.startLifetime = UnityEngine.Random.Range(0.5f, 0.95f);
                 _emitParams.startColor = new Color(0.86f, 0.93f, 0.98f, 0.8f);
-                _dropsPs.Emit(_emitParams, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_dropsPs, dropsRenderer, _emitParams)) _dropsPs.Emit(_emitParams, 1);
             }
         }
 
@@ -512,8 +514,8 @@ namespace TenTides.VehiclesView
 
         public void SpawnTracer(Vector3 uOrigin, Vector3 uEnd, float speed, float width, float nowSec)
         {
+            if (!FxRenderGuard.IsValidTracer(uOrigin, uEnd, speed, width, nowSec, FxGuardSource.VehicleTracer, out float len)) return;
             Prewarm();
-            float len = Vector3.Distance(uOrigin, uEnd);
             if (len < 0.05f || speed <= 1f) return;
 
             ref TracerSlot slot = ref _tracers[_nextTracer];
@@ -589,8 +591,17 @@ namespace TenTides.VehiclesView
 
                 float uHead = Mathf.Clamp01(age / Mathf.Max(0.0001f, t.FlightSec));
                 float uTail = Mathf.Clamp01((age - t.LagSec) / Mathf.Max(0.0001f, t.FlightSec));
-                t.Line.SetPosition(0, Vector3.Lerp(t.Origin, t.End, uTail));
-                t.Line.SetPosition(1, Vector3.Lerp(t.Origin, t.End, uHead));
+                Vector3 tail = Vector3.Lerp(t.Origin, t.End, uTail);
+                Vector3 head = Vector3.Lerp(t.Origin, t.End, uHead);
+                if (!FxRenderGuard.IsValidTracerEndpoints(tail, head, FxGuardSource.VehicleTracer))
+                {
+                    t.Active = false;
+                    t.Line.gameObject.SetActive(false);
+                    continue;
+                }
+
+                t.Line.SetPosition(0, tail);
+                t.Line.SetPosition(1, head);
             }
 
             for (int i = 0; i < MaxMortarShells; i++)
@@ -786,6 +797,7 @@ namespace TenTides.VehiclesView
         {
             if (_sparksPs == null) return;
             if (!_sparksPs.isPlaying) _sparksPs.Play(false);
+            ParticleSystemRenderer sparksRenderer = _sparksPs.GetComponent<ParticleSystemRenderer>();
             for (int i = 0; i < count; i++)
             {
                 Vector3 vel = (dir * 0.6f + UnityEngine.Random.insideUnitSphere).normalized * UnityEngine.Random.Range(minSpeed, maxSpeed);
@@ -794,7 +806,7 @@ namespace TenTides.VehiclesView
                 _emitParams.startSize = UnityEngine.Random.Range(minSize, maxSize);
                 _emitParams.startLifetime = UnityEngine.Random.Range(minLife, maxLife);
                 _emitParams.startColor = color;
-                _sparksPs.Emit(_emitParams, 1);
+                if (FxRenderGuard.IsValidStretchEmission(_sparksPs, sparksRenderer, _emitParams)) _sparksPs.Emit(_emitParams, 1);
             }
         }
 
