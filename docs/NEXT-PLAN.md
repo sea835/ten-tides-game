@@ -296,7 +296,28 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 9. **Hiệu ứng mạnh** (chromatic, motion blur, rung khi tự bắn): mặc định tắt hay bật?
 10. **Nhạc:** muốn nhạc tổng hợp như web (B-AUD-14) hay bỏ hẳn nhạc trong trận?
 
-## E. Trạng thái bàn giao — 2026-12-11 ~18:20 (Kiro orchestrator; wave M gộp xong, CHƯA COMMIT — chờ Claude nghiệm thu; LUẬT CỨNG: chỉ orchestrator dùng opus, mọi agent thợ dùng sonnet/haiku)
+## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
+
+### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)
+Đã commit: wave M (`98faf1b`, `65891be`, chủ dự án), `492c9ec` sọc đen màn hình (luồng đỉnh hạt instanced lệch `DefaultParticleInstanceData`
+khi renderer Mesh — chỉ đặt vertex stream cho billboard; A/B trận thật cũ ≥ 8 lần/200 nổ → 0/144), `4e22a08` FX render guards (của chủ dự án),
+`c33a83b` khói thật (Unity Labs Cloud01 CC0, 16 khung, `Textures/Fx/SmokeSource/LICENSE.txt`) cho lựu đạn khói, bụi, sập nhà.
+Đã gộp vào cây làm việc, CHƯA COMMIT (chờ "commit đi"):
+- **Sương nâng cấp:** cây/cỏ có pass DepthOnly + DepthNormals (`TenTidesInstanced.shader`, `TenTidesGrass.shader`) — trước đó SSAO bật prepass nên cây
+  không có trong depth và sương theo độ cao phủ thành tấm phẳng lên cây; trời phủ sương khi thời tiết fog (`TT_SkyAmount`, cover 0 = y như cũ);
+  bờ sương trôi theo giờ server (`NetClient.TryEstimateServerTime`, nhiễu thế giới chu kỳ 128 ô, trung bình ≈ 1); nắng dịu −40 % / bóng −50 % khi sương
+  đầy (`AtmosphereFog.FogSunSoftening`); quầng mặt trời trong sương; lens flare tắt theo Fog. Test `FogUpgradeTests` + đột biến (4/4 bị bắt).
+  Chi phí GPU (player dev Mac, rừng dày Điện Biên, A/B trong một tiến trình): pass depth cây/cỏ +0,52 ms ở 1080p (720p chưa tách khỏi nhiễu);
+  shader sương mới +0,12–0,16 ms ở 1080p. Ảnh: `~/tt-work/fog/part3–5/`.
+- **GC:** `FootSurface.Classify` (mỗi bước chân) và `GetOccupant` xe/máy bay (mỗi khung) không còn cấp phát; test bước chân siết 8 → 0 (agy viết).
+- Cổng trên cây làm việc 18/12: EditMode 1848/1849 (hỏng duy nhất `FxRenderGuard_RejectsInvalidStretchEmissions_AndVegetationMatrices`: startColor là
+  Color32 nên NaN mất trước khi kiểm — test viết không thể đạt, chờ chủ dự án quyết), Core 588, ns2.1 OK, typecheck OK, pnpm 791/1 skip, chuỗi 1155 khoá.
+- KHÔNG commit: `ProjectSettings.asset` (Editor tự ghi `organizationId: ngohai835`), `UnityConnectSettings.asset`, `Assets/_Recovery/`.
+Chưa kiểm: sương mới trong trận thật (mới chỉ ảnh dựng bằng harness), khói mới ở trận thật, `cfx_smoke.png` (khói nổ lớn) vẫn là art thủ tục cũ.
+Chờ chủ dự án: tầm nhìn sương (ngày 50 % ở ~40 m, 90 % ở ~95 m; đêm 30/70 m) giữ hay nới gấp đôi; test NaN ở trên.
+Công cụ: `agy_run.sh` nhận `AGY_REPO=<worktree trong ~/tt-wt/>` + `AGY_NO_COMMON=1` (mẫu `unity-common.md` đã cũ); worktree trong `/private/tmp` mất khi khởi động lại.
+
+### E (cũ). Trạng thái bàn giao — 2026-12-11 ~18:20 (Kiro orchestrator; wave M gộp xong, CHƯA COMMIT — chờ Claude nghiệm thu; LUẬT CỨNG: chỉ orchestrator dùng opus, mọi agent thợ dùng sonnet/haiku)
 
 Đọc trước: `CLAUDE.md` (luật + quy trình), skill `~/.claude/skills/tentides-delegate/SKILL.md` và `tentides-unity-verify/SKILL.md`.
 Prompt khởi động orchestrator: `~/.claude/skills/tentides-delegate/templates/kiro-orchestrator.md` (agent Kiro `tentides-orch`).
@@ -512,7 +533,7 @@ vis-soldier, perf-gfx. Gộp bằng `merge_wt.sh`, không xung đột. Worktree 
   `WeaponController.Update` 2,3 KB, `SoldierAnimator.LateUpdate` 1,4 KB; 6 s sau nạp map (gồm đổi cài đặt): 6 khung > 50 ms, tệ nhất 545 ms. Console 0 lỗi.
   Ảnh: `~/tt-work/orch/wave-l/live_storm_night.png`, `probe/before_*.png`, `probe/after_*.png`, `vis-fx-combat/live_after_*.png`, `vis-soldier/live_soldier_*.png`. CHƯA ai NGHE.
 
-### E-2k. Wave M — đã gộp vào cây làm việc, CHƯA COMMIT (Kiro orchestrator opus, 11/12 ~16:35–18:20)
+### E-2k. Wave M — đã commit `98faf1b` (+ `65891be`, chủ dự án tự commit) (Kiro orchestrator opus, 11/12 ~16:35–18:20)
 Base `064c643` (= HEAD `cfe115c` + sửa NEXT-PLAN của chủ dự án); aud-heli chạy sau trên base `46919d6` (= cây chính sau khi gộp aud-p0-fix). 6 agent claude-sonnet-5.5.
 Gộp bằng `merge_wt.sh`, không xung đột (`PerfGfxTests.cs` do perf-gc2 và vis-wet-terrain cùng sửa, hợp 3-way tự động). Worktree + nhánh `oc/*` đã gỡ.
 Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet trận thật `~/tt-work/orch/wave-m/<tên>/live_*.cs` (+ `live_README.md`);
@@ -612,7 +633,9 @@ Patch + log + spec: `~/tt-work/orch/wave-m/<tên>.patch|.out.txt|.md`; snippet t
   (7) `TenTidesMatch.graphicsstate` vẫn thiếu 9 shader: phải build Player + `-recordpso`. MoveWire tự mã hoá — đã chạy trận thật 2 lần không rớt kết nối, cần thêm thử `-netsim`.
   (8) Editor chính vẫn tự lưu `Materials/Fx/Fx_Blood.mat` + `Materials/Guns/gear_*.mat` (đã trả về HEAD; nếu lại hiện thì bỏ khi commit).
 
-### E-4. Hàng đợi — Wave N (chỉ chạy khi wave M đã commit; agent thợ CHỈ sonnet-5.5/haiku-5.5)
+### E-4. Hàng đợi tiếp theo (cập nhật 18/12; wave M đã commit; mã do agy/Gemini viết, haiku chạy Unity + đo, Claude duyệt)
+0. Sau "commit đi": trận thật trời sương ngày/hoàng hôn/đêm (ảnh + console), xem khói mới trong trận; thay `cfx_smoke.png` bằng khói thật (cùng nguồn Cloud01).
+Hàng cũ của wave N vẫn giữ nguyên thứ tự dưới đây (mục 1 đã xong một phần: FootSurface/GetOccupant).
 Đề xuất (mỗi việc phải có số đo trong trận thật bằng `live_*.cs`):
 1. `perf-start` (sonnet): khựng đầu trận (khung 20–49 MB GC giây 2–5) + vá SDK Colyseus `ParseMessage`/giải mã không cấp phát (gói nhúng) + LocalizationRuntime còn lại + FootSurface/GetOccupant (E-3 M2, M3).
 2. `fx-ring2` (sonnet): đo ring buffer trong bản build Mac (không Scene view), cắt tiếp hạt CPU/vết xích/ma trận cây (GraphicsBuffer tĩnh + RenderMeshIndirect) (E-3 M1).
