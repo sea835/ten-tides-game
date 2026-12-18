@@ -332,9 +332,14 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 - Bao cát/ván vẽ instanced (`DressInstancing.cs`): mỗi chunk 48 m × vật liệu một `DressBatch`, `Graphics.RenderMeshInstanced` mesh dùng chung khi
   camera trong 70 m biên chunk, xa thì 1 renderer hộp gộp (24 đỉnh/khối); proxy rỗng + `SetPropVisible` → ẩn từng khối. Draw call −32…35 %,
   Pha Đin FPS ~74 → ~95 (2 lượt), bộ nhớ không tăng (tổng cấp phát 515 → 512 MB). Bóng đổ giữ nguyên (`~/tt-work/dress-inst/sheets/shadow_check_5m.png`).
-  `[DefaultExecutionOrder(10000)]` để chọn LOD sau CameraDirector. `BenchBuilder` trỏ `P0_Battle.unity` (không có NetClient) — bench phải dùng P2.
-Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: kiểm trận thật — player headless treo sau PsoWarmup; gộp draw call bao cát/ván;
-khựng đầu trận; lộ trình E-6).
+  `[DefaultExecutionOrder(10000)]` để chọn LOD sau CameraDirector. `BenchBuilder` dựng P0 (bench offline); chạy `-tt-smoke` trận thật cần bản P2 (`~/tt-work/live-check/shots/`).
+- Khựng đầu trận: phần lớn đã xong từ `c81b785` (atlas xe/máy bay dựng sau màn tải): khung tệ nhất 10 s đầu 2,5 s → ~140 ms; tạo lính chỉ ~0,44 MB
+  nên KHÔNG làm pool lính. Còn một khung ~140 ms lúc ~2 s và GC ~8 MB lúc ~3 s ở Frontier (`~/tt-work/perf-mark/after/summary_table.txt`).
+- Thân mình ở góc 3 là lính thật thay Capsule xám: `RemotePlayers` dựng thêm một Soldier.prefab cho chính người chơi (tách khỏi `_soldiers`,
+  `RemoteCount` không đổi), theo vị trí/hướng `LocalPlayer`, hiện khi Capsule (`visualRoot` của PlayerMotor) bật = góc 3 và không ngồi xe;
+  tắt MeshRenderer của Capsule (giữ collider). `RemoteSoldierMotion.Self` bỏ tiếng bước chân (đã có `PlayerFootsteps`) và chớp kính ống.
+  Test `SelfBodyTests` (5).
+Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: fx-ring2; tay góc 1 theo phe; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
 
 ### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)
