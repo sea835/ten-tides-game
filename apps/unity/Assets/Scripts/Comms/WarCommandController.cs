@@ -321,6 +321,8 @@ namespace TenTides.CommsView
             _uiDoc.panelSettings = _runtimePanel;
             _uiDoc.visualTreeAsset = tree;
             _uiObject.SetActive(true);
+            // Gốc UIDocument (sortingOrder 60 > HUD 50) mặc định PickingMode.Position phủ toàn màn hình nên sẽ nuốt hết chuột của HUD (như menu mua) kể cả khi bảng đóng.
+            if (_uiDoc.rootVisualElement != null) _uiDoc.rootVisualElement.pickingMode = PickingMode.Ignore;
             BindRoot(_uiDoc.rootVisualElement);
         }
 

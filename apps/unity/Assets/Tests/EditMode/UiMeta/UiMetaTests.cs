@@ -340,6 +340,20 @@ namespace TenTides.Tests.EditMode.UiMeta
         }
 
         [Test]
+        public void RuntimePanelSettings_InUiCode_AllIgnoreRootPicking()
+        {
+            // Mọi tệp mã chạy lúc chơi tạo PanelSettings bằng mã phải đặt PickingMode.Ignore cho rootVisualElement để không phủ toàn màn hình nuốt chuột của HUD bên dưới.
+            foreach (string f in Paths.Files("Assets/Scripts", "*.cs"))
+            {
+                if (f.Replace('\\', '/').Contains("/Editor/")) continue;
+                string text = File.ReadAllText(f);
+                if (!text.Contains("CreateInstance<PanelSettings>")) continue;
+                string name = Path.GetFileName(f);
+                Assert.IsTrue(text.Contains("PickingMode.Ignore"), name + " tạo PanelSettings mà không đặt PickingMode.Ignore cho rootVisualElement");
+            }
+        }
+
+        [Test]
         public void EnsureTheme_GivesFreshPanelSettingsTheDefaultTheme()
         {
             var ps = ScriptableObject.CreateInstance<PanelSettings>();
