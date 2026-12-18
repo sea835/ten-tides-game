@@ -153,31 +153,16 @@ namespace TenTides.Tests.EditMode
                 Assert.IsTrue(placed[8]);
                 Assert.IsFalse(placed[9]);
 
-                Transform planksRoot = root.transform.Find("Planks");
-                Assert.IsNotNull(planksRoot);
                 Assert.IsNull(root.transform.Find("Planks/Plank_4"));
-                // Box 0 (x=0 -> cx=5) và box 3, 8 (x=9, 20 -> cx=4): 2 cặp (chunk, material) -> 4 renderer.
-                Assert.AreEqual(4, planksRoot.GetComponentsInChildren<MeshRenderer>(true).Length);
 
                 int[] dressedIndices = { 0, 3, 8 };
-                var chunks = new HashSet<DressChunk>();
                 foreach (int idx in dressedIndices)
                 {
-                    Transform proxyTf = root.transform.Find($"Planks/Plank_{idx}");
-                    Assert.IsNotNull(proxyTf);
-                    Assert.IsNull(proxyTf.GetComponentInChildren<Collider>(), "không tự thêm collider lên mô hình ván");
-                    Assert.IsNull(proxyTf.GetComponent<Renderer>(), "proxy không có renderer riêng");
+                    Transform group = root.transform.Find($"Planks/Plank_{idx}");
+                    Assert.IsNotNull(group);
+                    Assert.IsNull(group.GetComponentInChildren<Collider>(), "không tự thêm collider lên mô hình ván");
 
-                    DressProxy proxy = proxyTf.GetComponent<DressProxy>();
-                    Assert.IsNotNull(proxy);
-                    Assert.IsNotNull(proxy.Chunk);
-                    chunks.Add(proxy.Chunk);
-                }
-                Assert.AreEqual(2, chunks.Count);
-
-                foreach (DressChunk chunk in chunks)
-                {
-                    LODGroup lodGroup = chunk.GetComponent<LODGroup>();
+                    LODGroup lodGroup = group.GetComponent<LODGroup>();
                     Assert.IsNotNull(lodGroup);
                     Assert.AreEqual(2, lodGroup.lodCount);
 
@@ -185,23 +170,22 @@ namespace TenTides.Tests.EditMode
                     Assert.AreEqual(1, lods[0].renderers.Length);
                     Assert.AreEqual(1, lods[1].renderers.Length);
                     Mesh lod1Mesh = lods[1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
-                    Assert.AreEqual(12 * chunk.VisibleCount, lod1Mesh.triangles.Length / 3);
+                    Assert.AreEqual(12, lod1Mesh.triangles.Length / 3);
                 }
 
-                DressProxy p0 = root.transform.Find("Planks/Plank_0").GetComponent<DressProxy>();
-                DressProxy p8 = root.transform.Find("Planks/Plank_8").GetComponent<DressProxy>();
-                Assert.AreSame(p0.Chunk.GetEntryLod0Mesh(p0.Slot), p8.Chunk.GetEntryLod0Mesh(p8.Slot));
-                Assert.AreSame(p0.Chunk.GetEntryLod1Mesh(p0.Slot), p8.Chunk.GetEntryLod1Mesh(p8.Slot));
+                Transform g0 = root.transform.Find("Planks/Plank_0");
+                Transform g8 = root.transform.Find("Planks/Plank_8");
+                Assert.AreSame(
+                    g0.Find("LOD0").GetComponent<MeshFilter>().sharedMesh,
+                    g8.Find("LOD0").GetComponent<MeshFilter>().sharedMesh);
+                Assert.AreSame(
+                    g0.Find("LOD1").GetComponent<MeshFilter>().sharedMesh,
+                    g8.Find("LOD1").GetComponent<MeshFilter>().sharedMesh);
 
                 loaded.SetPropVisible(0, false);
-                Assert.IsFalse(p0.gameObject.activeSelf);
-                p0.Chunk.RebuildIfDirty();
-                Assert.AreEqual(0, p0.Chunk.VisibleCount);
-
+                Assert.IsFalse(g0.gameObject.activeSelf);
                 loaded.SetPropVisible(0, true);
-                Assert.IsTrue(p0.gameObject.activeSelf);
-                p0.Chunk.RebuildIfDirty();
-                Assert.AreEqual(1, p0.Chunk.VisibleCount);
+                Assert.IsTrue(g0.gameObject.activeSelf);
             }
             finally
             {

@@ -168,20 +168,10 @@ namespace TenTides.Tests.EditMode
                 Assert.AreEqual(1, dressed);
                 Assert.IsTrue(placed[0]);
 
-                Transform sandbagsRoot = root.transform.Find("Sandbags");
-                Assert.IsNotNull(sandbagsRoot);
-                Assert.AreEqual(2, sandbagsRoot.GetComponentsInChildren<MeshRenderer>(true).Length,
-                    "1 cặp (chunk, material) phải tạo đúng 2 renderer (LOD0 + LOD1)");
+                Transform group = root.transform.Find("Sandbags/Sandbag_0");
+                Assert.IsNotNull(group);
 
-                Transform proxyTf = root.transform.Find("Sandbags/Sandbag_0");
-                Assert.IsNotNull(proxyTf);
-                Assert.IsNull(proxyTf.GetComponent<Renderer>(), "proxy không có renderer riêng");
-
-                DressProxy proxy = proxyTf.GetComponent<DressProxy>();
-                Assert.IsNotNull(proxy);
-                Assert.IsNotNull(proxy.Chunk);
-
-                LODGroup lodGroup = proxy.Chunk.GetComponent<LODGroup>();
+                LODGroup lodGroup = group.GetComponent<LODGroup>();
                 Assert.IsNotNull(lodGroup);
                 Assert.AreEqual(2, lodGroup.lodCount);
 
@@ -192,14 +182,9 @@ namespace TenTides.Tests.EditMode
                 Assert.AreEqual(12, lod1Mesh.triangles.Length / 3, "LOD1 phải là hộp đơn 12 tam giác");
 
                 loaded.SetPropVisible(0, false);
-                Assert.IsFalse(proxyTf.gameObject.activeSelf);
-                proxy.Chunk.RebuildIfDirty();
-                Assert.AreEqual(0, proxy.Chunk.VisibleCount);
-
+                Assert.IsFalse(group.gameObject.activeSelf);
                 loaded.SetPropVisible(0, true);
-                Assert.IsTrue(proxyTf.gameObject.activeSelf);
-                proxy.Chunk.RebuildIfDirty();
-                Assert.AreEqual(1, proxy.Chunk.VisibleCount);
+                Assert.IsTrue(group.gameObject.activeSelf);
             }
             finally
             {

@@ -322,9 +322,6 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   Ảnh `~/tt-work/tint/sheets/`: Frontier/Stalingrad/Normandy gỗ đọc rõ vân; trong lòng hào Verdun vẫn tối (bóng + SSAO, ambient thấp — việc riêng).
   Gạch Stalingrad trông sáng hơn dù công thức không đổi với gạch (chưa tách: có thể khác lượt chạy).
 - Vách hào gỗ (`PlankDress.cs`): tấm "wood" mỏng (1,2–3,2 m × 0,6–1,8 m) thành ván ngang + 2 cọc, LODGroup, giữ tint từng khối; ~+490 draw call Verdun.
-- Gộp bao cát/ván theo chunk 48 m × vật liệu (`DressChunks.cs`): 1 renderer LOD0 + 1 LOD1 mỗi chunk, proxy rỗng `Sandbag_i`/`Plank_i`;
-  `SetPropVisible` gọi `DressProxy.SetVisible` → chunk dựng lại mesh (không dựa OnDisable). Draw call Verdun/Pha Đin giảm ~4× (2300–5300 → 260–1600),
-  FPS cao hơn mỗi cặp (2 lượt, camera trôi). LOD cả chunk đổi ở ~70 m tâm chunk: chưa chụp chuỗi đi lại gần; phá khối trong bản build chưa xác nhận bằng ảnh.
 Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: kiểm trận thật — player headless treo sau PsoWarmup; gộp draw call bao cát/ván;
 khựng đầu trận; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).

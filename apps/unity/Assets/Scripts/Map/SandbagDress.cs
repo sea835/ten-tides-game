@@ -157,11 +157,10 @@ namespace TenTides.Map
                 return 0;
             }
 
+            Transform sandbagsRoot = null;
             var combinedCache = new Dictionary<(int w, int h, int d, int variant), Mesh>();
             var lodBoxCache = new Dictionary<(int w, int h, int d), Mesh>();
             Mesh pillow = GetPillowMesh();
-            // Đặt ngang hàng với Boxes/Props để tách khỏi chunk phá huỷ của CreateMergedBoxes.
-            var builder = new DressChunkBuilder(MapLoader.ChunkHalf(loaded?.Meta), "Sandbag");
 
             int count = Mathf.Min(boxes.Length, placed.Length);
             int dressed = 0;
@@ -171,6 +170,13 @@ namespace TenTides.Map
                 if (placed[i]) continue;
                 BoxPlacement b = boxes[i];
                 if (!ShouldDress(b, out _)) continue;
+
+                if (sandbagsRoot == null)
+                {
+                    // Đặt ngang hàng với Boxes/Props để tách khỏi chunk phá huỷ của CreateMergedBoxes.
+                    sandbagsRoot = new GameObject("Sandbags").transform;
+                    sandbagsRoot.SetParent(mapRoot, false);
+                }
 
                 int kw = Mathf.RoundToInt(b.w * 10f);
                 int kh = Mathf.RoundToInt(b.h * 10f);
@@ -193,12 +199,28 @@ namespace TenTides.Map
                     lodBoxCache[boxKey] = lodBoxMesh;
                 }
 
-                builder.Add(i, b, stackMesh, Quaternion.identity, lodBoxMesh, material);
+                var group = new GameObject($"Sandbag_{i}");
+                group.transform.SetParent(sandbagsRoot, false);
+                group.transform.localPosition = new Vector3(-b.x, b.y, b.z);
+                group.transform.localRotation = MapLoader.BoxRotation(b);
+
+                MeshRenderer r0 = CreatePart(group.transform, "LOD0", stackMesh, material);
+                MeshRenderer r1 = CreatePart(group.transform, "LOD1", lodBoxMesh, material);
+
+                LODGroup lodGroup = group.AddComponent<LODGroup>();
+                lodGroup.SetLODs(new[]
+                {
+                    new LOD(LodScreenHeight, new Renderer[] { r0 }),
+                    // Giữ LOD1 luôn hiện ở mọi khoảng cách xa (0f) giống hộp gốc, chỉ tốn 12 tam giác.
+                    new LOD(0f, new Renderer[] { r1 }),
+                });
+                lodGroup.RecalculateBounds();
+
+                loaded?.SetPropGroup(i, group);
                 placed[i] = true;
                 dressed++;
             }
 
-            builder.Build(mapRoot, "Sandbags", loaded);
             return dressed;
         }
 
@@ -286,6 +308,19 @@ namespace TenTides.Map
                 scaleH *= maxY / extY;
                 extY = maxY;
             }
+        }
+
+        private static MeshRenderer CreatePart(Transform parent, string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.receiveShadows = true;
+            return mr;
         }
 
         private static Mesh BuildCombinedMesh(string name, Mesh pillow, List<Bag> bags)
