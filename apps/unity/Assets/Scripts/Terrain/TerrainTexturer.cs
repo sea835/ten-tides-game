@@ -162,14 +162,19 @@ namespace TenTides.TerrainView
                 maskMapTexture = src.maskMapTexture,
                 tileSize = src.tileSize,
                 normalScale = src.normalScale,
-                maskMapRemapMin = src.maskMapRemapMin,
-                maskMapRemapMax = src.maskMapRemapMax,
+                maskMapRemapMin = MatteRemap(src.maskMapRemapMin),
+                maskMapRemapMax = MatteRemap(src.maskMapRemapMax),
                 diffuseRemapMin = new Vector4(0f, 0f, 0f, src.diffuseRemapMin.w),
                 diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f),
             };
             _copies.Add(copy);
             return copy;
         }
+
+        /// <summary>Trần độ bóng của mặt đất: kênh A của mask map (độ bóng) bị kẹp ở đây để đất không loá nắng (chủ dự án 18/12).</summary>
+        public const float GroundMaxSmoothness = 0.12f;
+
+        public static Vector4 MatteRemap(Vector4 remap) => new Vector4(remap.x, remap.y, remap.z, Mathf.Min(remap.w, GroundMaxSmoothness));
 
         private TerrainLayer FindLayer(string id)
         {

@@ -354,6 +354,22 @@ namespace TenTides.Tests.Puddles
         }
 
         [Test]
+        public void Terrain_IsMatte_InSunAndRain()
+        {
+            // Nắng: độ bóng từ mask map bị kẹp; các kênh khác giữ nguyên.
+            Vector4 r = TerrainTexturer.MatteRemap(new Vector4(0.1f, 0.2f, 0.3f, 1f));
+            Assert.That(r.w, Is.EqualTo(TerrainTexturer.GroundMaxSmoothness));
+            Assert.That(new Vector3(r.x, r.y, r.z), Is.EqualTo(new Vector3(0.1f, 0.2f, 0.3f)));
+            Assert.That(TerrainTexturer.MatteRemap(Vector4.zero).w, Is.EqualTo(0f));
+            Assert.That(TerrainTexturer.GroundMaxSmoothness, Is.LessThanOrEqualTo(0.15f));
+            // Mưa: shader địa hình chỉ tối màu, không tăng độ bóng và không vẽ vũng.
+            string src = File.ReadAllText("Assets/Shaders/Weather/TenTidesTerrainSnow.shader");
+            StringAssert.Contains("TT_WET_DARKEN_BASE", src);
+            StringAssert.DoesNotContain("TT_WET_SMOOTHNESS", src);
+            StringAssert.DoesNotContain("TT_ApplyPuddle(", src);
+        }
+
+        [Test]
         public void TerrainLayers_GrassRejects_PathAndMudAccept()
         {
             Assert.That(TerrainPuddleLayers.Acceptance("terrain_grass"), Is.EqualTo(0f));
