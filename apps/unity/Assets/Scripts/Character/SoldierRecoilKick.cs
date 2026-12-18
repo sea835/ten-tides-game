@@ -290,7 +290,7 @@ namespace TenTides.Character
 
             private static void HandleShot(ShotMessage m)
             {
-                // Phát của chính mình: không có lính góc 3 (thân mình ở góc 3 là Capsule của PlayerMotor), bỏ để khỏi đá nhầm lính đứng sát.
+                // Phát của chính mình: thân mình góc 3 có lính riêng nhưng giật bắn do vũ khí góc 1/góc 3 thể hiện, bỏ để khỏi đá thân hay nhầm lính đứng sát.
                 if (m == null || (s_net != null && !string.IsNullOrEmpty(s_net.MyPlayerId) && m.id == s_net.MyPlayerId)) return;
                 OnShot(m);
             }

@@ -3621,6 +3621,7 @@ MonoBehaviour:
   blueSuitMaterial: {fileID: 2100000, guid: aaaedb170ccad4d748ecf7d7c9ed2724, type: 2}
   redSuitMaterial: {fileID: 2100000, guid: 900b94614490340ab8f1e1d90a122706, type: 2}
   suitMaterialIndex: 4
+  localVisualRoot: {fileID: 1670661026}
 --- !u!4 &1735064957
 Transform:
   m_ObjectHideFlags: 0

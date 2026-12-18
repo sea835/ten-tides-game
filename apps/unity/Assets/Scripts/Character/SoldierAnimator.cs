@@ -567,7 +567,10 @@ namespace TenTides.Character
                 {
                     _landAmt = k;
                     _landT = 0f;
-                    (_footsteps ??= SoldierFootsteps.For(gameObject)).Land(-_fallV, _motion.Team); // AUD-STEPS
+                    if (!_motion.Self)
+                    {
+                        (_footsteps ??= SoldierFootsteps.For(gameObject)).Land(-_fallV, _motion.Team); // AUD-STEPS
+                    }
                 }
             }
             _wasAir = airNow;
@@ -657,7 +660,10 @@ namespace TenTides.Character
             {
                 _phase += dt * rate;
             }
-            (_footsteps ??= SoldierFootsteps.For(gameObject)).Feed(_phase, spd, crouching, proning, (upright || proning) && !airNow && moving, _motion.Team); // AUD-STEPS
+            if (!_motion.Self)
+            {
+                (_footsteps ??= SoldierFootsteps.For(gameObject)).Feed(_phase, spd, crouching, proning, (upright || proning) && !airNow && moving, _motion.Team); // AUD-STEPS
+            }
 
             Gait.UpdateTurn(_turn, yaw, !(upright && !airNow && _amount < 0.1f), dt, _turnOut);
 
@@ -1037,7 +1043,10 @@ namespace TenTides.Character
 
             // 13. Vượt vật cản: hai tay chống lên mép (B-MOV-5).
             UpdateVault(dt, airborne || _motion.Climbing || _motion.Swimming || proning || sliding || diving, withGun, torsoQ_w);
-            (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch
+            if (!_motion.Self)
+            {
+                (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch
+            }
         }
 
         /// <summary>
