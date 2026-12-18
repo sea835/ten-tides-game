@@ -36,6 +36,12 @@ namespace TenTides.AtmosphereView
         /// nên tại FogFar không đổi (≈ 93 %) còn gần thì trong hơn nhiều (trời quang nhìn rõ ≥ 150 m).
         /// </summary>
         public float DistanceCurve;
+        /// <summary>Độ phủ mây/sương bầu trời 0–1 (sương thời tiết fog): 0 = như cũ, 1 = trời phủ kín gần chân trời.</summary>
+        public float SkyCover;
+        /// <summary>Độ mạnh các "bờ" sương theo nhiễu thế giới (0 = đồng nhất như cũ, trung bình ≈ 1).</summary>
+        public float BankStrength;
+        /// <summary>Độ trôi của nhiễu sương (đơn vị nhiễu, đã chia kích thước đặc trưng).</summary>
+        public Vector2 DriftOffset;
     }
 
     /// <summary>
@@ -64,9 +70,35 @@ namespace TenTides.AtmosphereView
         public const float ClearVisibilityOpacity = 0.45f;
         /// <summary>Mức trung hoà màu sương lúc hoàng hôn (màu chân trời cam đậm pha xám cùng độ sáng; ánh nắng ấm do SunScatter lo).</summary>
         public const float DuskNeutral = 0.55f;
+        /// <summary>Độ phủ bầu trời ở chân trời (1 = kín) và ở thiên đỉnh khi cover = 1.</summary>
+        public const float SkyCoverZenith = 0.85f;
+        /// <summary>Kích thước đặc trưng (m) của bờ sương theo nhiễu thế giới.</summary>
+        public const float BankFeatureMeters = 40f;
+        /// <summary>Độ mạnh tối đa của bờ sương (nhân với độ sương thời tiết fog).</summary>
+        public const float BankMaxStrength = 1f;
+        /// <summary>Biên độ bờ ở độ mạnh 1: hệ số = 1 ± BankAmplitude (dưới 1 nên không bao giờ âm). Khớp TT_BANK_AMPLITUDE.</summary>
+        public const float BankAmplitude = 0.9f;
+        /// <summary>Độ tương phản nhiễu quanh 0,5 (đối xứng): tăng để có khoảng hở rõ, bị kẹp ở ±1. Khớp TT_BANK_CONTRAST.</summary>
+        public const float BankContrast = 1.6f;
+        /// <summary>Độ suy giảm ánh nắng trực tiếp khi sương dày nhất (fog = 1): 40 %. Khớp với FogSunSoftening.</summary>
+        public const float FogSunIntensityLoss = 0.4f;
+        /// <summary>Độ suy giảm độ mạnh bóng đổ khi sương dày nhất: 50 %.</summary>
+        public const float FogSunShadowLoss = 0.5f;
+        /// <summary>Tốc độ trôi (m/s) của các bờ sương.</summary>
+        public const float BankDriftSpeed = 1f;
+        /// <summary>Hướng trôi (XZ, đã chuẩn hoá) của các bờ sương.</summary>
+        public static readonly Vector2 BankDriftDir = new Vector2(0.8f, 0.6f);
+        /// <summary>Chu kỳ lưới nhiễu (ô, luỹ thừa của 2): nhiễu lặp đúng sau 128 ô (5,12 km). Khớp TT_BANK_PERIOD.</summary>
+        public const int BankPeriodCells = 128;
+        /// <summary>Mặt nạ bit thay cho phép chia lấy dư: chỉ đúng khi chu kỳ là luỹ thừa của 2. Khớp TT_BANK_MASK.</summary>
+        public const int BankPeriodMask = BankPeriodCells - 1;
+        /// <summary>Số đoạn lấy mẫu bờ dọc tia (cố định, không theo màn hình).</summary>
+        public const int BankSamples = 4;
+        /// <summary>Cường độ quầng sáng mặt trời trong sương (nhân với độ sương ngày/hoàng hôn).</summary>
+        public const float FogSunGlow = 0.16f;
 
         /// <summary>Thông số sương từ khí quyển của web (FogNear/FogFar/màu) và mức thời tiết đã làm mượt.</summary>
-        public static FogSettings Build(in AtmosphereSnapshot s, in WeatherLevels w, float seaLevel)
+        public static FogSettings Build(in AtmosphereSnapshot s, in WeatherLevels w, float seaLevel, double serverSec = 0)
         {
             float near = s.FogNear * NearFraction;
             float span = Mathf.Max(20f, s.FogFar - near);
@@ -80,6 +112,11 @@ namespace TenTides.AtmosphereView
 
             Color aerial = AtmosphereMath.Mix(s.Horizon, AtmosphereMath.Scale(s.Top, 1.25f), 0.55f);
             float sunAmt = 0.18f * clear * Mathf.Clamp01(s.SunIntensity / 2.7f);
+            // Sương ngày/hoàng hôn: quầng sáng rộng quanh mặt trời (clear = 0 nên trước đây không có).
+            sunAmt += FogSunGlow * fog * Mathf.Clamp01(s.Day + s.Dusk) * Mathf.Clamp01(s.SunIntensity / 2.7f);
+            // Trôi theo giờ server (giây Unix) — quấn modulo chu kỳ lưới nên không nhảy và không mất chính xác float.
+            double cells = serverSec * BankDriftSpeed / BankFeatureMeters;
+            var offset = new Vector2((float)((BankDriftDir.x * cells) % BankPeriodCells), (float)((BankDriftDir.y * cells) % BankPeriodCells));
             Vector3 sunDir = new Vector3(-s.SunDir.x, s.SunDir.y, s.SunDir.z).normalized;
 
             return new FogSettings
@@ -99,6 +136,9 @@ namespace TenTides.AtmosphereView
                 CameraFar = CameraFar(s.FogNear, s.FogFar),
                 InvSpan = 1f / span,
                 DistanceCurve = ClearDistanceCurve * (1f - 0.75f * murk),
+                SkyCover = fog,
+                BankStrength = BankMaxStrength * fog,
+                DriftOffset = offset,
             };
         }
 
@@ -125,6 +165,79 @@ namespace TenTides.AtmosphereView
             return Mathf.Min(MaxCameraFar, Mathf.Max(AtmosphereMath.FarForFog(fogFar), far));
         }
 
+        /// <summary>
+        /// Độ đục bầu trời theo độ cao nhìn (upY): cover 0 = như cũ (fade ở chân trời 0–0,22); cover 1 = phủ gần kín ở
+        /// chân trời, nhạt dần tới <see cref="SkyCoverZenith"/> ở thiên đỉnh. Khớp TT_SkyAmount trong TenTidesFog.hlsl.
+        /// </summary>
+        public static float SkyAmount(float upY, float cover)
+        {
+            float old = 1f - AtmosphereMath.Smooth(0f, 0.22f, upY);
+            float covered = Mathf.Lerp(1f, SkyCoverZenith, Mathf.Clamp01(upY));
+            return Mathf.Lerp(old, covered, Mathf.Clamp01(cover));
+        }
+
+        /// <summary>Hash nguyên → [0,1] (cùng bit với TT_BankHash trong HLSL; đầu vào đã quấn theo chu kỳ).</summary>
+        public static float BankHash(int x, int y)
+        {
+            unchecked
+            {
+                uint h = (uint)x * 374761393u + (uint)y * 668265263u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xffffffu) / 16777215f;
+            }
+        }
+
+        /// <summary>Nhiễu giá trị 2D (nội suy smoothstep), giá trị trung bình ≈ 0,5.</summary>
+        public static float BankNoise(float x, float y)
+        {
+            float fx = Mathf.Floor(x), fy = Mathf.Floor(y);
+            // Mặt nạ bit cho số âm cũng ra [0, chu kỳ) (bù hai), không cần cộng chu kỳ rồi chia lấy dư.
+            int ix = (int)fx & BankPeriodMask;
+            int iy = (int)fy & BankPeriodMask;
+            int jx = (ix + 1) & BankPeriodMask, jy = (iy + 1) & BankPeriodMask;
+            float tx = x - fx, ty = y - fy;
+            tx = tx * tx * (3f - 2f * tx);
+            ty = ty * ty * (3f - 2f * ty);
+            float a = BankHash(ix, iy), b = BankHash(jx, iy);
+            float c = BankHash(ix, jy), d = BankHash(jx, jy);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+        }
+
+        /// <summary>
+        /// Hệ số bờ sương tại (x,z) thế giới: 1 + strength·A·kẹp(C·(2n−1), −1, 1), A = BankAmplitude, C = BankContrast.
+        /// Đối xứng quanh n = 0,5 nên trung bình ≈ 1; A dưới 1 nên không âm. Khớp TT_BankAt trong HLSL.
+        /// </summary>
+        public static float BankAt(in FogSettings f, float x, float z)
+        {
+            float inv = 1f / BankFeatureMeters;
+            float n = BankNoise(x * inv + f.DriftOffset.x, z * inv + f.DriftOffset.y);
+            return 1f + f.BankStrength * BankAmplitude * Mathf.Clamp(BankContrast * (2f * n - 1f), -1f, 1f);
+        }
+
+        /// <summary>
+        /// Hệ số nhân ánh nắng (hoặc bóng) khi trời có sương: 1 khi không sương, giảm mượt (smoothstep) tới (1 − maxLoss) khi sương dày nhất.
+        /// Dùng cho độ sáng trực tiếp (FogSunIntensityLoss) và độ mạnh bóng (FogSunShadowLoss); sét không đi qua hệ số này.
+        /// </summary>
+        public static float FogSunSoftening(float fog, float maxLoss)
+        {
+            return 1f - maxLoss * AtmosphereMath.Smooth(0f, 1f, Mathf.Clamp01(fog));
+        }
+
+        /// <summary>Trung bình hệ số bờ dọc đoạn sương (BankSamples điểm cách đều, nằm trong đoạn): 1 khi tắt.</summary>
+        public static float BankAverage(in FogSettings f, Vector3 cam, Vector3 dir, float dist, float len)
+        {
+            if (f.BankStrength <= 0f) return 1f;
+            float sum = 0f;
+            for (int k = 0; k < BankSamples; k++)
+            {
+                float t = dist - len + len * (k + 0.5f) / BankSamples;
+                Vector3 p = cam + dir * t;
+                sum += BankAt(in f, p.x, p.z);
+            }
+            return sum / BankSamples;
+        }
+
         /// <summary>Tích phân mật độ e^(−(y−gốc)/H) dọc tia: hệ số trung bình trên đoạn có độ dốc dy, dài L.</summary>
         private static float LayerFactor(float startY, float dirY, float length, float baseY, float scale)
         {
@@ -147,7 +260,8 @@ namespace TenTides.AtmosphereView
             float len = Mathf.Max(0f, dist - f.NearOffset);
             if (len <= 0f) return 0f;
             float startY = cam.y + dirY * (dist - len);
-            float ground = (1f - f.HazeFraction) * LayerFactor(startY, dirY, len, f.BaseHeight, f.GroundScale);
+            float ground = (1f - f.HazeFraction) * LayerFactor(startY, dirY, len, f.BaseHeight, f.GroundScale)
+                * BankAverage(in f, cam, d / dist, dist, len);
             float haze = f.HazeFraction * LayerFactor(startY, dirY, len, f.BaseHeight, f.HazeScale);
             return f.Density * len * (ground + haze) * DistanceShape(len, f.InvSpan, f.DistanceCurve);
         }
@@ -175,6 +289,7 @@ namespace TenTides.AtmosphereView
         private static readonly int SunColorId = Shader.PropertyToID("_TT_FogSunColor");
         private static readonly int SunDirId = Shader.PropertyToID("_TT_FogSunDir");
         private static readonly int Params2Id = Shader.PropertyToID("_TT_FogParams2");
+        private static readonly int BankId = Shader.PropertyToID("_TT_FogBank");
 
         /// <summary>Đẩy thông số sương ra biến toàn cục cho TenTidesFog.hlsl (pass toàn màn hình, nước, trời).</summary>
         public static void PushGlobals(in FogSettings f, bool enabled)
@@ -185,7 +300,8 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalColor(AerialId, f.AerialColor);
             Shader.SetGlobalColor(SunColorId, f.SunScatter);
             Shader.SetGlobalVector(SunDirId, new Vector4(f.SunDir.x, f.SunDir.y, f.SunDir.z, f.CameraFar));
-            Shader.SetGlobalVector(Params2Id, new Vector4(f.InvSpan, f.DistanceCurve, 0f, 0f));
+            Shader.SetGlobalVector(Params2Id, new Vector4(f.InvSpan, f.DistanceCurve, f.SkyCover, 0f));
+            Shader.SetGlobalVector(BankId, new Vector4(f.DriftOffset.x, f.DriftOffset.y, f.BankStrength, 1f / BankFeatureMeters));
         }
     }
 }

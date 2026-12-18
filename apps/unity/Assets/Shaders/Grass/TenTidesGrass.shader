@@ -27,21 +27,8 @@ Shader "TenTides/Grass/Blades"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
         LOD 100
 
-        Pass
-        {
-            Name "ForwardLit"
-            Tags { "LightMode" = "UniversalForward" }
-            Cull Off
-
-            HLSLPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_GrassHeight);      SAMPLER(sampler_GrassHeight);
             TEXTURE2D(_GrassMask);        SAMPLER(sampler_GrassMask);
@@ -275,12 +262,33 @@ Shader "TenTides/Grass/Blades"
                 return OUT;
             }
 
+            // Cắt phủ dùng chung cho ForwardLit và pass depth: dither IGN (Jimenez 2014) theo mép vòng và mép lá mềm.
+            void TT_GrassClip(Varyings IN)
+            {
+                float ign = frac(52.9829189 * frac(dot(IN.positionCS.xy, float2(0.06711056, 0.00583715))));
+                clip(IN.fade * smoothstep(1.02, 0.55, abs(IN.edge)) - ign);
+            }
+
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
             half4 frag(Varyings IN, half facing : VFACE) : SV_Target
             {
-                // Dither theo mép vòng: IGN (Jimenez 2014) cho mờ dần không lộ ô.
-                float ign = frac(52.9829189 * frac(dot(IN.positionCS.xy, float2(0.06711056, 0.00583715))));
-                // Mép lá mềm: độ phủ giảm dần từ giữa lá ra mép (dither IGN, không cần MSAA), nhân với mờ dần mép vòng.
-                clip(IN.fade * smoothstep(1.02, 0.55, abs(IN.edge)) - ign);
+                TT_GrassClip(IN);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -312,6 +320,50 @@ Shader "TenTides/Grass/Blades"
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);
+            }
+            ENDHLSL
+        }
+
+        // Cỏ là vật đặc có cắt phủ: thiếu pass DepthOnly/DepthNormals thì không vào _CameraDepthTexture (cùng lỗi với cây).
+        // Cùng đỉnh và cùng TT_GrassClip như ForwardLit; pháp tuyến depth là pháp tuyến hình học của lá.
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment DepthOnlyFrag
+
+            half4 DepthOnlyFrag(Varyings IN) : SV_Target
+            {
+                TT_GrassClip(IN);
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment DepthNormalsFrag
+
+            half4 DepthNormalsFrag(Varyings IN, half facing : VFACE) : SV_Target
+            {
+                TT_GrassClip(IN);
+                float3 nb = normalize(IN.normalWS) * (facing >= 0 ? 1.0 : -1.0);
+                return half4(nb, 0.0);
             }
             ENDHLSL
         }

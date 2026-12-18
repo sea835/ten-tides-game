@@ -262,8 +262,9 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(src, Does.Contain("_TT_Wind"), "đọc biến gió toàn cục của AtmosphereController");
             Assert.That(src, Does.Contain("TT_WindDir()"));
             Assert.That(src, Does.Not.Contain("posWS.z += sway * 0.5"), "không còn hướng cố định (+x, +0,5 z)");
-            // Cả pass vẽ lẫn pass đổ bóng phải lắc cùng hướng, không thì bóng lệch khỏi cây.
-            Assert.That(CountOf(src, "posWS.xz += sway * TT_WindDir();"), Is.EqualTo(2), "ForwardLit và ShadowCaster");
+            // Cả pass vẽ, pass đổ bóng và hai pass depth phải lắc cùng hướng: một hàm dùng chung (TT_SwayPositionWS) gọi từ cả ba đỉnh.
+            Assert.That(CountOf(src, "posWS.xz += sway * TT_WindDir();"), Is.EqualTo(1), "công thức lắc chỉ nằm ở hàm dùng chung");
+            Assert.That(CountOf(src, "TT_SwayPositionWS(IN.positionOS.xyz, IN.color)"), Is.EqualTo(3), "ForwardLit, ShadowCaster và DepthOnly/DepthNormals");
         }
 
         [Test]

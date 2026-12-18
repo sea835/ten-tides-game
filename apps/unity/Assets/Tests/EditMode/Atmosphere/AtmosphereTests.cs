@@ -251,8 +251,34 @@ namespace TenTides.Tests.Atmosphere
             Vector3 toLight = new Vector3(-s.LightDir.x, s.LightDir.y, s.LightDir.z).normalized;
             Vector3 forward = sun.transform.forward;
             Assert.That(Vector3.Dot(forward, -toLight), Is.EqualTo(1f).Within(1e-3f), "hướng đèn");
-            Assert.That(sun.intensity, Is.EqualTo(s.SunIntensity * AtmosphereController.SunGain).Within(Tol));
+            // Sương dày làm nắng trực tiếp dịu đi (−40 % ở sương đầy đủ, part 4); không sương thì đúng như cũ.
+            float fogSun = AtmosphereFog.FogSunSoftening(s.Weather.Fog, AtmosphereFog.FogSunIntensityLoss);
+            Assert.That(sun.intensity, Is.EqualTo(s.SunIntensity * AtmosphereController.SunGain * fogSun).Within(Tol));
             Assert.That(sun.color.r, Is.EqualTo(s.SunColor.r).Within(Tol));
+        }
+
+        [Test]
+        public void Controller_SunFlareFadesOutInFullFog_UnchangedAtFogZero()
+        {
+            AtmosphereController c = MakeController(out Light sun, out _, out _, out _);
+            LensFlareComponentSRP flare = sun.gameObject.AddComponent<LensFlareComponentSRP>();
+            float baseIntensity = flare.intensity;
+
+            c.Snap(0.5, "sunny", "temperate");
+            Assert.That(AtmosphereMath.Compute(0.5, "sunny", "temperate").Night, Is.LessThan(0.01f), "giữa ngày: không đêm");
+            float clearGain = 1f - AtmosphereMath.LevelsFor("sunny", "temperate").Cloud * 0.85f;
+            Assert.That(flare.enabled, Is.True);
+            Assert.That(flare.intensity, Is.EqualTo(baseIntensity * clearGain).Within(1e-3f), "trời quang: quầng như cũ");
+
+            c.Snap(0.5, "cloudy", "temperate");
+            Assert.That(AtmosphereMath.LevelsFor("cloudy", "temperate").Fog, Is.EqualTo(0f), "mây không có sương");
+            float cloudyGain = 1f - AtmosphereMath.LevelsFor("cloudy", "temperate").Cloud * 0.85f;
+            Assert.That(flare.intensity, Is.EqualTo(baseIntensity * cloudyGain).Within(1e-3f), "Fog 0: không đổi so với trước");
+
+            c.Snap(0.5, "fog", "temperate");
+            Assert.That(AtmosphereMath.LevelsFor("fog", "temperate").Fog, Is.EqualTo(1f));
+            Assert.That(flare.enabled, Is.False, "sương dày nhất: không vẽ quầng/đĩa");
+            Assert.That(flare.intensity, Is.EqualTo(0f).Within(1e-4f));
         }
 
         [Test]

@@ -48,7 +48,7 @@ Shader "Hidden/TenTides/HeightFog"
 
                 float fogLen;
                 float amount = TT_FogAmount(cam, wp, fogLen);
-                if (sky) amount *= 1.0 - smoothstep(0.0, 0.22, v.y);
+                if (sky) amount = TT_SkyAmount(v.y);
                 return half4(TT_FogInscatter(v, fogLen), (half)amount);
             }
             ENDHLSL
