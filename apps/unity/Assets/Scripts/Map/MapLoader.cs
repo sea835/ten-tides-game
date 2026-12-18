@@ -42,6 +42,7 @@ namespace TenTides.Map
         public int BoxCount { get; internal set; }
         public int BoxRendererCount { get; internal set; }
         public int SandbagBoxCount { get; internal set; }
+        public int PlankBoxCount { get; internal set; }
         public int BuildingDetailRendererCount { get; internal set; }
         public int BoxColliderCount { get; internal set; }
         public int FlagCount { get; internal set; }
@@ -295,6 +296,10 @@ namespace TenTides.Map
                 // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
                 loaded.SandbagBoxCount = SandbagDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     GetSharedBoxMaterial("sandbag", options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded));
+                // Vách hào gỗ xếp thành ván ngang và cọc đứng thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
+                var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
+                loaded.PlankBoxCount = PlankDress.Place(root.transform, placements.boxes, propPlaced, loaded,
+                    woodMats.Get("wood", null), tint => woodMats.Get("wood", tint));
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
                 loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
