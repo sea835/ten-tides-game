@@ -28,6 +28,32 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void Layout_OnlyVisibleShell_SoStandardWallsGetDressed()
+        {
+            // Đoạn tường chuẩn Pha Đin 4,4 × 0,9 × 0,9 m: đặc là 198 bao (vượt trần cũ 160 → để khối trơn); vỏ 153 bao.
+            var wall = new BoxPlacement { w = 4.4f, h = 0.9f, d = 0.9f, mat = "sandbag", solid = true };
+            Assert.IsTrue(SandbagDress.ShouldDress(wall, out int count));
+            Assert.AreEqual(153, count);
+
+            foreach (var (w, h, d) in new[] { (4.4f, 0.9f, 0.9f), (1.8f, 0.9f, 0.6f), (2.4f, 1f, 1.6f), (7.2f, 0.7f, 5.4f) })
+            {
+                var b = new BoxPlacement { w = w, h = h, d = d, mat = "sandbag", solid = true };
+                SandbagDress.ShouldDress(b, out int n);
+                List<SandbagDress.Bag> bags = SandbagDress.Layout(w, h, d, 3);
+                Assert.AreEqual(n, bags.Count, $"{w}x{h}x{d}: ShouldDress và Layout phải đếm cùng số bao");
+                float halfL = Mathf.Max(w, d) * 0.5f, halfS = Mathf.Min(w, d) * 0.5f, halfH = h * 0.5f;
+                foreach (SandbagDress.Bag bag in bags)
+                {
+                    float u = Mathf.Abs(w >= d ? bag.Center.x : bag.Center.z);
+                    float v = Mathf.Abs(w >= d ? bag.Center.z : bag.Center.x);
+                    bool shell = v > halfS - SandbagDress.BagWidth * 1.2f || u > halfL - SandbagDress.BagLength * 1.2f
+                                 || bag.Center.y > halfH - SandbagDress.BagHeight * 1.5f;
+                    Assert.IsTrue(shell, $"{w}x{h}x{d}: bao lõi ở {bag.Center} không bao giờ thấy được");
+                }
+            }
+        }
+
+        [Test]
         public void Layout_FillsBoxWithRunningBond()
         {
             const float w = 1.8f;

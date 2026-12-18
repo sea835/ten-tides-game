@@ -322,6 +322,10 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   Ảnh `~/tt-work/tint/sheets/`: Frontier/Stalingrad/Normandy gỗ đọc rõ vân; trong lòng hào Verdun vẫn tối (bóng + SSAO, ambient thấp — việc riêng).
   Gạch Stalingrad trông sáng hơn dù công thức không đổi với gạch (chưa tách: có thể khác lượt chạy).
 - Vách hào gỗ (`PlankDress.cs`): tấm "wood" mỏng (1,2–3,2 m × 0,6–1,8 m) thành ván ngang + 2 cọc, LODGroup, giữ tint từng khối; ~+490 draw call Verdun.
+- Gộp bao cát/ván theo chunk bằng CombineMeshes (`0426a06`) ĐÃ REVERT (`40c3e41`): chép đỉnh từng bao → ~12,8 triệu đỉnh (~600 MB GPU + bản CPU)
+  ở Pha Đin. Làm lại bằng `Graphics.RenderMeshInstanced` từ mesh dùng chung (spec `~/tt-work/dress-inst-task/task.md`).
+- Bao cát chỉ xếp lớp vỏ thấy được, trần 160 → 320 bao/khối: 1027/1047 khối trước để trơn nay được xếp (Pha Đin 533 khối, gồm tường chuẩn 4,4×0,9×0,9 m),
+  tổng số bao gần như cũ.
 Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: kiểm trận thật — player headless treo sau PsoWarmup; gộp draw call bao cát/ván;
 khựng đầu trận; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
