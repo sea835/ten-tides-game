@@ -41,6 +41,15 @@ namespace TenTides.AtmosphereView
         public const float SunGain = 0.95f;
         public const float VignetteIntensity = 0.15f;
 
+        /// <summary>
+        /// Bù phơi sáng cho tonemap ACES (kiểu D, 18/12): ACES ép vùng tối hơn Neutral nên +0,5 EV giữ ngày/hoàng hôn ngang
+        /// grade cũ; đêm thêm tới +0,5 EV nữa để đêm/đêm sương còn đọc được (đo: đêm sương 96 % → 9 % điểm ảnh gần đen).
+        /// </summary>
+        public const float AcesExposureBias = 0.5f;
+        public const float NightExposureBias = 0.8f;
+
+        public static float GradeExposureBias(float night) => AcesExposureBias + NightExposureBias * Mathf.Clamp01(night);
+
         private const float AmbientUpdateInterval = 0.25f;
         private const double AmbientClockThreshold = 0.0015;
         private const float AmbientWeatherThreshold = 0.008f;
@@ -552,7 +561,7 @@ namespace TenTides.AtmosphereView
             if (_colorAdjust != null)
             {
                 float effectiveExposure = exposure * (1f + flash * 0.65f);
-                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f);
+                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f) + GradeExposureBias(s.Night);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
                 // Wave M: bộ lọc đêm bớt xanh (0,90/0,95/1,08 → 0,95/0,975/1,05) và còn rất nhẹ khi mây dày/bão.

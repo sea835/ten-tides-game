@@ -289,12 +289,16 @@ namespace TenTides.Tests.Atmosphere
             VolumeProfile p = volume.profile;
             Assert.That(p, Is.Not.Null, "Volume có profile war-drab");
             Assert.That(p.TryGet(out ColorAdjustments ca), Is.True);
-            Assert.That(ca.saturation.value, Is.EqualTo(4f).Within(0.01f));
-            Assert.That(ca.postExposure.value, Is.EqualTo(Mathf.Log(c.Exposure, 2f)).Within(1e-3f));
+            // Kiểu D, chủ dự án chọn 18/12: ACES, tắt LUT AgX (làm hình "sữa"), bão hoà −10, tương phản +10.
+            Assert.That(ca.saturation.value, Is.EqualTo(-10f).Within(0.01f));
+            Assert.That(ca.contrast.value, Is.EqualTo(10f).Within(0.01f));
+            Assert.That(ca.postExposure.value, Is.EqualTo(Mathf.Log(c.Exposure, 2f) + AtmosphereController.GradeExposureBias(0f)).Within(1e-3f));
+            Assert.That(AtmosphereController.GradeExposureBias(0f), Is.EqualTo(0.5f).Within(1e-4f), "ngày: bù ACES +0,5 EV");
+            Assert.That(AtmosphereController.GradeExposureBias(1f), Is.EqualTo(1.3f).Within(1e-4f), "đêm: thêm +0,8 EV (ACES nén vùng tối)");
             Assert.That(p.TryGet(out Tonemapping tm), Is.True);
-            Assert.That(tm.mode.value, Is.EqualTo(TonemappingMode.Neutral));
+            Assert.That(tm.mode.value, Is.EqualTo(TonemappingMode.ACES));
             Assert.That(p.TryGet(out ColorLookup cl), Is.True);
-            Assert.That(cl.contribution.value, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(cl.contribution.value, Is.EqualTo(0f).Within(1e-3f), "LUT AgX giữ lại để quay về nhanh, nhưng tắt");
             Assert.That(cl.ValidateLUT(), Is.True, "LUT AgX phải hợp lệ với URP ColorLookup");
             Assert.That(p.TryGet(out Vignette vig), Is.True);
             Assert.That(vig.intensity.value, Is.EqualTo(AtmosphereController.VignetteIntensity).Within(1e-3f));
