@@ -14,7 +14,7 @@ namespace TenTides.Map
         public const float BagLength = 0.50f;
         public const float BagWidth = 0.30f;
         public const float BagHeight = 0.13f;
-        public const int MaxBagsPerBox = 160;
+        public const int MaxBagsPerBox = 320;
         public const float LodScreenHeight = 0.035f;
 
         private const float TiltEpsilon = 1e-3f;
@@ -55,9 +55,13 @@ namespace TenTides.Map
             if (b.h < BagHeight || longSize < BagLength || shortSize < BagWidth) return false;
 
             ComputeGrid(b.w, b.h, b.d, out _, out int courses, out int rows, out int bagsPerRow);
-            int evenCourses = (courses + 1) / 2;
-            int oddCourses = courses / 2;
-            long total = (long)evenCourses * rows * bagsPerRow + (long)oddCourses * rows * (bagsPerRow + 1);
+            long total = 0;
+            for (int c = 0; c < courses && total <= int.MaxValue; c++)
+            {
+                int cols = (c & 1) == 1 ? bagsPerRow + 1 : bagsPerRow;
+                total += (long)rows * cols;
+                if (c < courses - 1 && rows > 2 && cols > 2) total -= (long)(rows - 2) * (cols - 2);
+            }
             bagCount = total > int.MaxValue ? int.MaxValue : (int)total;
             return bagCount > 0 && bagCount <= MaxBagsPerBox;
         }
@@ -83,9 +87,7 @@ namespace TenTides.Map
             float maxV = halfS + BoundMarginRatio * shortSize;
             float maxY = halfH + BoundMarginRatio * h;
 
-            int evenCourses = (courses + 1) / 2;
-            int oddCourses = courses / 2;
-            var result = new List<Bag>(evenCourses * rows * bagsPerRow + oddCourses * rows * (bagsPerRow + 1));
+            var result = new List<Bag>();
             var rng = new System.Random(seed);
 
             for (int c = 0; c < courses; c++)
@@ -135,6 +137,9 @@ namespace TenTides.Map
                         float u = Mathf.Clamp(uBase + du, -(maxU - extU), maxU - extU);
                         float v = Mathf.Clamp(vBase + dv, -(maxV - extV), maxV - extV);
                         float y = Mathf.Clamp(yBase, -(maxY - extY), maxY - extY);
+
+                        // Chỉ xếp lớp vỏ: bao lõi (không ở mặt trước/sau, đầu tường hay lớp trên cùng) không bao giờ thấy được.
+                        if (r > 0 && r < rows - 1 && k > 0 && k < cols - 1 && c < courses - 1) continue;
 
                         Vector3 center = alongX ? new Vector3(u, y, v) : new Vector3(v, y, u);
                         float yaw = (alongX ? 0f : 90f) + yawJitter;
