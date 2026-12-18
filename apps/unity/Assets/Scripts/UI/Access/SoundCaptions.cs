@@ -133,6 +133,29 @@ namespace TenTides.UI
         }
 
         /// <summary>
+        /// Âm liên tục (bước chân, máy xe, cánh quạt): giữ dòng cùng loại còn sống và cập nhật nguồn, KHÔNG tăng "×N";
+        /// chưa có dòng thì thêm như <see cref="Report"/>. Người gọi chọn nguồn gần nhất mỗi lượt quét.
+        /// </summary>
+        public bool Sustain(SoundCaptionKind kind, Vector3 worldPos, float distance, double now)
+        {
+            if (!_enabled) return false;
+            kind = Resolve(kind, distance);
+            for (int i = 0; i < _lines.Count; i++)
+            {
+                CaptionLine l = _lines[i];
+                if (l.Kind != kind || now >= l.ExpireAt) continue;
+                l.WorldPos = worldPos;
+                l.Distance = distance;
+                l.LastTime = now;
+                l.ExpireAt = now + LineLife;
+                Version++;
+                return true;
+            }
+
+            return Report(kind, worldPos, distance, now);
+        }
+
+        /// <summary>
         /// Báo một âm thanh. Trả true nếu có dòng được thêm hoặc gộp. <paramref name="distance"/> là khoảng cách tới người nghe (m).
         /// </summary>
         public bool Report(SoundCaptionKind kind, Vector3 worldPos, float distance, double now)
@@ -323,6 +346,17 @@ namespace TenTides.UI
             if (!AnyEnabled) return;
             float dist = Vector3.Distance(worldPos, _listenerPos);
             Captions.Report(kind, worldPos, dist, now);
+            Direction.Report(worldPos, dist, now);
+        }
+
+        /// <summary>Âm liên tục: phụ đề giữ một dòng không đếm (xem <see cref="SoundCaptions.Sustain"/>); chỉ hướng báo như thường.</summary>
+        public static void Sustain(SoundCaptionKind kind, Vector3 worldPos, bool caption) => Sustain(kind, worldPos, caption, Clock());
+
+        public static void Sustain(SoundCaptionKind kind, Vector3 worldPos, bool caption, double now)
+        {
+            if (!AnyEnabled) return;
+            float dist = Vector3.Distance(worldPos, _listenerPos);
+            if (caption) Captions.Sustain(kind, worldPos, dist, now);
             Direction.Report(worldPos, dist, now);
         }
 

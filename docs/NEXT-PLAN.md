@@ -344,6 +344,9 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   nên ~4/5 bot giờ mặc rằn ri theo bộ; phe nhận qua băng mũ/băng tay (ảnh `~/tt-work/outfits-live/sheet.png`, băng xanh rõ ở 6 m; đội đỏ chưa chụp).
   `SoldierLookBake` nướng vân; chạy bake headless (batchmode) làm hỏng vật liệu cũ (mất tag RenderType, _MainTex) — chỉ chạy trong Editor
   hoặc khôi phục `.mat` cũ sau bake; vật liệu mới được sao từ `Soldier_Suit_Blue.mat` rồi đổi texture. `sleeve_fp_albedo.png` cũ không còn dùng.
+- Phụ đề/chỉ hướng âm thanh cho bước chân (≤ 30 m, đứng đi), xe/thuyền (≤ 150 m) và trực thăng (≤ 250 m): quét state mỗi 0,8 s
+  (`Weapons/WeaponController.CaptionsWorld.cs`); âm liên tục dùng `SoundCaptionBus.Sustain` (một dòng/loại theo nguồn gần nhất, không "×N").
+  Chưa xem trên HUD trận thật (cần bật phụ đề trong cài đặt).
 Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: fx-ring2; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
 
