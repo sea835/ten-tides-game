@@ -298,6 +298,29 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 
 ## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
 
+### E-00. Mới nhất 19/12 (chủ dự án giao chạy tự động: làm tiếp kế hoạch, commit việc đã kiểm + gộp vào `feat/unity` cục bộ, KHÔNG push; caffeinate bật)
+Đã commit trên `test/code-with-openCode` và gộp vào `feat/unity` (`c495f47`, `7f4f644`; `feat/unity` trước đó chỉ có squash `bde10f2` = cây `65891be` đã có sẵn):
+- `9b8915b` cỏ nướng sau khi TerrainTexturer áp splat (`TerrainTexturer.Applied`), giữ khóm theo mảng nhiễu 2,5 m, đảo dither vòng xa.
+- `b5f645f` đất mờ: kênh A mask map (độ bóng) kẹp `TerrainTexturer.GroundMaxSmoothness = 0.12` qua `MatteRemap` (mọi pass, cả add-pass/basemap);
+  mưa chỉ làm tối đất, bỏ vũng trên địa hình (TenTidesTerrainSnow.shader). Tường/xe/đường bê tông (PuddleLit) vẫn ướt bóng. Code vũng địa hình
+  (`TerrainPuddleLayers`, `_TT_TerrainRect`) còn chạy nhưng không ai đọc — dọn khi rảnh.
+- `6afbe46` kiểu màu D: ACES, LUT 0, bão hoà −10, tương phản +10; bù phơi sáng `GradeExposureBias` = +0,5 EV ngày, +1,3 EV đêm. Trời ngày ra
+  xanh navy đậm — chủ dự án chưa xem.
+- `1dd3a28` cỏ thật: lá 2–5 cm, 9 lá/khóm, mật độ khóm giảm để giữ ngân sách đỉnh (test `GrassTiers_GpuVertexBudget`), 12 % lá khô, rủ theo chiều cao.
+  Điện Biên xa vẫn hơi gai. Ảnh `~/tt-work/grass/v4/`.
+- `3bfffd3` sông Nậm Rốm Điện Biên sâu 2,6 m cho thuyền, 2 khúc cạn (z 95, −150), mố cầu, 2 bến (mỗi phe 1 thuyền + 1 xuồng), bot đi qua cầu/khúc
+  cạn (`dienBienRoute`). Test server `vehicles.test.ts` xác nhận ≥ 2 thuyền trên nước; trận thật chưa nhìn thấy thuyền (chưa có góc máy bờ sông).
+- Bao cát xếp thật (`SandbagDress.cs`): mỗi khối "sandbag" vừa cỡ thành bao gối xếp so le, LODGroup (gần bao, xa hộp 12 tam giác), va chạm/phá huỷ
+  vẫn theo khối. `sandbag.mat` nhuộm nâu bao bố (vân `rough_linen` vốn xanh nhạt → bao trắng/xanh); test `Sandbag_LooksLikeBurlap_NotBlueLinen`.
+  Chi phí: draw call +950–1600/map, FPS −3…−7 % (đo bản màu trắng). Tối ưu sau: gộp theo chunk mà vẫn ẩn được từng khối. Ảnh `~/tt-work/sandbag/sheets2/`.
+- Sông Meuse Verdun: tây→đông qua giữa map, đáy −2,6 m, khúc cạn x = ±60 (−0,7 m), cầu gỗ x = 0, 2 bến, hào chính dừng trước sông, `verdunRoute`.
+  Kiểm bằng ảnh nhìn từ trên (`~/tt-work/verdun/river_strip.png`) + test server; player headless treo sau PsoWarmup nên chưa có ảnh trong trận.
+- ĐÃ THỬ, BỎ: khói nổ lớn dùng atlas CC0 `fx_smoke_billow` — cụm khói mép cứng đa giác, giả hơn atlas tự sinh (`~/tt-work/cfx-smoke/`,
+  patch `~/tt-work/cfx-smoke-REJECTED.patch`). Lõi khói nổ tự sinh hơi đen quá — việc riêng nếu cần.
+Đang làm: `~/tt-wt/plank-dress` — vách hào gỗ (tấm "wood" mỏng 1,2–3,2 m × 0,6–1,8 m) vẽ thành ván ngang + 2 cọc, giữ tint từng khối (`PlankDress.cs`, agy;
+haiku đang kiểm). Tiếp theo: tinh chỉnh trời ngày kiểu D nếu chủ dự án thấy đậm, rồi lộ trình E-6.
+Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
+
 ### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)
 Đã commit: wave M (`98faf1b`, `65891be`, chủ dự án), `492c9ec` sọc đen màn hình (luồng đỉnh hạt instanced lệch `DefaultParticleInstanceData`
 khi renderer Mesh — chỉ đặt vertex stream cho billboard; A/B trận thật cũ ≥ 8 lần/200 nổ → 0/144), `4e22a08` FX render guards (của chủ dự án),
