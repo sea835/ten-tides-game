@@ -25,9 +25,9 @@ namespace TenTides.Core.Character
             double depth = seaLevel - groundY;
             if (depth >= ShallowMin && depth <= ShallowMax) return FootFxKind.Splash;
             if (depth > ShallowMax || onBox) return FootFxKind.None;
-            string b = (biome ?? "").ToLowerInvariant();
-            if (b == "snow" || snowCover > 0.5) return FootFxKind.Snow;
-            if (b == "desert") return FootFxKind.Dust;
+            // So sánh trực tiếp không phân biệt hoa thường để tránh cấp phát chuỗi mới mỗi bước chân.
+            if (string.Equals(biome, "snow", StringComparison.OrdinalIgnoreCase) || snowCover > 0.5) return FootFxKind.Snow;
+            if (string.Equals(biome, "desert", StringComparison.OrdinalIgnoreCase)) return FootFxKind.Dust;
             return FootFxKind.None;
         }
 

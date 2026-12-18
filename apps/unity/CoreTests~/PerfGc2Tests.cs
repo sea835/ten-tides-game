@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using TenTides.Core.Character;
 using TenTides.Core.Comms;
 
 namespace TenTides.Core.Tests
@@ -97,6 +98,20 @@ namespace TenTides.Core.Tests
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before; // tính trước khi Assert đóng hộp đối số (đóng hộp cũng cấp phát)
             Assert.AreEqual(0L, bytes);
             Assert.IsTrue(buf.HasTrack("p7"));
+        }
+
+        [Test]
+        public void FootSurfaceClassify_AllocatesNothing()
+        {
+            FootFxKind sink = FootFxKind.None;
+            Assert.AreEqual(0, Bytes(() =>
+            {
+                sink = FootSurface.Classify("SNOW", 2, 0, false, 0);
+                sink = FootSurface.Classify("Desert", 2, 0, false, 0);
+                sink = FootSurface.Classify(null, 2, 0, false, 0);
+                sink = FootSurface.Classify("jungle", 2, 0, false, 0);
+            }, 1000));
+            Assert.AreEqual(FootFxKind.None, sink);
         }
     }
 }
