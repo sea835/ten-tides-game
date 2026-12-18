@@ -1,5 +1,4 @@
-import type { Builder } from "./battle.ts";
-import { tower } from "./battle.ts";
+import { outside, tower, type Builder } from "./battle.ts";
 import type { World } from "./worldgen.ts";
 import {
   CraterField,
@@ -10,6 +9,7 @@ import {
   grassPatches,
   groveTrees,
   heavyLoot,
+  lerp,
   lineTrench,
   markDeck,
   pillbox,
@@ -47,7 +47,7 @@ const HILLS = [
   { x: 200, z: -115, r: 38, h: 7 },
 ];
 
-/** Sông Nậm Rốm: chảy bắc → nam, lòng cạn (lội được), bờ thoải. */
+/** Sông Nậm Rốm: chảy bắc → nam, lòng sâu cho thuyền chạy, hai khúc cạn lội qua được, bờ thoải. */
 const RIVER: readonly Pt[] = [
   [40, 340],
   [30, 165],
@@ -57,9 +57,20 @@ const RIVER: readonly Pt[] = [
   [26, -172],
   [16, -340],
 ];
-const RIVER_BED = 5;
-const RIVER_BANK = 13;
-const RIVER_FLOOR = -0.7;
+const RIVER_BED = 9;
+const RIVER_BANK = 18;
+const RIVER_FLOOR = -2.6;
+const FORD_FLOOR = -0.7;
+const BRIDGE_Z = -40;
+/** Hai khúc cạn để bộ binh và xe lội qua không cần cầu. */
+export const FORDS: readonly { z: number }[] = [{ z: 95 }, { z: -150 }];
+
+/** Độ cao đáy sông theo z: khúc cạn nông -0,7 m để lội qua, đoạn còn lại sâu -2,6 m cho thuyền chạy. */
+function riverFloor(z: number): number {
+  let dz = Infinity;
+  for (const f of FORDS) dz = Math.min(dz, Math.abs(z - f.z));
+  return lerp(FORD_FLOOR, RIVER_FLOOR, smooth(9, 15, dz));
+}
 
 /** Đường băng sân bay Mường Thanh (bắc nam). */
 const RUNWAY = { x: -120, z0: -140, z1: 100, half: 14 } as const;
@@ -133,10 +144,13 @@ const CRATERS = new CraterField(
 /** Độ cao trước khi khoét chiến hào (để đặt bao cát trên mép hào). */
 function ground(x: number, z: number): number {
   let h = flattenSites(SITES, x, z, raw(x, z));
-  // Sông: lòng cạn bờ thoải; ra xa hẳn thì thôi.
+  // Sông: lòng sâu cho thuyền chạy, hai khúc cạn lội được, bờ thoải; ra xa hẳn thì thôi.
   if (x > -40 && x < 90) {
     const d = polyDist(RIVER, x, z);
-    if (d < RIVER_BANK) h = Math.min(h, RIVER_FLOOR + (h - RIVER_FLOOR) * smooth(RIVER_BED, RIVER_BANK, d));
+    if (d < RIVER_BANK) {
+      const floor = riverFloor(z);
+      h = Math.min(h, floor + (h - floor) * smooth(RIVER_BED, RIVER_BANK, d));
+    }
   }
   return h;
 }
@@ -276,11 +290,13 @@ function extra(b: Builder) {
     }
   }
   // Cầu thép Mường Thanh qua sông Nậm Rốm (mặt cầu ngang bờ, xe tăng chạy được).
-  const bz = -40;
+  const bz = BRIDGE_Z;
   const bx = riverX(bz);
   const top = 2.4;
   b.add(bx, top - 0.3, bz, 34, 0.6, 7, "concrete", { tint: "#8e8b82" });
   markDeck(b);
+  // Mố cầu bê tông hai đầu cầu (lòng sông mở rộng làm dốc bờ hạ thấp dưới chân cột thép cũ).
+  for (const side of [-1, 1]) b.add(bx + side * 15.5, -0.6, bz, 3, 4.8, 6.6, "concrete", { tint: "#7a776e", part: "base" });
   for (const side of [-1, 1]) {
     b.add(bx, top + 0.55, bz + side * 3.3, 34, 1.1, 0.35, "metal", { tint: "#55605c" });
     for (let k = -2; k <= 2; k++) b.add(bx + k * 7, top + 2.2, bz + side * 3.3, 0.35, 4.4, 0.35, "metal", { tint: "#55605c" });
@@ -289,7 +305,7 @@ function extra(b: Builder) {
 }
 
 /** Hoành độ tim sông ở độ z. */
-function riverX(z: number): number {
+export function riverX(z: number): number {
   for (let i = 1; i < RIVER.length; i++) {
     const [x1, z1] = RIVER[i]!;
     if (z >= z1) {
@@ -298,6 +314,71 @@ function riverX(z: number): number {
     }
   }
   return RIVER[RIVER.length - 1]![0];
+}
+
+/** Chọn điểm bến thuyền trên bờ sông gần căn cứ nhất, tránh khúc cạn, cầu và các khu ≥ 25 m để thuyền neo gọn. */
+function pickHarbor(hq: { x: number; z: number }): { x: number; z: number } {
+  let best = { x: 0, z: 0 };
+  let bestD = Infinity;
+  for (let z = -300; z <= 300; z++) {
+    const rx = riverX(z);
+    const side = Math.sign(hq.x - rx) || 1;
+    const x = rx + side * (RIVER_BED + 6);
+    if (FORDS.some((f) => Math.abs(z - f.z) < 25)) continue;
+    if (Math.abs(z - BRIDGE_Z) < 25) continue;
+    if (SITES.some((s) => outside(s, x, z) < 25)) continue;
+    const d = Math.hypot(x - hq.x, z - hq.z);
+    if (d < bestD) {
+      bestD = d;
+      best = { x, z };
+    }
+  }
+  return best;
+}
+
+const HARBORS: readonly { x: number; z: number }[] = [
+  pickHarbor(SITES.find((s) => s.id === "hqb")!),
+  pickHarbor(SITES.find((s) => s.id === "hqr")!),
+];
+
+/** Khoảng cách hai đầu chỗ qua sông tới tim sông (ra hẳn khỏi mép bờ dốc). */
+const CROSS_REACH = RIVER_BANK + 6;
+/** Các chỗ qua sông (cầu Mường Thanh, hai khúc cạn) theo độ z. */
+const CROSSINGS: readonly number[] = [BRIDGE_Z, ...FORDS.map((f) => f.z)];
+
+/** Bên nào của sông: −1 phía tây, 1 phía đông, 0 đang ở lòng/bờ sông. */
+function riverSide(x: number, z: number): number {
+  const d = x - riverX(z);
+  return Math.abs(d) < RIVER_BANK ? 0 : Math.sign(d);
+}
+
+/**
+ * Máy không tự bơi qua sông sâu: khác bờ thì vòng qua cầu hay khúc cạn gần nhất rồi mới sang bờ bên kia.
+ */
+export function dienBienRoute(x: number, z: number, tx: number, tz: number): { x: number; z: number } {
+  const to = riverSide(tx, tz);
+  const from = riverSide(x, z);
+  if (to === 0 || from === to) return { x: tx, z: tz };
+  const end = (cz: number, side: number) => ({ x: riverX(cz) + side * CROSS_REACH, z: cz });
+  if (from === 0) {
+    let best = CROSSINGS[0]!;
+    for (const cz of CROSSINGS) if (Math.abs(cz - z) < Math.abs(best - z)) best = cz;
+    return Math.abs(best - z) < 14 ? end(best, to) : { x: riverX(z) + to * CROSS_REACH, z };
+  }
+  let best = CROSSINGS[0]!;
+  let bestD = Infinity;
+  for (const cz of CROSSINGS) {
+    const a = end(cz, from);
+    const c = end(cz, to);
+    const d = Math.hypot(a.x - x, a.z - z) + Math.hypot(tx - c.x, tz - c.z);
+    if (d < bestD) {
+      bestD = d;
+      best = cz;
+    }
+  }
+  const entry = end(best, from);
+  const onWay = Math.abs(z - best) < 8 && Math.abs(x - riverX(best)) < CROSS_REACH + 1;
+  return onWay || Math.hypot(entry.x - x, entry.z - z) < 8 ? end(best, to) : entry;
 }
 
 function trees(rand: () => number, world: World) {
@@ -323,12 +404,15 @@ export const DIENBIEN: WarMapDef = {
   trees,
   grass: (rand, world) => grassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) => basinE(x, z) < 0.9 && polyDist(RIVER, x, z) > RIVER_BANK && Math.abs(x - RUNWAY.x) > RUNWAY.half + 6 && !TF.inside(x, z)),
   region: (x, z) => {
+    if (HARBORS.some((h) => Math.hypot(x - h.x, z - h.z) < 12)) return "Bến thuyền";
     if (polyDist(RIVER, x, z) < RIVER_BANK) return "Sông Nậm Rốm";
     if (TF.inside(x, z)) return "Chiến hào";
     if (Math.abs(x - RUNWAY.x) < RUNWAY.half && z > RUNWAY.z0 && z < RUNWAY.z1) return "Đường băng";
     if (basinE(x, z) > 1.05) return z > 0 ? "Núi phía Bắc" : "Núi phía Nam";
     return "Lòng chảo Mường Thanh";
   },
+  harbors: HARBORS,
+  route: (x, z, tx, tz) => dienBienRoute(x, z, tx, tz),
   emplacements: [
     { kind: "mortar", x: 160, z: 104, rotY: -2.2 },
     { kind: "mortar", x: -46, z: 136, rotY: 2.6 },

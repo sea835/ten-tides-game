@@ -33,21 +33,21 @@
     "source": "fieldHeight(terrainField(terrainGrids(world))) trong apps/client/src/game/terrainField.ts: đúng mặt client vẽ và Rapier va chạm.",
     "sourceGridStep": 2
   },
-  "minHeight": -0.699999988079071,
+  "minHeight": -2.5999999046325684,
   "maxHeight": 42.26548385620117,
-  "quantStep": 0.0006556112587820285,
+  "quantStep": 0.0006846033991124398,
   "seaLevel": 0,
   "unity": {
     "convention": "Khuyến nghị lật trục X như glTFast (glTF tay phải → Unity tay trái): Ux = −x, Uy = y, Uz = z.",
     "rotation": "Quaternion.Euler(pitch·180/π, −rot·180/π, 0) cho khối; vật khác Euler(0, −rotY·180/π, 0).",
     "terrainPosition": {
       "x": -336,
-      "y": -0.699999988079071,
+      "y": -2.5999999046325684,
       "z": -336
     },
     "terrainSize": {
       "x": 672,
-      "y": 42.96548384428024,
+      "y": 44.86548376083374,
       "z": 672
     },
     "heightmapResolution": 1025,
@@ -69,11 +69,11 @@
     "mines": true
   },
   "counts": {
-    "boxes": 2201,
+    "boxes": 2200,
     "buildings": 7,
-    "trees": 1175,
+    "trees": 1171,
     "tallGrass": 90,
-    "clutter": 147,
+    "clutter": 151,
     "flags": 7,
     "sites": 9,
     "emplacements": 27,

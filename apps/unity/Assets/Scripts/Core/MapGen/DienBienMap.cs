@@ -14,9 +14,11 @@ namespace TenTides.Core.MapGen
         {
             new Pt(40, 340), new Pt(30, 165), new Pt(14, 62), new Pt(24, 0), new Pt(10, -82), new Pt(26, -172), new Pt(16, -340),
         };
-        private const double RiverBank = 13;
-        private const double RiverBed = 5;
-        private const double RiverFloor = -0.7;
+        private const double RiverBank = 18;
+        private const double RiverBed = 9;
+        private const double RiverFloor = -2.6;
+        private const double FordFloor = -0.7;
+        private static readonly double[] Fords = { 95, -150 };
         private const double RunwayX = -120;
         private const double RunwayHalf = 14;
 
@@ -90,14 +92,26 @@ namespace TenTides.Core.MapGen
         private static readonly CraterField Craters = new CraterField(CraterField.Scatter(new Rand(1954), 70, -110, -90, 140, 80, 1.6, 4.2,
             (x, z, r) => Geo.PolyDist(River, x, z) < RiverBank + 4 || Math.Abs(x - RunwayX) < RunwayHalf + 4 || Array.Exists(Sites, s => JsMath.Hypot(s.X - x, s.Z - z) < 14)));
 
-        /// <summary>Độ cao trước khi khoét hào: san khu, lòng sông cạn bờ thoải (TS: ground).</summary>
+        /// <summary>Độ cao đáy sông theo z (TS: riverFloor): hai khúc cạn -0,7 m, đoạn còn lại -2,6 m.</summary>
+        private static double RiverFloorAt(double z)
+        {
+            double dz = double.PositiveInfinity;
+            foreach (double fz in Fords) dz = Math.Min(dz, Math.Abs(z - fz));
+            return Geo.Lerp(FordFloor, RiverFloor, Geo.Smooth(9, 15, dz));
+        }
+
+        /// <summary>Độ cao trước khi khoét hào: san khu, lòng sông sâu hai khúc cạn, bờ thoải (TS: ground).</summary>
         public static double Ground(double x, double z)
         {
             double h = SiteTerrain.FlattenSites(Sites, x, z, Raw(x, z));
             if (x > -40 && x < 90)
             {
                 double d = Geo.PolyDist(River, x, z);
-                if (d < RiverBank) h = Math.Min(h, RiverFloor + (h - RiverFloor) * Geo.Smooth(RiverBed, RiverBank, d));
+                if (d < RiverBank)
+                {
+                    double floor = RiverFloorAt(z);
+                    h = Math.Min(h, floor + (h - floor) * Geo.Smooth(RiverBed, RiverBank, d));
+                }
             }
             return h;
         }
