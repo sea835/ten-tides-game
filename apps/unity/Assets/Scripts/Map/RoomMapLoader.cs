@@ -63,6 +63,9 @@ namespace TenTides.Map
         /// <summary>Bản đồ vừa nạp xong (đã có Terrain, hộp, thực vật). Module hình ảnh (vân đất, cỏ…) cắm vào đây thay vì sửa MapLoader.</summary>
         public event Action<LoadedMap> MapLoaded;
 
+        // Sự kiện gọi trước khi tắt màn tải để các hệ ngoài assembly Map làm nóng tài nguyên, tránh khung ~19 MB đầu trận.
+        public static event Action Prewarming;
+
         private void Awake()
         {
             if (netClient == null)
@@ -204,6 +207,8 @@ namespace TenTides.Map
             }
 
             AttachProgress01 = 1f;
+            // Gọi làm nóng tài nguyên xe/máy bay trước MapPrewarm (để GC.Collect dọn luôn) và trước khi tắt màn tải, tránh khung ~19 MB đầu trận.
+            InvokePrewarming();
             // Làm nóng shader/PSO và chờ các hệ dựng trễ xong khi màn tải còn che (Phase vẫn Attaching), wave-l perf-gfx.
             if (prewarmOnLoad)
             {
@@ -278,6 +283,24 @@ namespace TenTides.Map
             catch (Exception e)
             {
                 Debug.LogException(e);
+            }
+        }
+
+        private static void InvokePrewarming()
+        {
+            Action handlers = Prewarming;
+            if (handlers == null) return;
+            Delegate[] list = handlers.GetInvocationList();
+            for (int i = 0; i < list.Length; i++)
+            {
+                try
+                {
+                    ((Action)list[i])();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
             }
         }
 

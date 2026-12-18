@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using TenTides.AirView;
 using TenTides.Core.Combat;
@@ -536,6 +537,78 @@ namespace TenTides.Tests.EditMode.Vehicles
             // Xe không tồn tại hoặc tốc độ 0: không làm gì, không ném lỗi.
             Assert.DoesNotThrow(() => world.NotifyImpact("nope", 10f, local: true, now));
             Assert.DoesNotThrow(() => world.NotifyImpact("t1", 0f, local: true, now));
+        }
+
+        [Test]
+        public void VehicleRigFactory_PrewarmTwice_DoesNotCreateMoreAssets_AndReusesTreadMaterial()
+        {
+            FieldInfo ownedField = typeof(VehicleRigFactory).GetField("_owned", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(ownedField);
+            var owned = (List<UnityEngine.Object>)ownedField.GetValue(_factory);
+            Assert.AreEqual(0, owned.Count);
+
+            _factory.Prewarm();
+            int afterFirst = owned.Count;
+            Assert.Greater(afterFirst, 0, "Prewarm phải sinh bộ chạy và material xích xe tăng");
+            Material treadMat = _factory.TreadMaterial;
+            Assert.IsNotNull(treadMat);
+            Texture treadTex = treadMat.GetTexture("_BaseMap");
+            Assert.IsNotNull(treadTex);
+
+            _factory.Prewarm();
+            Assert.AreEqual(afterFirst, owned.Count, "Gọi Prewarm lần hai không được tạo thêm asset");
+            Assert.AreSame(treadMat, _factory.TreadMaterial);
+            Assert.AreSame(treadTex, _factory.TreadMaterial.GetTexture("_BaseMap"));
+
+            _builder.Prewarm();
+            VehicleVisualRefs refs = _builder.Build("prewarm_rig_t1", "tank", "blue", wreck: false);
+            _created.Add(refs.Root);
+            VehicleRig rig = _factory.Create(refs, "prewarm_rig_t1");
+            Assert.IsNotNull(rig);
+            Assert.AreEqual(afterFirst, owned.Count, "Create xe tăng đầu tiên không được sinh thêm asset");
+            Assert.AreSame(treadMat, rig.TreadMaterial);
+            Assert.AreSame(treadMat, rig.Gear[0].sharedMaterials[1]);
+            Assert.AreSame(treadTex, rig.TreadMaterial.GetTexture("_BaseMap"));
+        }
+
+        [Test]
+        public void VehicleWorld_PrewarmTwice_ReusesAssetsAndMaterialsOnFirstSpawn()
+        {
+            var go = new GameObject("VehicleWorldPrewarmTest");
+            _created.Add(go);
+            var world = go.AddComponent<VehicleWorld>();
+            world.SetReferences(null, null);
+
+            world.Prewarm();
+
+            FieldInfo builderField = typeof(VehicleWorld).GetField("_builder", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo rigField = typeof(VehicleWorld).GetField("_rigFactory", BindingFlags.Instance | BindingFlags.NonPublic);
+            var builder = (VehicleModelBuilder)builderField.GetValue(world);
+            var rigFactory = (VehicleRigFactory)rigField.GetValue(world);
+            Assert.IsNotNull(builder);
+            Assert.IsNotNull(rigFactory);
+
+            var builderOwned = (List<UnityEngine.Object>)typeof(VehicleModelBuilder).GetField("_ownedAssets", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(builder);
+            var rigOwned = (List<UnityEngine.Object>)typeof(VehicleRigFactory).GetField("_owned", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(rigFactory);
+            int builderCount = builderOwned.Count;
+            int rigCount = rigOwned.Count;
+            var groundMat = (Material)typeof(VehicleModelBuilder).GetField("_groundMat", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(builder);
+            Material treadMat = rigFactory.TreadMaterial;
+
+            world.Prewarm();
+            Assert.AreSame(builder, builderField.GetValue(world));
+            Assert.AreSame(rigFactory, rigField.GetValue(world));
+            Assert.AreEqual(builderCount, builderOwned.Count);
+            Assert.AreEqual(rigCount, rigOwned.Count);
+
+            var state = new IslandState { mode = "battle", battleMode = "war", phase = "battle" };
+            state.vehicles["t1"] = new VehicleState { kind = "tank", x = 0, y = 0, z = 0, rotY = 0, hp = 1000, team = "blue" };
+            world.ReconcileState(state);
+
+            Assert.IsTrue(world.TryGetEntry("t1", out VehicleWorld.VehicleEntry entry));
+            Assert.AreSame(groundMat, entry.Visuals.BodyRenderers[0].sharedMaterial);
+            Assert.AreSame(treadMat, entry.Rig.TreadMaterial);
+            Assert.AreEqual(rigCount, rigOwned.Count);
         }
     }
 }

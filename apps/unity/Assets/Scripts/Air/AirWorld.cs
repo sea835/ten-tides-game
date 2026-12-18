@@ -79,6 +79,8 @@ namespace TenTides.AirView
         private void OnEnable()
         {
             EnsureBuilderAndFx();
+            // Đăng ký làm nóng trước khi màn tải tắt, tránh khung ~19 MB đầu trận khi spawn máy bay/ụ AA đầu tiên.
+            RoomMapLoader.Prewarming += Prewarm;
             if (netClient != null)
             {
                 netClient.OnRoomReady += HandleRoomReady;
@@ -95,6 +97,7 @@ namespace TenTides.AirView
 
         private void OnDisable()
         {
+            RoomMapLoader.Prewarming -= Prewarm;
             if (netClient != null)
             {
                 netClient.OnRoomReady -= HandleRoomReady;
@@ -127,6 +130,13 @@ namespace TenTides.AirView
             roomMapLoader = mapLoader;
             if (pool != null) fxPool = pool;
             EnsureBuilderAndFx();
+        }
+
+        // Dựng trước atlas vật liệu máy bay/ụ AA trong lúc màn tải còn hiện, tránh khung ~19 MB đầu trận.
+        public void Prewarm()
+        {
+            _builder ??= new AirModelBuilder();
+            _builder.Prewarm();
         }
 
         public void SetVehicleMapOverride(VehicleMap map)

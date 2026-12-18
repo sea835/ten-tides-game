@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using TenTides.AirView;
 using TenTides.Core;
@@ -476,6 +477,45 @@ namespace TenTides.Tests.EditMode.Air
             StringAssert.Contains("ĐÃ KHOÁ", root.Q<Label>("aa-lock-label").text);
 
             Assert.IsNull(root.Q<VisualElement>("air-streak-hud"), "chi viện chỉ hiện ở StreakHud, không lặp trong AirHud");
+        }
+
+        [Test]
+        public void AirWorld_PrewarmTwice_ReusesAssetsAndMaterialsOnFirstSpawn()
+        {
+            var worldGo = Track(new GameObject("AirWorldPrewarmTest"));
+            var aw = worldGo.AddComponent<AirWorld>();
+            aw.Prewarm();
+
+            FieldInfo builderField = typeof(AirWorld).GetField("_builder", BindingFlags.Instance | BindingFlags.NonPublic);
+            var builder = (AirModelBuilder)builderField.GetValue(aw);
+            Assert.IsNotNull(builder);
+
+            var owned = (List<UnityEngine.Object>)typeof(AirModelBuilder).GetField("_ownedAssets", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(builder);
+            int countAfterFirst = owned.Count;
+            Assert.Greater(countAfterFirst, 0);
+            var bodyMat = (Material)typeof(AirModelBuilder).GetField("_bodyMat", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(builder);
+            Assert.IsNotNull(bodyMat);
+
+            aw.Prewarm();
+            Assert.AreSame(builder, builderField.GetValue(aw));
+            Assert.AreEqual(countAfterFirst, owned.Count, "Gọi Prewarm lần hai không được tạo thêm asset");
+            Assert.AreSame(bodyMat, typeof(AirModelBuilder).GetField("_bodyMat", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(builder));
+
+            IslandState state = MakeAirState();
+            state.vehicles["h1"] = new VehicleState
+            {
+                kind = "heli",
+                x = 10, y = 2, z = 20,
+                rotY = 0.4,
+                hp = (short)HeliSpec.Hp,
+                rockets = (byte)HeliSpec.Rockets,
+                flares = (byte)HeliSpec.Flares,
+                team = "blue",
+            };
+            aw.ReconcileState(state);
+
+            Assert.IsTrue(aw.TryGetEntry("h1", out AirWorld.AirEntry heli));
+            Assert.AreSame(bodyMat, heli.Visuals.BodyRenderers[0].sharedMaterial, "Trực thăng đầu tiên sau Prewarm phải dùng lại đúng material");
         }
     }
 }
