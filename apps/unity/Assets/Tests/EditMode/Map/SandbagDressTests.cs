@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using TenTides.Map;
+using UnityEngine;
+
+namespace TenTides.Tests.EditMode
+{
+    public sealed class SandbagDressTests
+    {
+        private static readonly Vector3[] UnitCorners =
+        {
+            new Vector3(-0.5f, -0.5f, -0.5f),
+            new Vector3(-0.5f, -0.5f,  0.5f),
+            new Vector3(-0.5f,  0.5f, -0.5f),
+            new Vector3(-0.5f,  0.5f,  0.5f),
+            new Vector3( 0.5f, -0.5f, -0.5f),
+            new Vector3( 0.5f, -0.5f,  0.5f),
+            new Vector3( 0.5f,  0.5f, -0.5f),
+            new Vector3( 0.5f,  0.5f,  0.5f),
+        };
+
+        private static Material CreateTestMaterial()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Standard")
+                ?? Shader.Find("Hidden/InternalErrorShader");
+            return new Material(shader);
+        }
+
+        [Test]
+        public void Layout_FillsBoxWithRunningBond()
+        {
+            const float w = 1.8f;
+            const float h = 0.9f;
+            const float d = 0.6f;
+
+            List<SandbagDress.Bag> bags = SandbagDress.Layout(w, h, d, 1);
+            Assert.IsNotEmpty(bags);
+
+            float limX = w * 0.5f + w * 0.04f;
+            float limY = h * 0.5f + h * 0.04f;
+            float limZ = d * 0.5f + d * 0.04f;
+
+            var courses = new HashSet<int>();
+            var course0Xs = new List<float>();
+            var course1Xs = new List<float>();
+            int course0NegZ = 0;
+            int course0PosZ = 0;
+            float courseH = h / 7f;
+
+            foreach (SandbagDress.Bag bag in bags)
+            {
+                Quaternion rot = Quaternion.Euler(0f, bag.Yaw, 0f);
+                var bagSize = new Vector3(
+                    SandbagDress.BagLength * bag.Scale.x,
+                    SandbagDress.BagHeight * bag.Scale.y,
+                    SandbagDress.BagWidth * bag.Scale.z);
+
+                for (int c = 0; c < UnitCorners.Length; c++)
+                {
+                    Vector3 corner = bag.Center + rot * Vector3.Scale(UnitCorners[c], bagSize);
+                    Assert.That(Mathf.Abs(corner.x), Is.LessThanOrEqualTo(limX), "bao thò quá ±4% theo X");
+                    Assert.That(Mathf.Abs(corner.y), Is.LessThanOrEqualTo(limY), "bao thò quá ±4% theo Y");
+                    Assert.That(Mathf.Abs(corner.z), Is.LessThanOrEqualTo(limZ), "bao thò quá ±4% theo Z");
+                }
+
+                int courseIdx = Mathf.Clamp(Mathf.FloorToInt((bag.Center.y + h * 0.5f) / courseH), 0, 6);
+                courses.Add(courseIdx);
+
+                if (courseIdx == 0)
+                {
+                    course0Xs.Add(bag.Center.x);
+                    if (bag.Center.z < 0f) course0NegZ++;
+                    else course0PosZ++;
+                }
+                else if (courseIdx == 1)
+                {
+                    course1Xs.Add(bag.Center.x);
+                }
+            }
+
+            Assert.AreEqual(7, courses.Count, "chiều cao 0,9 m phải cho đúng 7 hàng");
+            Assert.AreEqual(4, course0NegZ, "hàng chẵn mỗi dãy phải có 4 bao");
+            Assert.AreEqual(4, course0PosZ, "bề rộng 0,6 m phải cho đúng 2 dãy");
+
+            // Hàng lẻ dịch nửa bao nên có bao nằm quanh tâm X = 0, còn hàng chẵn thì không.
+            bool evenNearZero = course0Xs.Exists(x => Mathf.Abs(x) < 0.05f);
+            bool oddNearZero = course1Xs.Exists(x => Mathf.Abs(x) < 0.05f);
+            Assert.IsFalse(evenNearZero, "hàng chẵn không có bao nằm giữa tâm X = 0");
+            Assert.IsTrue(oddNearZero, "hàng lẻ phải lệch nửa bao nên có bao nằm quanh X = 0");
+        }
+
+        [Test]
+        public void Layout_IsDeterministic()
+        {
+            List<SandbagDress.Bag> a = SandbagDress.Layout(1.8f, 0.9f, 0.6f, 42);
+            List<SandbagDress.Bag> b = SandbagDress.Layout(1.8f, 0.9f, 0.6f, 42);
+            List<SandbagDress.Bag> c = SandbagDress.Layout(1.8f, 0.9f, 0.6f, 43);
+
+            Assert.AreEqual(a.Count, b.Count);
+            Assert.AreEqual(a.Count, c.Count);
+
+            bool anyDiff = false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                Assert.AreEqual(a[i].Center, b[i].Center);
+                Assert.AreEqual(a[i].Yaw, b[i].Yaw);
+                Assert.AreEqual(a[i].Scale, b[i].Scale);
+
+                if (a[i].Center != c[i].Center || !Mathf.Approximately(a[i].Yaw, c[i].Yaw) || a[i].Scale != c[i].Scale)
+                {
+                    anyDiff = true;
+                }
+            }
+            Assert.IsTrue(anyDiff, "seed khác nhau phải sinh độ lệch ngẫu nhiên khác nhau");
+        }
+
+        [Test]
+        public void Layout_TinyOrHugeBox_IsSkipped()
+        {
+            var root = new GameObject("TestSandbagSkip");
+            var loaded = new LoadedMap();
+            Material mat = CreateTestMaterial();
+
+            try
+            {
+                var boxes = new[]
+                {
+                    new BoxPlacement { x = 0f, y = 0.05f, z = 0f, w = 0.2f, h = 0.1f, d = 0.1f, mat = "sandbag", solid = true },
+                    new BoxPlacement { x = 10f, y = 1.5f, z = 0f, w = 40f, h = 3f, d = 3f, mat = "sandbag", solid = true },
+                };
+                var placed = new bool[boxes.Length];
+
+                Assert.IsFalse(SandbagDress.ShouldDress(boxes[0], out _));
+                Assert.IsFalse(SandbagDress.ShouldDress(boxes[1], out int hugeCount));
+                Assert.Greater(hugeCount, SandbagDress.MaxBagsPerBox);
+
+                int dressed = SandbagDress.Place(root.transform, boxes, placed, loaded, mat);
+                Assert.AreEqual(0, dressed);
+                Assert.IsFalse(placed[0]);
+                Assert.IsFalse(placed[1]);
+                Assert.IsNull(root.transform.Find("Sandbags"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(mat);
+                Object.DestroyImmediate(root);
+                loaded.Dispose();
+            }
+        }
+
+        [Test]
+        public void Place_RegistersGroupSoDestructionHidesIt()
+        {
+            var root = new GameObject("TestSandbagPlace");
+            var loaded = new LoadedMap();
+            Material mat = CreateTestMaterial();
+
+            try
+            {
+                var boxes = new[]
+                {
+                    new BoxPlacement { x = 3f, y = 0.45f, z = -2f, w = 2.6f, h = 0.9f, d = 0.8f, rot = 0.3f, mat = "sandbag", solid = true },
+                };
+                var placed = new bool[boxes.Length];
+
+                int dressed = SandbagDress.Place(root.transform, boxes, placed, loaded, mat);
+                Assert.AreEqual(1, dressed);
+                Assert.IsTrue(placed[0]);
+
+                Transform group = root.transform.Find("Sandbags/Sandbag_0");
+                Assert.IsNotNull(group);
+
+                LODGroup lodGroup = group.GetComponent<LODGroup>();
+                Assert.IsNotNull(lodGroup);
+                Assert.AreEqual(2, lodGroup.lodCount);
+
+                LOD[] lods = lodGroup.GetLODs();
+                Assert.AreEqual(1, lods[0].renderers.Length);
+                Assert.AreEqual(1, lods[1].renderers.Length);
+                Mesh lod1Mesh = lods[1].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(12, lod1Mesh.triangles.Length / 3, "LOD1 phải là hộp đơn 12 tam giác");
+
+                loaded.SetPropVisible(0, false);
+                Assert.IsFalse(group.gameObject.activeSelf);
+                loaded.SetPropVisible(0, true);
+                Assert.IsTrue(group.gameObject.activeSelf);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mat);
+                Object.DestroyImmediate(root);
+                loaded.Dispose();
+            }
+        }
+
+        [Test]
+        public void PillowMesh_IsRoundedAndSmall()
+        {
+            Mesh mesh = SandbagDress.GetPillowMesh();
+            Assert.IsNotNull(mesh);
+
+            int triCount = mesh.triangles.Length / 3;
+            Assert.That(triCount, Is.InRange(60, 160));
+
+            Vector3 size = mesh.bounds.size;
+            Assert.That(size.x, Is.EqualTo(SandbagDress.BagLength).Within(SandbagDress.BagLength * 0.10f));
+            Assert.That(size.y, Is.EqualTo(SandbagDress.BagHeight).Within(SandbagDress.BagHeight * 0.10f));
+            Assert.That(size.z, Is.EqualTo(SandbagDress.BagWidth).Within(SandbagDress.BagWidth * 0.10f));
+        }
+    }
+}

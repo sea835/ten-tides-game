@@ -1,4 +1,4 @@
-// Địa Ngục Verdun: rải cây (rừng cháy) và cỏ. Port packages/content/src/warVerdun.ts (trees, grass, frontLine, SITES,
+// Địa Ngục Verdun: rải cây (rừng cháy) và cỏ. Port packages/content/src/warVerdun.ts (trees, grass, frontLine, RIVER, SITES,
 // TRENCHES). Không có mìn.
 using System;
 using System.Collections.Generic;
@@ -8,6 +8,17 @@ namespace TenTides.Core.MapGen
     public static class VerdunMap
     {
         private const double Half = 330;
+        private static readonly Pt[] River =
+        {
+            new Pt(-290, 62), new Pt(-250, 58), new Pt(-180, 78), new Pt(-110, 70), new Pt(-40, 88),
+            new Pt(30, 72), new Pt(100, 84), new Pt(175, 66), new Pt(250, 74), new Pt(290, 66),
+        };
+        private const double RiverBank = 18;
+        private const double RiverBed = 9;
+        private const double RiverFloor = -2.6;
+        private const double FordFloor = -0.7;
+        private const double BridgeX = 0;
+        private static readonly double[] Fords = { -60, 60 };
 
         // Đồi dựng địa hình giải tích (TS: HILLS); khai báo trước Sites vì Sites gọi Raw.
         private static readonly (double x, double z, double r, double h)[] Hills =
@@ -27,6 +38,24 @@ namespace TenTides.Core.MapGen
             h += 10 * Geo.Smooth(Half - 50, Half - 5, Math.Max(Math.Abs(x), Math.Abs(z)));
             return h;
         }
+
+        private static double RiverZ(double x)
+        {
+            if (x <= River[0].X) return River[0].Z;
+            for (int i = 1; i < River.Length; i++)
+            {
+                double x1 = River[i].X, z1 = River[i].Z;
+                if (x <= x1)
+                {
+                    double x0 = River[i - 1].X, z0 = River[i - 1].Z;
+                    return z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+                }
+            }
+            return River[River.Length - 1].Z;
+        }
+
+        private static readonly double BridgeZ = RiverZ(BridgeX);
+        private static readonly double BridgeTop = Math.Round(((Raw(BridgeX, BridgeZ - 19) + Raw(BridgeX, BridgeZ + 19)) / 2) * 2) / 2;
 
         public static readonly Site[] Sites =
         {
@@ -54,7 +83,7 @@ namespace TenTides.Core.MapGen
             new Emplacement("hmg_nest", 122, 60, -Math.PI / 2),
         };
 
-        /// <summary>Tuyến hào chạy bắc nam ở hoành độ x (răng cưa), chừa khoảng trống ở các khu (TS: frontLine).</summary>
+        /// <summary>Tuyến hào chạy bắc nam ở hoành độ x (răng cưa), chừa khoảng trống ở các khu và sông (TS: frontLine).</summary>
         private static List<List<Pt>> FrontLine(double x, double amp)
         {
             var output = new List<List<Pt>>();
@@ -62,7 +91,8 @@ namespace TenTides.Core.MapGen
             int k = 0;
             for (double z = -300; z <= 300; k++, z += 8)
             {
-                bool blocked = false;
+                double px = x + (k % 2 == 1 ? amp : -amp) + 3 * Math.Sin(z * 0.02);
+                bool blocked = Geo.PolyDist(River, px, z) < RiverBank + 4;
                 foreach (var s in Sites)
                     if (Math.Abs(s.X - x) < s.Rx + 8 && Math.Abs(s.Z - z) < s.Rz + 8) blocked = true;
                 if (blocked)
@@ -71,7 +101,7 @@ namespace TenTides.Core.MapGen
                     cur = new List<Pt>();
                     continue;
                 }
-                cur.Add(new Pt(x + (k % 2 == 1 ? amp : -amp) + 3 * Math.Sin(z * 0.02), z));
+                cur.Add(new Pt(px, z));
             }
             if (cur.Count > 2) output.Add(cur);
             return output;
@@ -87,8 +117,8 @@ namespace TenTides.Core.MapGen
             foreach (var p in FrontLine(-200, 2.5)) trenches.Add(new Trench(p, depth: 1.6));
             foreach (var p in FrontLine(115, 3)) trenches.Add(new Trench(p));
             foreach (var p in FrontLine(200, 2.5)) trenches.Add(new Trench(p, depth: 1.6));
-            // Hào giao thông nối tiền tuyến với hào yểm trợ và căn cứ.
-            foreach (double z in new[] { -90, -30, 40, 100, 170 })
+            // Hào giao thông nối tiền tuyến với hào yểm trợ và căn cứ (bỏ z = 100 vì sát bờ sông Meuse).
+            foreach (double z in new[] { -90, -30, 40, 170 })
             {
                 trenches.Add(new Trench(Geo.Zigzag(new Pt(-197, z), new Pt(-118, z + 6), 2, 7)));
                 trenches.Add(new Trench(Geo.Zigzag(new Pt(197, z), new Pt(118, z - 6), 2, 7)));
@@ -117,22 +147,46 @@ namespace TenTides.Core.MapGen
         private static CraterField BuildCraters()
         {
             var all = CraterField.Scatter(new Rand(1916), 380, -105, -300, 105, 300, 1.4, 5,
-                (x, z, r) => Array.Exists(Sites, s => Math.Abs(s.X - x) < s.Rx + 4 && Math.Abs(s.Z - z) < s.Rz + 4));
+                (x, z, r) => Geo.PolyDist(River, x, z) < RiverBank + 4 || Array.Exists(Sites, s => Math.Abs(s.X - x) < s.Rx + 4 && Math.Abs(s.Z - z) < s.Rz + 4));
             all.AddRange(CraterField.Scatter(new Rand(1917), 160, -240, -300, 240, 300, 1.2, 3.5,
-                (x, z, r) => TF.Cut(x, z) > 0 || Array.Exists(Sites, s => Math.Abs(s.X - x) < s.Rx + 6 && Math.Abs(s.Z - z) < s.Rz + 6) || Math.Abs(x) > 228));
+                (x, z, r) => Geo.PolyDist(River, x, z) < RiverBank + 4 || TF.Cut(x, z) > 0 || Array.Exists(Sites, s => Math.Abs(s.X - x) < s.Rx + 6 && Math.Abs(s.Z - z) < s.Rz + 6) || Math.Abs(x) > 228));
             return new CraterField(all);
         }
 
-        /// <summary>Độ cao trước khi khoét hào: san khu, trừ hào Douaumont (TS: ground).</summary>
-        public static double Ground(double x, double z) => SiteTerrain.FlattenSites(Sites, x, z, Raw(x, z), 16) - MoatCut(x, z);
+        /// <summary>Độ cao đáy sông theo x (TS: riverFloor): hai khúc cạn -0,7 m, đoạn còn lại -2,6 m.</summary>
+        private static double RiverFloorAt(double x)
+        {
+            double dx = double.PositiveInfinity;
+            foreach (double fx in Fords) dx = Math.Min(dx, Math.Abs(x - fx));
+            return Geo.Lerp(FordFloor, RiverFloor, Geo.Smooth(9, 15, dx));
+        }
+
+        /// <summary>Độ cao trước khi khoét hào: san khu, trừ hào Douaumont, đầu cầu và lòng sông Meuse (TS: ground).</summary>
+        public static double Ground(double x, double z)
+        {
+            double h = SiteTerrain.FlattenSites(Sites, x, z, Raw(x, z), 16) - MoatCut(x, z);
+            double bx = Math.Abs(x - BridgeX);
+            double bz = Math.Abs(z - BridgeZ);
+            if (bx < 16 && bz < 30) h = Geo.Lerp(h, BridgeTop, (1 - Geo.Smooth(5, 16, bx)) * (1 - Geo.Smooth(18, 30, bz)));
+            if (z > 30 && z < 120)
+            {
+                double d = Geo.PolyDist(River, x, z);
+                if (d < RiverBank)
+                {
+                    double floor = RiverFloorAt(x);
+                    h = Math.Min(h, floor + (h - floor) * Geo.Smooth(RiverBed, RiverBank, d));
+                }
+            }
+            return h;
+        }
 
         /// <summary>Độ cao giải tích đầy đủ (TS: height).</summary>
         public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + Craters.Offset(x, z);
 
         public static List<MapTree> Trees(Rand rand, IScatterWorld world)
         {
-            // Rừng cháy: thân cao trơ trụi, tán nhỏ lơ thơ; còn rừng sau hai tuyến hào.
-            bool Ok(double x, double z) => !TF.Inside(x, z) && Math.Abs(x) < Half - 6 && Math.Abs(z) < Half - 6;
+            // Rừng cháy: thân cao trơ trụi, tán nhỏ lơ thơ; còn rừng sau hai tuyến hào (né lòng và bờ sông).
+            bool Ok(double x, double z) => Geo.PolyDist(River, x, z) > RiverBank + 3 && !TF.Inside(x, z) && Math.Abs(x) < Half - 6 && Math.Abs(z) < Half - 6;
             var burnt = WarKit.GroveTrees(rand, world, new GroveOpts
             {
                 N = 220, Groves = 40, Spread = 44, X0 = -200, Z0 = -300, X1 = 200, Z1 = 300, Kind = "broadleaf",
@@ -149,6 +203,6 @@ namespace TenTides.Core.MapGen
         }
 
         public static List<GrassPatch> Grass(Rand rand, IScatterWorld world) =>
-            WarKit.GrassPatches(rand, world, 40, -300, -300, 300, 300, (x, z) => Math.Abs(x) > 210 && !TF.Inside(x, z));
+            WarKit.GrassPatches(rand, world, 40, -300, -300, 300, 300, (x, z) => Math.Abs(x) > 210 && !TF.Inside(x, z) && Geo.PolyDist(River, x, z) > RiverBank);
     }
 }

@@ -25,6 +25,25 @@ namespace TenTides.Tests.Surfaces
         private static Material Load(string key) =>
             AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Surfaces/{key}.mat");
 
+        [Test]
+        public void Sandbag_LooksLikeBurlap_NotBlueLinen()
+        {
+            // Vân rough_linen là vải lanh xanh nhạt (TB ≈ 145,171,205): màu nền phải kéo về tông bao tải đất.
+            Material mat = Load("sandbag");
+            Texture tex = mat.GetTexture("_BaseMap");
+            var img = new Texture2D(2, 2);
+            Assert.IsTrue(img.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(tex))));
+            Color32[] px = img.GetPixels32();
+            double r = 0, g = 0, b = 0;
+            int n = 0;
+            for (int i = 0; i < px.Length; i += 97, n++) { r += px[i].r; g += px[i].g; b += px[i].b; }
+            Object.DestroyImmediate(img);
+            Color c = mat.GetColor("_BaseColor");
+            var mean = new Vector3((float)(r / n / 255.0) * c.r, (float)(g / n / 255.0) * c.g, (float)(b / n / 255.0) * c.b);
+            Assert.That(mean.x, Is.GreaterThan(mean.z * 1.3f), $"bao cát phải ngả nâu vàng, đang {mean}");
+            Assert.That(mean.x, Is.InRange(0.35f, 0.7f), $"độ sáng bao tải hợp lý, đang {mean}");
+        }
+
         [TestCaseSource(nameof(BoxMats))]
         public void EveryBoxMatHasUrpLitSurfaceMaterial(string key)
         {
