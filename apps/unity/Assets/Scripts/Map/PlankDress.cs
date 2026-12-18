@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace TenTides.Map
 {
@@ -125,9 +124,9 @@ namespace TenTides.Map
         {
             if (material == null || mapRoot == null || boxes == null || boxes.Length == 0 || placed == null) return 0;
 
-            Transform planksRoot = null;
             var combinedCache = new Dictionary<(int len, int h, int thick, int variant), Mesh>();
             var lodBoxCache = new Dictionary<(int w, int h, int d), Mesh>();
+            var builder = new DressChunkBuilder(MapLoader.ChunkHalf(loaded?.Meta), "Plank");
             int count = Mathf.Min(boxes.Length, placed.Length);
             int dressed = 0;
 
@@ -136,12 +135,6 @@ namespace TenTides.Map
                 if (placed[i]) continue;
                 BoxPlacement b = boxes[i];
                 if (!ShouldDress(b)) continue;
-
-                if (planksRoot == null)
-                {
-                    planksRoot = new GameObject("Planks").transform;
-                    planksRoot.SetParent(mapRoot, false);
-                }
 
                 bool rotatedZ = b.d > b.w;
                 float len = rotatedZ ? b.d : b.w;
@@ -172,29 +165,14 @@ namespace TenTides.Map
 
                 // Giữ màu tint riêng của từng khối (vd gỗ tối Verdun #5d4a34) như khối gộp.
                 Material boxMat = materialForTint?.Invoke(b.tint) ?? material;
-                var group = new GameObject($"Plank_{i}");
-                group.transform.SetParent(planksRoot, false);
-                group.transform.localPosition = new Vector3(-b.x, b.y, b.z);
-                group.transform.localRotation = MapLoader.BoxRotation(b);
-
-                MeshRenderer r0 = CreatePart(group.transform, "LOD0", wallMesh, boxMat);
                 // Xoay +90° quanh Y đưa trục dài X sang Z và giữ mặt hào -Z thành -X (-thin).
-                if (rotatedZ) r0.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                MeshRenderer r1 = CreatePart(group.transform, "LOD1", lodBoxMesh, boxMat);
-
-                LODGroup lodGroup = group.AddComponent<LODGroup>();
-                lodGroup.SetLODs(new[]
-                {
-                    new LOD(LodScreenHeight, new Renderer[] { r0 }),
-                    new LOD(0f, new Renderer[] { r1 }),
-                });
-                lodGroup.RecalculateBounds();
-
-                loaded?.SetPropGroup(i, group);
+                Quaternion lod0LocalRot = rotatedZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+                builder.Add(i, b, wallMesh, lod0LocalRot, lodBoxMesh, boxMat);
                 placed[i] = true;
                 dressed++;
             }
 
+            builder.Build(mapRoot, "Planks", loaded);
             return dressed;
         }
 
@@ -308,18 +286,6 @@ namespace TenTides.Map
                 tris.Add(flipWinding ? i1 : i0);
                 tris.Add(flipWinding ? i0 : i1);
             }
-        }
-
-        private static MeshRenderer CreatePart(Transform parent, string name, Mesh mesh, Material material)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = material;
-            mr.shadowCastingMode = ShadowCastingMode.On;
-            mr.receiveShadows = true;
-            return mr;
         }
 
         private static Mesh BuildPlainBoxMesh(string name, float w, float h, float d)
