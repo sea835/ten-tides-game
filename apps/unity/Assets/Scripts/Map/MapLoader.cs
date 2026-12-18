@@ -69,6 +69,8 @@ namespace TenTides.Map
             if (_propGroups.TryGetValue(boxIndex, out GameObject group) && group != null)
             {
                 group.SetActive(visible);
+                // Bao cát/ván gộp theo chunk: proxy rỗng, phải dựng lại mesh chunk.
+                if (group.TryGetComponent(out DressProxy proxy)) proxy.SetVisible(visible);
             }
         }
 
@@ -756,6 +758,22 @@ namespace TenTides.Map
         internal static readonly Vector3[] FaceAxisU = { Vector3.right, Vector3.right, Vector3.right, Vector3.right, Vector3.forward, Vector3.forward };
         internal static readonly Vector3[] FaceAxisV = { Vector3.forward, Vector3.forward, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
 
+        internal const float DefaultHalf = 240f;
+
+        internal static float ChunkHalf(MapMeta meta) => meta != null && meta.half > 0f ? meta.half : DefaultHalf;
+
+        internal static (int cx, int cz) ChunkCoords(BoxPlacement b, float half)
+        {
+            float ux = -b.x;
+            float uz = b.z;
+            return (Mathf.FloorToInt((ux + half) / ChunkSize), Mathf.FloorToInt((uz + half) / ChunkSize));
+        }
+
+        internal static Vector3 ChunkOrigin(int cx, int cz, float half)
+        {
+            return new Vector3(-half + (cx + 0.5f) * ChunkSize, 0f, -half + (cz + 0.5f) * ChunkSize);
+        }
+
         private static string BoxMatKey(BoxPlacement b) => string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
 
         /// <summary>
@@ -775,16 +793,13 @@ namespace TenTides.Map
                 return 0;
             }
 
-            float half = meta != null && meta.half > 0f ? meta.half : 240f;
+            float half = ChunkHalf(meta);
             var chunks = new Dictionary<(int cx, int cz, string mat), List<int>>();
 
             for (int i = 0; i < boxes.Length; i++)
             {
                 BoxPlacement b = boxes[i];
-                float ux = -b.x;
-                float uz = b.z;
-                int cx = Mathf.FloorToInt((ux + half) / ChunkSize);
-                int cz = Mathf.FloorToInt((uz + half) / ChunkSize);
+                (int cx, int cz) = ChunkCoords(b, half);
                 var key = (cx, cz, BoxMatKey(b));
                 if (!chunks.TryGetValue(key, out List<int> list))
                 {
@@ -802,9 +817,7 @@ namespace TenTides.Map
             {
                 (int cx, int cz, string matKey) = kvp.Key;
 
-                float cellOriginX = -half + (cx + 0.5f) * ChunkSize;
-                float cellOriginZ = -half + (cz + 0.5f) * ChunkSize;
-                Vector3 chunkOrigin = new Vector3(cellOriginX, 0f, cellOriginZ);
+                Vector3 chunkOrigin = ChunkOrigin(cx, cz, half);
 
                 var subs = new List<(string mat, string tint)>();
                 Mesh chunkMesh = BuildBoxChunkMesh($"Boxes_{cx}_{cz}_{matKey}", chunkOrigin, boxes, kvp.Value, propPlaced, subs);
