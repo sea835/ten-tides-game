@@ -80,6 +80,9 @@ namespace TenTides.AtmosphereView
         public const float BankAmplitude = 0.9f;
         /// <summary>Độ tương phản nhiễu quanh 0,5 (đối xứng): tăng để có khoảng hở rõ, bị kẹp ở ±1. Khớp TT_BANK_CONTRAST.</summary>
         public const float BankContrast = 1.6f;
+        /// <summary>Màu sương (tuyến tính) lúc đêm hẳn và sương dày nhất còn bấy nhiêu phần: trời phủ màu sương (SkyCover) + phơi sáng
+        /// đêm làm cả khung xám sáng như ban ngày (trận thật 18/12). 0,35 mới tối ~30 % trên màn hình (gamma) nên dùng 0,08.</summary>
+        public const float NightFogDim = 0.08f;
         /// <summary>Độ suy giảm ánh nắng trực tiếp khi sương dày nhất (fog = 1): 40 %. Khớp với FogSunSoftening.</summary>
         public const float FogSunIntensityLoss = 0.4f;
         /// <summary>Độ suy giảm độ mạnh bóng đổ khi sương dày nhất: 50 %.</summary>
@@ -129,7 +132,8 @@ namespace TenTides.AtmosphereView
                 NearOffset = near,
                 MaxOpacity = 1f,
                 Aerial = clear,
-                FogColor = NightTone.Neutralize(NeutralizeDusk(s.FogColor, in s, DuskNeutral), NightTone.Amount(in s)),
+                FogColor = AtmosphereMath.Scale(NightTone.Neutralize(NeutralizeDusk(s.FogColor, in s, DuskNeutral), NightTone.Amount(in s)),
+                    1f - (1f - NightFogDim) * s.Night * fog),
                 AerialColor = aerial,
                 SunScatter = new Color(s.SunColor.r * sunAmt, s.SunColor.g * sunAmt, s.SunColor.b * sunAmt, 1f),
                 SunDir = sunDir,

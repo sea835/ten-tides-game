@@ -19,6 +19,47 @@ namespace TenTides.Tests.Atmosphere
 
         private static float OldSkyFactor(float upY) => 1f - AtmosphereMath.Smooth(0f, 0.22f, upY);
 
+        private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        private static double NightClock()
+        {
+            double best = 0; float night = -1f;
+            for (double c = 0; c < 1; c += 0.01)
+            {
+                float n = AtmosphereMath.Compute(c, "fog", "temperate").Night;
+                if (n > night) { night = n; best = c; }
+            }
+            return best;
+        }
+
+        [Test]
+        public void NightFog_AfterExposure_IsMuchDarkerThanDayFog()
+        {
+            // Trận thật 18/12: trời phủ màu sương + phơi sáng đêm làm sương đêm xám sáng như ngày.
+            FogSettings night = FogAt(NightClock(), "fog", out AtmosphereSnapshot sn);
+            FogSettings day = FogAt(0.45, "fog", out AtmosphereSnapshot sd);
+            Assert.That(sn.Night, Is.GreaterThan(0.9f));
+            // So trên màn hình (gamma ~2,2): không giảm = 0,62, giảm 0,35 = 0,39 (vẫn như chạng vạng), 0,08 = 0,20.
+            float nightSeen = Mathf.Pow(Luma(night.FogColor) * sn.ExposureTarget, 1f / 2.2f);
+            float daySeen = Mathf.Pow(Luma(day.FogColor) * sd.ExposureTarget, 1f / 2.2f);
+            Assert.That(nightSeen, Is.LessThan(0.3f * daySeen), $"đêm {nightSeen} / ngày {daySeen}");
+        }
+
+        [Test]
+        public void NightFogDim_OnlyWhenNightAndFog()
+        {
+            FogSettings daySunny = FogAt(0.45, "sunny", out AtmosphereSnapshot s1);
+            FogSettings nightSunny = FogAt(NightClock(), "sunny", out AtmosphereSnapshot s2);
+            FogSettings dayFog = FogAt(0.45, "fog", out AtmosphereSnapshot s3);
+            foreach (var (f, s) in new[] { (daySunny, s1), (nightSunny, s2), (dayFog, s3) })
+            {
+                Color undimmed = NightTone.Neutralize(AtmosphereFog.NeutralizeDusk(s.FogColor, in s, AtmosphereFog.DuskNeutral), NightTone.Amount(in s));
+                float k = 1f - (1f - AtmosphereFog.NightFogDim) * s.Night * Mathf.Clamp01(s.Weather.Fog);
+                Assert.That(f.FogColor.g, Is.EqualTo(undimmed.g * k).Within(1e-5f));
+                if (s.Night < 0.01f || s.Weather.Fog < 0.01f) Assert.That(k, Is.EqualTo(1f).Within(0.02f));
+            }
+        }
+
         [Test]
         public void SkyCover_Zero_IsTodaysSkyFactor()
         {
