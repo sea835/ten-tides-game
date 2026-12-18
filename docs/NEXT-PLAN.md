@@ -317,8 +317,13 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
   Kiểm bằng ảnh nhìn từ trên (`~/tt-work/verdun/river_strip.png`) + test server; player headless treo sau PsoWarmup nên chưa có ảnh trong trận.
 - ĐÃ THỬ, BỎ: khói nổ lớn dùng atlas CC0 `fx_smoke_billow` — cụm khói mép cứng đa giác, giả hơn atlas tự sinh (`~/tt-work/cfx-smoke/`,
   patch `~/tt-work/cfx-smoke-REJECTED.patch`). Lõi khói nổ tự sinh hơi đen quá — việc riêng nếu cần.
-Đang làm: `~/tt-wt/plank-dress` — vách hào gỗ (tấm "wood" mỏng 1,2–3,2 m × 0,6–1,8 m) vẽ thành ván ngang + 2 cọc, giữ tint từng khối (`PlankDress.cs`, agy;
-haiku đang kiểm). Tiếp theo: tinh chỉnh trời ngày kiểu D nếu chủ dự án thấy đậm, rồi lộ trình E-6.
+- Màu tint khối (`MapLoader.TintedBaseColor`): tint web là màu cuối thay màu mặc định web của chất liệu → nay nhân tỉ lệ tint / mặc định
+  từng kênh (chặn 1,6), không nhân thẳng tint lên vân PBR (gỗ Verdun ra albedo ~0,4 %, mặt khuất nắng đen kịt mọi map, ~21k khối).
+  Ảnh `~/tt-work/tint/sheets/`: Frontier/Stalingrad/Normandy gỗ đọc rõ vân; trong lòng hào Verdun vẫn tối (bóng + SSAO, ambient thấp — việc riêng).
+  Gạch Stalingrad trông sáng hơn dù công thức không đổi với gạch (chưa tách: có thể khác lượt chạy).
+- Vách hào gỗ (`PlankDress.cs`): tấm "wood" mỏng (1,2–3,2 m × 0,6–1,8 m) thành ván ngang + 2 cọc, LODGroup, giữ tint từng khối; ~+490 draw call Verdun.
+Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: kiểm trận thật — player headless treo sau PsoWarmup; gộp draw call bao cát/ván;
+khựng đầu trận; lộ trình E-6).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
 
 ### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)

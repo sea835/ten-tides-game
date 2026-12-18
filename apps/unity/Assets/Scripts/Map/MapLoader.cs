@@ -42,6 +42,7 @@ namespace TenTides.Map
         public int BoxCount { get; internal set; }
         public int BoxRendererCount { get; internal set; }
         public int SandbagBoxCount { get; internal set; }
+        public int PlankBoxCount { get; internal set; }
         public int BuildingDetailRendererCount { get; internal set; }
         public int BoxColliderCount { get; internal set; }
         public int FlagCount { get; internal set; }
@@ -295,6 +296,10 @@ namespace TenTides.Map
                 // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
                 loaded.SandbagBoxCount = SandbagDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     GetSharedBoxMaterial("sandbag", options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded));
+                // Vách hào gỗ xếp thành ván ngang và cọc đứng thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
+                var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
+                loaded.PlankBoxCount = PlankDress.Place(root.transform, placements.boxes, propPlaced, loaded,
+                    woodMats.Get("wood", null), tint => woodMats.Get("wood", tint));
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
                 loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
@@ -934,7 +939,24 @@ namespace TenTides.Map
         }
 
         /// <summary>
-        /// Vật liệu của từng khối: vật liệu gốc theo chất liệu (vân PBR), và bản sao có màu tint riêng của web nhân lên vân
+        /// Tint của web là màu cuối thay cho màu mặc định web của chất liệu (web: vân chỉ là chi tiết nhẹ). Vân PBR ở đây đã mang
+        /// màu mặc định đó, nên chỉ nhân độ lệch tint / mặc định từng kênh; nhân thẳng tint làm gỗ Verdun #5d4a34 ra albedo ~0,4 %.
+        /// </summary>
+        internal static Color TintedBaseColor(string matKey, Color baseColor, Color tint)
+        {
+            string src = matKey.EndsWith("_top", StringComparison.Ordinal) ? matKey.Substring(0, matKey.Length - 4) : matKey;
+            // Web để trắng cho chất liệu mà vân là màu chính.
+            Color web = src == "brick" || src == "container" || !MaterialStyles.TryGetValue(src, out MatStyle style)
+                ? Color.white
+                : style.DefaultColor;
+            static float Ratio(float t, float d) => d > 0.02f ? Mathf.Min(t / d, MaxTintRatio) : 1f;
+            return new Color(baseColor.r * Ratio(tint.r, web.r), baseColor.g * Ratio(tint.g, web.g), baseColor.b * Ratio(tint.b, web.b), 1f);
+        }
+
+        internal const float MaxTintRatio = 1.6f;
+
+        /// <summary>
+        /// Vật liệu của từng khối: vật liệu gốc theo chất liệu (vân PBR), và bản sao có màu tint riêng của web (xem TintedBaseColor)
         /// (cùng texture, khác _BaseColor). Màu trùng màu gốc thì dùng chung vật liệu gốc.
         /// </summary>
         internal sealed class BoxMaterialCache
@@ -964,10 +986,8 @@ namespace TenTides.Map
                 {
                     return baseMat;
                 }
-                // Màu gốc của vật liệu (hệ số sáng cho vân) nhân vào tint; tint trắng thì trùng vật liệu gốc.
                 Color baseColor = baseMat.GetColor("_BaseColor");
-                Color color = tintColor * baseColor;
-                color.a = 1f;
+                Color color = TintedBaseColor(matKey, baseColor, tintColor);
                 if (color == baseColor)
                 {
                     return baseMat;
