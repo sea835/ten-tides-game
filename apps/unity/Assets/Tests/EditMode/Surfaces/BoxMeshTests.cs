@@ -89,6 +89,28 @@ namespace TenTides.Tests.Surfaces
             Assert.AreEqual(1f, B.y, 1e-4f);
         }
 
+        private static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out Color c); return c; }
+
+        [Test]
+        public void Tint_IsDeviationFromWebDefault_NotMultipliedOntoTexture()
+        {
+            // Gỗ Verdun #5d4a34 so với gỗ mặc định web #8a6a44: tối ~30 %, không phải nhân thẳng (≈ 0,36 → albedo gần đen).
+            Color wood = MapLoader.TintedBaseColor("wood", Color.white, Hex("#5d4a34"));
+            Assert.AreEqual(0x5d / (float)0x8a, wood.r, 0.01f);
+            Assert.AreEqual(0x34 / (float)0x44, wood.b, 0.01f);
+            Assert.Greater(wood.r, 0.6f);
+            // Tint bằng mặc định web → giữ nguyên màu gốc vật liệu (dùng chung vật liệu gốc).
+            Color base_ = new Color(0.96f, 0.68f, 0.4f, 1f);
+            Assert.AreEqual(base_, MapLoader.TintedBaseColor("sandbag", base_, Hex("#a8966b")));
+            // Gạch/container: web để trắng, vân là màu → tint trắng không đổi gì.
+            Assert.AreEqual(Color.white, MapLoader.TintedBaseColor("brick", Color.white, Color.white));
+            // Mặt ngửa dùng mặc định của chất liệu gốc.
+            Assert.AreEqual(MapLoader.TintedBaseColor("concrete", Color.white, Hex("#a8a596")),
+                MapLoader.TintedBaseColor("concrete_top", Color.white, Hex("#a8a596")));
+            // Tint sáng hơn nhiều bị chặn.
+            Assert.LessOrEqual(MapLoader.TintedBaseColor("hull", Color.white, Color.white).g, MapLoader.MaxTintRatio + 1e-4f);
+        }
+
         [Test]
         public void TintedBox_GetsOwnSubmeshWithLowercasedTint()
         {
