@@ -347,7 +347,10 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 - Phụ đề/chỉ hướng âm thanh cho bước chân (≤ 30 m, đứng đi), xe/thuyền (≤ 150 m) và trực thăng (≤ 250 m): quét state mỗi 0,8 s
   (`Weapons/WeaponController.CaptionsWorld.cs`); âm liên tục dùng `SoundCaptionBus.Sustain` (một dòng/loại theo nguồn gần nhất, không "×N").
   Chưa xem trên HUD trận thật (cần bật phụ đề trong cài đặt).
-Tiếp theo: xem STATUS.md trong skill `tentides-delegate` (thứ tự: fx-ring2; lộ trình E-6).
+- ĐÃ THỬ, KHÔNG GỘP: ghi lại PSO 8 map/thời tiết bằng `-recordpso` rồi gộp (111 → 273 state, 82 → 151 variant). A/B cùng mã
+  (2 lượt × Frontier/Alamein): khựng > 100 ms không giảm (2,75 → 2,5/lượt, phần lớn trong 0,6 s đầu), làm nóng chậm thêm 0,3–0,5 s,
+  FPS ổn định Frontier ~192 → ~142 (chưa rõ lý do). Tệp gộp giữ ở `~/tt-work/pso-rec/merged_TenTidesMatch.graphicsstate`, số đo `~/tt-work/pso-rec/ab2/`.
+Tiếp theo (dừng chạy tự động 19/12 theo lời chủ dự án): xem STATUS.md trong skill `tentides-delegate` (fx-ring2; lộ trình E-6; quyết định chờ chủ dự án).
 Gộp `feat/unity`: worktree tạm `git worktree add ~/tt-wt/feat-unity feat/unity` → `merge --no-ff test/code-with-openCode` → xoá worktree (không đổi nhánh ở cây chính vì Editor đang mở).
 
 ### E-0. Mới nhất (14–18/12, nhánh `test/code-with-openCode`, chưa push)
