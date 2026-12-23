@@ -1,0 +1,213 @@
+using System.Globalization;
+using System.IO;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using TenTides.GrassView;
+using TenTides.Map;
+using UnityEngine;
+
+namespace TenTides.Tests.EditMode.Vegetation
+{
+    /// <summary>W23 veg: gốc cây (rễ, cành, sỏi, lá mục), mảng trơ đất của cỏ, gió ba tầng và tán tối ở lõi của shader cây.</summary>
+    public class VegetationLookTests
+    {
+        private const string InstancedShader = "Assets/Shaders/Vegetation/TenTidesInstanced.shader";
+        private const string GrassShader = "Assets/Shaders/Grass/TenTidesGrass.shader";
+
+        private static float Define(string path, string name)
+        {
+            Match m = Regex.Match(File.ReadAllText(path), @"#define\s+" + name + @"\s+([-0-9.]+)");
+            Assert.IsTrue(m.Success, $"{path} thiếu #define {name}");
+            return float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
+        [Test]
+        public void TreeFoot_StaysNearTrunk_NoWindWeight_ValidIndices()
+        {
+            Mesh mesh = TreeFootMeshes.Foot();
+            try
+            {
+                Vector3[] v = mesh.vertices;
+                Color32[] col = mesh.colors32;
+                int[] tris = mesh.triangles;
+                Assert.That(v.Length, Is.GreaterThan(100));
+                Assert.That(tris.Length / 3, Is.LessThanOrEqualTo(600), "ngân sách tam giác mỗi gốc cây");
+                foreach (int i in tris) Assert.That(i, Is.InRange(0, v.Length - 1));
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Assert.That(new Vector2(v[i].x, v[i].z).magnitude, Is.LessThanOrEqualTo(TreeFootMeshes.MaxReach), $"đỉnh {i} quá xa gốc");
+                    Assert.That(v[i].y, Is.InRange(TreeFootMeshes.GroundLevel - 0.15f, TreeFootMeshes.GroundLevel + 0.4f), $"đỉnh {i} lệch mặt đất");
+                    Assert.AreEqual(0, col[i].a, "gốc cây không được dính trọng số gió");
+                }
+            }
+            finally { Object.DestroyImmediate(mesh); }
+        }
+
+        [Test]
+        public void LeafLitter_FlatNearGround_UvInsideAtlas()
+        {
+            Mesh mesh = TreeFootMeshes.LeafLitter();
+            try
+            {
+                Vector3[] v = mesh.vertices;
+                Vector2[] uv = mesh.uv;
+                Assert.AreEqual(TreeFootMeshes.LitterCards * 4, v.Length);
+                Assert.AreEqual(TreeFootMeshes.LitterCards * 6, mesh.triangles.Length);
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Assert.That(v[i].y, Is.InRange(0f, 0.2f), "lá mục phải sát đất");
+                    Assert.That(new Vector2(v[i].x, v[i].z).magnitude, Is.LessThanOrEqualTo(TreeFootMeshes.MaxReach));
+                    Assert.That(uv[i].x, Is.InRange(0f, 1f));
+                    Assert.That(uv[i].y, Is.InRange(0f, 1f));
+                }
+            }
+            finally { Object.DestroyImmediate(mesh); }
+        }
+
+        [Test]
+        public void LitterColour_EveryBiomeIsOpaqueAndNotBlack()
+        {
+            foreach (string biome in new[] { "temperate", "snow", "desert", "mud", "jungle", null })
+            {
+                Color c = MapVegetation.LitterColour(biome);
+                Assert.That(Mathf.Max(c.r, c.g, c.b), Is.GreaterThan(0.1f), biome);
+                Assert.AreEqual(1f, c.a, 1e-4f);
+            }
+        }
+
+        [Test]
+        public void GrassCover_HasBarePatchesAndDenseStands_AndMirrorsShaderDefines()
+        {
+            Assert.That(Define(GrassShader, "TT_GRASS_BARE_LO"), Is.EqualTo(GrassLook.BareLo));
+            Assert.That(Define(GrassShader, "TT_GRASS_BARE_HI"), Is.EqualTo(GrassLook.BareHi));
+            Assert.That(Define(GrassShader, "TT_GRASS_DENS_LO"), Is.EqualTo(GrassLook.DensLo));
+            Assert.That(Define(GrassShader, "TT_GRASS_DENS_HI"), Is.EqualTo(GrassLook.DensHi));
+            StringAssert.Contains("mask.r * TT_GRASS_KEEP_GAIN * cover", File.ReadAllText(GrassShader));
+
+            int bare = 0, dense = 0, total = 0;
+            double sum = 0;
+            for (float x = 0f; x < 400f; x += 2f)
+            {
+                for (float z = 0f; z < 400f; z += 2f)
+                {
+                    float c = GrassLook.Cover(x, z);
+                    total++;
+                    sum += c;
+                    if (c < 0.05f) bare++;
+                    if (c > 1f) dense++;
+                }
+            }
+            float bareShare = bare / (float)total;
+            float denseShare = dense / (float)total;
+            Assert.That(bareShare, Is.InRange(0.02f, 0.25f), $"mảng trơ đất {bareShare:P1}");
+            Assert.That(denseShare, Is.InRange(0.10f, 0.65f), $"mảng rậm {denseShare:P1}");
+            Assert.That(sum / total, Is.InRange(0.6, 1.1), "phủ trung bình không được trụi hơn thảm cũ quá nhiều");
+        }
+
+        [Test]
+        public void InstancedShader_AllPassesShareSwayAndNewPropertiesAreInCbuffer()
+        {
+            string src = File.ReadAllText(InstancedShader);
+            // ForwardLit, ShadowCaster và hai pass depth đều đi qua TT_SwayPositionWS: bóng/depth khớp hình vẽ khi cây lắc.
+            Assert.That(Regex.Matches(src, @"TT_SwayPositionWS\(IN\.positionOS\.xyz, IN\.color\)").Count, Is.EqualTo(3), "ForwardLit + ShadowCaster + TTDepthVert");
+            foreach (string prop in new[] { "_TrunkShare", "_LeafFlutter", "_CrownAO" })
+            {
+                Assert.That(Regex.Matches(src, Regex.Escape(prop)).Count, Is.GreaterThanOrEqualTo(3), $"{prop}: Properties + CBUFFER + dùng");
+            }
+            StringAssert.Contains("multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH", src);
+        }
+
+        [Test]
+        public void TreeSway_BarkAndCanopyShareSpeedAndTrunkAmplitude()
+        {
+            // Vỏ dời ở ngọn = _WindStrength vỏ; tán dời cả khối = _WindStrength tán × _TrunkShare: hai số phải cùng nguồn để tán không tách khỏi thân.
+            string src = File.ReadAllText("Assets/Scripts/Map/MapVegetation.cs");
+            StringAssert.Contains("\"VegBroadBark\", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed", src);
+            StringAssert.Contains("\"VegBroadLeaf\", CanopyColour(c.Biome), 0.22f, TreeCrownWind, TreeCrownSpeed", src);
+            StringAssert.Contains("\"VegBranch\", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed", src);
+            StringAssert.Contains("\"VegPalmBark\", Color.white, 0.08f, PalmCrownWind * TreeTrunkShare, PalmCrownSpeed", src);
+            Assert.That(MapVegetation.TreeTrunkShare, Is.InRange(0.1f, 0.6f));
+            Assert.That(MapVegetation.FootCull, Is.GreaterThan(MapVegetation.LitterCull));
+        }
+
+        [Test]
+        public void CanopyCards_UvInsideOneAtlasCell_NoSolidCore_BoundedTriangles()
+        {
+            Mesh canopy = TreeCanopyMeshes.Canopy();
+            Mesh lod = TreeCanopyMeshes.CanopyLod();
+            try
+            {
+                Assert.AreEqual(TreeCanopyMeshes.CanopyCardCount * 4, canopy.vertexCount);
+                Assert.AreEqual(TreeCanopyMeshes.LodCardCount * 4, lod.vertexCount);
+                Assert.That(canopy.triangles.Length / 3, Is.LessThanOrEqualTo(560), "ngân sách tam giác tán mỗi cây");
+                // Shader floor() ô atlas 4×3 từ UV của từng đỉnh: cả bốn đỉnh một thẻ phải cùng ô.
+                Vector2[] uv = canopy.uv;
+                for (int card = 0; card < canopy.vertexCount / 4; card++)
+                {
+                    Vector2 cell0 = Cell(uv[card * 4]);
+                    for (int k = 1; k < 4; k++) Assert.AreEqual(cell0, Cell(uv[card * 4 + k]), $"thẻ {card} đỉnh {k} lệch ô");
+                }
+                Color32[] col = canopy.colors32;
+                Assert.That(col[0].a, Is.GreaterThan(0), "thẻ lá mang trọng số gió");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canopy);
+                Object.DestroyImmediate(lod);
+            }
+        }
+
+        private static Vector2 Cell(Vector2 uv) => new Vector2(Mathf.Floor(uv.x * 4f), Mathf.Floor(uv.y * 3f));
+
+        [Test]
+        public void CanopyBranches_StartBelowCrownCentre_ReachIntoFoliage_NoWindWeight()
+        {
+            Mesh m = TreeCanopyMeshes.Branches();
+            try
+            {
+                Vector3[] v = m.vertices;
+                Color32[] col = m.colors32;
+                float minY = float.MaxValue, maxR = 0f;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    minY = Mathf.Min(minY, v[i].y);
+                    maxR = Mathf.Max(maxR, new Vector2(v[i].x, v[i].z).magnitude);
+                    Assert.AreEqual(0, col[i].a);
+                }
+                Assert.That(minY, Is.LessThan(-2f), "cành phải bắt đầu ở thân, dưới tâm tán");
+                Assert.That(maxR, Is.InRange(1.2f, 3.5f), "cành chạm tới lớp lá");
+                Assert.That(m.triangles.Length / 3, Is.LessThanOrEqualTo(500));
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void CanopyColour_IsMutedOliveNotNeon()
+        {
+            foreach (string biome in new[] { "temperate", "jungle", "mud", "desert", "snow", null })
+            {
+                Color c = MapVegetation.CanopyColour(biome);
+                float max = Mathf.Max(c.r, c.g, c.b), min = Mathf.Min(c.r, c.g, c.b);
+                Assert.That(max, Is.LessThan(0.80f), biome);
+                Assert.That(max > 0f ? (max - min) / max : 0f, Is.LessThan(0.55f), $"{biome} quá bão hoà");
+            }
+            Color t = MapVegetation.CanopyColour("temperate");
+            Assert.That(t.g, Is.GreaterThan(t.r), "lá vẫn thiên xanh");
+            Assert.That(t.g, Is.GreaterThan(0.45f), "không tối đen (bản vòng 2 chỉ 0,44 làm tán gần đen)");
+            Assert.That(t.g, Is.GreaterThan(t.b));
+        }
+
+        [Test]
+        public void InstancedShader_LeafTilesAndEdgeFadeAndRigidBranches()
+        {
+            string src = File.ReadAllText(InstancedShader);
+            StringAssert.Contains("_LeafTiles", src);
+            StringAssert.Contains("TT_LeafWrapUV", src);
+            StringAssert.Contains("SAMPLE_TEXTURE2D_GRAD(_MainTex", src);
+            StringAssert.Contains("clip(ndv - 0.12)", src);
+            StringAssert.Contains("_LeafTiles > 2.5", src);
+            StringAssert.Contains("_RigidSway > 0.5 ? 1.0 : trunkW", src);
+            Assert.AreEqual(1, Regex.Matches(src, @"posWS\.xz \+= sway \* TT_WindDir\(\);").Count, "công thức lắc chỉ ở hàm dùng chung (SkyTests)");
+        }
+    }
+}

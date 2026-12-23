@@ -114,6 +114,51 @@ Shader "TenTides/Terrain/SnowLit"
                 half3 emission,
                 half alpha)
             {
+                // Phân biệt cát / bùn theo sắc độ & độ phẳng để tăng vi tiết (gợn gió, hạt cát; vệt bánh/vân bùn nhão), vẫn giữ đất mờ.
+                half snowKeep = 1.0h - saturate((half)_SnowCover * 2.0h);
+                if (snowKeep > 0.01h)
+                {
+                    float2 wxz = inputData.positionWS.xz;
+                    half flat = saturate((inputData.normalWS.y - 0.68h) / 0.26h);
+                    half luma = dot(albedo, half3(0.2126h, 0.7152h, 0.0722h));
+                    half warm = saturate((albedo.r - albedo.b) * 5.0h);
+                    half notGreen = 1.0h - saturate((albedo.g - albedo.r * 0.96h) * 8.0h);
+                    half sandMask = flat * warm * smoothstep(0.16h, 0.30h, luma) * notGreen * snowKeep;
+                    half mudMask = flat * warm * (1.0h - smoothstep(0.06h, 0.20h, luma)) * notGreen * snowKeep;
+
+                    if (sandMask > 0.01h)
+                    {
+                        float macroPatch = TT_WetNoise(wxz * 0.08 + float2(4.2, -7.1));
+                        float rippleFade = smoothstep(0.25, 0.75, TT_WetNoise(wxz * 0.16 + float2(-2.3, 5.7)));
+                        float warp = TT_WetNoise(wxz * 0.42) * 3.8;
+                        float phase = (wxz.x * 0.82 + wxz.y * 0.57) * 9.5 + warp;
+                        half ripple = (half)sin(phase) * (half)rippleFade;
+                        half grain = (half)(TT_WetHash21(floor(wxz * 24.0)) - 0.5) * 0.10h;
+                        half3 sandTint = lerp(half3(0.95h, 0.93h, 0.90h), half3(1.06h, 1.02h, 0.96h), (half)macroPatch);
+                        albedo *= lerp(half3(1.0h, 1.0h, 1.0h), sandTint * (1.0h + ripple * 0.065h + grain), sandMask);
+                        // Gợn gió làm hơi nghiêng pháp tuyến để bắt sáng mờ nhẹ của cát.
+                        half slopeKick = (half)cos(phase) * (half)rippleFade * 0.12h * sandMask;
+                        inputData.normalWS = normalize(inputData.normalWS + half3(slopeKick * 0.82h, 0.0h, slopeKick * 0.57h));
+                    }
+
+                    if (mudMask > 0.01h)
+                    {
+                        float clod = TT_WetNoise(wxz * 1.9);
+                        float mush = TT_WetNoise(wxz * 0.48 + float2(11.4, -3.6));
+                        float trackNoise = TT_WetNoise(wxz * 0.18 + float2(-6.1, 2.4)) * 3.2;
+                        float rutWave = abs(sin((wxz.x * 0.64 - wxz.y * 0.77 + trackNoise) * 1.55));
+                        half rut = (1.0h - smoothstep(0.03h, 0.28h, (half)rutWave)) * mudMask;
+                        half wetPocket = (1.0h - smoothstep(0.25h, 0.58h, (half)mush)) * mudMask;
+                        half dark = 1.0h - (rut * 0.26h + wetPocket * 0.18h + (1.0h - (half)clod) * 0.10h * mudMask);
+                        albedo *= saturate(dark);
+                        albedo = lerp(albedo, albedo * half3(0.92h, 0.84h, 0.74h), saturate(wetPocket + rut));
+                        occlusion *= 1.0h - saturate(rut * 0.25h + wetPocket * 0.12h);
+                        inputData.normalWS = normalize(inputData.normalWS + half3(((half)clod - 0.5h) * 0.14h * mudMask, 0.0h, ((half)mush - 0.5h) * 0.14h * mudMask));
+                    }
+
+                    smoothness = min(smoothness, 0.12h);
+                }
+
                 if (_SnowCover > 0.001)
                 {
                     half slope = smoothstep(0.42h, 0.78h, inputData.normalWS.y);

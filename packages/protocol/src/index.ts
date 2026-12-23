@@ -567,6 +567,11 @@ export const VehicleState = schema(
     flares: t.uint8().default(0),
     /** Cảnh báo cho tổ lái trực thăng: 0 yên, 1 đang bị ngắm khoá, 2 đã bị khoá, 3 tên lửa đang bay tới. */
     alert: t.uint8().default(0),
+    /** Nhiệt nòng đại liên (phần trăm 0..100) và cờ kẹt nòng khi quá nhiệt (HMG_HEAT); `…2` là súng cửa phải trực thăng. */
+    heat: t.uint8().default(0),
+    jam: t.boolean().default(false),
+    heat2: t.uint8().default(0),
+    jam2: t.boolean().default(false),
   },
   "VehicleState",
 );
@@ -1250,6 +1255,10 @@ export interface HitMessage {
   head?: 1;
   /** Chỉ có khi `kind` là "kill" do phá nổ xe: số người trên xe chết theo (0 = xe trống, không tính mạng). */
   crew?: number;
+  /** Trúng/hạ gục đồng đội (bắn nhầm): HUD hiện dấu trúng khác, "bắn nhầm đồng đội". */
+  friendly?: 1;
+  /** Phát dao (cận chiến): client phát tiếng hạ bằng dao thay vì tiếng súng. */
+  melee?: 1;
 }
 /** Server báo riêng người bị trúng: từ hướng nào, mất bao nhiêu. */
 export interface HurtMessage {
@@ -1257,6 +1266,8 @@ export interface HurtMessage {
   z: number;
   amount: number;
   armor: boolean;
+  /** Phát trúng đầu (mũ chặn hay không): client dùng để giật mình/âm đầu thay vì đoán theo sát thương. */
+  head?: 1;
 }
 /** Nổ: lựu đạn, mìn. Khói: bom khói bung ra. */
 /** Battleground: toà nhà sập (tâm chân nhà, bán kính, chiều cao) để vẽ bụi, gạch đổ, rung màn hình. */

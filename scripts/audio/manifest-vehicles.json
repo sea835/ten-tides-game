@@ -2,7 +2,7 @@
   "note": "Sinh bởi scripts/audio/generate-vehicles.mjs. Không sửa tay. Kiểm: node scripts/audio/generate-vehicles.mjs --check",
   "sampleRate": 48000,
   "bits": 16,
-  "node": "v20.20.2",
+  "node": "v24.18.1",
   "files": [
     {
       "file": "eng_tank_idle_900002101_1.wav",
@@ -11,7 +11,7 @@
       "loop": true,
       "seconds": 2,
       "bytes": 192044,
-      "sha256": "1800993ed2d53dec80b870d943f52ec7a3afca5343d9adcb827cb6baba0779b2",
+      "sha256": "80e3d3e1a381c0f81cb0c1c7ada65e1505fd0e58e8ba462f49334c64c07f3458",
       "need": "B-AUD-4",
       "desc": "Xe tăng nổ máy không tải: diesel rền, xả chuff 22 Hz (vòng 2 s)"
     },
@@ -44,7 +44,7 @@
       "loop": true,
       "seconds": 1.5,
       "bytes": 144044,
-      "sha256": "c3a2c3fc2a09409606dac919746bffdd9f294d6bed01cb1d2f37eea957ee8f3f",
+      "sha256": "563497148c581ad7a3ae8cc372c38d2539e2f7c21160d4d833206938d66ecc39",
       "need": "B-AUD-4",
       "desc": "Jeep không tải: 4 xi-lanh ~800 vòng/phút (vòng 1,5 s)"
     },
@@ -66,7 +66,7 @@
       "loop": true,
       "seconds": 2,
       "bytes": 192044,
-      "sha256": "ace91bf945f298de1fb138ca9d68a8d6f82dc256b67a5ceb2b54b56ca021466c",
+      "sha256": "1a87f5ce9ca918ca463df3d7a18cedf4dca82a43e14b5600c5b8cbc89b71f9b7",
       "need": "B-AUD-4",
       "desc": "Máy đuôi tôm không tải: lục bục, bọt nước (vòng 2 s)"
     },
@@ -102,6 +102,105 @@
       "sha256": "c8f13f8e4bcc92cb89ba076602bdeab0fd9ff9bc4b18a34a0018984e493b3e2b",
       "need": "B-AUD-4",
       "desc": "Tua-bin rít trực thăng ~820 Hz (vòng 1,5 s)"
+    },
+    {
+      "file": "eng_tank_mid_900002121_1.wav",
+      "group": "eng_tank_mid",
+      "id": 900002121,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "f71512f0522cc79efc916a6842f6aec7fedb670015a846d1b0b275c5aef4d6ec",
+      "need": "W23-VAUDIO",
+      "desc": "Xe tăng vòng tua trung: nhịp nổ 34 Hz (vòng 2 s), lớp giữa idle–rev"
+    },
+    {
+      "file": "eng_jeep_mid_900002122_1.wav",
+      "group": "eng_jeep_mid",
+      "id": 900002122,
+      "loop": true,
+      "seconds": 1.5,
+      "bytes": 144044,
+      "sha256": "b5c4abfebbceb757291afe45c572019bd7d79bb991436d7e93ac31846358ec62",
+      "need": "W23-VAUDIO",
+      "desc": "Jeep vòng tua trung: ~50 Hz nhịp nổ (vòng 1,5 s), lớp giữa idle–rev"
+    },
+    {
+      "file": "eng_boat_mid_900002123_1.wav",
+      "group": "eng_boat_mid",
+      "id": 900002123,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "03242016948602f92467513982f763bb9ab3cc944a7c3fc7f975a08875ca41cc",
+      "need": "W23-VAUDIO",
+      "desc": "Máy đuôi tôm vòng tua trung: 34 Hz (vòng 2 s), lớp giữa idle–rev"
+    },
+    {
+      "file": "eng_track_squeal_900002124_1.wav",
+      "group": "eng_track_squeal",
+      "id": 900002124,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "916c4f4dcd26863d98900317c73dcf7c055cd79e1476fc0fd644dd3d754dc84c",
+      "need": "W23-VAUDIO",
+      "desc": "Xích rít kim loại khi xe tăng quay tại chỗ (vòng 2 s)"
+    },
+    {
+      "file": "eng_jeep_road_900002125_1.wav",
+      "group": "eng_jeep_road",
+      "id": 900002125,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "9650c6074236b6cbe6fea0c0a419f13f18f7c85b3f43af575c1d44e8d3159132",
+      "need": "W23-VAUDIO",
+      "desc": "Lốp/sỏi/gió lướt + lạch cạch thân xe jeep (vòng 2 s); mức ∝ tốc độ"
+    },
+    {
+      "file": "eng_boat_wash_900002126_1.wav",
+      "group": "eng_boat_wash",
+      "id": 900002126,
+      "loop": true,
+      "seconds": 2,
+      "bytes": 192044,
+      "sha256": "7b13221db7259f47246c8d630bd7ec1e6e160a7f236174b8bcdd552bff848ad1",
+      "need": "W23-VAUDIO",
+      "desc": "Nước vỗ thân thuyền + bọt rẽ nước (vòng 2 s); mức ∝ tốc độ"
+    },
+    {
+      "file": "eng_pop_900002127_1.wav",
+      "group": "eng_pop",
+      "id": 900002127,
+      "loop": false,
+      "seconds": 0.262,
+      "bytes": 25156,
+      "sha256": "bc50096ebffa8ca157c383978f784ed104b34caacf0ae94e59cd168946b238b0",
+      "need": "W23-VAUDIO",
+      "desc": "Nhả ga: ục trầm + lép bép (xe tăng/jeep)"
+    },
+    {
+      "file": "eng_pop_900002127_2.wav",
+      "group": "eng_pop",
+      "id": 900002127,
+      "loop": false,
+      "seconds": 0.188,
+      "bytes": 18104,
+      "sha256": "305d3fa90118ca512631109019d86723122547e9762df02e922d1123deda9d1a",
+      "need": "W23-VAUDIO",
+      "desc": "Nhả ga: ục trầm + lép bép (xe tăng/jeep)"
+    },
+    {
+      "file": "eng_pop_900002127_3.wav",
+      "group": "eng_pop",
+      "id": 900002127,
+      "loop": false,
+      "seconds": 0.249,
+      "bytes": 23950,
+      "sha256": "dd8349b21282a698458fdda2583b9594c324cfecc4f4ce7ce17baaf100495718",
+      "need": "W23-VAUDIO",
+      "desc": "Nhả ga: ục trầm + lép bép (xe tăng/jeep)"
     },
     {
       "file": "veh_crash_light_900002111_1.wav",

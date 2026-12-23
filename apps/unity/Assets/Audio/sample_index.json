@@ -171,18 +171,6 @@
       "id": 529873
     }
   ],
-  "eng_boat_idle": [
-    {
-      "file": "eng_boat_idle_900002106_1.wav",
-      "id": 900002106
-    }
-  ],
-  "eng_boat_rev": [
-    {
-      "file": "eng_boat_rev_900002107_1.wav",
-      "id": 900002107
-    }
-  ],
   "eng_diesel": [
     {
       "file": "eng_diesel_128160.mp3",
@@ -199,18 +187,6 @@
       "id": 467225
     }
   ],
-  "eng_heli_blade": [
-    {
-      "file": "eng_heli_blade_900002108_1.wav",
-      "id": 900002108
-    }
-  ],
-  "eng_heli_turbine": [
-    {
-      "file": "eng_heli_turbine_900002109_1.wav",
-      "id": 900002109
-    }
-  ],
   "eng_jeep": [
     {
       "file": "eng_jeep_573177.mp3",
@@ -219,18 +195,6 @@
     {
       "file": "eng_jeep_450822.mp3",
       "id": 450822
-    }
-  ],
-  "eng_jeep_idle": [
-    {
-      "file": "eng_jeep_idle_900002104_1.wav",
-      "id": 900002104
-    }
-  ],
-  "eng_jeep_rev": [
-    {
-      "file": "eng_jeep_rev_900002105_1.wav",
-      "id": 900002105
     }
   ],
   "eng_plane": [
@@ -271,24 +235,6 @@
     {
       "file": "eng_tank_405086.mp3",
       "id": 405086
-    }
-  ],
-  "eng_tank_idle": [
-    {
-      "file": "eng_tank_idle_900002101_1.wav",
-      "id": 900002101
-    }
-  ],
-  "eng_tank_rev": [
-    {
-      "file": "eng_tank_rev_900002102_1.wav",
-      "id": 900002102
-    }
-  ],
-  "eng_track": [
-    {
-      "file": "eng_track_900002103_1.wav",
-      "id": 900002103
     }
   ],
   "explosion_debris": [
@@ -2317,44 +2263,6 @@
       "id": 900000913
     }
   ],
-  "veh_cannon_breech": [
-    {
-      "file": "veh_cannon_breech_900002113_1.wav",
-      "id": 900002113
-    },
-    {
-      "file": "veh_cannon_breech_900002113_2.wav",
-      "id": 900002113
-    }
-  ],
-  "veh_crash_heavy": [
-    {
-      "file": "veh_crash_heavy_900002112_1.wav",
-      "id": 900002112
-    },
-    {
-      "file": "veh_crash_heavy_900002112_2.wav",
-      "id": 900002112
-    },
-    {
-      "file": "veh_crash_heavy_900002112_3.wav",
-      "id": 900002112
-    }
-  ],
-  "veh_crash_light": [
-    {
-      "file": "veh_crash_light_900002111_1.wav",
-      "id": 900002111
-    },
-    {
-      "file": "veh_crash_light_900002111_2.wav",
-      "id": 900002111
-    },
-    {
-      "file": "veh_crash_light_900002111_3.wav",
-      "id": 900002111
-    }
-  ],
   "whistle_incoming": [
     {
       "file": "whistle_incoming_555998.mp3",
@@ -2397,6 +2305,294 @@
     {
       "file": "wrench_193058.mp3",
       "id": 193058
+    }
+  ],
+  "step_mud": [
+    {
+      "file": "step_mud_900001006_1.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_2.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_3.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_4.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_5.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_6.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_7.wav",
+      "id": 900001006
+    },
+    {
+      "file": "step_mud_900001006_8.wav",
+      "id": 900001006
+    }
+  ],
+  "impact_sand": [
+    {
+      "file": "impact_sand_900001007_1.wav",
+      "id": 900001007
+    },
+    {
+      "file": "impact_sand_900001007_2.wav",
+      "id": 900001007
+    },
+    {
+      "file": "impact_sand_900001007_3.wav",
+      "id": 900001007
+    },
+    {
+      "file": "impact_sand_900001007_4.wav",
+      "id": 900001007
+    },
+    {
+      "file": "impact_sand_900001007_5.wav",
+      "id": 900001007
+    }
+  ],
+  "impact_mud": [
+    {
+      "file": "impact_mud_900001008_1.wav",
+      "id": 900001008
+    },
+    {
+      "file": "impact_mud_900001008_2.wav",
+      "id": 900001008
+    },
+    {
+      "file": "impact_mud_900001008_3.wav",
+      "id": 900001008
+    },
+    {
+      "file": "impact_mud_900001008_4.wav",
+      "id": 900001008
+    },
+    {
+      "file": "impact_mud_900001008_5.wav",
+      "id": 900001008
+    }
+  ],
+  "eng_tank_idle": [
+    {
+      "file": "eng_tank_idle_900002101_1.wav",
+      "id": 900002101
+    }
+  ],
+  "eng_tank_rev": [
+    {
+      "file": "eng_tank_rev_900002102_1.wav",
+      "id": 900002102
+    }
+  ],
+  "eng_track": [
+    {
+      "file": "eng_track_900002103_1.wav",
+      "id": 900002103
+    }
+  ],
+  "eng_jeep_idle": [
+    {
+      "file": "eng_jeep_idle_900002104_1.wav",
+      "id": 900002104
+    }
+  ],
+  "eng_jeep_rev": [
+    {
+      "file": "eng_jeep_rev_900002105_1.wav",
+      "id": 900002105
+    }
+  ],
+  "eng_boat_idle": [
+    {
+      "file": "eng_boat_idle_900002106_1.wav",
+      "id": 900002106
+    }
+  ],
+  "eng_boat_rev": [
+    {
+      "file": "eng_boat_rev_900002107_1.wav",
+      "id": 900002107
+    }
+  ],
+  "eng_heli_blade": [
+    {
+      "file": "eng_heli_blade_900002108_1.wav",
+      "id": 900002108
+    }
+  ],
+  "eng_heli_turbine": [
+    {
+      "file": "eng_heli_turbine_900002109_1.wav",
+      "id": 900002109
+    }
+  ],
+  "eng_tank_mid": [
+    {
+      "file": "eng_tank_mid_900002121_1.wav",
+      "id": 900002121
+    }
+  ],
+  "eng_jeep_mid": [
+    {
+      "file": "eng_jeep_mid_900002122_1.wav",
+      "id": 900002122
+    }
+  ],
+  "eng_boat_mid": [
+    {
+      "file": "eng_boat_mid_900002123_1.wav",
+      "id": 900002123
+    }
+  ],
+  "eng_track_squeal": [
+    {
+      "file": "eng_track_squeal_900002124_1.wav",
+      "id": 900002124
+    }
+  ],
+  "eng_jeep_road": [
+    {
+      "file": "eng_jeep_road_900002125_1.wav",
+      "id": 900002125
+    }
+  ],
+  "eng_boat_wash": [
+    {
+      "file": "eng_boat_wash_900002126_1.wav",
+      "id": 900002126
+    }
+  ],
+  "eng_pop": [
+    {
+      "file": "eng_pop_900002127_1.wav",
+      "id": 900002127
+    },
+    {
+      "file": "eng_pop_900002127_2.wav",
+      "id": 900002127
+    },
+    {
+      "file": "eng_pop_900002127_3.wav",
+      "id": 900002127
+    }
+  ],
+  "veh_crash_light": [
+    {
+      "file": "veh_crash_light_900002111_1.wav",
+      "id": 900002111
+    },
+    {
+      "file": "veh_crash_light_900002111_2.wav",
+      "id": 900002111
+    },
+    {
+      "file": "veh_crash_light_900002111_3.wav",
+      "id": 900002111
+    }
+  ],
+  "veh_crash_heavy": [
+    {
+      "file": "veh_crash_heavy_900002112_1.wav",
+      "id": 900002112
+    },
+    {
+      "file": "veh_crash_heavy_900002112_2.wav",
+      "id": 900002112
+    },
+    {
+      "file": "veh_crash_heavy_900002112_3.wav",
+      "id": 900002112
+    }
+  ],
+  "veh_cannon_breech": [
+    {
+      "file": "veh_cannon_breech_900002113_1.wav",
+      "id": 900002113
+    },
+    {
+      "file": "veh_cannon_breech_900002113_2.wav",
+      "id": 900002113
+    }
+  ],
+  "music_drone_lobby": [
+    {
+      "file": "music_drone_lobby_900001201_1.wav",
+      "id": 900001201
+    }
+  ],
+  "music_drone_fight": [
+    {
+      "file": "music_drone_fight_900001202_1.wav",
+      "id": 900001202
+    }
+  ],
+  "music_drone_shrink": [
+    {
+      "file": "music_drone_shrink_900001203_1.wav",
+      "id": 900001203
+    }
+  ],
+  "music_drums_lobby": [
+    {
+      "file": "music_drums_lobby_900001204_1.wav",
+      "id": 900001204
+    }
+  ],
+  "music_drums_fight": [
+    {
+      "file": "music_drums_fight_900001205_1.wav",
+      "id": 900001205
+    }
+  ],
+  "music_drums_shrink": [
+    {
+      "file": "music_drums_shrink_900001206_1.wav",
+      "id": 900001206
+    }
+  ],
+  "music_ost_shrink": [
+    {
+      "file": "music_ost_shrink_900001207_1.wav",
+      "id": 900001207
+    }
+  ],
+  "music_swell": [
+    {
+      "file": "music_swell_900001208_1.wav",
+      "id": 900001208
+    },
+    {
+      "file": "music_swell_900001208_2.wav",
+      "id": 900001208
+    },
+    {
+      "file": "music_swell_900001208_3.wav",
+      "id": 900001208
+    }
+  ],
+  "music_stinger_win": [
+    {
+      "file": "music_stinger_win_900001209_1.wav",
+      "id": 900001209
+    }
+  ],
+  "music_stinger_lose": [
+    {
+      "file": "music_stinger_lose_900001210_1.wav",
+      "id": 900001210
     }
   ]
 }

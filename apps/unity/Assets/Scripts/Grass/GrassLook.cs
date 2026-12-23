@@ -53,6 +53,30 @@ namespace TenTides.GrassView
         /// <summary>Hệ số nhân ngưỡng giữ khóm theo mảng (khớp shader TT_GRASS_KEEP_GAIN).</summary>
         public const float KeepGain = 1.10f;
 
+        /// <summary>W23: ngưỡng mảng trơ đất (nhiễu 11 m): dưới Lo hết cỏ, trên Hi đủ cỏ (khớp TT_GRASS_BARE_*).</summary>
+        public const float BareLo = 0.18f;
+        public const float BareHi = 0.34f;
+        /// <summary>W23: hệ số mật độ phập phồng theo nhiễu 4,7 m, nhân vào mask (khớp TT_GRASS_DENS_*); trên 1 thì mảng rậm bão hoà.</summary>
+        public const float DensLo = 0.62f;
+        public const float DensHi = 1.35f;
+
+        /// <summary>
+        /// W23: hệ số phủ cỏ 0–1+ tại (x, z) nhân vào mask: mảng trơ đất lộ đất, mảng rậm gấp mật độ.
+        /// Khớp `cover` trong vertex shader cỏ.
+        /// </summary>
+        public static float Cover(float x, float z)
+        {
+            float bare = Smooth(BareLo, BareHi, ValueNoise(x / 11f + 31.7f, z / 11f + 9.2f));
+            float dens = Mathf.Lerp(DensLo, DensHi, ValueNoise(x / 4.7f - 12.4f, z / 4.7f + 21.9f));
+            return bare * dens;
+        }
+
+        private static float Smooth(float a, float b, float x)
+        {
+            float t = Mathf.Clamp01((x - a) / Mathf.Max(b - a, 1e-4f));
+            return t * t * (3f - 2f * t);
+        }
+
         /// <summary>Hệ số bề rộng lá theo vị trí dọc lá t (0 gốc, 1 ngọn); wide = lá rộng (ngọn nhọn hơn một chút).</summary>
         public static float WidthProfile(float t, bool wide)
         {

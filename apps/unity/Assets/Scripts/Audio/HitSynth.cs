@@ -1,4 +1,5 @@
 using System;
+using TenTides.Core.Combat;
 using UnityEngine;
 
 namespace TenTides.Audio
@@ -17,7 +18,19 @@ namespace TenTides.Audio
         /// <summary>Mình trúng đạn: va chạm đục và thụp trầm.</summary>
         Hurt = 4,
         /// <summary>Giáp đỡ đạn: tiếng tấm giáp kêu "cạch".</summary>
-        ArmorHit = 5
+        ArmorHit = 5,
+        /// <summary>Mình bắn trúng địch có giáp: "keng" kim loại đục, khác tiếng giáp của mình (W23).</summary>
+        ArmorMark = 6,
+        /// <summary>Bắn trúng đồng đội: "bụp" trầm xuống giọng, không có tiếng thưởng (W23).</summary>
+        Friendly = 7,
+        /// <summary>Hạ bằng dao / cận chiến: thụp nặng + lưỡi xé gió, không chuông (W23).</summary>
+        KillMelee = 8,
+        /// <summary>Mình bị bắn trúng đầu: "ping" kim loại sát tai + thụp (W23).</summary>
+        HurtHead = 9,
+        /// <summary>Ù tai 2 s sau cú bắn đầu: hai tông cao lệch nhau, tắt dần theo <see cref="HurtFeel.TinnitusLevel"/> (W23).</summary>
+        Tinnitus = 10,
+        /// <summary>Nhịp tim "thịch-thịch" lúc máu thấp (W23).</summary>
+        Heartbeat = 11
     }
 
     /// <summary>
@@ -30,6 +43,12 @@ namespace TenTides.Audio
     public static class HitSynth
     {
         public const int SampleRate = 44100;
+
+        /// <summary>Số loại tiếng (theo enum), cho bộ nhớ đệm clip.</summary>
+        public const int KindCount = 12;
+
+        /// <summary>Thời lượng mẫu ù tai (giây): bằng cú bắn đầu mạnh nhất (<see cref="HurtFeel.TinnitusSeconds"/> = 2 s).</summary>
+        public const float TinnitusSeconds = 2f;
 
         /// <summary>Độ dài vùng đệm dựng tiếng (giây): chuông hạ-đầu 1,3 s + đuôi hồi âm 0,9 s, chừa dư.</summary>
         public const float BufferSeconds = 3.4f;
@@ -55,11 +74,17 @@ namespace TenTides.Audio
             switch (kind)
             {
                 case HitSoundKind.Body: return 0.5f;
-                case HitSoundKind.Head: return 0.5f;
-                case HitSoundKind.Kill: return 0.55f;
-                case HitSoundKind.KillHead: return 0.7f;
+                case HitSoundKind.Head: return 0.6f;
+                case HitSoundKind.Kill: return 0.65f;
+                case HitSoundKind.KillHead: return 0.75f;
                 case HitSoundKind.Hurt: return 0.6f;
                 case HitSoundKind.ArmorHit: return 0.45f;
+                case HitSoundKind.ArmorMark: return 0.5f;
+                case HitSoundKind.Friendly: return 0.35f;
+                case HitSoundKind.KillMelee: return 0.6f;
+                case HitSoundKind.HurtHead: return 0.85f;
+                case HitSoundKind.Tinnitus: return 0.3f;
+                case HitSoundKind.Heartbeat: return 0.8f;
                 default: return 0.5f;
             }
         }
@@ -80,20 +105,29 @@ namespace TenTides.Audio
             {
                 case HitSoundKind.Body:
                     used = Math.Max(used, MarkerBase(buf, rng));
+                    // "Thock" thân: thụp ngắn 230 → 110 Hz dưới cái tích, cho cảm giác trúng thịt.
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 230f, 110f, 0.002f, 0.06f, 0.5f));
                     break;
                 case HitSoundKind.Head:
-                    used = Math.Max(used, MarkerBase(buf, rng));
-                    // Tần số không hòa âm (tỉ lệ như chuông) cho chất kim loại.
-                    used = Math.Max(used, Osc(buf, 0.005f, Wave.Sine, 2350f, 0f, 0.005f, 0.35f, 0.45f));
-                    used = Math.Max(used, Osc(buf, 0.005f, Wave.Sine, 2350f * 2.76f, 0f, 0.005f, 0.18f, 0.18f));
-                    used = Math.Max(used, Osc(buf, 0.005f, Wave.Sine, 2350f * 5.4f, 0f, 0.005f, 0.08f, 0.08f));
+                {
+                    // "Tink" kim loại sắc, cao hơn thân: nhát nứt + chuông không hòa âm (tỉ lệ 1 : 2,76 : 5,4) ngân ~0,3 s.
+                    const float f = 3100f;
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.HighPass, 6500f, 0f, 0.7f, false, 0.0005f, 0.012f, 0.55f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Triangle, 3600f, 0f, 0.0008f, 0.03f, 0.55f));
+                    used = Math.Max(used, Osc(buf, 0.002f, Wave.Sine, f, 0f, 0.002f, 0.34f, 0.5f));
+                    used = Math.Max(used, Osc(buf, 0.002f, Wave.Sine, f * 2.76f, 0f, 0.002f, 0.2f, 0.22f));
+                    used = Math.Max(used, Osc(buf, 0.002f, Wave.Sine, f * 5.4f, 0f, 0.002f, 0.09f, 0.09f));
                     break;
+                }
                 case HitSoundKind.Kill:
+                    // Nhiều lớp "đã tai": thụp trầm + bom thấp, nhát nứt, rồi hai tiếng ting/chuông nhỏ đi lên (quãng bốn).
                     used = Math.Max(used, KillThump(buf, rng, 0.85f, 0.22f, 0.45f, 0.12f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 90f, 38f, 0.004f, 0.38f, 0.6f));
                     used = Math.Max(used, Noise(buf, rng, 0.004f, FilterType.BandPass, 3200f, 0f, 2f, false, 0.001f, 0.02f, 0.35f));
-                    used = Math.Max(used, Osc(buf, 0.01f, Wave.Triangle, 1046f, 0f, 0.005f, 0.16f, 0.28f));
-                    used = Math.Max(used, Osc(buf, 0.01f, Wave.Sine, 1046f * 2.4f, 0f, 0.005f, 0.07f, 0.08f));
-                    used = Math.Max(used, Osc(buf, 0.07f, Wave.Triangle, 1397f, 0f, 0.005f, 0.2f, 0.18f));
+                    used = Math.Max(used, Osc(buf, 0.01f, Wave.Triangle, 1046f, 0f, 0.005f, 0.22f, 0.3f));
+                    used = Math.Max(used, Osc(buf, 0.01f, Wave.Sine, 1046f * 2.4f, 0f, 0.005f, 0.1f, 0.1f));
+                    used = Math.Max(used, Osc(buf, 0.07f, Wave.Triangle, 1397f, 0f, 0.005f, 0.3f, 0.22f));
+                    used = Math.Max(used, Osc(buf, 0.07f, Wave.Sine, 1397f * 2.76f, 0f, 0.003f, 0.14f, 0.07f));
                     used = AddReverb(buf, used, KillReverb);
                     break;
                 case HitSoundKind.KillHead:
@@ -108,9 +142,57 @@ namespace TenTides.Audio
                     used = Math.Max(used, Osc(buf, 0.004f, Wave.Sine, f * 5.4f, 0f, 0.001f, 0.22f, 0.1f));
                     used = Math.Max(used, Osc(buf, 0.004f, Wave.Sine, f * 8.93f, 0f, 0.001f, 0.09f, 0.05f));
                     used = Math.Max(used, Osc(buf, 0.07f, Wave.Sine, f * 1.5f, 0f, 0.002f, 0.6f, 0.16f));
+                    // Lớp riêng của phát đầu: nhát nứt sọ (nhiễu băng giữa) + bom thấp dài hơn tiếng hạ thân.
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.BandPass, 2400f, 0f, 1.2f, false, 0.0005f, 0.03f, 0.6f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 80f, 32f, 0.004f, 0.5f, 0.55f));
                     used = AddReverb(buf, used, KillHeadReverb);
                     break;
                 }
+                case HitSoundKind.KillMelee:
+                    // Nặng và khô: thụp thấp + nhát xé của lưỡi (nhiễu quét từ cao xuống), không chuông.
+                    used = Math.Max(used, KillThump(buf, rng, 0.9f, 0.26f, 0.5f, 0.14f));
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.BandPass, 5200f, 900f, 1.4f, false, 0.001f, 0.09f, 0.5f));
+                    used = Math.Max(used, Osc(buf, 0.03f, Wave.Sine, 140f, 55f, 0.004f, 0.3f, 0.5f));
+                    break;
+                case HitSoundKind.ArmorMark:
+                {
+                    const float f = 1750f; // keng đục: tam giác + hai thành phần không hòa âm + thụp
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Triangle, f, 0f, 0.001f, 0.1f, 0.6f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, f * 2.43f, 0f, 0.001f, 0.06f, 0.3f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, f * 4.1f, 0f, 0.001f, 0.035f, 0.15f));
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.HighPass, 4000f, 0f, 0.7f, false, 0.0005f, 0.02f, 0.4f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 160f, 80f, 0.003f, 0.07f, 0.45f));
+                    break;
+                }
+                case HitSoundKind.Friendly:
+                    // Hai nốt trầm đi xuống (kiểu "sai rồi"): không sáng, không chuông.
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Triangle, 240f, 190f, 0.004f, 0.11f, 0.55f));
+                    used = Math.Max(used, Osc(buf, 0.09f, Wave.Triangle, 180f, 135f, 0.004f, 0.16f, 0.5f));
+                    break;
+                case HitSoundKind.HurtHead:
+                {
+                    // Ping kim loại sát tai (như đạn gõ mũ) + thụp đầu bị đập + nhát nứt.
+                    const float f = 4300f;
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.HighPass, 5000f, 0f, 0.7f, false, 0.0004f, 0.02f, 0.8f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, f, 0f, 0.0008f, 0.55f, 0.55f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, f * 1.59f, 0f, 0.0008f, 0.32f, 0.3f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, f * 2.76f, 0f, 0.0008f, 0.18f, 0.16f));
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 110f, 36f, 0.003f, 0.2f, 1f));
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.LowPass, 900f, 250f, 0.7f, true, 0.003f, 0.1f, 0.9f));
+                    break;
+                }
+                case HitSoundKind.Heartbeat:
+                    // Hai cú thịch: thụp sin 70 → 40 Hz, cú sau nhỏ hơn, cách 0,17 s; nhiễu nâu lọc thấp cho "ướt".
+                    used = Math.Max(used, Osc(buf, 0f, Wave.Sine, 70f, 40f, 0.01f, 0.14f, 1f));
+                    used = Math.Max(used, Noise(buf, rng, 0f, FilterType.LowPass, 160f, 0f, 0.7f, true, 0.01f, 0.08f, 0.5f));
+                    used = Math.Max(used, Osc(buf, 0.17f, Wave.Sine, 62f, 38f, 0.01f, 0.16f, 0.7f));
+                    used = Math.Max(used, Noise(buf, rng, 0.17f, FilterType.LowPass, 140f, 0f, 0.7f, true, 0.01f, 0.09f, 0.35f));
+                    break;
+                case HitSoundKind.Tinnitus:
+                    used = Math.Max(used, TinnitusTone(buf, 6800f, 0.5f));
+                    used = Math.Max(used, TinnitusTone(buf, 7140f, 0.35f)); // lệch 340 Hz: nghe "rè" như ù thật
+                    used = Math.Max(used, TinnitusTone(buf, 3400f, 0.12f));
+                    break;
                 case HitSoundKind.Hurt:
                     used = Math.Max(used, Noise(buf, rng, 0f, FilterType.LowPass, 1200f, 300f, 0.7f, true, 0.005f, 0.12f, 1f));
                     used = Math.Max(used, Noise(buf, rng, 0f, FilterType.BandPass, 700f, 0f, 1.5f, false, 0.005f, 0.05f, 0.6f));
@@ -136,6 +218,23 @@ namespace TenTides.Audio
             int a = Osc(buf, 0f, Wave.Triangle, 2600f, 0f, 0.001f, 0.03f, 0.6f);
             int b = Noise(buf, rng, 0f, FilterType.HighPass, 5000f, 0f, 0.7f, false, 0.001f, 0.015f, 0.4f);
             return Math.Max(a, b);
+        }
+
+        // Tông ù tai: sin thuần, độ to theo HurtFeel.TinnitusLevel trong TinnitusSeconds (vào nhanh 8 ms để không "tạch").
+        private static int TinnitusTone(float[] buf, float freq, float peak)
+        {
+            int n = Math.Min(buf.Length, (int)(SampleRate * TinnitusSeconds));
+            double phase = 0.0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                phase += freq / SampleRate;
+                phase -= Math.Floor(phase);
+                float fadeIn = Mathf.Clamp01(t / 0.008f);
+                buf[i] += Mathf.Sin((float)phase * 2f * Mathf.PI) * HurtFeel.TinnitusLevel(t, TinnitusSeconds) * fadeIn * peak;
+            }
+
+            return n;
         }
 
         // Thụp trầm "đòn đã kết thúc": sine 150 → 48 Hz cộng nhiễu nâu lọc thấp.

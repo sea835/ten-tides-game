@@ -161,8 +161,6 @@ namespace TenTides.Core.Fire
                 V3 d = dirs[h.Ray];
                 ShotTarget target = current(h.Target);
                 if (target == null || !target.Alive || h.Target == shooter || hitRay.ContainsKey(h.Ray)) continue;
-                // Không bắn trúng đồng đội.
-                if (shooterTeam != "" && target.Team == shooterTeam) continue;
                 if (h.D > maxRange) continue;
 
                 // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy (tua theo rtt), dung sai hẹp.

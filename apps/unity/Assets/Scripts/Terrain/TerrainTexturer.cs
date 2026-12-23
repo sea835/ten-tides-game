@@ -154,14 +154,16 @@ namespace TenTides.TerrainView
 
         private TerrainLayer TintedCopy(TerrainLayer src, Color tint)
         {
+            Vector2 tile = TerrainBiomeSets.TileSizeFor(src.name);
             var copy = new TerrainLayer
             {
                 name = src.name,
                 diffuseTexture = src.diffuseTexture,
                 normalMapTexture = src.normalMapTexture,
                 maskMapTexture = src.maskMapTexture,
-                tileSize = src.tileSize,
-                normalScale = src.normalScale,
+                tileSize = tile.sqrMagnitude > 0f ? tile : src.tileSize,
+                normalScale = TerrainBiomeSets.NormalScaleFor(src.name),
+                smoothness = Mathf.Min(src.smoothness, GroundMaxSmoothness),
                 maskMapRemapMin = MatteRemap(src.maskMapRemapMin),
                 maskMapRemapMax = MatteRemap(src.maskMapRemapMax),
                 diffuseRemapMin = new Vector4(0f, 0f, 0f, src.diffuseRemapMin.w),

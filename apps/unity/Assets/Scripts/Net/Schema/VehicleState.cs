@@ -74,5 +74,17 @@ namespace TenTides.Net.Schema {
 
 		[global::Colyseus.Schema.Type(20, "uint8")]
 		public byte alert = 0;
+
+		[global::Colyseus.Schema.Type(21, "uint8")]
+		public byte heat = 0;
+
+		[global::Colyseus.Schema.Type(22, "boolean")]
+		public bool jam = false;
+
+		[global::Colyseus.Schema.Type(23, "uint8")]
+		public byte heat2 = 0;
+
+		[global::Colyseus.Schema.Type(24, "boolean")]
+		public bool jam2 = false;
 	}
 }

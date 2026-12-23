@@ -258,6 +258,16 @@ namespace TenTides.Audio
             return ok;
         }
 
+        /// <summary>
+        /// Nhả ga: "ục" trầm + lép bép ngắn (W23). `intensity` 0–1; xe tăng nặng/trầm hơn. Của mình (position = null) phát không định vị.
+        /// </summary>
+        public bool PlayEnginePop(Vector3? position, float intensity, bool heavy)
+        {
+            float k = Mathf.Clamp01(intensity);
+            return PlaySample(VehicleSoundGroups.EnginePop, position, Mathf.Lerp(0.22f, 0.6f, k) * (heavy ? 1.15f : 1f), Bus.Sfx,
+                heavy ? 0.85f : 1.05f, null, position.HasValue ? VoicePriority.Combat : VoicePriority.Self, 70f);
+        }
+
         /// <summary>Bíp khoá mục tiêu trong ống IGLA (khoá chín: cao). TS: air.ts playLockBeep, bus UI, mức 0,32.</summary>
         public bool PlayLockBeep(bool locked)
         {

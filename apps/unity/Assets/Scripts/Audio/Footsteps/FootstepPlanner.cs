@@ -41,6 +41,7 @@ namespace TenTides.Audio.Footsteps
                 case FootstepSurface.Concrete: return 1.05f;
                 case FootstepSurface.Water: return 1f;
                 case FootstepSurface.Dirt: return 0.9f;
+                case FootstepSurface.Mud: return 0.96f;
                 case FootstepSurface.Grass: return 0.85f;
                 case FootstepSurface.Sand: return 0.85f;
                 case FootstepSurface.Snow: return 0.8f;

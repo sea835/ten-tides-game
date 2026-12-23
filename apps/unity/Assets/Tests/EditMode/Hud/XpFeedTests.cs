@@ -222,6 +222,17 @@ namespace TenTides.Tests.EditMode.Hud
             }
         }
 
+        [Test]
+        public void Teamkill_ShowsNegativeXpWithItsOwnLabel_AndDoesNotBreakTheFeed()
+        {
+            var f = new XpFeedState();
+            f.Add("teamkill", -50, 3, 10.0);
+            Assert.AreEqual(-50, f.Lines[0].Amount);
+            Assert.AreEqual("−50 XP · Bắn nhầm đồng đội", Text(f.Lines[0]));
+            Assert.AreEqual("+100 XP", HudView.XpAmountText(100), "XP dương vẫn như cũ");
+            InEnglish(() => Assert.AreEqual("−50 XP · Friendly fire", Text(f.Lines[0])));
+        }
+
         private static string XpTextRank(int rank) => HudView.XpRankUpText(rank);
     }
 }

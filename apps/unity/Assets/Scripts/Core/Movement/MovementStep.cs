@@ -90,6 +90,8 @@ namespace TenTides.Core.Movement
         public Slide Slide;
         public Dive Dive;
         public VaultCurve Vault;
+        /// <summary>Giây đã đi/bơi tới mà không nhúc nhích (bị vách, mố cầu, bờ đứng chặn); dùng để tự vượt lên bờ khi đang bơi.</summary>
+        public double BlockedT;
     }
 
     /// <summary>Đầu vào một khung: phím đang giữ, sự kiện bấm và số liệu của mình (kho/đồ/tư thế) do Unity đưa vào.</summary>
@@ -139,6 +141,8 @@ namespace TenTides.Core.Movement
         public double Breath;
         /// <summary>Mực nước (tide.level, :573).</summary>
         public double WaterLevel;
+        /// <summary>Độ lầy của mặt đất dưới chân, 0 (đất cứng, mặc định) đến 1 (bùn); cát ~0,45. Chỉ làm chậm, server không mô phỏng.</summary>
+        public double GroundDrag;
         /// <summary>Hướng nhìn mục tiêu (look.yaw, :631).</summary>
         public double LookYaw;
         /// <summary>Hướng camera đã đuổi theo (view.yaw, :860).</summary>
@@ -170,6 +174,31 @@ namespace TenTides.Core.Movement
 
     public static class MovementStep
     {
+        // Trèo từ nước lên bờ/bục: cao tối đa so với mặt nước, và đợi bị chặn bao lâu thì tự trèo (không phải hằng số web).
+        private const double MANTLE_MAX = 1.4;
+        private const double MANTLE_MIN = 0.1;
+        private const double MANTLE_FRONT_Y = 0.2;
+        private const double MANTLE_BLOCK_TIME = 0.25;
+
+        /// <summary>Hệ số tốc độ khi lội: `submerge` là chân chìm dưới mặt nước bao nhiêu mét (gối ~0,5 m, thắt lưng ~0,95 m).</summary>
+        public static double WadeFactor(double submerge)
+        {
+            if (submerge <= 0.3) return 1;
+            if (submerge <= 0.5) return 1 - 0.15 * (submerge - 0.3) / 0.2;
+            if (submerge <= 0.95) return 0.85 - 0.2 * (submerge - 0.5) / 0.45;
+            return 0.65;
+        }
+
+        /// <summary>
+        /// Hệ số tốc độ theo độ lầy `drag` (0..1): bùn (1) chạy −18 %, đi −12 %; cát (0,45) ≈ −8 % và −5 %.
+        /// drag 0 → 1. Nơi gọi tự bỏ qua khi bơi hay nằm bò.
+        /// </summary>
+        public static double SurfaceFactor(double drag, bool running)
+        {
+            if (!(drag > 0)) return 1;
+            return 1 - (running ? 0.18 : 0.12) * Math.Min(drag, 1);
+        }
+
         public static StepResult Step(KinematicState s, MoveInput i, IMovementWorld world)
         {
             double dt = Math.Min(i.RawDt, 0.05);                          // :455
@@ -257,7 +286,7 @@ namespace TenTides.Core.Movement
             double waterDepth = i.WaterLevel - world.GroundHeight(s.Pos.X, s.Pos.Z); // :573
             bool wasSwimming = s.Swimming;
             if (!s.Swimming && waterDepth > SWIM_ENTER_DEPTH && feetNow < i.WaterLevel - 0.5) s.Swimming = true; // :576
-            else if (s.Swimming && waterDepth < SWIM_EXIT_DEPTH) s.Swimming = false;                          // :577
+            else if (s.Swimming && (waterDepth < SWIM_EXIT_DEPTH || (s.Grounded && feetNow > i.WaterLevel - 0.45))) s.Swimming = false; // :577 (+ đứng trên sàn cầu/bục nổi trên vực sâu thì thôi bơi, không thì kẹt ở trạng thái bơi trên cạn)
             if (s.Swimming != wasSwimming)                                // :578-583
             {
                 world.SetSnapToGround(!s.Swimming);
@@ -295,6 +324,11 @@ namespace TenTides.Core.Movement
                         * i.GunSpeed * (i.Aiming ? 0.68 : 1);
             }
             else landSpeed = running ? MAX_RUN_SPEED : WALK_SPEED;
+            // Lội nước: ngập gối ~85 %, ngập thắt lưng ~65 % (không có ở web; nước nông không còn chạy như trên cạn).
+            if (!s.Swimming) landSpeed *= WadeFactor(i.WaterLevel - feetNow);
+            // Bùn/cát lầy: chậm hơn, tăng tốc ì hơn, nhảy thấp hơn. Không áp khi bơi hay nằm bò (đứng trên hộp/nhà thì nơi gọi đưa drag 0).
+            double drag = s.Swimming || s.Prone ? 0 : Math.Max(0, Math.Min(1, i.GroundDrag));
+            landSpeed *= SurfaceFactor(drag, running || runAndGun);
             double baseSpeed = s.Swimming ? (running ? SWIM_SPRINT_SPEED : SWIM_SPEED) : landSpeed; // :618
             if (s.Swimming) s.Hop = 0;                                    // :619
             if (battle) s.Hop = Math.Min(s.Hop, 0.3);                     // :620
@@ -320,6 +354,7 @@ namespace TenTides.Core.Movement
                 : inAir ? (moving ? AIR_CONTROL : 0)
                 : moving ? (battle ? GROUND_ACCEL : STORY_ACCEL)
                 : battle ? GROUND_BRAKE : STORY_BRAKE;                    // :643
+            if (moving && !inAir) rate *= 1 - 0.2 * drag;                 // bùn: tăng tốc chậm hơn (×0,8)
             double follow = 1 - Math.Exp(-dt * rate);                     // :644
             s.Vx += (wantX - s.Vx) * follow;                              // :645
             s.Vz += (wantZ - s.Vz) * follow;                              // :646
@@ -454,6 +489,20 @@ namespace TenTides.Core.Movement
                     s.Vy += (target - s.Vy) * Math.Min(1, dt * 6);        // :794
                     // Không nhô khỏi mặt nước khi đang bơi (:796).
                     if (feetNow + s.Vy * dt > surface + 0.05 && s.Vy > 0) s.Vy = Math.Max(0, (surface + 0.05 - feetNow) / dt);
+                    // Bờ đứng, bục, mố cầu cao hơn mặt nước thì bơi tới đâu cũng không lên được (Vy bị chặn ở mặt nước, quét
+                    // trụ chỉ trượt dọc vách): bị chặn một lúc hoặc bấm Space thì chống tay trèo lên như vượt vật cản.
+                    bool heave = i.Space && s.JumpPressAt == s.Clock;
+                    if (!frozen && moveKey && s.Vault == null && (heave || s.BlockedT > MANTLE_BLOCK_TIME))
+                    {
+                        VaultCurve m = TryVault(world, s.Pos, i.WaterLevel, i.LookYaw, MANTLE_FRONT_Y, MANTLE_MIN, MANTLE_MAX, allowThick: true);
+                        if (m != null)
+                        {
+                            s.Vault = m;
+                            s.Vx *= 0.4;
+                            s.Vz *= 0.4;
+                            s.BlockedT = 0;
+                        }
+                    }
                 }
                 else
                 {
@@ -483,7 +532,7 @@ namespace TenTides.Core.Movement
                         }
                         else if (timed && moving && s.Grounded) s.Hop = Math.Min(BHOP_MAX, s.Hop + BHOP_GAIN); // :819
                         else s.Hop = 0;                                   // :820
-                        s.Vy = battle ? BATTLE_JUMP : JUMP_SPEED;         // :821
+                        s.Vy = (battle ? BATTLE_JUMP : JUMP_SPEED) * (1 - 0.1 * drag); // :821 (+ bùn nhảy thấp ~10 %)
                         s.Jumps++;                                        // :822
                         s.AirJump = true;                                 // :823
                         s.JumpAt = s.Clock;                               // :824
@@ -544,6 +593,15 @@ namespace TenTides.Core.Movement
                 double fallSpeed = -s.Vy;                                 // :882
                 s.Grounded = col.Grounded;                                // :883
 
+                // Bị chặn khi đang bơi/lội nước (bờ đứng, cọc, mố cầu): cộng dồn để tự trèo lên bờ.
+                bool inWater = s.Swimming || feetNow < i.WaterLevel - 0.3;
+                if (inWater && moveKey && !frozen && !hasVaultNext)
+                {
+                    double gotH = Math.Sqrt(delta.X * delta.X + delta.Z * delta.Z);
+                    if (gotH < 0.35 * speed * dt) s.BlockedT += dt;
+                    else s.BlockedT = Math.Max(0, s.BlockedT - dt * 2);
+                }
+                else s.BlockedT = 0;
                 // Đâm vào tường thì mất đà theo hướng đó (:885-888).
                 if (dt > 0)
                 {
@@ -665,22 +723,23 @@ namespace TenTides.Core.Movement
         }
 
         /// <summary>Thử vượt vật cản phía trước (:382-428). Trả về đường cong hoặc null.</summary>
-        private static VaultCurve TryVault(IMovementWorld world, V3 pos, double feet, double lookYaw)
+        private static VaultCurve TryVault(IMovementWorld world, V3 pos, double feet, double lookYaw,
+            double frontY = 0.55, double minH = VAULT_MIN, double maxH = VAULT_MAX, bool allowThick = false)
         {
             double fx = -Math.Sin(lookYaw);
             double fz = -Math.Cos(lookYaw);
             // Vật cản ngay trước mặt ở tầm gối.
-            double front = world.RayDistance(new V3(pos.X, feet + 0.55, pos.Z), new V3(fx, 0, fz), 1.1); // :389
+            double front = world.RayDistance(new V3(pos.X, feet + frontY, pos.Z), new V3(fx, 0, fz), 1.1); // :389
             if (front < 0) return null;
             double d = front;
             // Mặt trên của vật cản: dò từ trên xuống ngay sau mép gần (:393-397).
             double px = pos.X + fx * (d + 0.12);
             double pz = pos.Z + fz * (d + 0.12);
-            double topHit = world.RayDistance(new V3(px, feet + VAULT_MAX + 0.3, pz), new V3(0, -1, 0), VAULT_MAX + 0.3); // :395
+            double topHit = world.RayDistance(new V3(px, feet + maxH + 0.3, pz), new V3(0, -1, 0), maxH + 0.3); // :395
             if (topHit < 0) return null;
-            double top = feet + VAULT_MAX + 0.3 - topHit;                 // :397
+            double top = feet + maxH + 0.3 - topHit;                      // :397
             double h = top - feet;                                        // :398
-            if (h < VAULT_MIN || h > VAULT_MAX) return null;              // :399
+            if (h < minH || h > maxH) return null;                        // :399
             // Phía trên mặt vật cản phải trống (ô cửa sổ) (:401).
             if (world.RayDistance(new V3(pos.X, top + 0.35, pos.Z), new V3(fx, 0, fz), d + 1.2) >= 0) return null;
             // Bề dày vật cản: đi tới khi mặt trên hết (tối đa 1,2 m) (:403-410).
@@ -692,7 +751,11 @@ namespace TenTides.Core.Movement
                 double under = world.RayDistance(new V3(qx, top + 0.25, qz), new V3(0, -1, 0), 0.4); // :407
                 if (under < 0) break;
             }
-            if (far > 1.2) return null;                                   // :410
+            if (far > 1.2)                                                // :410
+            {
+                if (!allowThick) return null;
+                far = 0.3;                                                // bờ/bục dày: đáp ngay sau mép
+            }
             double land = d + far + 0.45;                                 // :411
             double lx = pos.X + fx * land;
             double lz = pos.Z + fz * land;

@@ -54,7 +54,6 @@ function serverShot(def: WeaponDef, o: V3, rays: V3[], hits: Hit[], stops: Stop[
     const d = dirs[h.ray];
     const target = players.get(h.target);
     if (!d || !target || !target.alive || h.target === shooter || hitRay.has(h.ray)) continue;
-    if (team && target.team === team) continue;
     if (h.d > maxRange) continue;
     const body = target.pose;
     const slack = tuned ? LAG_SLACK : undefined;

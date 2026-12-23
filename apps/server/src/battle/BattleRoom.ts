@@ -1,5 +1,5 @@
 import { Room, matchMaker, type Client } from "@colyseus/core";
-import { ADRENALINE, AT_MINE, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
+import { ADRENALINE, AT_MINE, TEAMKILL, breakDamage, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
 import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
@@ -1373,8 +1373,6 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const d = dirs[h.ray];
       const target = this.state.players.get(h.target);
       if (!d || !target || !target.alive || (target.vehicle && !this.vehicles.emplacements.exposed(target)) || h.target === id || hitRay.has(h.ray)) continue;
-      // Không bắn trúng đồng đội.
-      if (p.team && target.team === p.team) continue;
       if (h.d > maxRange) continue;
       // Người chơi thật bắn: dò ở chỗ người kia đứng lúc client thấy họ (tua lại theo rtt), dung sai hẹp; máy bắn, hay
       // chưa đủ lịch sử thì dùng chỗ đứng hiện tại với dung sai rộng như cũ.
@@ -1417,7 +1415,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     });
     // Máy ở gần nghe tiếng súng (súng to nghe xa hơn, giảm thanh thì chỉ nghe rất gần) thì đi dò về hướng đó.
     const loud = def.class === "sniper" || def.class === "dmr" ? 140 : def.class === "pistol" || def.class === "smg" ? 60 : 90;
-    this.bots.onShot(id, p.x, p.z, suppressed ? loud * 0.25 : loud, o, ends);
+    this.bots.onShot(id, p.x, p.z, suppressed ? loud * 0.25 : loud, o, ends, suppressed);
     const shot: ShotMessage = { id, w: weaponId, o, e: ends, ...(suppressed ? { s: 1 as const } : {}) };
     this.broadcast(Messages.shot, shot, { except: this.clientOf(id) });
     if (this.state.phase !== "battle") return;
@@ -1425,12 +1423,12 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     for (const [ray, hv] of tankOf) {
       if (hitRay.has(ray)) continue;
       const dist = walls[ray]!;
-      this.vehicles.bulletHit(hv.vid, def.damage * damageAt(def, dist), id, def.id, hv.face, hv.cos);
+      this.vehicles.bulletHit(hv.vid, breakDamage(def) * damageAt(def, dist), id, def.id, hv.face, hv.cos);
     }
     // Đạn làm hư tường nó găm vào, vách nó xuyên qua, và thân cây trúng đạn.
     stops.forEach((st, ray) => {
       const stop = hitRay.get(ray) ?? walls[ray]!;
-      const power = def.damage * damageAt(def, stop) * def.pellets ** -0.3;
+      const power = breakDamage(def) * damageAt(def, stop) * def.pellets ** -0.3;
       for (const pen of st.pens) if (pen.s < stop) this.destruction.hitBox(pen.box, power * 0.5 * bulletWallFactor(this.map.index.boxes[pen.box]!), id);
       if (hitRay.has(ray)) return;
       if (st.box >= 0) this.destruction.hitBox(st.box, power * bulletWallFactor(this.map.index.boxes[st.box]!), id);
@@ -1443,7 +1441,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       for (const [z, a] of hit.zones) if (a > most) [zone, most] = [z, a];
       if (hit.head) zone = "head";
       const result = this.damage(target, hit.amount, zone, id, weaponId, [p.x, p.z], hit.head);
-      if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : hit.head ? "head" : "body", armor: result.armor, amount: Math.round(result.amount), ...(result.killed && hit.head ? { head: 1 as const } : {}) } satisfies HitMessage);
+      if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : hit.head ? "head" : "body", armor: result.armor, amount: Math.round(result.amount), ...(result.killed && hit.head ? { head: 1 as const } : {}), ...(this.friend(id, target) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
       this.bots.onHurt(target, id);
     }
   }
@@ -1552,13 +1550,20 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       armor = true;
     }
     p.hp = Math.max(0, p.hp - Math.max(1, Math.round(amount)));
-    const hurt: HurtMessage = { x: from?.[0] ?? p.x, z: from?.[1] ?? p.z, amount: Math.round(amount), armor };
+    const hurt: HurtMessage = { x: from?.[0] ?? p.x, z: from?.[1] ?? p.z, amount: Math.round(amount), armor, ...(part === "head" ? { head: 1 as const } : {}) };
     this.clientOf(id)?.send(Messages.hurt, hurt);
     this.cancelHeal(id);
     this.stats.onDamage(id, attacker);
     const killed = p.hp <= 0;
     if (killed) this.kill(id, attacker, weapon, headKill);
     return { amount, armor, killed };
+  }
+
+  /** Hai người cùng phe (không tính chính mình): đòn giữa họ là bắn nhầm đồng đội. */
+  friend(a: string, b: string): boolean {
+    const p = this.state.players.get(a);
+    const q = this.state.players.get(b);
+    return !!p && !!q && a !== b && !!p.team && p.team === q.team;
   }
 
   kill(id: string, killer: string, weapon: string, headshot: boolean) {
@@ -1592,6 +1597,11 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     resetKit(p.kit, this.state.battleMode === "war" ? p.kit.money : 0);
     const k = this.state.players.get(killer);
     const credited = !!k && killer !== id && !(k.team && k.team === p.team);
+    // Bắn nhầm đồng đội: không XP, không chuỗi, trừ một điểm hạ gục và một ít XP.
+    if (k && killer !== id && !credited) {
+      k.kills = Math.max(0, k.kills - TEAMKILL.kills);
+      this.rewards.xp.penalize(killer, TEAMKILL.xp);
+    }
     if (k && credited) {
       k.kills += 1;
       k.kit.money += KILL_REWARD;
@@ -1759,7 +1769,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     p.actN = (p.actN + 1) % 65536;
     if (!targetId || this.state.phase !== "battle") return;
     const t = this.state.players.get(targetId);
-    if (!t || !t.alive || t.vehicle || targetId === id || (p.team && t.team === p.team)) return;
+    if (!t || !t.alive || t.vehicle || targetId === id) return;
     const dx = t.x - p.x;
     const dz = t.z - p.z;
     const d = Math.hypot(dx, dz);
@@ -1774,7 +1784,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // Người bị đâm quay lưng lại (mặt họ cùng hướng với hướng đâm) thì là đâm lén.
     const back = Math.sin(t.rotY) * dir[0] + Math.cos(t.rotY) * dir[2] > 0.5;
     const result = this.damage(targetId, MELEE.damage * (back ? MELEE.backstab : 1), "body", id, "knife", [p.x, p.z]);
-    if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : "body", armor: result.armor, amount: Math.round(result.amount) } satisfies HitMessage);
+    if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : "body", armor: result.armor, amount: Math.round(result.amount), melee: 1 as const, ...(this.friend(id, targetId) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     this.bots.onHurt(targetId, id);
   }
 
@@ -1915,7 +1925,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const dealt = this.damage(id, maxDamage * k, "blast", owner, weapon, [x, z]);
       const knock: KnockMessage = { dx: dir[0], dz: dir[2], force: 14 * k };
       this.clientOf(id)?.send(Messages.knock, knock);
-      if (dealt && owner && owner !== id) this.clientOf(owner)?.send(Messages.hit, { kind: dealt.killed ? "kill" : "body", armor: dealt.armor, amount: Math.round(dealt.amount) } satisfies HitMessage);
+      if (dealt && owner && owner !== id) this.clientOf(owner)?.send(Messages.hit, { kind: dealt.killed ? "kill" : "body", armor: dealt.armor, amount: Math.round(dealt.amount), ...(this.friend(owner, id) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     }
   }
 
@@ -1967,11 +1977,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
         continue;
       }
       if (m.fuse < 0) {
-        const owner = m.at ? this.state.players.get(m.owner) : undefined;
         for (const v of this.state.vehicles.values()) {
           if (v.hp <= 0 || v.driver === m.owner || !v.moving) continue;
-          // Mìn chống tăng: xe phe mình cán qua thì không nổ.
-          if (m.at && owner?.team && v.team === owner.team) continue;
           if (Math.hypot(v.x - m.x, v.z - m.z) < (m.at ? AT_MINE.trigger : 2.6)) {
             m.fuse = 0.2;
             this.broadcast(Messages.mineClick, { x: m.x, y: m.y, z: m.z });

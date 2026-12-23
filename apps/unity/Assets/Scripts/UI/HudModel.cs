@@ -49,6 +49,8 @@ namespace TenTides.UI
         public string WeaponLabel;
         public bool IsHeadshot;
         public bool IsLocalInvolved;
+        /// <summary>Hạ nhầm đồng đội (killer và victim cùng đội): dòng tô đỏ, thêm "[TK]".</summary>
+        public bool IsTeamkill;
         public int KillerRank;
         public int VictimRank;
     }

@@ -136,6 +136,73 @@ namespace TenTides.Core.Tests
 
         private static double Speed(KinematicState s) => Math.Sqrt(s.Vx * s.Vx + s.Vz * s.Vz);
 
+        // ---- W23 mud: bùn/cát lầy ----
+
+        [Test]
+        public void SurfaceFactor_ZeroDragIsOne_MudSlowerThanSand_RunSlowerThanWalk()
+        {
+            Assert.That(MovementStep.SurfaceFactor(0, true), Is.EqualTo(1));
+            Assert.That(MovementStep.SurfaceFactor(0, false), Is.EqualTo(1));
+            Assert.That(MovementStep.SurfaceFactor(1, true), Is.EqualTo(0.82).Within(1e-9));
+            Assert.That(MovementStep.SurfaceFactor(1, false), Is.EqualTo(0.88).Within(1e-9));
+            Assert.That(MovementStep.SurfaceFactor(0.45, true), Is.EqualTo(0.919).Within(1e-3));
+            Assert.That(MovementStep.SurfaceFactor(0.45, false), Is.EqualTo(0.946).Within(1e-3));
+            Assert.That(MovementStep.SurfaceFactor(1, true), Is.LessThan(MovementStep.SurfaceFactor(0.45, true)));
+            Assert.That(MovementStep.SurfaceFactor(5, true), Is.EqualTo(0.82).Within(1e-9), "drag chặn ở 1");
+        }
+
+        private static double RunDistance(double drag, bool swim = false, bool prone = false)
+        {
+            KinematicState s = swim ? Standing(-3) : Standing();
+            if (swim) s.Pos = new V3(0, -1.2, 0);
+            s.Prone = prone;
+            var w = new FlatWorld { Ground = swim ? -3 : 0 };
+            double now = 0;
+            MoveInput inp = Base();
+            inp.Forward = 1;
+            inp.Shift = !prone;
+            inp.Battle = prone; // nằm bò chỉ giữ được trong battle
+            inp.GroundDrag = drag;
+            double z0 = s.Pos.Z;
+            for (int k = 0; k < 120; k++) Frame(s, w, ref now, inp);
+            return Math.Abs(s.Pos.Z - z0);
+        }
+
+        [Test]
+        public void Mud_TwoSecondsOfSprint_IsFifteenToTwentyPercentShorter()
+        {
+            double hard = RunDistance(0), mud = RunDistance(1);
+            double cut = 1 - mud / hard;
+            Assert.That(cut, Is.InRange(0.15, 0.20), $"hard={hard} mud={mud}");
+        }
+
+        [Test]
+        public void Drag_IgnoredWhileSwimmingOrProne()
+        {
+            Assert.That(RunDistance(1, swim: true), Is.EqualTo(RunDistance(0, swim: true)).Within(1e-9));
+            Assert.That(RunDistance(1, prone: true), Is.EqualTo(RunDistance(0, prone: true)).Within(1e-9));
+        }
+
+        [Test]
+        public void Mud_JumpIsAboutTenPercentLower()
+        {
+            double Jump(double drag)
+            {
+                KinematicState s = Standing();
+                var w = new FlatWorld();
+                double now = 0;
+                MoveInput inp = Base();
+                inp.Battle = true;
+                inp.Space = true;
+                inp.GroundDrag = drag;
+                Frame(s, w, ref now, inp);
+                return s.Vy;
+            }
+            double hard = Jump(0), mud = Jump(1);
+            Assert.That(hard, Is.GreaterThan(0));
+            Assert.That(mud / hard, Is.EqualTo(0.9).Within(0.02));
+        }
+
         [Test]
         public void Sprint_ReachesMaxRunSpeed()
         {

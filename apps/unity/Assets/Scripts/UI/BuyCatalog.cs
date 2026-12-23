@@ -164,7 +164,7 @@ namespace TenTides.UI
                 case BuyTab.Attachments:
                     return Loc.Tr("Mua hay nhặt phụ kiện thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp còn trống chỗ), món cũ cùng chỗ rơi xuống đất. Băng mở rộng thay nhanh chỉ nhặt được ở kho vũ khí.");
                 case BuyTab.Sights:
-                    return Loc.Tr("Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Shift khi nhìn qua ống để nín thở (giữ vững tay). Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).");
+                    return Loc.Tr("Mua hay nhặt ống ngắm thì tự lắp lên khẩu đang cầm (hoặc khẩu hợp nhất), ống cũ rơi xuống đất. Ống 8x chỉ nhặt được ở kho vũ khí, trên tàu. Ống 15x lắp được cho súng bắn tỉa tầm xa (DMR trở lên), ống 20x chỉ cho súng bắn tỉa; súng trường, súng máy tối đa 8x. Có ống kính thì PageUp/PageDown chỉnh cự ly ngắm (đạn rơi theo quỹ đạo, bắn xa phải ngắm cao hơn hoặc dùng vạch bù).");
                 default:
                     return string.Empty;
             }

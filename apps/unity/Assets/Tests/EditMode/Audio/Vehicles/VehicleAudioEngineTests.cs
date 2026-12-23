@@ -93,8 +93,12 @@ namespace TenTides.Tests.EditMode.AudioVehicles
         {
             string json = File.ReadAllText(Path.Combine(Application.dataPath, "Audio/sample_index.json"));
             var index = SampleBank.ParseIndex(json);
-            string[] loops = { "eng_tank_idle", "eng_tank_rev", "eng_track", "eng_jeep_idle", "eng_jeep_rev", "eng_boat_idle", "eng_boat_rev", "eng_heli_blade", "eng_heli_turbine" };
-            string[] shots = { "veh_crash_light", "veh_crash_heavy", "veh_cannon_breech" };
+            string[] loops =
+            {
+                "eng_tank_idle", "eng_tank_mid", "eng_tank_rev", "eng_track", "eng_track_squeal", "eng_jeep_idle", "eng_jeep_mid", "eng_jeep_rev",
+                "eng_jeep_road", "eng_boat_idle", "eng_boat_mid", "eng_boat_rev", "eng_boat_wash", "eng_heli_blade", "eng_heli_turbine",
+            };
+            string[] shots = { "veh_crash_light", "veh_crash_heavy", "veh_cannon_breech", "eng_pop" };
             foreach (string g in loops) CheckWav(index, g, loop: true);
             foreach (string g in shots) CheckWav(index, g, loop: false);
         }
@@ -172,7 +176,7 @@ namespace TenTides.Tests.EditMode.AudioVehicles
         }
 
         [Test]
-        public void Voices_LocalTank_RunsThreeLayers_WithCabinLowPass()
+        public void Voices_LocalTank_RunsFourLayers_WithCabinLowPass_AndSquealOnlyWhenTurning()
         {
             var voices = new VehicleEngineVoices(_engine);
             for (int i = 0; i < 20; i++)
@@ -184,7 +188,7 @@ namespace TenTides.Tests.EditMode.AudioVehicles
             }
 
             var loops = new List<SampleLoop>();
-            Assert.AreEqual(3, voices.CopyLoops("mine", loops), "idle + rev + xích");
+            Assert.AreEqual(4, voices.CopyLoops("mine", loops), "idle + mid + rev + xích (chưa quay: không có xích rít)");
             VehicleEngineProfile p = VehicleEngineProfile.For(EngineKind.Tank);
             foreach (SampleLoop l in loops)
             {
@@ -192,11 +196,41 @@ namespace TenTides.Tests.EditMode.AudioVehicles
                 Assert.IsNotNull(l.LowPass);
             }
 
-            // Sau EndFrame (LateUpdate) cutoff đã đặt về mức buồng lái.
+            // Sau EndFrame (LateUpdate) cutoff đã đặt về mức buồng lái theo vòng tua hiện tại.
             var f2 = new EngineFrame { Speed = 6f, Load = 0.5f, Local = true };
             voices.Submit("mine", EngineKind.Tank, Vector3.zero, in f2);
             voices.EndFrame(Dt);
-            foreach (SampleLoop l in loops) Assert.AreEqual(p.CabinCutoff, l.LowPass.cutoffFrequency, 1f);
+            Assert.IsTrue(voices.TryGetModel("mine", out VehicleEngineModel model));
+            float cut = VehicleEngineVoices.CabinCutoffFor(p, model.Rpm);
+            foreach (SampleLoop l in loops) Assert.AreEqual(cut, l.LowPass.cutoffFrequency, 1f);
+
+            // Quay tại chỗ: xích rít vào.
+            for (int i = 0; i < 6; i++)
+            {
+                var f3 = new EngineFrame { Speed = 0f, Turn = 1f, Local = true };
+                voices.Submit("mine", EngineKind.Tank, Vector3.zero, in f3);
+                voices.EndFrame(Dt);
+                TickEngine(1);
+            }
+
+            loops.Clear();
+            Assert.AreEqual(5, voices.CopyLoops("mine", loops), "thêm xích rít kim loại");
+        }
+
+        [Test]
+        public void Voices_TankInTrackRange_KeepsTracksEvenWhenOnlyBasic()
+        {
+            var voices = new VehicleEngineVoices(_engine);
+            for (int i = 0; i < 6; i++)
+            {
+                var f = new EngineFrame { Speed = 6f, Load = 0.2f };
+                voices.Submit("t", EngineKind.Tank, new Vector3(0f, 0f, 55f), in f); // trên 45 m: không Full nhưng trong 70 m
+                voices.EndFrame(Dt);
+                TickEngine(1);
+            }
+
+            Assert.AreEqual(EngineDetail.Basic, voices.DetailOf("t"));
+            Assert.AreEqual(2, voices.CopyLoops("t", new List<SampleLoop>()), "vòng ghi âm + xích");
         }
 
         [Test]

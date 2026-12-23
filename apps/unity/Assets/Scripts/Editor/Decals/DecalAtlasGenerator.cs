@@ -21,7 +21,7 @@ namespace TenTides.FxEditor
 
         private static readonly DecalKind[] Kinds =
         {
-            DecalKind.BulletConcrete, DecalKind.BulletWood, DecalKind.BulletMetal, DecalKind.BulletDirt, DecalKind.BulletSand,
+            DecalKind.BulletConcrete, DecalKind.BulletWood, DecalKind.BulletMetal, DecalKind.BulletDirt, DecalKind.BulletSand, DecalKind.BulletMud,
         };
 
         public static string BaseTexPath(DecalKind k) => $"{TexDir}/decal_atlas_{Slug(k)}.png";
@@ -83,7 +83,7 @@ namespace TenTides.FxEditor
                 lib = ScriptableObject.CreateInstance<DecalLibrary>();
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
-            lib.EditorSetBullets(mats[0], mats[1], mats[2], mats[3], mats[4], DecalAtlasPainter.Grid);
+            lib.EditorSetBullets(mats[0], mats[1], mats[2], mats[3], mats[4], mats[5], DecalAtlasPainter.Grid);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Decals] Sinh {Kinds.Length} atlas {AtlasSize}² ({DecalAtlasPainter.Grid}×{DecalAtlasPainter.Grid}) và {LibraryPath}");
@@ -119,6 +119,7 @@ namespace TenTides.FxEditor
                 case DecalKind.BulletMetal: return "metal";
                 case DecalKind.BulletDirt: return "dirt";
                 case DecalKind.BulletSand: return "sand";
+                case DecalKind.BulletMud: return "mud";
                 default: return "concrete";
             }
         }

@@ -35,6 +35,7 @@ namespace TenTides.UI
             public Label Victim;
             public bool LastVisible;
             public bool LastIsMe;
+            public bool LastTeamkill;
             public string LastKiller;
             public string LastWeapon;
             public string LastVictim;
@@ -545,6 +546,8 @@ namespace TenTides.UI
             _overlays = new HudOverlays();
             _overlays.Attach(_hudRoot);
             BuildXpFeed();
+            BuildMountHeat(); // HudView.MountHeat.cs
+            BuildKillFeel(); // W23 (HudView.KillFeel.cs)
             BindTactical(root);
             BuildAccess(); // U4-ACCESS (HudView.Access.cs)
 
@@ -740,6 +743,8 @@ namespace TenTides.UI
             UpdateVitalsAndWeapons(m);
             UpdateAlerts(m);
             UpdateXpFeed(m);
+            UpdateMountHeat(); // HudView.MountHeat.cs
+            UpdateKillFeel(m); // W23 (HudView.KillFeel.cs)
             UpdateTactical(m);
             UpdateAccess(m); // U4-ACCESS (HudView.Access.cs)
             if (_overlays != null)
@@ -1137,6 +1142,13 @@ namespace TenTides.UI
 
                 string baseWeapon = string.IsNullOrEmpty(entry.WeaponLabel) ? "—" : entry.WeaponLabel;
                 string weaponText = entry.IsHeadshot ? $"{baseWeapon} [HS]" : baseWeapon;
+                if (entry.IsTeamkill) weaponText += " [TK]";
+                if (entry.IsTeamkill != row.LastTeamkill)
+                {
+                    row.LastTeamkill = entry.IsTeamkill;
+                    row.Weapon.style.color = entry.IsTeamkill ? new StyleColor(new Color(1f, 0.36f, 0.3f)) : new StyleColor(StyleKeyword.Null);
+                    row.Victim.style.color = entry.IsTeamkill ? new StyleColor(new Color(1f, 0.36f, 0.3f)) : new StyleColor(StyleKeyword.Null);
+                }
                 if (!string.Equals(row.LastWeapon, weaponText, StringComparison.Ordinal))
                 {
                     row.LastWeapon = weaponText;
@@ -1289,7 +1301,7 @@ namespace TenTides.UI
                 {
                     float duration = Mathf.Max(0.01f, m.HitmarkerDuration);
                     float opacity = Mathf.Clamp01(m.HitmarkerRemaining / duration);
-                    _hitmarker.SetState(m.HitKind, m.HitArmor, opacity);
+                    _hitmarker.SetState(m.HitKind, m.HitArmor, opacity, HitmarkerAge(m), m.HitDamage, HitFriendly);
                 }
                 else
                 {

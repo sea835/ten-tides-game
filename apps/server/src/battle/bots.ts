@@ -1,4 +1,4 @@
-import { ADRENALINE, HELI, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
+import { ADRENALINE, FRAG, HELI, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, isGunSlot, magOf, receive, resetKit, weaponIn } from "./kit.ts";
@@ -7,6 +7,7 @@ import { coverNear, coverSpot, lookOut, mgSpot, overwatch, type TacticsHost } fr
 import { HeliPilots } from "./heliPilot.ts";
 import { DangerMap, Openness } from "./danger.ts";
 import { BotTeam } from "./botTeam.ts";
+import { SENSE, estimateSource, gauss, hearsSteps, inCone, mateWithin, newReflex, phaseOf, reactDelay, startle, stealthOf, stepReflex, type Phase, type Reflex } from "./botSenses.ts";
 
 // Máy (bot) cho Battleground: đi lang thang trong vùng an toàn (hay đi theo đội hình của đội trưởng ở chế độ Đồng đội),
 // tránh tường và nước, thấy ai trong tầm nhìn (không bị tường, đồi che) thì quay lại bắn từng loạt, trúng hay trật tuỳ
@@ -156,6 +157,14 @@ interface Brain {
   failX: number;
   failZ: number;
   failT: number;
+  /** Phản xạ khi bị bắn / đạn vèo sát (botSenses.ts). */
+  sense: Reflex;
+  /** Số loạt đã bắn từ chỗ đứng này (đủ 3 thì đổi chỗ); đang đổi chỗ (giây) về (shiftX, shiftZ); lúc bắt đầu giao tranh với mục tiêu này. */
+  bursts: number;
+  shiftT: number;
+  shiftX: number;
+  shiftZ: number;
+  engAt: number;
 }
 
 /** Lệnh của người chơi cho một máy trên chiến trường (vẽ vùng trên bản đồ): đánh chiếm hay giữ khu vực. */
@@ -254,6 +263,8 @@ export class Bots {
   /** Phối hợp cấp đội (chiến trường), chạy lại sau chừng này giây. */
   readonly team = new BotTeam();
   private teamIn = 0;
+  /** Báo vị trí địch cho đồng đội (bộ đàm): tới `at` (giây trận) mới nghe được, chỗ báo đã lệch như người nói ước chừng. */
+  private callouts: { at: number; team: string; from: string; x: number; z: number }[] = [];
 
   constructor(private readonly room: BattleRoom) {
     this.pilots = new HeliPilots(room);
@@ -364,6 +375,7 @@ export class Bots {
     this.dangers.clear();
     this.fightAt.clear();
     this.falls = [];
+    this.callouts = [];
     this.aaSeen = [];
     this.tankIntel.clear();
     this.team.clear();
@@ -551,6 +563,12 @@ export class Bots {
     }
   }
 
+  /** Pha phản xạ hiện tại của máy `id` (giật mình / nấp / ngó ra bắn trả), "" nếu không có. */
+  reflexOf(id: string): Phase {
+    const b = this.brains.get(id);
+    return b ? phaseOf(b.sense) : "";
+  }
+
   onHurt(target: string, attacker: string) {
     const s = this.room.state;
     const me = s.players.get(target);
@@ -583,17 +601,18 @@ export class Bots {
     // Bị bắn: quay về phía đạn tới, biết đại khái chỗ kẻ bắn (lệch vài mét theo khoảng cách), chưa khoá mục tiêu
     // cho tới khi tự nhìn thấy.
     if (b.target !== attacker) b.react = 0.45 + Math.random() * 0.4;
-    const d = Math.hypot(a.x - me.x, a.z - me.z);
-    const err = Math.min(12, 1 + d * 0.12);
+    // Trúng đạn: biết hướng đạn tới nhưng chỉ ước chừng chỗ kẻ bắn (sai số tăng theo khoảng cách), giật mình rồi nấp.
+    const est = estimateSource(me.x, me.z, a.x, a.z, false);
     b.target = attacker;
-    b.lx = a.x + (Math.random() - 0.5) * 2 * err;
-    b.lz = a.z + (Math.random() - 0.5) * 2 * err;
+    b.lx = est.x;
+    b.lz = est.z;
     b.ly = a.y;
+    startle(b.sense, est.x, est.z, this.time);
     b.seen = 4;
     b.hurtAt = this.time;
     // Bắn tỉa bị lộ: bắn xong loạt này thì đổi chỗ.
     if (me.role === "sniper") b.shots = Math.max(b.shots, 3);
-    if (!me.vehicle) me.rotY = Math.atan2(a.x - me.x, a.z - me.z);
+    if (!me.vehicle) me.rotY = Math.atan2(est.x - me.x, est.z - me.z);
     // Bị bắn thì nằm hay ngồi xuống cho khó trúng.
     if (!me.vehicle && me.role === "sniper") me.prone = true;
     else if (!me.vehicle && Math.random() < 0.5) me.crouching = true;
@@ -604,7 +623,7 @@ export class Bots {
    * bỏ đội đi. Chiến trường chỉ kéo máy trong 60 m (cả trăm máy không ùa về một tiếng súng). Có đường đạn (`o` → `ends`):
    * đạn sượt qua ≤2 m làm máy địch bị áp chế.
    */
-  onShot(shooter: string, x: number, z: number, loud: number, o?: readonly number[], ends?: readonly (readonly number[])[]) {
+  onShot(shooter: string, x: number, z: number, loud: number, o?: readonly number[], ends?: readonly (readonly number[])[], quiet = false) {
     const s = this.room.state;
     const who = s.players.get(shooter);
     this.fought(shooter);
@@ -614,25 +633,28 @@ export class Bots {
       if (who && p.team && who.team === p.team) continue;
       const b = this.brains.get(id);
       if (!b) continue;
+      const d = Math.hypot(x - p.x, z - p.z);
+      // Nghe ra hướng, chỉ ước chừng chỗ bắn (sai số tăng theo khoảng cách, giảm thanh thì càng sai); đạn vèo sát thì giật mình.
+      const heard = d <= loud;
+      const est = heard ? estimateSource(p.x, p.z, x, z, quiet) : null;
       if (o && ends && !p.vehicle)
         for (const e of ends) {
-          if (nearSegment(p.x, p.y + 1, p.z, o, e) > 2) continue;
+          if (nearSegment(p.x, p.y + 1, p.z, o, e) > SENSE.whiz) continue;
           b.supp = Math.max(b.supp, 1.5 + Math.random() * 1.5);
+          const src = est ?? estimateSource(p.x, p.z, x, z, quiet);
+          if (startle(b.sense, src.x, src.z, this.time)) p.rotY = Math.atan2(src.x - p.x, src.z - p.z);
           break;
         }
-      if (b.target) continue;
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d > loud) continue;
-      const err = 4 + d * 0.25;
-      b.wx = x + (Math.random() - 0.5) * 2 * err;
-      b.wz = z + (Math.random() - 0.5) * 2 * err;
+      if (b.target || !est) continue;
+      b.wx = est.x;
+      b.wz = est.z;
       // Quay về phía tiếng súng để còn nhìn thấy.
-      if (!p.vehicle) p.rotY = Math.atan2(x - p.x, z - p.z) + (Math.random() - 0.5) * 0.6;
+      if (!p.vehicle) p.rotY = Math.atan2(est.x - p.x, est.z - p.z);
     }
   }
 
   private fresh(x: number, z: number, slot: number): Brain {
-    return { wx: x, wz: z, target: "", lx: x, ly: 0, lz: z, sees: false, seen: 0, react: 0, burst: 0, pause: 0, scan: Math.random() * 0.4, strafe: 0, slot, nade: 2 + Math.random() * 3, goal: "", goalUntil: 0, ga: 0, gr: 0, at: "", atScan: Math.random(), detour: 0, detourDir: 1, tankSpeed: 0, stuck: 0, backUp: 0, path: null, pathI: 0, pgx: x, pgz: z, replan: false, progX: x, progZ: z, progT: 0, stuckN: 0, unstick: 0, ux: x, uz: z, lookYaw: 0, lookAt: 0, tacKey: "", tacX: x, tacZ: z, tacKind: "", shots: 0, lostAt: -99, hurtAt: -99, retreat: 0, rx: x, rz: z, smokeCd: 0, supp: 0, cx: x, cz: z, cUntil: 0, leg: 0, holdTill: 0, visAt: -99, aimT: 0, moraleAt: 0, brave: 0.85 + Math.random() * 0.3, gadgetAt: 0, offHits: 0, busyAt: this.time, kitKey: "", mines: 0, mineX: NaN, mineZ: NaN, fixV: "", fixUntil: 0, viaKey: "", legT: NaN, failX: NaN, failZ: NaN, failT: -99 };
+    return { wx: x, wz: z, target: "", lx: x, ly: 0, lz: z, sees: false, seen: 0, react: 0, burst: 0, pause: 0, scan: Math.random() * 0.4, strafe: 0, slot, nade: 2 + Math.random() * 3, goal: "", goalUntil: 0, ga: 0, gr: 0, at: "", atScan: Math.random(), detour: 0, detourDir: 1, tankSpeed: 0, stuck: 0, backUp: 0, path: null, pathI: 0, pgx: x, pgz: z, replan: false, progX: x, progZ: z, progT: 0, stuckN: 0, unstick: 0, ux: x, uz: z, lookYaw: 0, lookAt: 0, tacKey: "", tacX: x, tacZ: z, tacKind: "", shots: 0, lostAt: -99, hurtAt: -99, retreat: 0, rx: x, rz: z, smokeCd: 0, supp: 0, cx: x, cz: z, cUntil: 0, leg: 0, holdTill: 0, visAt: -99, aimT: 0, moraleAt: 0, brave: 0.85 + Math.random() * 0.3, gadgetAt: 0, offHits: 0, busyAt: this.time, kitKey: "", mines: 0, mineX: NaN, mineZ: NaN, fixV: "", fixUntil: 0, viaKey: "", legT: NaN, failX: NaN, failZ: NaN, failT: -99, sense: newReflex(), bursts: 0, shiftT: 0, shiftX: x, shiftZ: z, engAt: -99 };
   }
 
   /** Gần (x, z) có IGLA của phe khác `team` vừa phóng lên (60 s qua, trong 130 m) không: trực thăng phe `team` bay tránh. */
@@ -677,6 +699,7 @@ export class Bots {
     // Hải chiến: máy do naval.ts điều khiển (đứng vị trí trên tàu).
     if (s.battleMode === "naval") return;
     this.time += dt;
+    if (this.callouts.length) this.runCallouts();
     this.planLeft = 8000;
     this.tacLeft = 10;
     // Bản đồ nguy hiểm phai mỗi giây; đồng đội gục quá 15 s thì thôi tính vào tinh thần.
@@ -729,14 +752,15 @@ export class Bots {
     const s = this.room.state;
     const fx = Math.sin(p.rotY);
     const fz = Math.cos(p.rotY);
+    const night = s.clock > 0.8 || s.clock < 0.2;
     const canSee = (o: PlayerState, r: number) => {
       const dx = o.x - p.x;
       const dz = o.z - p.z;
       const d = Math.hypot(dx, dz);
       // Ngồi xổm, nằm sấp, đứng yên thì khó phát hiện hơn; áo ghillie (lính Bắn Tỉa) giảm 70% tầm bị phát hiện.
-      const stealth = (o.prone ? 0.45 : o.crouching ? 0.7 : 1) * (o.moving ? 1 : 0.8) * (o.kit.outfit === "ghillie" ? 0.3 : 1);
+      const stealth = stealthOf({ prone: o.prone, crouching: o.crouching, moving: o.moving, ghillie: o.kit.outfit === "ghillie", inGrass: this.room.map.world.inTallGrass(o.x, o.z), night });
       if (d > r * (o.vehicle ? 1.6 : stealth)) return false;
-      if (cone && d > 5 && (dx * fx + dz * fz) / (d || 1) < 0.35) return false;
+      if (cone && !inCone(dx, dz, fx, fz)) return false;
       return this.visible(eye, o.x, o.y + (o.vehicle ? 1.6 : o.prone ? 0.3 : o.crouching ? 0.8 : 1.2), o.z);
     };
     // Xạ thủ vũ khí cố định lộ người ra ngoài: bắn được như lính đi bộ.
@@ -759,12 +783,25 @@ export class Bots {
         near.push({ id: oid, o, d });
       }
       near.sort((a, c) => a.d - c.d);
+      // Tiếng bước chân người chạy gần (≤15 m): nghe ra hướng (không biết chỗ chính xác), quay đầu về đó.
+      if (!b.target)
+        for (const n of near) {
+          if (n.d > SENSE.steps) break;
+          const q = n.o;
+          if (q.vehicle || !hearsSteps(n.d, { moving: q.moving, crouching: q.crouching, prone: q.prone })) continue;
+          const est = estimateSource(p.x, p.z, q.x, q.z, false);
+          b.wx = est.x;
+          b.wz = est.z;
+          p.rotY = Math.atan2(est.x - p.x, est.z - p.z);
+          break;
+        }
       for (const n of near.slice(0, 4)) {
         if (!canSee(n.o, range)) continue;
         if (n.id !== b.target) {
-          b.react = (p.role === "sniper" ? 1.1 : 0.8) + Math.random() * 0.7;
+          b.react = reactDelay(p.role === "sniper");
           b.aimT = 0;
-          if (war && !tanks) this.spotted(id, p, b, n.id, n.o, n.d);
+          b.engAt = this.time;
+          if (!tanks) this.spotted(id, p, b, n.id, n.o, n.d);
         }
         b.target = n.id;
         b.sees = true;
@@ -791,21 +828,40 @@ export class Bots {
   }
 
   /**
-   * Vừa phát hiện địch `tid`: đội ghi chỗ đó vào bản đồ nguy hiểm (+0,3), báo cả tổ quay về hướng đó (bộ đàm); bắn tỉa
-   * thấy địch xa ≥80 m thì dùng ống nhòm đánh dấu cho cả phe (8 s một lần).
+   * Vừa phát hiện địch `tid`: chiến trường ghi chỗ đó vào bản đồ nguy hiểm (+0,3); báo đồng đội gần chỗ địch qua bộ đàm
+   * (nghe được sau ~1 s, chỗ báo lệch vài mét; xem `runCallouts`); bắn tỉa thấy địch xa ≥80 m thì dùng ống nhòm đánh
+   * dấu cho cả phe (8 s một lần).
    */
   private spotted(id: string, p: PlayerState, b: Brain, tid: string, o: PlayerState, d: number) {
-    const s = this.room.state;
-    this.dangerOf(p.team).add(o.x, o.z, 0.3);
-    for (const m of this.team.mates(id)) {
-      const q = s.players.get(m);
-      const mb = this.brains.get(m);
-      if (q && mb && !mb.target && !q.vehicle && Math.hypot(q.x - p.x, q.z - p.z) < 100) q.rotY = Math.atan2(o.x - q.x, o.z - q.z);
-    }
+    if (!p.team) return;
+    if (this.room.state.battleMode === "war") this.dangerOf(p.team).add(o.x, o.z, 0.3);
+    this.callouts.push({ at: this.time + 1, team: p.team, from: id, x: o.x + gauss() * 2, z: o.z + gauss() * 2 });
     if (p.role === "sniper" && d >= 80 && this.time >= b.gadgetAt && this.room.gadgets.botUse(id, { use: "binoculars", target: tid })) {
       b.gadgetAt = this.time + 8;
       this.dangerOf(p.team).add(o.x, o.z, 0.3);
     }
+  }
+
+  /** Báo cáo tới hạn: đồng đội còn sống, rảnh, trong 100 m quanh người báo quay về hướng đó và đi dò tới. */
+  private runCallouts() {
+    const s = this.room.state;
+    const keep: typeof this.callouts = [];
+    for (const c of this.callouts) {
+      if (c.at > this.time) {
+        keep.push(c);
+        continue;
+      }
+      const from = s.players.get(c.from);
+      if (!from || !from.alive) continue;
+      for (const [mid, q] of s.players) {
+        const mb = this.brains.get(mid);
+        if (!mb || mid === c.from || !q.alive || q.team !== c.team || q.vehicle || mb.target || Math.hypot(q.x - from.x, q.z - from.z) > 100) continue;
+        q.rotY = Math.atan2(c.x - q.x, c.z - q.z);
+        mb.wx = c.x;
+        mb.wz = c.z;
+      }
+    }
+    this.callouts = keep;
   }
 
   /** Hướng (radian) từ khu vực (x, z) về phía địch có thể tới: cứ điểm gần nhất chưa phải của phe mình, hay căn cứ địch. */
@@ -1183,6 +1239,15 @@ export class Bots {
     b.smokeCd -= dt;
     if (b.supp > 0) b.supp -= dt;
     if (b.sees) b.aimT += dt;
+    // Giật mình (đạn vèo sát, trúng đạn): khựng ~0,2–0,4 s, quay về phía ước lượng, chưa đi chưa bắn.
+    stepReflex(b.sense, dt);
+    const phase = phaseOf(b.sense);
+    if (phase === "freeze") {
+      p.moving = false;
+      p.aiming = false;
+      if (!p.vehicle) p.rotY = Math.atan2(b.sense.ex - p.x, b.sense.ez - p.z);
+      return;
+    }
 
     // Có RPG: thấy xe tăng địch trong tầm thì đổi sang RPG, ngắm (bù đạn rơi) rồi bắn; không thì cầm lại súng chính.
     if (this.antiTank(id, p, b, eye, dt, target)) return;
@@ -1240,7 +1305,8 @@ export class Bots {
       } else if (p.role === "sniper" && b.tacKind === "overwatch") {
         p.aiming = true;
       } else {
-        p.aiming = false;
+        // Đi kiểm tra chỗ thấy lần cuối: súng giương sẵn (pre-aim) trong ít giây đầu.
+        p.aiming = since < 5;
         p.prone = false;
         // Giữ chốt: không rời vị trí quá 12 m; tới điểm & tấn công: được truy địch xa hơn (45 m).
         const leash = spot && spot.far > (order?.kind === "hold" || spot.kind === "cover" ? 12 : order?.kind === "move" ? 45 : 30);
@@ -1316,6 +1382,16 @@ export class Bots {
         const before = b.burst;
         this.shoot(id, b, dt, def.id, eye, target, d);
         if (p.role === "sniper" && b.burst !== before) b.shots++;
+        // Đủ 3 loạt từ một chỗ thì đổi chỗ (nấp khác hay vòng sang sườn).
+        if (b.bursts >= 3 && b.shiftT <= 0 && p.role !== "sniper" && b.tacKind !== "mg" && !(cap && p.hp > 25)) {
+          const sp = this.shiftSpot(p, b, target, d);
+          b.bursts = 0;
+          if (sp) {
+            b.shiftT = 2.5 + Math.random() * 1.5;
+            b.shiftX = sp.x;
+            b.shiftZ = sp.z;
+          }
+        }
       }
     } else {
       p.aiming = false;
@@ -1381,6 +1457,35 @@ export class Bots {
       }
       if (!b.target) p.aimPitch = 0;
     }
+    if (!board && !dodge && b.retreat <= 0) {
+      if (!b.sees && phase === "hide") {
+        // Nấp: chạy vào chỗ nấp gần theo hướng ngược đường đạn, không có thì ngồi (bắn tỉa nằm) tại chỗ rồi nhìn về hướng đó.
+        const c = this.coverToward(p, b, b.sense.ex, b.sense.ez, 0);
+        p.aiming = false;
+        p.crouching = p.role !== "sniper";
+        p.prone = p.role === "sniper";
+        goal = c && Math.hypot(c.x - p.x, c.z - p.z) > 0.8 ? c : null;
+        speed = 6.5;
+        faceMove = !!goal;
+        if (!goal) p.rotY = Math.atan2(b.sense.ex - p.x, b.sense.ez - p.z);
+      } else if (!b.sees && phase === "peek") {
+        // Ngó ra bắn trả: một hai loạt ngắn về phía ước lượng (lệch, không biết chỗ thật), rồi thôi.
+        goal = null;
+        faceMove = false;
+        p.aiming = true;
+        p.crouching = true;
+        p.rotY = Math.atan2(b.sense.ex - p.x, b.sense.ez - p.z);
+        if (def && slot && !kit.reloading && magOf(kit, slot) > 0 && b.sense.shots < 2) {
+          this.suppress(id, b, dt, def.id, eye, b.sense.ex, this.height(b.sense.ex, b.sense.ez) + 1, b.sense.ez);
+          if (b.burst <= 0) b.sense.shots++;
+        }
+      } else if (b.shiftT > 0 && target && battle) {
+        // Bắn vài loạt rồi đổi chỗ: không đứng yên một chỗ bắn mãi.
+        b.shiftT -= dt;
+        goal = { x: b.shiftX, z: b.shiftZ };
+        speed = 5.2;
+      }
+    }
     // Đột Kích: chạy xa qua chỗ vừa thấy địch (5 s qua), hay máu dưới 50 lúc đang đánh: bơm Adrenaline.
     if (war && battle && p.role === "rifle" && p.gear.boost <= 0 && ((goal && speed > 5 && Math.hypot(goal.x - p.x, goal.z - p.z) > 30 && this.time - b.lostAt < 5) || (b.sees && p.hp < 50)) && room.gadgets.ready(p, id, "syringe"))
       room.gadgets.botUse(id, { use: "syringe" });
@@ -1434,6 +1539,21 @@ export class Bots {
       kit.active = "primary1";
       kit.reloading = false;
     }
+  }
+
+  /** Chỗ đổi sang khi đã bắn vài loạt: thường là chỗ nấp khác, thỉnh thoảng vòng sang sườn địch (đi ngang 22 m, tiến thêm một phần). */
+  private shiftSpot(p: PlayerState, b: Brain, t: PlayerState, d: number): { x: number; z: number } | null {
+    const dx = t.x - p.x;
+    const dz = t.z - p.z;
+    const side = Math.random() < 0.5 ? 1 : -1;
+    const flank = d > 25 && Math.random() < 0.3;
+    if (!flank) {
+      const c = this.coverToward(p, b, t.x, t.z, 2);
+      if (c && Math.hypot(c.x - p.x, c.z - p.z) > 3) return c;
+    }
+    const k = flank ? 22 : 9;
+    const fwd = flank ? d * 0.25 : 0;
+    return this.nav().nearestWalkable(p.x + ((-dz * side * k + dx * fwd) / (d || 1)), p.z + ((dx * side * k + dz * fwd) / (d || 1)), 6);
   }
 
   /**
@@ -1637,6 +1757,7 @@ export class Bots {
   private m203(id: string, p: PlayerState, b: Brain, t: PlayerState, d: number, alive: [string, PlayerState][]) {
     if (p.role !== "rifle" || d < 25 || d > 55 || this.time < b.gadgetAt || !b.sees || b.react > 0) return;
     if (!(t.crouching || t.prone || this.crowdAround(t, p, alive) >= 1) || !this.room.gadgets.ready(p, id, "m203")) return;
+    if (mateWithin(this.room.state.players.values(), p, p, t.x, t.z, M203.radius + 2)) return;
     const o: [number, number, number] = [p.x, p.y + 1.4, p.z];
     const flight = flightTime(M203.velocity, d);
     const err = 0.02 + d * 0.0004;
@@ -1659,6 +1780,12 @@ export class Bots {
 
   /** Ném lựu đạn (hay khói) theo đường cầu vồng rơi đúng (tx, ty, tz), lệch chút ít theo khoảng cách. */
   private lob(id: string, p: PlayerState, tx: number, ty: number, tz: number, kind: "frag" | "smoke") {
+    // Đồng đội trong tầm nổ thì không ném (nổ nay gây sát thương cả đồng đội).
+    if (kind === "frag" && mateWithin(this.room.state.players.values(), p, p, tx, tz, FRAG.radius)) {
+      const nb = this.brains.get(id);
+      if (nb) nb.nade = 2;
+      return;
+    }
     const o: [number, number, number] = [p.x, p.y + 1.5, p.z];
     const dist = Math.hypot(tx - o[0], tz - o[2]);
     const err = 0.8 + dist * 0.06;
@@ -1852,7 +1979,7 @@ export class Bots {
       best = v;
       bestD = d;
     }
-    if (!best) return;
+    if (!best || mateWithin(s.players.values(), p, p, best.x, best.z, FRAG.radius)) return;
     // Bay ngang ~13 m/s, trọng lực server 20 m/s²; lệch chút ít.
     const o: [number, number, number] = [p.x, p.y + 1.5, p.z];
     const tx = best.x + (Math.random() - 0.5) * 2.5;
@@ -1957,8 +2084,15 @@ export class Bots {
       for (const q of this.room.state.players.values()) {
         if (q === me || !q.alive || q.team !== me.team || q.vehicle) continue;
         if (Math.abs(q.x - me.x) > d || Math.abs(q.z - me.z) > d) continue;
-        if (nearSegment(q.x, q.y + 1, q.z, eye, [target.x, aimY, target.z]) < 0.8 && Math.hypot(q.x - me.x, q.z - me.z) < d - 1) {
-          b.pause = 0.3;
+        if (nearSegment(q.x, q.y + 1, q.z, eye, [target.x, aimY, target.z]) < 1.2 && Math.hypot(q.x - me.x, q.z - me.z) < d - 1) {
+          // Có thể bắn trúng đồng đội (nay đạn gây sát thương cả đồng đội): khựng, đổi góc sang bên rồi mới bắn.
+          b.pause = 0.35;
+          b.burst = 0;
+          b.shiftT = 0.8;
+          const side = Math.random() < 0.5 ? 1 : -1;
+          const dd = Math.hypot(target.x - me.x, target.z - me.z) || 1;
+          b.shiftX = me.x + (-(target.z - me.z) / dd) * side * 3;
+          b.shiftZ = me.z + ((target.x - me.x) / dd) * side * 3;
           return;
         }
       }
@@ -1969,6 +2103,8 @@ export class Bots {
     if (target.prone) chance *= 0.6;
     else if (target.crouching) chance *= 0.8;
     if (target.moving) chance *= 0.8;
+    // Vừa chạy vừa bắn thì kém đi.
+    if (me.moving) chance *= 0.7;
     // Bị áp chế thì bắn kém đi; vừa bắt mục tiêu thì phát đầu lệch, hội tụ dần trong ~0,5 s (giống người hơn).
     if (b.supp > 0) chance *= AIM.suppressed;
     chance *= AIM.first + (1 - AIM.first) * Math.min(1, b.aimT / AIM.aimIn);
@@ -1989,8 +2125,10 @@ export class Bots {
     // Đầu nòng ngay trước mặt.
     this.room.fire(id, weaponId, eye, rays, hits);
     b.burst -= 1;
-    if (b.burst <= 0) b.pause = 0.35 + Math.random() * 0.6 + (def.auto ? 0 : 0.4);
-    else b.pause = 60 / def.rpm;
+    if (b.burst <= 0) {
+      b.pause = 0.35 + Math.random() * 0.6 + (def.auto ? 0 : 0.4);
+      b.bursts++;
+    } else b.pause = 60 / def.rpm;
   }
 
   private pickWaypoint(b: Brain) {

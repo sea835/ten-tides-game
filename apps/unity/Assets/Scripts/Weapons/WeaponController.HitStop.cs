@@ -15,7 +15,7 @@ namespace TenTides.Weapons
         private void OnHitStopServerHit(HitMessage h)
         {
             double nowMs = Time.realtimeSinceStartupAsDouble * 1000.0;
-            _hitStop.OnServerHit(h.kind, h.crew.HasValue, _fireState.Gun.Weapon, _fireState.Gun.LastShot, nowMs);
+            _hitStop.OnServerHit(h.kind, h.crew.HasValue, _fireState.Gun.Weapon, _fireState.Gun.LastShot, nowMs, h.head == 1);
         }
 
         /// <summary>Hook từ Update: dt cho viewmodel sau khi nhân hệ số khựng.</summary>

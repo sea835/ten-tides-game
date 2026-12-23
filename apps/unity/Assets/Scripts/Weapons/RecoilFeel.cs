@@ -112,6 +112,9 @@ namespace TenTides.Weapons
             }
         }
 
+        /// <summary>Súng lên đạn tay (bắn tỉa): giữ chừng này phần giật ngắm và cú hất của Core (không khuếch lên 1,6×). Gốc ≈ 4,8° → ~1,9° rồi hồi trong ~0,3 s.</summary>
+        public const double BoltAimKeep = 0.4;
+
         /// <summary>Phần hoạt ảnh còn lại khi ngắm: 1 ở hông, <see cref="AdsKeep"/> khi ngắm hẳn (aim 0–1).</summary>
         public static float AdsScale(float aim)
         {
@@ -148,11 +151,32 @@ namespace TenTides.Weapons
         }
 
         /// <summary>
+        /// Bắn tỉa không chĩa lên trời: bỏ phần khuếch, cắt giật ngắm và cú hất (vận tốc lò xo) của phát vừa rồi còn <see cref="BoltAimKeep"/>.
+        /// Cảm giác "thúc vai" nằm ở súng trên tay (<see cref="RecoilViewSim"/>) và rung camera, không phải ở tâm ngắm. Trả phần dọc đã cộng (âm = đã cắt).
+        /// </summary>
+        public static double TameBoltKick(RecoilState r, ShotKick kick)
+        {
+            double cut = 1.0 - BoltAimKeep;
+            r.PendPitch -= kick.Up * cut;
+            r.PendYaw -= kick.Side * cut;
+            PunchSpec punch = FireConst.Punch["sniper"];
+            r.VPitch -= kick.Up * punch.Pitch * 60 * cut;
+            r.VYaw -= kick.Side * 35 * cut;
+            r.VRoll *= BoltAimKeep;
+            return -kick.Up * cut;
+        }
+
+        /// <summary>
         /// Gọi ngay sau <c>FireRecoil.ApplyShot</c>: cộng phần khuếch vào giật chờ của Core (Pend*). Core dồn dần Pend vào góc nhìn rồi hồi
         /// về tâm theo đúng đường cũ nên tâm ngắm vẫn về chỗ cũ sau loạt bắn. Trả phần dọc đã cộng (rad), cho test.
         /// </summary>
         public static double AmplifyAimKick(RecoilState r, ShotKick kick, string weaponClass)
         {
+            if (weaponClass == "sniper")
+            {
+                return TameBoltKick(r, kick);
+            }
+
             double extraUp = AimKickExtraUp(kick.Up, r.Pitch + r.PendPitch, weaponClass);
             r.PendPitch += extraUp;
             r.PendYaw += AimKickExtraSide(kick.Side, weaponClass);

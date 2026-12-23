@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using TenTides.Game;
 using TenTides.UI;
 using UnityEngine;
 
@@ -112,6 +113,19 @@ namespace TenTides.Tests.EditMode.Hud
             Assert.AreEqual(0.1f, m.Skulls.Skulls[0].Age, 1e-6f);
         }
 
+        [Test]
+        public void HurtMark_CarriesServerHeadFlag_AndExplicitFlagBeatsTheDamageGuess()
+        {
+            var m = new HudModel();
+            m.Hurts.Add(0f, 90f); // server không gửi cờ
+            m.Hurts.Add(0f, 90f, false); // server nói thân dù sát thương lớn
+            m.Hurts.Add(0f, 10f, true); // server nói đầu dù sát thương nhỏ (mũ đỡ)
+            Assert.IsNull(m.Hurts.Marks[0].Head);
+            Assert.IsTrue(TenTides.Core.Combat.HurtFeel.IsHeadHit(90f, false, m.Hurts.Marks[0].Head));
+            Assert.IsFalse(TenTides.Core.Combat.HurtFeel.IsHeadHit(90f, false, m.Hurts.Marks[1].Head));
+            Assert.IsTrue(TenTides.Core.Combat.HurtFeel.IsHeadHit(10f, true, m.Hurts.Marks[2].Head));
+        }
+
         // ---------------------------------------------------------------- hướng bị bắn
 
         [Test]
@@ -126,11 +140,11 @@ namespace TenTides.Tests.EditMode.Hud
         [Test]
         public void Hurt_ArrowPointsAtShooterRelativeToLook()
         {
-            // Nhìn về −z (yaw 0): kẻ bắn ở −z là phía trước (0°), ở +x là bên phải (+90°), ở +z phía sau (180°), ở −x bên trái (−90°).
-            float ahead = HurtTracker.AngleOf(0, -10, 0, 0);
-            float right = HurtTracker.AngleOf(10, 0, 0, 0);
-            float behind = HurtTracker.AngleOf(0, 10, 0, 0);
-            float left = HurtTracker.AngleOf(-10, 0, 0, 0);
+            // Yaw Unity 0 (CompassYawRad 0) nhìn về +z web; bên phải Unity (+x Unity) là −x web.
+            float ahead = HurtTracker.AngleOf(0, 10, 0, 0);
+            float right = HurtTracker.AngleOf(-10, 0, 0, 0);
+            float behind = HurtTracker.AngleOf(0, -10, 0, 0);
+            float left = HurtTracker.AngleOf(10, 0, 0, 0);
             Assert.AreEqual(0f, Wrap(HurtTracker.ScreenRotationDeg(ahead, 0f)), 0.01f);
             Assert.AreEqual(90f, Wrap(HurtTracker.ScreenRotationDeg(right, 0f)), 0.01f);
             Assert.AreEqual(180f, Mathf.Abs(Wrap(HurtTracker.ScreenRotationDeg(behind, 0f))), 0.01f);
@@ -140,10 +154,26 @@ namespace TenTides.Tests.EditMode.Hud
         [Test]
         public void Hurt_ArrowFollowsMouseTurn()
         {
-            // Quay trái 90° (look.yaw tăng π/2: camera nhìn về −x): kẻ bắn cũ ở −z giờ nằm bên phải.
-            float ahead = HurtTracker.AngleOf(0, -10, 0, 0);
-            float rot = Wrap(HurtTracker.ScreenRotationDeg(ahead, Mathf.PI * 0.5f));
-            Assert.AreEqual(90f, rot, 0.01f);
+            // Quay phải 90° (yaw Unity +90°, CompassYawRad = −π/2, nhìn về −x web): kẻ bắn cũ ở +z giờ nằm bên trái.
+            float ahead = HurtTracker.AngleOf(0, 10, 0, 0);
+            float rot = Wrap(HurtTracker.ScreenRotationDeg(ahead, HudBinder.CompassYawRad(90f)));
+            Assert.AreEqual(-90f, rot, 0.01f);
+        }
+
+        [Test]
+        public void Minimap_ArrowTipPointsWhereThePlayerLooks()
+        {
+            // Bản đồ: x màn hình = x web, y màn hình (hướng xuống) = z web; đỉnh mũi tên vẽ ở (0, −1) rồi xoay.
+            foreach (float yawDeg in new[] { 0f, 90f, -45f, 180f })
+            {
+                float c = HudBinder.CompassYawRad(yawDeg);
+                float a = MinimapElement.ArrowAngleRad(c);
+                var tip = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
+                Vector3 fwd = Quaternion.Euler(0f, yawDeg, 0f) * Vector3.forward; // Unity
+                var fwdWeb = new Vector2(-fwd.x, fwd.z);
+                Assert.AreEqual(fwdWeb.x, tip.x, 1e-4f, $"yaw {yawDeg}");
+                Assert.AreEqual(fwdWeb.y, tip.y, 1e-4f, $"yaw {yawDeg}");
+            }
         }
 
         [Test]

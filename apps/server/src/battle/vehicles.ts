@@ -1,6 +1,10 @@
 import {
   HYDRA,
   HMG,
+  HMG_HEAT,
+  fireHeat,
+  settleHeat,
+  type GunHeat,
   MOUNT,
   TANK,
   TRACKS_SECONDS,
@@ -90,6 +94,8 @@ export class Vehicles {
   private wreckLeft = new Map<string, number>();
   /** Đại liên: lúc được bắn phát kế (theo id xe). */
   private gunReadyAt = new Map<string, number>();
+  /** Nhiệt nòng đại liên (khoá như gunReadyAt: id xe, hay `id:2` cho súng cửa phải trực thăng). */
+  private gunHeat = new Map<string, GunHeat>();
   /** Xe trinh sát, thuyền tuần tra đặt sẵn trên bản đồ (và xe mới thay xe đã nổ ở chiến trường). */
   readonly fleet: Fleet;
   /** Vũ khí cố định (ổ đại liên, cối): cũng là VehicleState, dùng chung ghế; xem emplacements.ts. */
@@ -111,6 +117,7 @@ export class Vehicles {
     this.tracksLeft.clear();
     this.wreckLeft.clear();
     this.gunReadyAt.clear();
+    this.gunHeat.clear();
     this.fleet.clear();
     this.emplacements.clear();
     this.air.clear();
@@ -479,6 +486,11 @@ export class Vehicles {
     const yaw = Math.atan2(d[0], d[2]);
     // Ổ đại liên, súng cửa trực thăng: ngoài cung xoay của giá súng (nới chút cho tản đạn, trễ mạng) thì không nhận.
     if (!inTraverse(v.kind, v.rotY, yaw, 0.1) || !inMountArc(v.kind, seat, v.rotY, yaw, 0.15)) return;
+    // Quá nhiệt thì kẹt nòng, không bắn được; càng nóng đạn càng toả (server lệch tia nên tia và chỗ trúng đều toả thật).
+    const heat = this.gunHeat.get(gunKey) ?? { heat: 0, at: 0, jamUntil: 0 };
+    if (!fireHeat(heat, now)) return;
+    this.gunHeat.set(gunKey, heat);
+    this.syncHeat(v, second, heat);
     this.gunReadyAt.set(gunKey, now + (60000 / HMG.rpm) * 0.8);
     if (second) {
       v.turret2 = clampMount(v.kind, seat, v.rotY, yaw);
@@ -489,7 +501,30 @@ export class Vehicles {
       v.pitch = Math.max(lim.down, Math.min(lim.up, pitch));
       p.rotY = v.turret;
     }
-    this.room.shootRays(pid, HMG, [m.o[0], m.o[1], m.o[2]], [d], m.hits, false, vid);
+    this.room.shootRays(pid, HMG, [m.o[0], m.o[1], m.o[2]], [scatter(d, HMG_HEAT.bloom * heat.heat)], m.hits, false, vid);
+  }
+
+  /** Ghi nhiệt nòng vào state để máy vẽ thanh nhiệt: `heat` phần trăm 0..100, `jam` đang kẹt. */
+  private syncHeat(v: VehicleState, second: boolean, h: GunHeat) {
+    const pct = Math.round(h.heat * 100);
+    const jam = h.jamUntil > 0;
+    if (second) [v.heat2, v.jam2] = [pct, jam];
+    else [v.heat, v.jam] = [pct, jam];
+  }
+
+  /** Mỗi nhịp: nòng nguội dần khi ngừng bắn (state hạ theo); súng đã nguội hẳn thì bỏ khỏi sổ. */
+  private coolGuns(now: number) {
+    for (const [key, h] of this.gunHeat) {
+      const vid = key.split(":")[0]!;
+      const v = this.room.state.vehicles.get(vid);
+      if (!v) {
+        this.gunHeat.delete(key);
+        continue;
+      }
+      settleHeat(h, now);
+      this.syncHeat(v, key.endsWith(":2"), h);
+      if (h.heat <= 0 && !h.jamUntil) this.gunHeat.delete(key);
+    }
   }
 
   /** Đạn thường găm vào vỏ xe: sát thương nhỏ với xe tăng (theo mặt giáp), đáng kể với xe trinh sát, thuyền. */
@@ -583,14 +618,14 @@ export class Vehicles {
     const a = attacker ? s.players.get(attacker) : undefined;
     const crew = this.occupants(v);
     const own = crew.includes(attacker);
-    // Không bắn hỏng xe của đội mình.
-    if (a && a.team && a.team === v.team && s.battleMode !== "solo" && !own) return;
+    // Xe đồng đội cũng hỏng như xe địch (bắn nhầm), chỉ không tính điểm chi viện.
+    const friendly = !!a && !!a.team && a.team === v.team && s.battleMode !== "solo" && !own;
     v.hp = Math.max(0, Math.round(v.hp - amount));
-    if (attacker && !own) this.room.clientOf(attacker)?.send(Messages.hit, { kind: v.hp <= 0 ? "kill" : "body", armor: true, amount: Math.round(amount), ...(v.hp <= 0 ? { crew: crew.length } : {}) } satisfies HitMessage);
+    if (attacker && !own) this.room.clientOf(attacker)?.send(Messages.hit, { kind: v.hp <= 0 ? "kill" : "body", armor: true, amount: Math.round(amount), ...(v.hp <= 0 ? { crew: crew.length } : {}), ...(friendly ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     if (v.driver) this.room.bots.onHurt(v.driver, attacker);
     if (v.hp > 0) return;
     // Phá huỷ xe địch (xe có người, hay xe của phe kia): điểm chi viện chiến thuật.
-    if (attacker && !own && (crew.length || (v.team && a?.team !== v.team))) this.room.streaks.earn(attacker, "vehicle");
+    if (attacker && !own && !friendly && (crew.length || (v.team && a?.team !== v.team))) this.room.streaks.earn(attacker, "vehicle");
     // Nổ tung: người trên xe chết, xác xe nằm lại cháy âm ỉ.
     v.moving = false;
     v.tracks = 0;
@@ -690,6 +725,7 @@ export class Vehicles {
 
   tick(dt: number) {
     const s = this.room.state;
+    if (this.gunHeat.size) this.coolGuns(Date.now());
     // Người trong xe đi theo xe (máy khác vẽ xe; vị trí người dùng cho bản đồ, vùng độc).
     for (const [vid, v] of s.vehicles) {
       if (v.driver) {
@@ -756,4 +792,28 @@ export class Vehicles {
     }
     this.damage(sh.direct, sh.armor * a.mult, sh.owner, sh.weapon);
   }
+}
+
+/** Lệch hướng bắn `d` ngẫu nhiên trong nón nửa góc `ang` (rad), đều trên mặt cắt; ang ≤ 0 thì giữ nguyên. */
+export function scatter(d: [number, number, number], ang: number, rand: () => number = Math.random): [number, number, number] {
+  if (ang <= 0) return d;
+  // Hai trục vuông góc với d.
+  const up: [number, number, number] = Math.abs(d[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+  let ux = d[1] * up[2] - d[2] * up[1];
+  let uy = d[2] * up[0] - d[0] * up[2];
+  let uz = d[0] * up[1] - d[1] * up[0];
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  ux /= ul;
+  uy /= ul;
+  uz /= ul;
+  const vx = d[1] * uz - d[2] * uy;
+  const vy = d[2] * ux - d[0] * uz;
+  const vz = d[0] * uy - d[1] * ux;
+  const r = Math.tan(ang) * Math.sqrt(rand());
+  const a = rand() * Math.PI * 2;
+  const x = d[0] + (ux * Math.cos(a) + vx * Math.sin(a)) * r;
+  const y = d[1] + (uy * Math.cos(a) + vy * Math.sin(a)) * r;
+  const z = d[2] + (uz * Math.cos(a) + vz * Math.sin(a)) * r;
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
 }

@@ -161,10 +161,6 @@ namespace TenTides.Weapons
                 {
                     continue;
                 }
-                if (!string.IsNullOrEmpty(myTeam) && p.team == myTeam)
-                {
-                    continue;
-                }
 
                 if (!_targetPool.TryGetValue(id, out ShotTarget target))
                 {

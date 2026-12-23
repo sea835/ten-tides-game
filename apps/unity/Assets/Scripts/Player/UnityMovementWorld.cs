@@ -25,6 +25,12 @@ namespace TenTides.Player
 
         private static readonly float MinWalkableNormalY = Mathf.Cos(MaxSlopeClimbDeg * Mathf.Deg2Rad);
 
+        // Bờ sông/bờ biển xuất từ địa hình web dốc 47–70° (có mặt tam giác quá 55°): vừa lên khỏi nước thì cho leo đất dốc
+        // tới 80° trong ShoreClimbDistance mét đầu tiên, không thì kẹt dưới sông. Hào, hố bom xa nước vẫn giữ 55°.
+        public const float ShoreClimbDeg = 80f;
+        public const float ShoreClimbDistance = 8f;
+        private static readonly float ShoreMinNormalY = Mathf.Cos(ShoreClimbDeg * Mathf.Deg2Rad);
+
         private readonly Transform _ignoredRoot;
         private readonly int _collisionMask;
         private readonly RaycastHit[] _rayHits = new RaycastHit[32];
@@ -36,11 +42,18 @@ namespace TenTides.Player
         private CapsuleCollider _probeCollider;
         private Vector3 _unityPos;
         private bool _snapToGround = true;
+        private float _dryTravel = float.PositiveInfinity;
         private bool _wasGrounded;
         private bool _disposed;
 
         public Vector3 UnityCenterPosition => _unityPos;
         public bool IsSnapToGroundEnabled => _snapToGround;
+
+        /// <summary>Mặt nước (Unity y) của bản đồ; −∞ là không có nước.</summary>
+        public float WaterLevel = float.NegativeInfinity;
+
+        /// <summary>Đang trong khoảng leo bờ (chân vừa ở dưới nước chưa quá ShoreClimbDistance mét ngang).</summary>
+        public bool ShoreClimb => _dryTravel < ShoreClimbDistance;
 
         public UnityMovementWorld(Transform ignoredRoot = null, Terrain terrain = null, int collisionMask = Physics.DefaultRaycastLayers)
         {
@@ -98,6 +111,7 @@ namespace TenTides.Player
         {
             Vector3 d = WebToUnity(desired);
             Vector3 startPos = _unityPos;
+            if (_unityPos.y - FeetOffset < WaterLevel) _dryTravel = 0f;
 
             ResolvePenetration(ref _unityPos, 2);
 
@@ -134,6 +148,7 @@ namespace TenTides.Player
             _wasGrounded = grounded;
 
             Vector3 delta = _unityPos - startPos;
+            _dryTravel += new Vector2(delta.x, delta.z).magnitude;
             return new CollisionResult(UnityToWeb(delta), grounded);
         }
 
@@ -182,6 +197,9 @@ namespace TenTides.Player
             }
         }
 
+        private bool Walkable(in RaycastHit hit) =>
+            hit.normal.y >= (ShoreClimb && hit.collider is TerrainCollider ? ShoreMinNormalY : MinWalkableNormalY);
+
         public static Vector3 WebToUnity(V3 v) => new Vector3((float)-v.X, (float)v.Y, (float)v.Z);
 
         public static V3 UnityToWeb(Vector3 v) => new V3(-v.x, v.y, v.z);
@@ -211,7 +229,7 @@ namespace TenTides.Player
                 _unityPos += dir * travel;
 
                 Vector3 leftover = dir * Mathf.Max(0f, dist - travel);
-                if (hit.normal.y >= MinWalkableNormalY)
+                if (Walkable(hit))
                 {
                     // Chạm sàn phẳng ngay sát chân ở khoảng cách gần 0: giữ nguyên phương ngang để không khựng.
                     if (hit.normal.y > 0.96f && hit.distance < SkinWidth)
@@ -222,6 +240,11 @@ namespace TenTides.Player
                     else
                     {
                         remaining = Vector3.ProjectOnPlane(leftover, hit.normal);
+                        // Leo dốc giữ nguyên quãng ngang như Rapier của web (chỉ chiếu lên mặt dốc thì mất 1−cos²θ: dốc 50° còn 41%,
+                        // MovementStep coi là đâm tường rồi hãm vận tốc, nhân vật bò 0,5 m/s ở bờ sông).
+                        float wantH = new Vector2(leftover.x, leftover.z).magnitude;
+                        float gotH = new Vector2(remaining.x, remaining.z).magnitude;
+                        if (remaining.y > 0f && gotH > 1e-6f) remaining *= wantH / gotH;
                     }
                 }
                 else
@@ -290,7 +313,7 @@ namespace TenTides.Player
                 return;
             }
 
-            if (downHit.normal.y < MinWalkableNormalY)
+            if (!Walkable(downHit))
             {
                 return;
             }
@@ -328,7 +351,7 @@ namespace TenTides.Player
                 if (distToSurface <= wantDown + 0.005f)
                 {
                     _unityPos.y -= distToSurface;
-                    if (downHit.normal.y >= MinWalkableNormalY)
+                    if (Walkable(downHit))
                     {
                         return true;
                     }
@@ -356,7 +379,7 @@ namespace TenTides.Player
                     return false;
                 }
 
-                if (_snapToGround && _wasGrounded && distToSurface <= wantDown + SnapGroundDistance && downHit.normal.y >= MinWalkableNormalY)
+                if (_snapToGround && _wasGrounded && distToSurface <= wantDown + SnapGroundDistance && Walkable(downHit))
                 {
                     _unityPos.y -= distToSurface;
                     return true;

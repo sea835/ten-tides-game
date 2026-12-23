@@ -1,8 +1,10 @@
 using System;
 using TenTides.Audio;
+using TenTides.Audio.Footsteps;
 using TenTides.Core;
 using TenTides.Core.Combat;
 using TenTides.Core.Weapons;
+using TenTides.Map;
 using TenTides.Settings;
 using TenTides.Weapons.Impacts;
 using UnityEngine;
@@ -42,6 +44,32 @@ namespace TenTides.Weapons
                 EnsureImpacts();
                 return _impactPlayer;
             }
+        }
+
+        /// <summary>Đổi lớp vân địa hình tại điểm đạn trúng sang loại decal tương ứng.</summary>
+        public static DecalKind TerrainDecalFor(LoadedMap map, Vector3 hitPoint)
+        {
+            if (map == null || map.Meta == null) return DecalKind.BulletDirt;
+            FootstepSurface s = FootstepSurfaceProbe.Shared.SampleTerrain(map, hitPoint);
+            switch (s)
+            {
+                case FootstepSurface.Sand: return DecalKind.BulletSand;
+                case FootstepSurface.Mud: return DecalKind.BulletMud;
+                case FootstepSurface.Concrete: return DecalKind.BulletConcrete;
+                default: return DecalKind.BulletDirt;
+            }
+        }
+
+        private WeaponImpactSurface ImpactSurfaceFor(Collider col, DecalKind decalKind)
+        {
+            LoadedMap map = roomMapLoader != null ? roomMapLoader.CurrentMap : null;
+            BoxPlacement[] boxes = map?.Placements?.boxes;
+            if (boxes != null && map.TryGetBoxIndex(col, out int i) && i >= 0 && i < boxes.Length
+                && string.Equals(boxes[i].mat, "sandbag", StringComparison.OrdinalIgnoreCase))
+            {
+                return WeaponImpactSurface.Dirt;
+            }
+            return WeaponFxPool.SurfaceForDecal(decalKind);
         }
 
         private void EnsureImpacts()
@@ -131,8 +159,8 @@ namespace TenTides.Weapons
             if (segDir.sqrMagnitude > 1e-6f &&
                 Physics.Raycast(endUnity - segDir * 0.25f, segDir, out RaycastHit surfHit, 0.55f, _shotWorld.WorldMask, QueryTriggerInteraction.Ignore))
             {
-                DecalKind decalKind = BulletDecalFor(surfHit.collider);
-                WeaponImpactSurface surf = WeaponFxPool.SurfaceForDecal(decalKind);
+                DecalKind decalKind = BulletDecalFor(surfHit.collider, surfHit.point);
+                WeaponImpactSurface surf = ImpactSurfaceFor(surfHit.collider, decalKind);
                 _impactPlanner.PlanSurface(nowSec, v, boost, s, surfHit.point, surfHit.normal, segDir, decalSize, decalKind, surf, listener, sound: true);
                 _impactPlanner.PlanRicochet(index, o, d, v, boost, maxRange, s, ImpactBallistics.ToWeb(endUnity), nowSec, listener, sound: rayIndex < 2);
             }

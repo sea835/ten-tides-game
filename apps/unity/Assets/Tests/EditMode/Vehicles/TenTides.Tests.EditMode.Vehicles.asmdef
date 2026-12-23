@@ -12,7 +12,10 @@
         "TenTides.NavalView",
         "TenTides.TerrainView",
         "TenTides.Settings",
-        "TenTides.Map"
+        "TenTides.Map",
+        "TenTides.Audio",
+        "TenTides.Camera",
+        "TenTides.UI"
     ],
     "includePlatforms": [
         "Editor"

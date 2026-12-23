@@ -86,22 +86,31 @@ namespace TenTides.Audio
 
                 if (remaining >= 1)
                 {
+                    // W23: xe tăng còn trong tầm xích thì vòng ghi âm kèm thêm vòng xích (trước đây ra khỏi 45 m là mất tiếng xích).
+                    int loops = p.TrackGroup != null && (c.Local || c.Distance <= TrackRange) && remaining >= 2 ? 2 : 1;
                     c.Detail = EngineDetail.Basic;
-                    c.Loops = 1;
-                    remaining -= 1;
+                    c.Loops = loops;
+                    remaining -= loops;
                     if (c.Kind == EngineKind.Heli) heli++;
                 }
             }
         }
 
-        /// <summary>Số vòng ở Full: xích chỉ bật khi đủ gần (đến 70 m) hoặc xe của mình.</summary>
+        /// <summary>Số vòng ở Full: idle + rev + lớp giữa; xích đến 70 m và lớp phụ (rít / lốp / nước) đến 30 m hoặc xe của mình.</summary>
         public static int ModelCost(VehicleEngineProfile p, EngineCandidate c)
         {
-            int cost = (p.IdleGroup != null ? 1 : 0) + (p.RevGroup != null ? 1 : 0);
+            int cost = (p.IdleGroup != null ? 1 : 0) + (p.RevGroup != null ? 1 : 0) + (p.MidGroup != null ? 1 : 0);
             if (p.TrackGroup != null && (c.Local || c.Distance <= TrackRange)) cost++;
+            if (WantsAux(p, c)) cost++;
             return cost;
         }
 
+        public static bool WantsAux(VehicleEngineProfile p, EngineCandidate c)
+        {
+            return p.AuxGroup != null && (c.Local || c.Distance <= AuxRange);
+        }
+
         public const float TrackRange = 70f;
+        public const float AuxRange = 30f;
     }
 }

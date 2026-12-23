@@ -146,10 +146,10 @@ const formant = (centers) => (f) => centers.reduce((s, [c, w, g]) => s + g * Mat
 
 const TANK_IDLE = (rng) =>
   engine(rng, {
-    sec: 2.0, f0: 22, sub: 2, lope: 0.3, count: 28, slope: 1.1,
-    formant: formant([[90, 50, 1.2], [220, 80, 0.6]]),
-    chuff: { noise: { brown: true, type: "lowpass", f: 280 }, gain: 0.9, pow: 2.2 },
-    rumble: [90, 0.5], lp: 520, drive: 1.8,
+    sec: 2.0, f0: 22, sub: 2, lope: 0.3, count: 28, slope: 0.85,
+    formant: formant([[110, 50, 1.8], [240, 90, 1.5], [430, 130, 1.1]]),
+    chuff: { noise: { brown: true, type: "lowpass", f: 380 }, gain: 0.9, pow: 2.2 },
+    rumble: [90, 0.35], hp: 40, lp: 800, drive: 1.6,
   });
 
 const TANK_REV = (rng) =>
@@ -165,7 +165,7 @@ const JEEP_IDLE = (rng) =>
     sec: 1.5, f0: 26.7, sub: 4, lope: 0.3, count: 40, slope: 0.8,
     formant: formant([[180, 90, 1], [420, 150, 0.7]]),
     chuff: { noise: { type: "bandpass", f: 900, q: 0.8 }, gain: 0.3, pow: 3 },
-    rumble: [140, 0.15], lp: 2400, drive: 1.6,
+    rumble: [140, 0.15], hp: 45, lp: 2400, drive: 1.6,
   });
 
 const JEEP_REV = (rng) =>
@@ -181,10 +181,10 @@ const BOAT_IDLE = (rng) => {
   const sec = 2.0;
   const n = N(sec);
   const x = engine(rng, {
-    sec, f0: 17, sub: 2, lope: 0.45, count: 22, slope: 1.0,
-    formant: formant([[120, 60, 1]]),
+    sec, f0: 17, sub: 2, lope: 0.45, count: 22, slope: 0.85,
+    formant: formant([[120, 60, 1.4], [280, 100, 1.1]]),
     chuff: { noise: { type: "bandpass", f: 500, q: 0.9 }, gain: 0.6, pow: 2 },
-    rumble: [110, 0.2], lp: 1700, drive: 1.6,
+    rumble: [110, 0.15], hp: 38, lp: 1700, drive: 1.6,
   });
   // Bọt nước lục bục: điều biên ngẫu nhiên chậm có chu kỳ.
   const water = loopNoise(n, rng, { type: "bandpass", f: 600, q: 1.1 });
@@ -282,6 +282,98 @@ const TRACK_LOOP = (rng) => {
   return softClip(y, 1.5);
 };
 
+
+// ---------------------------------------------------------------------------- lớp giữa (idle → MID → rev) và lớp phụ
+
+// Lớp giữa: nhịp nổ nằm GIỮA idle và rev (trung bình nhân), để ba lớp trượt cao độ theo cùng một tần số nổ ảo mà không lộ đường nối.
+const TANK_MID = (rng) =>
+  engine(rng, {
+    sec: 2.0, f0: 34, sub: 2, lope: 0.22, count: 32, slope: 1.0,
+    formant: formant([[110, 60, 1.1], [320, 110, 0.8], [700, 200, 0.4]]),
+    chuff: { noise: { type: "bandpass", f: 340, q: 0.7 }, gain: 0.8, pow: 1.8 },
+    rumble: [100, 0.4], hiss: [1200, 0.04, 0.6], lp: 1150, drive: 1.7,
+  });
+
+const JEEP_MID = (rng) =>
+  engine(rng, {
+    sec: 1.5, f0: 50, sub: 4, lope: 0.2, count: 34, slope: 0.75,
+    formant: formant([[240, 100, 1], [650, 200, 0.8]]),
+    chuff: { noise: { type: "bandpass", f: 1200, q: 0.8 }, gain: 0.35, pow: 2.5 },
+    lp: 3200, drive: 1.55,
+  });
+
+const BOAT_MID = (rng) =>
+  engine(rng, {
+    sec: 2.0, f0: 34, sub: 2, lope: 0.3, count: 28, slope: 0.8,
+    formant: formant([[170, 80, 1], [700, 220, 0.7]]),
+    chuff: { noise: { type: "bandpass", f: 800, q: 0.9 }, gain: 0.5, pow: 1.8 },
+    rumble: [110, 0.15], lp: 3400, drive: 1.6,
+  });
+
+/** Điều biên chậm có chu kỳ nguyên trong vòng: 1 + Σ depth/√j · sin(j·base·t). */
+function slowAm(n, sec, base, parts, depth, rng) {
+  const am = new Float32Array(n).fill(1);
+  for (let j = 1; j <= parts; j++) {
+    const w = (TAU * j * base) / sec / SR;
+    const ph = rng() * TAU;
+    for (let i = 0; i < n; i++) am[i] += (depth / Math.sqrt(j)) * Math.sin(w * i + ph);
+  }
+  for (let i = 0; i < n; i++) am[i] = Math.max(0.05, am[i]);
+  return am;
+}
+
+/** Xích rít kim loại khi xe tăng quay tại chỗ: tiếng rít 1,5–2 kHz rung + cào thép (chỉ nghe khi Turn > 0). */
+const TRACK_SQUEAL = (rng) => {
+  const sec = 2.0;
+  const n = N(sec);
+  const x = harmonics(n, snap(1580, sec), 3, (h) => 0.5 / (h * h), rng);
+  lope(x, 4, 4, 0.5, rng);
+  addScaled(x, loopNoise(n, rng, { type: "bandpass", f: 2300, q: 3 }), 0.5);
+  const grind = loopNoise(n, rng, { brown: true, type: "lowpass", f: 320 });
+  mulInPlace(grind, slowAm(n, sec, 3, 5, 0.5, rng));
+  addScaled(x, grind, 0.6);
+  return softClip(circular(x, "highpass", 500, 0.7), 1.4);
+};
+
+/** Tiếng lốp / sỏi / gió lướt khi jeep chạy (nghe rõ ở tốc độ cao, thay cho "lạch cạch" thân xe). */
+const JEEP_ROAD = (rng) => {
+  const sec = 2.0;
+  const n = N(sec);
+  const x = loopNoise(n, rng, { type: "bandpass", f: 420, q: 0.6 });
+  addScaled(x, loopNoise(n, rng, { type: "bandpass", f: 1300, q: 0.5 }), 0.5);
+  addScaled(x, loopNoise(n, rng, { brown: true, type: "lowpass", f: 160 }), 0.7);
+  mulInPlace(x, slowAm(n, sec, 5, 6, 0.3, rng));
+  // Lạch cạch thân xe: vài cú gõ thưa.
+  for (let k = 0; k < 9; k++) stamp(x, rng() * sec, (u) => (u < 0.05 ? 0.35 * (rng() * 2 - 1) * Math.exp(-u / 0.012) : 0), N(0.05));
+  return softClip(x, 1.3);
+};
+
+/** Nước vỗ thân thuyền: vỗ nhịp đều dày theo tốc độ + bọt rẽ nước. */
+const BOAT_WASH = (rng) => {
+  const sec = 2.0;
+  const n = N(sec);
+  const x = loopNoise(n, rng, { type: "bandpass", f: 650, q: 0.9 });
+  mulInPlace(x, slowAm(n, sec, 6, 9, 0.55, rng));
+  const slap = new Float32Array(n);
+  const rate = snap(5, sec);
+  for (let k = 0; k < Math.round(rate * sec); k++) {
+    const g = 0.6 + rng() * 0.4;
+    stamp(slap, k / rate + (rng() - 0.5) * 0.03, (u) => (u < 0.16 ? g * Math.sin(TAU * (110 - 120 * u) * u) * Math.exp(-u / 0.05) : 0), N(0.16));
+  }
+  addScaled(x, circular(slap, "lowpass", 600, 0.7), 0.9);
+  addScaled(x, loopNoise(n, rng, { type: "bandpass", f: 2200, q: 0.5 }), 0.25);
+  return softClip(x, 1.3);
+};
+
+/** Nhả ga: "ục" trầm + vài tiếng nổ lép bép (xe tăng / jeep). */
+function enginePop(r, rng) {
+  const p = rng.range(0.9, 1.1);
+  r.tone(0, { freq: 95 * p, freqEnd: 42, decay: 0.16, peak: 0.9, attack: 0.002 });
+  r.noise(0, { type: "lowpass", freq: 1400, freqEnd: 300, q: 0.7, decay: 0.12, peak: 0.8, attack: 0.002 });
+  for (let k = 0; k < 4; k++) r.clack(0.06 + k * rng.range(0.03, 0.07), rng.range(700, 1800), rng.range(0.15, 0.4));
+  return r;
+}
+
 // ---------------------------------------------------------------------------- tiếng ngắn (Render)
 
 /** Va chạm nhẹ (jeep/thuyền đâm tường): kim loại ngân + cú đập. */
@@ -328,6 +420,13 @@ export const VEHICLE_RECIPES = [
   { group: "eng_boat_rev", code: 2107, count: 1, loop: true, build: BOAT_REV, need: "B-AUD-4", desc: "Máy đuôi tôm lướt nhanh: rít cao, nước rẽ (vòng 1,5 s)" },
   { group: "eng_heli_blade", code: 2108, count: 1, loop: true, build: HELI_BLADE, need: "B-AUD-4", desc: "Cánh quạt trực thăng: nhịp phạch 11 Hz + cánh đuôi (vòng 2 s)" },
   { group: "eng_heli_turbine", code: 2109, count: 1, loop: true, build: HELI_TURBINE, need: "B-AUD-4", desc: "Tua-bin rít trực thăng ~820 Hz (vòng 1,5 s)" },
+  { group: "eng_tank_mid", code: 2121, count: 1, loop: true, build: TANK_MID, need: "W23-VAUDIO", desc: "Xe tăng vòng tua trung: nhịp nổ 34 Hz (vòng 2 s), lớp giữa idle–rev" },
+  { group: "eng_jeep_mid", code: 2122, count: 1, loop: true, build: JEEP_MID, need: "W23-VAUDIO", desc: "Jeep vòng tua trung: ~50 Hz nhịp nổ (vòng 1,5 s), lớp giữa idle–rev" },
+  { group: "eng_boat_mid", code: 2123, count: 1, loop: true, build: BOAT_MID, need: "W23-VAUDIO", desc: "Máy đuôi tôm vòng tua trung: 34 Hz (vòng 2 s), lớp giữa idle–rev" },
+  { group: "eng_track_squeal", code: 2124, count: 1, loop: true, build: TRACK_SQUEAL, need: "W23-VAUDIO", desc: "Xích rít kim loại khi xe tăng quay tại chỗ (vòng 2 s)" },
+  { group: "eng_jeep_road", code: 2125, count: 1, loop: true, build: JEEP_ROAD, need: "W23-VAUDIO", desc: "Lốp/sỏi/gió lướt + lạch cạch thân xe jeep (vòng 2 s); mức ∝ tốc độ" },
+  { group: "eng_boat_wash", code: 2126, count: 1, loop: true, build: BOAT_WASH, need: "W23-VAUDIO", desc: "Nước vỗ thân thuyền + bọt rẽ nước (vòng 2 s); mức ∝ tốc độ" },
+  { group: "eng_pop", code: 2127, count: 3, dur: 0.45, render: enginePop, need: "W23-VAUDIO", desc: "Nhả ga: ục trầm + lép bép (xe tăng/jeep)" },
   { group: "veh_crash_light", code: 2111, count: 3, dur: 0.9, render: crashLight, need: "B-AUD-4 (B-VEH-5)", desc: "Xe nhẹ/thuyền đâm vật cứng" },
   { group: "veh_crash_heavy", code: 2112, count: 3, dur: 1.9, render: crashHeavy, need: "B-AUD-4 (B-VEH-5)", desc: "Xe tăng/tàu đâm vật cứng" },
   { group: "veh_cannon_breech", code: 2113, count: 2, dur: 0.5, render: breech, need: "B-AUD-5", desc: "Khoá nòng pháo xe tăng đóng sau khi nạp" },

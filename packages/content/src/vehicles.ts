@@ -93,18 +93,57 @@ export const HMG: WeaponDef = {
   ...WEAPON.get("m249")!,
   id: "hmg",
   name: "Đại liên",
-  damage: 46,
+  // Mạnh với bộ binh ở gần (3 phát vào thân là gục), nhưng tầm hiệu quả ngắn nên xa thì yếu dần, và toả rộng thêm khi nóng (HMG_HEAT).
+  damage: 36,
   rpm: 560,
-  range: 220,
+  range: 100,
   velocity: 890,
-  hipSpread: 0.012,
-  adsSpread: 0.012,
+  hipSpread: 0.02,
+  adsSpread: 0.02,
   mag: 0,
   price: 0,
   rare: true,
 };
 // Ghi vào bảng súng để bảng hạ gục, tiếng súng nhận ra (giá 0: không mua, không rơi ra đất).
 if (!WEAPON.has(HMG.id)) (WEAPON as Map<string, WeaponDef>).set(HMG.id, HMG);
+
+/**
+ * Nhiệt nòng đại liên gắn xe / ụ súng (server giữ, mỗi súng một bộ): mỗi phát thêm `perShot` (bắn liên tục ~5,4 s là
+ * quá nhiệt), ngưng bắn quá `grace` giây thì nguội `cool`/s. Quá nhiệt thì kẹt nòng `jam` giây (server từ chối bắn), rồi
+ * nòng còn `restart` nhiệt. Độ toả thêm của đạn: `bloom` rad × nhiệt (server lệch tia, nên đạn toả thật chứ không chỉ hình).
+ */
+export const HMG_HEAT = { perShot: 0.0185, grace: 0.3, cool: 0.2, jam: 3, restart: 0.45, bloom: 0.035 } as const;
+
+/** Trạng thái nhiệt một khẩu: nhiệt 0..1, lúc phát cuối (ms), lúc hết kẹt (ms, 0 là không kẹt). */
+export interface GunHeat {
+  heat: number;
+  at: number;
+  jamUntil: number;
+}
+
+/** Cập nhật nhiệt tới `now` (ms): hết kẹt thì nòng nguội còn `restart`; ngưng bắn quá `grace` thì nguội dần. */
+export function settleHeat(h: GunHeat, now: number): void {
+  if (h.jamUntil) {
+    if (now < h.jamUntil) return;
+    h.heat = HMG_HEAT.restart;
+    h.at = h.jamUntil;
+    h.jamUntil = 0;
+  }
+  const idle = (now - h.at) / 1000 - HMG_HEAT.grace;
+  if (idle <= 0) return;
+  h.heat = Math.max(0, h.heat - idle * HMG_HEAT.cool);
+  h.at = now - HMG_HEAT.grace * 1000;
+}
+
+/** Bóp cò lúc `now` (ms): false nếu đang kẹt nòng (không bắn được); không thì thêm nhiệt, đủ 1 là kẹt. */
+export function fireHeat(h: GunHeat, now: number): boolean {
+  settleHeat(h, now);
+  if (h.jamUntil) return false;
+  h.heat = Math.min(1, h.heat + HMG_HEAT.perShot);
+  h.at = now;
+  if (h.heat >= 1) h.jamUntil = now + HMG_HEAT.jam * 1000;
+  return true;
+}
 
 /** Đại liên: góc nòng ngẩng / chúc tối đa (rad), dài nòng (m). */
 export const MOUNT = { pitchUp: 0.6, pitchDown: -0.35, barrel: 1.15 } as const;

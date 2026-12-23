@@ -21,6 +21,9 @@ namespace TenTides.Audio.Footsteps
         private readonly float[] _weights = new float[8];
         private RoomMapLoader _loader;
 
+        /// <summary>Lần <c>Sample</c> gần nhất trúng khối công trình (hộp/nhà/bao cát), không phải địa hình: khi đó không có độ lầy.</summary>
+        public bool LastHitBox { get; private set; }
+
         /// <summary>Bộ dò dùng chung cho cả game (một tia mỗi bước, không cấp phát).</summary>
         public static FootstepSurfaceProbe Shared => _shared ??= new FootstepSurfaceProbe();
 
@@ -34,6 +37,7 @@ namespace TenTides.Audio.Footsteps
         /// <summary>Bề mặt tại chân <paramref name="feet"/> của bản đồ <paramref name="map"/> (null: cỏ).</summary>
         public FootstepSurface Sample(LoadedMap map, Vector3 feet)
         {
+            LastHitBox = false;
             if (map == null || map.Meta == null) return FootstepSurface.Grass;
 
             if (FootstepSurfaces.IsWading(feet.y, map.Meta.seaLevel)) return FootstepSurface.Water;
@@ -63,6 +67,7 @@ namespace TenTides.Audio.Footsteps
                 BoxPlacement[] boxes = map.Placements != null ? map.Placements.boxes : null;
                 if (boxes != null && boxIndex < boxes.Length && boxes[boxIndex] != null)
                 {
+                    LastHitBox = true;
                     return FootstepSurfaces.FromBoxMat(boxes[boxIndex].mat, boxes[boxIndex].deck);
                 }
             }

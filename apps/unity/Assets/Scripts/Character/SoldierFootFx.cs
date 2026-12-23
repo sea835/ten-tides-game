@@ -91,13 +91,15 @@ namespace TenTides.Character
         public static ParticleSystem DustSystem => _dust;
         public static ParticleSystem SplashSystem => _splash;
         public static ParticleSystem SnowSystem => _snow;
+        public static ParticleSystem MudSystem => _mud;
 
         private static GameObject _root;
         private static ParticleSystem _dust;
         private static ParticleSystem _splash;
         private static ParticleSystem _snow;
+        private static ParticleSystem _mud;
         private static Texture2D _soft;
-        private static Material _dustMat, _splashMat, _snowMat;
+        private static Material _dustMat, _splashMat, _snowMat, _mudMat;
         private static ParticleSystem.EmitParams _ep;
         private static uint _rng = 2463534242u;
 
@@ -113,7 +115,10 @@ namespace TenTides.Character
             if (n <= 0) return 0;
 
             EnsureBuilt();
-            ParticleSystem ps = kind == FootFxKind.Splash ? _splash : kind == FootFxKind.Snow ? _snow : _dust;
+            ParticleSystem ps = kind == FootFxKind.Splash ? _splash
+                : kind == FootFxKind.Snow ? _snow
+                : kind == FootFxKind.Mud ? _mud
+                : _dust;
             Vector3 back = vel.sqrMagnitude > 1e-4f ? -vel.normalized : Vector3.zero;
             float run = Mathf.Clamp01((speed - 1.8f) / 6f);
             for (int i = 0; i < n; i++)
@@ -133,6 +138,13 @@ namespace TenTides.Character
                         _ep.startSize = Rand(0.12f, 0.24f);
                         _ep.startLifetime = Rand(0.5f, 0.85f);
                         _ep.startColor = new Color(0.96f, 0.98f, 1f, 0.9f);
+                        break;
+                    case FootFxKind.Mud:
+                        // Cục bùn văng thấp nặng, tối màu, không bay cao như bụi cát.
+                        _ep.velocity = back * (0.45f + 0.95f * run) + normal * Rand(0.55f, 1.35f) + new Vector3(Rand(-0.45f, 0.45f), 0f, Rand(-0.45f, 0.45f));
+                        _ep.startSize = Rand(0.08f, 0.16f);
+                        _ep.startLifetime = Rand(0.28f, 0.52f);
+                        _ep.startColor = new Color(0.16f, 0.11f, 0.07f, 0.95f);
                         break;
                     default:
                         _ep.velocity = back * (0.4f + 0.9f * run) + normal * Rand(1.6f, 2.9f) + new Vector3(Rand(-0.55f, 0.55f), 0f, Rand(-0.55f, 0.55f));
@@ -155,6 +167,7 @@ namespace TenTides.Character
             if (_dust != null) _dust.Clear(true);
             if (_splash != null) _splash.Clear(true);
             if (_snow != null) _snow.Clear(true);
+            if (_mud != null) _mud.Clear(true);
         }
 
         /// <summary>Huỷ hệ hạt, vật liệu và texture (kiểm thử, công cụ chụp ảnh trong Editor).</summary>
@@ -170,10 +183,11 @@ namespace TenTides.Character
             Destroy(_dustMat);
             Destroy(_splashMat);
             Destroy(_snowMat);
+            Destroy(_mudMat);
             Destroy(_soft);
             _root = null;
-            _dust = _splash = _snow = null;
-            _dustMat = _splashMat = _snowMat = null;
+            _dust = _splash = _snow = _mud = null;
+            _dustMat = _splashMat = _snowMat = _mudMat = null;
             _soft = null;
         }
 
@@ -194,13 +208,14 @@ namespace TenTides.Character
 
         private static void EnsureBuilt()
         {
-            if (_root != null && _dust != null && _splash != null && _snow != null) return;
+            if (_root != null && _dust != null && _splash != null && _snow != null && _mud != null) return;
             DestroyObjects();
             _soft = MakeSoftDisc(32);
             Shader shader = ShaderLibrary.ResolveParticlesUnlit();
             _dustMat = MakeMaterial("FootFx_Dust", shader, _soft);
             _splashMat = MakeMaterial("FootFx_Splash", shader, _soft);
             _snowMat = MakeMaterial("FootFx_Snow", shader, _soft);
+            _mudMat = MakeMaterial("FootFx_Mud", shader, _soft);
 
             _root = new GameObject("TenTides_FootFx");
             if (Application.isPlaying) Object.DontDestroyOnLoad(_root);
@@ -209,6 +224,7 @@ namespace TenTides.Character
             _dust = MakeSystem("Dust", _dustMat, 160, -0.04f, 0.4f, 2.4f);
             _splash = MakeSystem("Splash", _splashMat, 160, 0.9f, 0.1f, 0.8f);
             _snow = MakeSystem("Snow", _snowMat, 160, 0.7f, 0.2f, 1.3f);
+            _mud = MakeSystem("Mud", _mudMat, 160, 1.4f, 0.25f, 0.7f);
         }
 
         private static ParticleSystem MakeSystem(string name, Material mat, int max, float gravity, float drag, float growEnd)

@@ -2818,25 +2818,6 @@ MonoBehaviour:
       a compatible gun with a free slot); the old part in that slot drops to the
       ground. The quick-swap extended magazine can only be picked up in the Armory.
     source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:164
-  - key: hud.buy.noteSights
-    vi: "Mua hay nh\u1EB7t \u1ED1ng ng\u1EAFm th\xEC t\u1EF1 l\u1EAFp l\xEAn kh\u1EA9u
-      \u0111ang c\u1EA7m (ho\u1EB7c kh\u1EA9u h\u1EE3p nh\u1EA5t), \u1ED1ng c\u0169
-      r\u01A1i xu\u1ED1ng \u0111\u1EA5t. \u1ED0ng 8x ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c
-      \u1EDF kho v\u0169 kh\xED, tr\xEAn t\xE0u. \u1ED0ng 15x l\u1EAFp \u0111\u01B0\u1EE3c
-      cho s\xFAng b\u1EAFn t\u1EC9a t\u1EA7m xa (DMR tr\u1EDF l\xEAn), \u1ED1ng 20x
-      ch\u1EC9 cho s\xFAng b\u1EAFn t\u1EC9a; s\xFAng tr\u01B0\u1EDDng, s\xFAng m\xE1y
-      t\u1ED1i \u0111a 8x. Shift khi nh\xECn qua \u1ED1ng \u0111\u1EC3 n\xEDn th\u1EDF
-      (gi\u1EEF v\u1EEFng tay). C\xF3 \u1ED1ng k\xEDnh th\xEC PageUp/PageDown ch\u1EC9nh
-      c\u1EF1 ly ng\u1EAFm (\u0111\u1EA1n r\u01A1i theo qu\u1EF9 \u0111\u1EA1o, b\u1EAFn
-      xa ph\u1EA3i ng\u1EAFm cao h\u01A1n ho\u1EB7c d\xF9ng v\u1EA1ch b\xF9)."
-    en: Buying or picking up a scope fits it to the gun you are holding (or the best-fitting
-      gun); the old scope drops to the ground. The 8x scope can only be picked up
-      in the Armory, on ships. The 15x scope fits long-range sniper rifles (DMR and
-      above), the 20x scope fits sniper rifles only; rifles and machine guns take
-      up to 8x. Hold Shift while looking through a scope to hold your breath (steady
-      your aim). With a lens scope, PageUp/PageDown adjusts the zeroing range (bullets
-      drop along a trajectory, so aim higher at long range or use the holdover marks).
-    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:166
   - key: hud.buy.secArmor
     vi: "Gi\xE1p v\xE0 m\u0169"
     en: Armor and helmets
@@ -4878,3 +4859,40 @@ MonoBehaviour:
     vi: "b\u1EA5m ra ngo\xE0i \u0111\u1EC3 \u0111i\u1EC1u khi\u1EC3n ti\u1EBFp"
     en: click outside to resume control
     source: apps/unity/Assets/Scripts/UI/Frame/UiText.cs:24
+  - key: hud.mount.overheat
+    vi: "QU\xC1 NHI\u1EC6T"
+    en: OVERHEAT
+    source: apps/unity/Assets/Scripts/UI/HudView.MountHeat.cs:20
+  - key: hud.buy.noteSightsNoBreath
+    vi: "Mua hay nh\u1EB7t \u1ED1ng ng\u1EAFm th\xEC t\u1EF1 l\u1EAFp l\xEAn kh\u1EA9u
+      \u0111ang c\u1EA7m (ho\u1EB7c kh\u1EA9u h\u1EE3p nh\u1EA5t), \u1ED1ng c\u0169
+      r\u01A1i xu\u1ED1ng \u0111\u1EA5t. \u1ED0ng 8x ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c
+      \u1EDF kho v\u0169 kh\xED, tr\xEAn t\xE0u. \u1ED0ng 15x l\u1EAFp \u0111\u01B0\u1EE3c
+      cho s\xFAng b\u1EAFn t\u1EC9a t\u1EA7m xa (DMR tr\u1EDF l\xEAn), \u1ED1ng 20x
+      ch\u1EC9 cho s\xFAng b\u1EAFn t\u1EC9a; s\xFAng tr\u01B0\u1EDDng, s\xFAng m\xE1y
+      t\u1ED1i \u0111a 8x. C\xF3 \u1ED1ng k\xEDnh th\xEC PageUp/PageDown ch\u1EC9nh
+      c\u1EF1 ly ng\u1EAFm (\u0111\u1EA1n r\u01A1i theo qu\u1EF9 \u0111\u1EA1o, b\u1EAFn
+      xa ph\u1EA3i ng\u1EAFm cao h\u01A1n ho\u1EB7c d\xF9ng v\u1EA1ch b\xF9)."
+    en: Buying or picking up a scope fits it to the gun you are holding (or the best-fitting
+      gun); the old scope drops to the ground. The 8x scope can only be picked up
+      in the Armory, on ships. The 15x scope fits long-range sniper rifles (DMR and
+      above), the 20x scope fits sniper rifles only; rifles and machine guns take
+      up to 8x. With a lens scope, PageUp/PageDown adjusts the zeroing range (bullets
+      drop along a trajectory, so aim higher at long range or use the holdover marks).
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:167
+  - key: wire.xp.teamkill
+    vi: "B\u1EAFn nh\u1EA7m \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Friendly fire
+    source: apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:194
+  - key: wire.xp.lossEach
+    vi: "\u2212{0} XP"
+    en: "\u2212{0} XP"
+    source: apps/unity/Assets/Scripts/UI/HudView.XpFeed.cs:182
+  - key: match.flow.musicOn
+    vi: "Nh\u1EA1c: b\u1EADt"
+    en: 'Music: on'
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:266
+  - key: match.flow.musicOff
+    vi: "Nh\u1EA1c: t\u1EAFt"
+    en: 'Music: off'
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:266

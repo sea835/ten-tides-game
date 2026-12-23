@@ -24,15 +24,97 @@ namespace TenTides.Tests.EditMode.Audio
         }
 
         [Test]
-        public void Gate_MarkerCooldown_200ms_ButKillAlwaysPlays()
+        public void Gate_MarkerCooldown_PerCue_ButKillAlwaysPlays()
         {
             var g = new HitSoundGate();
             Assert.AreEqual(HitSoundKind.Body, g.Next("body", null, 1000.0));
-            Assert.IsNull(g.Next("head", null, 1100.0), "within 200 ms the marker is suppressed");
-            Assert.IsNull(g.Next("body", null, 1200.0), "exactly 200 ms still suppressed (web: at - last <= 200)");
-            Assert.AreEqual(HitSoundKind.Head, g.Next("head", null, 1201.0));
-            Assert.AreEqual(HitSoundKind.Kill, g.Next("kill", null, 1250.0), "kill confirm is never suppressed");
-            Assert.IsNull(g.Next("body", null, 1300.0), "a kill also restarts the marker cooldown");
+            Assert.IsNull(g.Next("body", null, 1070.0), "exactly 70 ms still suppressed (at - last <= cooldown)");
+            Assert.AreEqual(HitSoundKind.Body, g.Next("body", null, 1071.0), "SMG-speed hits are heard again after 70 ms");
+            Assert.AreEqual(HitSoundKind.Head, g.Next("head", null, 1080.0), "a head hit is never masked by a body marker");
+            Assert.IsNull(g.Next("head", null, 1100.0), "heads have their own 50 ms rest");
+            Assert.AreEqual(HitSoundKind.Kill, g.Next("kill", null, 1110.0), "kill confirm is never suppressed");
+            Assert.IsNull(g.Next("body", null, 1150.0), "a kill also restarts the body-marker cooldown");
+            Assert.AreEqual(HitSoundKind.Body, g.Next("body", null, 1181.0));
+        }
+
+        [Test]
+        public void Gate_ArmorAndFriendly_UseTheirOwnSounds_FriendlyNeverRewards()
+        {
+            var g = new HitSoundGate();
+            Assert.AreEqual(HitSoundKind.ArmorMark, g.Next("body", null, true, false, false, 1000.0));
+            Assert.AreEqual(HitSoundKind.ArmorMark, g.Next("head", null, true, false, false, 2000.0), "a helmet hit is still an armor sound");
+            Assert.AreEqual(HitSoundKind.Friendly, g.Next("body", null, false, true, false, 3000.0));
+            Assert.AreEqual(HitSoundKind.Friendly, g.Next("kill", 1, false, true, false, 4000.0), "killing a teammate gets no victory sound");
+            Assert.AreEqual(HitSoundKind.Kill, g.Next("kill", null, 5000.0));
+            Assert.AreEqual(1, g.Chain, "a friendly kill does not count toward the chain");
+            Assert.AreEqual(HitSoundKind.KillMelee, g.Next("kill", null, false, false, true, 5100.0));
+        }
+
+        [Test]
+        public void Gate_FedFromServerHitMessageFlags_LikeWeaponController()
+        {
+            var g = new HitSoundGate();
+            var friendly = new TenTides.Core.Protocol.HitMessage { kind = "kill", armor = false, amount = 40, head = 1, friendly = 1 };
+            Assert.AreEqual(HitSoundKind.Friendly, g.Next(friendly.kind, friendly.head, friendly.armor, friendly.friendly == 1, friendly.melee == 1, 1000.0));
+            var knife = new TenTides.Core.Protocol.HitMessage { kind = "kill", amount = 50, melee = 1 };
+            Assert.AreEqual(HitSoundKind.KillMelee, g.Next(knife.kind, knife.head, knife.armor, knife.friendly == 1, knife.melee == 1, 2000.0));
+            var armored = new TenTides.Core.Protocol.HitMessage { kind = "body", armor = true, amount = 12 };
+            Assert.AreEqual(HitSoundKind.ArmorMark, g.Next(armored.kind, armored.head, armored.armor, armored.friendly == 1, armored.melee == 1, 3000.0));
+        }
+
+        [Test]
+        public void Gate_KillChain_RaisesPitchAndGain_ThenResets()
+        {
+            var g = new HitSoundGate();
+            g.Next("kill", null, 1000.0);
+            HitSoundGate.TakePending(out float r1, out float g1);
+            Assert.AreEqual(1f, r1, 1e-5f);
+            g.Next("kill", null, 2000.0);
+            HitSoundGate.TakePending(out float r2, out float g2);
+            g.Next("kill", null, 3000.0);
+            HitSoundGate.TakePending(out float r3, out float g3);
+            Assert.Greater(r2, r1);
+            Assert.Greater(r3, r2);
+            Assert.GreaterOrEqual(g3, g2);
+            Assert.GreaterOrEqual(g2, g1);
+            Assert.AreEqual(3, g.Chain);
+
+            HitSoundGate.TakePending(out float rClear, out float gClear);
+            Assert.AreEqual(1f, rClear, "pending is consumed once");
+            Assert.AreEqual(1f, gClear);
+
+            g.Next("kill", null, 3000.0 + 10000.0);
+            Assert.AreEqual(1, g.Chain, "gap over 4 s starts a new chain");
+            g.Reset();
+            Assert.AreEqual(0, g.Chain);
+        }
+
+        [Test]
+        public void Gate_RapidMarkers_AreDucked_SlowOnesAreNot()
+        {
+            var g = new HitSoundGate();
+            g.Next("body", null, 1000.0);
+            HitSoundGate.TakePending(out _, out float first);
+            Assert.AreEqual(1f, first, 1e-5f);
+            g.Next("body", null, 1080.0);
+            HitSoundGate.TakePending(out _, out float fast);
+            Assert.Less(fast, 1f, "bursts duck the marker so it does not grate");
+            g.Next("body", null, 3000.0);
+            HitSoundGate.TakePending(out _, out float slow);
+            Assert.AreEqual(1f, slow, 1e-5f);
+        }
+
+        [Test]
+        public void Synth_HeadHit_IsHigherAndSharperThanBody_NewKindsAreAudibleAndDistinct()
+        {
+            // Đầu: năng lượng trong 5 ms đầu ở dải cao (tink) nhiều hơn thân; thời lượng đuôi dài hơn hẳn.
+            float[] body = HitSynth.Render(HitSoundKind.Body);
+            float[] head = HitSynth.Render(HitSoundKind.Head);
+            Assert.Greater(head.Length, body.Length * 2);
+            Assert.AreEqual(HitSynth.KindCount, Enum.GetValues(typeof(HitSoundKind)).Length, "KindCount must follow the enum");
+            Assert.Greater(HitSynth.Render(HitSoundKind.Tinnitus).Length, HitSynth.SampleRate, "tinnitus rings over a second");
+            Assert.Greater(HitSynth.Render(HitSoundKind.HurtHead).Length, HitSynth.Render(HitSoundKind.Hurt).Length, "the ear ping rings longer than the thump");
+            Assert.Less(HitSynth.Render(HitSoundKind.Heartbeat).Length, HitSynth.SampleRate, "a heartbeat clip fits inside the fastest period");
         }
 
         [Test]

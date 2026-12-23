@@ -19,7 +19,7 @@ namespace TenTides.EditorTools.Shots
     /// - Găng, bốt: chi tiết gốc nhân màu chiến thuật; da người bớt bóng.
     /// Không tải gì ngoài; mọi ảnh ≤ 1024². Không có TS tương ứng (Unity thuần).
     /// </summary>
-    public static class SoldierLookBake
+    public static partial class SoldierLookBake
     {
         private const string GlbPath = "Assets/Models/Soldier/soldier.glb";
         private const string TexDir = "Assets/Textures/Soldier";
@@ -151,12 +151,12 @@ namespace TenTides.EditorTools.Shots
             Texture2D bootsN = Load(img["BootsAnkle-norm"]);
 
             var log = new StringBuilder();
-            WritePng(TexDir + "/suit_blue_albedo.png", SuitAlbedo(suitD, Blue, 11f), Size);
-            WritePng(TexDir + "/suit_red_albedo.png", SuitAlbedo(suitD, Red, 11f), Size);
+            WritePng(TexDir + "/suit_blue_albedo.png", WearSuit(SuitAlbedo(suitD, Blue, 11f)), Size);
+            WritePng(TexDir + "/suit_red_albedo.png", WearSuit(SuitAlbedo(suitD, Red, 11f)), Size);
             WritePng(TexDir + "/suit_normal.png", SuitNormal(suitN), Size);
             foreach ((string key, Palette palette) in OutfitPalettes)
             {
-                WritePng($"{TexDir}/suit_{key}_albedo.png", SuitAlbedo(suitD, palette, 11f), Size);
+                WritePng($"{TexDir}/suit_{key}_albedo.png", WearSuit(SuitAlbedo(suitD, palette, 11f)), Size);
             }
             // Tay góc 1 (soldier_arms.glb): UV ống tay rải từng mặt khắp atlas, camo mảng to thành ô chắp vá →
             // camo mảng nhỏ (64 ô, ~4 cm trên ống tay) đều về thống kê nên các mặt liền nhau trông liền mạch.
@@ -211,11 +211,11 @@ namespace TenTides.EditorTools.Shots
             Material gloves = LitInto(MatDir + "/Human_toigo_gloves_short.mat", lit, "gloves_albedo", "gloves_normal", null, 0.22f, 1f);
             LitInto(MatDir + "/Human_toigo_ankle_boots_male.mat", lit, "boots_albedo", "boots_normal", null, 0.28f, 1f);
 
-            // Da người: glTF roughness 0,5 trông như sáp → 0,66.
+            // Da người: glTF roughness 0,5 trông như sáp → SkinRoughness (0,6: smoothness 0,4).
             var skin = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/Human_body.mat");
             if (skin != null && skin.HasProperty("roughnessFactor"))
             {
-                skin.SetFloat("roughnessFactor", 0.66f);
+                skin.SetFloat("roughnessFactor", SkinRoughness);
                 EditorUtility.SetDirty(skin);
             }
 
@@ -235,6 +235,8 @@ namespace TenTides.EditorTools.Shots
             Color gb = MeanColor(TexDir + "/gear_blue_albedo.png"), gr = MeanColor(TexDir + "/gear_red_albedo.png");
             log.AppendLine($"gear mean blue={gb} red={gr} dE76={DeltaE(gb, gr):F1}");
             Debug.Log("[SoldierLookBake] done\n" + log);
+            try { BakeSkin(); }
+            catch (Exception e) { Debug.LogWarning("[SoldierLookBake] BakeSkin lỗi, giữ da cũ: " + e); }
         }
 
         // ------------------------------------------------------------------ glb
@@ -475,7 +477,9 @@ namespace TenTides.EditorTools.Shots
             return (y / ts) * GearTile.Grid + x / ts;
         }
 
-        private static Color GearBase(Palette p, int tile, float lu, float lv, int x, int y)
+        private static Color GearBase(Palette p, int tile, float lu, float lv, int x, int y) => Worn(GearBaseRaw(p, tile, lu, lv, x, y), tile, lu, lv, x, y);
+
+        private static Color GearBaseRaw(Palette p, int tile, float lu, float lv, int x, int y)
         {
             float n = Fbm(lu, lv, 8, 1234 + tile) - 0.5f;
             switch (tile)

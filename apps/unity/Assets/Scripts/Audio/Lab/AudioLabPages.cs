@@ -70,11 +70,11 @@ namespace TenTides.Audio.Lab
         };
 
         private static readonly string[] StepKindNames = { "Đi bộ", "Chạy", "Nước rút", "Ngồi xổm", "Trườn", "Đáp đất" };
-        private static readonly string[] StepSurfaceNames = { "Cỏ", "Đất", "Cát", "Bê tông", "Gỗ", "Kim loại", "Nước", "Tuyết" };
+        private static readonly string[] StepSurfaceNames = { "Cỏ", "Đất", "Cát", "Bê tông", "Gỗ", "Kim loại", "Nước", "Tuyết", "Bùn" };
         private static readonly string[] StepRelationNames = { "Của mình", "Đồng đội", "Địch" };
         private static readonly string[] StreakTiers = { "Bậc 1", "Bậc 2", "Bậc 3", "Bậc 4", "Bậc 5" };
         private static readonly string[] CrumbleKinds = { "Tường / vách vỡ", "Cả nhà sập" };
-        private static readonly string[] CrumbleSurfaces = { "Bê tông", "Đất", "Kim loại", "Gỗ", "Nước" };
+        private static readonly string[] CrumbleSurfaces = { "Bê tông", "Đất", "Kim loại", "Gỗ", "Nước", "Cát", "Bùn" };
         private static readonly string[] NoAxis = { "-" };
         private static string[] _reloadItems;
         private static string[] _wreckVariants;
@@ -172,10 +172,10 @@ namespace TenTides.Audio.Lab
         }
 
         public static FootstepKind StepKindOf(int index) => (FootstepKind)Mathf.Clamp(index, 0, 5);
-        public static FootstepSurface StepSurfaceOf(int index) => (FootstepSurface)Mathf.Clamp(index, 0, 7);
+        public static FootstepSurface StepSurfaceOf(int index) => (FootstepSurface)Mathf.Clamp(index, 0, 8);
         public static FootstepRelation StepRelationOf(int index) => (FootstepRelation)Mathf.Clamp(index, 0, 2);
 
-        /// <summary>Chất liệu nhà sập theo trục 1 trang Crumble (cùng thứ tự CrumbleSurfaces): Bê tông, Đất, Kim loại, Gỗ, Nước.</summary>
-        public static DetailSurface CrumbleSurfaceOf(int index) => (DetailSurface)Mathf.Clamp(index, 0, 4);
+        /// <summary>Chất liệu nhà sập theo trục 1 trang Crumble (cùng thứ tự CrumbleSurfaces): Bê tông, Đất, Kim loại, Gỗ, Nước, Cát, Bùn.</summary>
+        public static DetailSurface CrumbleSurfaceOf(int index) => (DetailSurface)Mathf.Clamp(index, 0, 6);
     }
 }

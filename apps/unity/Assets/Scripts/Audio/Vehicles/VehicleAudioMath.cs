@@ -32,6 +32,33 @@ namespace TenTides.Audio
         }
     }
 
+    /// <summary>W23: rung sàn khi phương tiện lướt qua gần — phần thêm (0–0,5) vào mức tầng trầm của máy.</summary>
+    public static class VehicleAudioMath
+    {
+        public const float PassByNear = 8f;
+        public const float PassByFar = 40f;
+        public const float PassByMax = 0.5f;
+
+        /// <summary>Tải máy 0–1 do dốc: `forwardY` = thành phần đứng của hướng mũi xe (sin góc ngóc). Chỉ tính khi đang chạy (> 0,5 m/s) và dốc lên > ~3°.</summary>
+        public static float GradeLoad(float forwardY, float speedAbs)
+        {
+            if (speedAbs < 0.5f) return 0f;
+            return Mathf.Clamp01((forwardY - 0.05f) * 4f);
+        }
+
+        /// <summary>
+        /// Gần (≤ 8 m) và nhanh thì +0,5 tầng trầm, tắt dần tới 40 m; đứng yên vẫn còn 40 % (máy nổ gần luôn "rung").
+        /// `weight` 1 cho xe nặng (xe tăng), nhỏ hơn cho xe nhẹ.
+        /// </summary>
+        public static float PassByBass(float distance, float speed, float topSpeed, float weight = 1f)
+        {
+            float t = Mathf.Clamp01((distance - PassByNear) / (PassByFar - PassByNear));
+            float close = 1f - t * t * (3f - 2f * t);
+            float speedK = Mathf.Clamp01(speed / Mathf.Max(1f, topSpeed));
+            return PassByMax * Mathf.Clamp01(weight) * close * (0.4f + 0.6f * speedK);
+        }
+    }
+
     /// <summary>Vận tốc làm mượt suy từ vị trí từng khung (nguồn không có vận tốc sẵn).</summary>
     public sealed class MotionTracker
     {

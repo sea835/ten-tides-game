@@ -213,6 +213,29 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void FillKillfeed_MarksTeamkillWhenKillerAndVictimShareATeam()
+        {
+            var s = new IslandState();
+            s.players["a"] = new PlayerState { name = "A", team = "red" };
+            s.players["b"] = new PlayerState { name = "B", team = "red" };
+            s.players["c"] = new PlayerState { name = "C", team = "blue" };
+            s.players["u"] = new PlayerState { name = "U" }; // chưa vào đội (đội rỗng)
+            s.feed.items.Add(new KillState { n = 1, killer = "a", victim = "b", weapon = "m416" }); // cùng đội
+            s.feed.items.Add(new KillState { n = 2, killer = "a", victim = "c", weapon = "m416" }); // khác đội
+            s.feed.items.Add(new KillState { n = 3, killer = "a", victim = "a", weapon = "frag" }); // tự sát
+            s.feed.items.Add(new KillState { n = 4, killer = "u", victim = "u", weapon = "m416" }); // đội rỗng
+            var m = new HudModel();
+            uint last = 0;
+
+            HudBinder.FillKillfeed(m, s, "", ref last, null, out _);
+
+            Assert.IsTrue(m.Killfeed[0].IsTeamkill);
+            Assert.IsFalse(m.Killfeed[1].IsTeamkill);
+            Assert.IsFalse(m.Killfeed[2].IsTeamkill, "tự sát không phải bắn nhầm");
+            Assert.IsFalse(m.Killfeed[3].IsTeamkill);
+        }
+
+        [Test]
         public void FillKillfeed_ClearsWhenNewMatchResetsSequence()
         {
             var s = new IslandState();

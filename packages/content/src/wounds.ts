@@ -79,9 +79,20 @@ export function hitZone(p: V3, b: BodyPose, head: boolean): HitZone {
   return "leg";
 }
 
+/** Súng bắn tỉa: tay, chân luôn mất chừng này máu (trong tầm hiệu quả), bất kể sát thương thân. */
+export const SNIPER_LIMB = 90;
+
+/**
+ * Sức phá tường, vỏ xe, cây của một viên: súng thường lấy `damage`; bắn tỉa giữ mức phá cũ (trước khi tăng sát thương
+ * người), nên một phát bắn tỉa không phá nhà, xe dễ hơn trước.
+ */
+export const SNIPER_BREAK: Readonly<Record<string, number>> = { kar98k: 79, awm: 105 };
+export const breakDamage = (def: Pick<WeaponDef, "id" | "damage">): number => SNIPER_BREAK[def.id] ?? def.damage;
+
 /** Hệ số sát thương của bộ phận `zone` với súng `def`. */
-export function zoneMult(def: Pick<WeaponDef, "ammo" | "pellets" | "headshot">, zone: HitZone): number {
+export function zoneMult(def: Pick<WeaponDef, "ammo" | "pellets" | "headshot" | "class" | "damage">, zone: HitZone): number {
   if (zone === "head") return def.headshot;
+  if (def.class === "sniper" && (zone === "arm" || zone === "leg")) return SNIPER_LIMB / def.damage;
   const m = ZONE_MULT[caliberOf(def)][zone];
   return zone === "neck" ? Math.min(def.headshot, m) : m;
 }

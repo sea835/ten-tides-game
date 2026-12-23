@@ -17,6 +17,8 @@ namespace TenTides.Weapons
         Metal = 2,
         Dirt = 3,
         Water = 4,
+        Sand = 5,
+        Mud = 6,
     }
 
     /// <summary>
@@ -289,8 +291,9 @@ namespace TenTides.Weapons
             {
                 case DecalKind.BulletWood: return WeaponImpactSurface.Wood;
                 case DecalKind.BulletMetal: return WeaponImpactSurface.Metal;
-                case DecalKind.BulletDirt:
-                case DecalKind.BulletSand: return WeaponImpactSurface.Dirt;
+                case DecalKind.BulletSand: return WeaponImpactSurface.Sand;
+                case DecalKind.BulletMud: return WeaponImpactSurface.Mud;
+                case DecalKind.BulletDirt: return WeaponImpactSurface.Dirt;
                 default: return WeaponImpactSurface.Concrete;
             }
         }
@@ -301,6 +304,10 @@ namespace TenTides.Weapons
             {
                 return WeaponImpactSurface.Water;
             }
+            if (string.Equals(boxMat, "sandbag", StringComparison.OrdinalIgnoreCase))
+            {
+                return WeaponImpactSurface.Dirt;
+            }
             return SurfaceForDecal(WeaponController.BulletDecalForMat(boxMat));
         }
 
@@ -310,6 +317,8 @@ namespace TenTides.Weapons
             {
                 case WeaponImpactSurface.Wood: return "impact_wood";
                 case WeaponImpactSurface.Metal: return "impact_metal";
+                case WeaponImpactSurface.Sand: return "impact_sand";
+                case WeaponImpactSurface.Mud: return "impact_mud";
                 case WeaponImpactSurface.Dirt: return "impact_dirt";
                 case WeaponImpactSurface.Water: return "impact_water";
                 default: return "impact_concrete";
@@ -461,6 +470,14 @@ namespace TenTides.Weapons
                 case WeaponImpactSurface.Dirt:
                     EmitDustCloud(point, normal, 5 * scale, new Color(0.52f, 0.42f, 0.30f, 0.56f), 0.28f, 0.58f, 0.65f, 1.25f, 1.0f, 3.2f);
                     EmitMeshBurst(_debrisPs, point, normal, 7 * scale, 2.2f, 5.5f, 0.035f, 0.085f, 0.50f, 1.05f, new Color(0.32f, 0.25f, 0.18f, 1f));
+                    break;
+
+                case WeaponImpactSurface.Sand:
+                    EmitSandImpact(point, normal, scale);
+                    break;
+
+                case WeaponImpactSurface.Mud:
+                    EmitMudImpact(point, normal, scale);
                     break;
 
                 case WeaponImpactSurface.Water:

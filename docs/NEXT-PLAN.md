@@ -298,6 +298,50 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 
 ## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
 
+### E-000. Đợt W23 (23/12, chưa commit — chờ chủ dự án "commit đi"; KHÔNG push)
+Chủ dự án giao 4 bug + 9 tính năng; coder (sonnet/agy Gemini) KHÔNG tự test, tester riêng (sonnet) chạy cổng + chụp ảnh. Gộp trong
+worktree tích hợp `~/tt-wt/integ` rồi mới vào cây chính. Patch dự phòng `~/tt-work/w23/patches/`, spec `~/tt-work/w23/*.md`.
+- **mounts**: súng máy xe/trực thăng/ụ súng có giật 0,3–0,6°/phát, quá nhiệt ~5,5 s rồi kẹt 3 s, tiếng riêng "hmg" (Core `MountGun.cs`,
+  `MountGunFeel`, `AudioEngine.Mounts`, `CameraDirector.Mounts`, `HudView.MountHeat`). Server: HMG sát thương 36, tầm 100, toả 0,02,
+  `HMG_HEAT` + `VehicleState.heat/jam/heat2/jam2`; client theo nhiệt server (`MountGunState.SyncServer`, bỏ toả đôi khi có số server).
+- **vaudio**: động cơ 3 lớp idle/mid/rev theo một tần số nổ ảo, nổ pô, về số, rít xích, sóng thuyền, đường jeep, trầm khi lướt qua, lọc cabin.
+- **water**: thoát nước khi kẹt (leo lên sau 0,25 s hoặc Space, mép ≤ 1,4 m), lội chậm (gối 85 %, eo 65 %), lính hạ thấp khi bơi, xe tăng/jeep
+  đặt cao theo `VehicleFit` (không nổi). Nguyên nhân kẹt gốc của chủ dự án CHƯA tái hiện trong trận thật.
+- **hitfx/wire**: banner hạ gục, loé trắng + ù tai + tim đập khi trúng đầu (server gửi cờ `head`), tiếng trúng theo loại (đầu/giáp/đồng đội/dao),
+  máu phụ `SpawnBloodFeel`, killfeed `[TK]` đỏ, XP "−50 Bắn nhầm đồng đội".
+- **srv**: bắn tỉa Kar98k 140 (đầu 300), AWM 160 (đầu 360), tay chân 90; bắn trúng đồng đội BẬT (hitscan, dao, mìn, xe), phạt teamkill −50 XP.
+  Bot `botSenses.ts`: nghe tiếng súng (ước lượng có sai số), giật mình → nấp → ló bắn trả 2 loạt, tầm nhìn 120°, cỏ cao che, phản xạ
+  0,25–0,6 s, đổi chỗ sau 3 loạt, kiểm vị trí cuối, không bắn khi đồng đội trong đường đạn.
+- **surf**: bùn đọng trong hõm (splat), vân cát gợn + bùn (đất vẫn mờ), tiếng bước bùn, đạn vào cát/bùn, decal bùn, dấu chân (96, 20 s, ≤ 30 m).
+- **mud**: bùn chạy −18 %/đi −12 %, cát −8 %/−5 %, gia tốc ×0,8 và nhảy ×0,9 trên bùn, nhún đầu nặng hơn; trên hộp/nhà không chậm.
+- **wfp**: tỉa bỏ giật hất trời và bỏ nín thở (Shift), thêm kéo khoá nòng (`BoltCycle`, `WeaponController.Bolt`, `WeaponViewModel.Bolt`),
+  tư thế cầm súng theo loại + FOV viewmodel (`GunHold`), đo lại ray gắn ống ngắm (`GunSpecs.Rails`, dp28 ray trước băng đạn).
+- **veg**: tán ô-liu (bỏ neon), lá nhỏ hơn (`_LeafTiles` 3), 250 thẻ tán (`MapVegetation.Canopy`), cắt thẻ nhìn cạnh, gió dùng chung, AO tán,
+  rễ/cành/lá mục dưới gốc (`MapVegetation.Litter`), cỏ khóm 3 loài có mảng trơ. Ảnh `~/tt-work/w23/shots/veg/{before,after4}`.
+- **bldg**: phong hoá nhà trong shader (`TT_ApplyBuildingWeathering`: bẩn chân tường theo `_TT_GroundHeight`, vệt nước, mảng 3–8 m, rêu mặt bắc,
+  mái); 8 vật liệu tường sang PuddleLit + profile; `WetSurfaces` nhận PuddleLit. Bê tông/vữa rõ; đá Normandy, gạch, gỗ còn yếu.
+- **chars**: chuyển động thứ cấp (`SecondaryMotion`: thở theo từng lính + mệt sau chạy, xoắn hông-vai, khựng khi dừng, nén gối, súng trễ,
+  đổi chân trụ, đầu giữ thẳng, liếc về tiếng súng, giật trúng đạn ×1,45, khuỵu khi trúng chân); bake AO/bùn quần/da hồng má-mũi-tay
+  (`SoldierLookBake.Wear`), đế bốt thu nhỏ. 100 lính 0,73 ms, 0 B.
+- **music (W23b)**: nhạc nền trận port từ web `Soundscape.Music.war()` — 12 WAV tổng hợp thủ tục (`recipes.music.mjs`), `MusicPlan`
+  (Core) + `AudioEngine.Music` (PRNG riêng, không làm lệch `_rng` của engine), stinger thắng/thua, phím N. Chưa nghe bằng tai.
+- Công cụ ảnh: `VegShots`, `BldgShots`, `WfpShots` (Editor/Shots/Feel), `CharShots` (Editor/Shots/Soldier).
+
+**Việc tiếp (ưu tiên)**
+1. Trận thật cùng chủ dự án: kẹt nước, xe nổi, HMG, bot, kéo khoá nòng, cảm giác trúng/hạ, bùn/cát, bắn nhầm đồng đội.
+2. Tán: vài lớp lá dẹt nằm ngang lòi dưới đáy tán (backlit); que cành dựng đứng ở gốc.
+3. Nhà: đá/gạch/gỗ phong hoá còn yếu — cần chỉnh shader (vân rối che hiệu ứng), sờn mép cần UV/pháp tuyến hộp.
+4. Lính: da mặt lốm đốm do texture MakeHuman gốc; tay trái cứng khi chạy cầm súng; tấm trắng dưới súng ở tư thế chạy (mesh súng);
+   súng trên lính trắng bệch trong ảnh CharShots; gọi `SoldierAnimator.NotifyHeardShot` từ `RemotePlayers` (liếc khi nghe súng không trúng).
+5. Bị thương chân → khập khiễng; tiếng "lép nhép" bùn khi có sample.
+6. `RealMapRiverCross` cho stalingrad/normandy/island (đang skip vì không có nước sâu).
+7. Trận thật bản build integ (Alamein, cổng 2977, 125 s): 0 exception, ~270 fps M5 Pro 720p medium; hitch 1,4 s/1,0 s lúc nạp, 0,55 s ở 76 s.
+   Một bức tường dài ở sân bay trông xám đen phẳng (ảnh `~/tt-work/w23/live/shot_25s.png`) — chưa rõ do bóng hay do PuddleLit/phong hoá ở
+   đường vật liệu bản build (bản build không nạp .mat qua AssetDatabase). Nhà vữa không vân + cảnh báo "Missing vertex input" có từ trước đợt.
+8. Hiệu năng 99 bot (23/12): Frontier 214 fps, Stalingrad bão 143, Điện Biên mưa 91 (trước W23: 66). Điện Biên nghẽn GPU ~10 ms,
+   3452 draw, 14 triệu tam giác — việc riêng: tìm nguồn tam giác (cỏ? cây? bao cát?) bằng frame debugger; KHÔNG giảm hoạt ảnh/LOD lính.
+9. Bài học quy trình: `mkwt.sh` từ base không phải cây chính sẽ chép đè LFS (WAV/PNG) bằng bản cây chính → chép lại từ integ + `git add -u`.
+
 ### E-00. Mới nhất 19/12 (chủ dự án giao chạy tự động: làm tiếp kế hoạch, commit việc đã kiểm + gộp vào `feat/unity` cục bộ, KHÔNG push; caffeinate bật)
 Đã commit trên `test/code-with-openCode` và gộp vào `feat/unity` (`c495f47`, `7f4f644`; `feat/unity` trước đó chỉ có squash `bde10f2` = cây `65891be` đã có sẵn):
 - `9b8915b` cỏ nướng sau khi TerrainTexturer áp splat (`TerrainTexturer.Applied`), giữ khóm theo mảng nhiễu 2,5 m, đảo dither vòng xa.

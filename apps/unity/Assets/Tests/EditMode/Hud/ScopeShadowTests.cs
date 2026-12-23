@@ -70,94 +70,31 @@ namespace TenTides.Tests.EditMode.Hud
             Assert.AreEqual(Vector2.zero, ScopeMath.ShadowRingShift(Vector2.zero, 7, 14));
         }
 
-        // ---------------------------------------------------------------- hơi thở
+        // ---------------------------------------------------------------- hơi thở (đã bỏ 2026-12-23)
 
         [Test]
-        public void Breath_Hold_SteadiesRing_AndDrainsInFourSeconds()
+        public void Breath_Removed_HoldingTheKeyNeverSteadiesOrExhausts_RingAndShadowAreUntouched()
         {
             var b = new ScopeBreath();
-            for (int i = 0; i < 60; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Holding);
-            Assert.Less(b.SwayK, 0.3f, "sau 1 s nín thở lắc gần như hết");
-            Assert.AreEqual(0.75f, b.Level, 0.02f);
-
-            Vector2 free = new Vector2(10f, 6f);
-            Vector2 held = ScopeMath.RingOffset(free, b, 1080f);
-            Assert.Less(held.magnitude, free.magnitude * 0.4f, "ống đứng yên hơn khi nín thở");
-
-            for (int i = 0; i < 60 * 3 + 30; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Exhausted, "hết 4 s thì cạn hơi");
+            for (int i = 0; i < 60 * 8; i++) b.Step(1f / 60f, true, true);
             Assert.IsFalse(b.Holding);
-        }
+            Assert.IsFalse(b.Exhausted);
+            Assert.AreEqual(1f, b.SwayK, 1e-6f);
+            Assert.AreEqual(1f, b.Level, 1e-6f);
 
-        [Test]
-        public void Breath_Exhausted_ShakesHarder_AndDriftsShadow()
-        {
-            var b = new ScopeBreath();
-            for (int i = 0; i < 60 * 5; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Exhausted);
-            for (int i = 0; i < 8; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Exhausted, "chưa hồi đủ 40%");
-            Assert.Greater(b.SwayK, 1.2f, "cạn hơi thì lắc mạnh hơn bình thường");
-            Assert.Greater(b.ExhaustAmount, 0.2f);
-
-            Vector2 ring = ScopeMath.RingOffset(Vector2.zero, b, 1080f);
-            Assert.Greater(ring.magnitude, 1f, "cạn hơi: vành kính lắc dù thị sai bằng 0");
-            Vector2 drift = ScopeMath.ShadowDrift(b, Radius);
-            Assert.Greater(drift.magnitude, 1f, "cạn hơi: bóng mép trôi lệch");
-        }
-
-        [Test]
-        public void Breath_Normal_NoDrift_RingUntouched()
-        {
-            var b = new ScopeBreath();
-            for (int i = 0; i < 120; i++) b.Step(1f / 60f, true, false);
-            Assert.AreEqual(1f, b.SwayK, 1e-3f);
-            Assert.AreEqual(Vector2.zero, ScopeMath.ShadowDrift(b, Radius));
             Vector2 p = new Vector2(7f, -3f);
-            Assert.AreEqual(p.x, ScopeMath.RingOffset(p, b, 1080f).x, 1e-4f);
-            Assert.AreEqual(p.y, ScopeMath.RingOffset(p, b, 1080f).y, 1e-4f);
+            Assert.AreEqual(p, ScopeMath.RingOffset(p, b, 1080f), "vành kính chỉ còn thị sai");
+            Assert.AreEqual(Vector2.zero, ScopeMath.ShadowDrift(b, Radius), "bóng mép không trôi theo hơi thở");
         }
 
         [Test]
-        public void Breath_ExhaustedIgnoresKey_UntilRecoveredTo40Percent()
+        public void ScopeState_StepBreath_IgnoresTheKey()
         {
-            var b = new ScopeBreath();
-            for (int i = 0; i < 60 * 5; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Exhausted);
-            // Vẫn giữ phím: không nín thở được cho tới khi hồi đủ 40% (0,4 · 3 s = 1,2 s kể từ lúc cạn; đã qua 1,0 s).
-            for (int i = 0; i < 8; i++) b.Step(1f / 60f, true, true);
-            Assert.IsTrue(b.Exhausted);
-            Assert.IsFalse(b.Holding);
-            for (int i = 0; i < 60; i++) b.Step(1f / 60f, true, true);
-            Assert.IsFalse(b.Exhausted, "hồi qua 40% thì mở lại");
-        }
-
-        [Test]
-        public void Breath_NotScoped_DoesNotDrain_AndRecovers()
-        {
-            var b = new ScopeBreath();
-            for (int i = 0; i < 60; i++) b.Step(1f / 60f, true, true);
-            float after = b.Level;
-            Assert.Less(after, 1f);
-            for (int i = 0; i < 60 * 3; i++) b.Step(1f / 60f, false, true);
-            Assert.AreEqual(1f, b.Level, 1e-3f);
-            Assert.IsFalse(b.Holding);
-            Assert.AreEqual(1f, b.SwayK, 1e-3f);
-        }
-
-        [Test]
-        public void ScopeState_StepBreath_RequiresActiveScopeAndAds()
-        {
-            var s = new ScopeState { Active = true, AdsT = 0.5f };
-            s.StepBreath(0.5f, true);
-            Assert.AreEqual(1f, s.Breath.Level, 1e-4f, "chưa đưa súng lên (AdsT ≤ 0,6) thì chưa nín thở");
-            s.AdsT = 1f;
-            s.StepBreath(0.5f, true);
-            Assert.Less(s.Breath.Level, 1f);
-            s.Active = false;
+            var s = new ScopeState { Active = true, AdsT = 1f };
             s.StepBreath(0.5f, true);
             Assert.IsFalse(s.Breath.Holding);
+            Assert.AreEqual(1f, s.Breath.SwayK);
+            Assert.AreEqual(0f, s.Breath.HeldAmount);
         }
 
         // ---------------------------------------------------------------- phần tử ống
@@ -180,15 +117,13 @@ namespace TenTides.Tests.EditMode.Hud
         }
 
         [Test]
-        public void ScopeElement_ExhaustedBreath_ShiftsShadowWithoutParallax()
+        public void ScopeElement_HoldingTheKeyLongNeverShiftsTheShadow()
         {
             var el = new ScopeElement();
             var s = new ScopeState { Active = true, AdsT = 1f, Zoom = 4f, Reticle = ScopeReticleKind.Cross, CameraFovDeg = 18f };
-            for (int i = 0; i < 60 * 5; i++) s.StepBreath(1f / 60f, true);
-            for (int i = 0; i < 8; i++) s.StepBreath(1f / 60f, true);
-            Assert.IsTrue(s.Breath.Exhausted);
+            for (int i = 0; i < 60 * 8; i++) s.StepBreath(1f / 60f, true);
             el.Apply(s, true, Vector2.zero, 1920f, 1080f);
-            Assert.Greater(el.ShadowOffsetPx.magnitude, 5f);
+            Assert.AreEqual(Vector2.zero, el.ShadowOffsetPx, "không còn cạn hơi làm bóng mép lệch");
         }
     }
 }

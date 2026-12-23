@@ -24,6 +24,7 @@ namespace TenTides.Audio.Footsteps
                 case FootstepSurface.Metal: return "step_metal";
                 case FootstepSurface.Water: return "step_water";
                 case FootstepSurface.Snow: return "step_snow";
+                case FootstepSurface.Mud: return "step_mud";
                 default: return "step_dirt";
             }
         }
@@ -49,6 +50,8 @@ namespace TenTides.Audio.Footsteps
                     return FootstepSurface.Wood;
                 case "sandbag":
                     return FootstepSurface.Sand;
+                case "mud":
+                    return FootstepSurface.Mud;
                 default:
                     // concrete, plaster, brick, stone, road, roof, concrete_top, stone_top, và vật liệu lạ.
                     return FootstepSurface.Concrete;
@@ -72,10 +75,10 @@ namespace TenTides.Audio.Footsteps
                     return channel == 0 ? FootstepSurface.Sand : channel == 2 ? FootstepSurface.Concrete : FootstepSurface.Dirt;
                 case "mud":
                     // [terrain_sand, terrain_burned, terrain_rock, terrain_mud]
-                    return channel == 0 ? FootstepSurface.Sand : channel == 2 ? FootstepSurface.Concrete : FootstepSurface.Dirt;
+                    return channel == 0 ? FootstepSurface.Sand : channel == 2 ? FootstepSurface.Concrete : channel == 3 ? FootstepSurface.Mud : FootstepSurface.Dirt;
                 case "jungle":
                     // [terrain_sand, terrain_leaf_litter, terrain_rock, terrain_mud_rocks]
-                    return channel == 0 ? FootstepSurface.Sand : channel == 1 ? FootstepSurface.Grass : channel == 2 ? FootstepSurface.Concrete : FootstepSurface.Dirt;
+                    return channel == 0 ? FootstepSurface.Sand : channel == 1 ? FootstepSurface.Grass : channel == 2 ? FootstepSurface.Concrete : FootstepSurface.Mud;
                 default:
                     // temperate và mặc định: [terrain_sand, terrain_meadow|grass, terrain_rock, terrain_forest_floor|path]
                     return channel == 0 ? FootstepSurface.Sand : channel == 1 ? FootstepSurface.Grass : channel == 2 ? FootstepSurface.Concrete : FootstepSurface.Dirt;
@@ -118,7 +121,7 @@ namespace TenTides.Audio.Footsteps
             {
                 case "snow": return FootstepSurface.Snow;
                 case "desert": return FootstepSurface.Sand;
-                case "mud": return FootstepSurface.Dirt;
+                case "mud": return FootstepSurface.Mud;
                 default: return FootstepSurface.Grass;
             }
         }
@@ -140,6 +143,10 @@ namespace TenTides.Audio.Footsteps
         /// Đứng trong nước nông: chân thấp hơn mặt nước (cộng 5 cm như web: <c>y &lt; WATER_LEVEL + 0.05</c>). Đang bơi thì không có bước.
         /// TS: apps/client/src/game/battle/surface.ts dòng 26.
         /// </summary>
+        /// <summary>Độ lầy khi đi (MoveInput.GroundDrag): bùn 1, cát 0,45, còn lại 0.</summary>
+        public static float DragOf(FootstepSurface surface) =>
+            surface == FootstepSurface.Mud ? 1f : surface == FootstepSurface.Sand ? 0.45f : 0f;
+
         public static bool IsWading(float feetY, float seaLevel) => feetY < seaLevel + 0.05f;
 
         /// <summary>Tên bề mặt để hiển thị/log.</summary>

@@ -165,6 +165,8 @@ namespace TenTides.UI
         public float Angle;
         public float Amount;
         public float Age;
+        /// <summary>Cờ trúng đầu từ server (null = chưa biết, đoán theo sát thương).</summary>
+        public bool? Head;
     }
 
     /// <summary>
@@ -191,22 +193,23 @@ namespace TenTides.UI
 
         /// <summary>
         /// Góc xoay của mũi tên trên màn hình (độ, chiều kim đồng hồ dương, 0 = thẳng phía trước).
-        /// <paramref name="lookYawRad"/> là look.yaw của web (HudModel.CompassYawRad).
+        /// <paramref name="lookYawRad"/> là HudModel.CompassYawRad = −yaw Unity: 0 nhìn về +z web, nên hướng nhìn có góc đúng bằng nó
+        /// (khác look.yaw của web, 0 nhìn về −z, nên web cộng π).
         /// </summary>
         public static float ScreenRotationDeg(float angleRad, float lookYawRad)
         {
-            float rel = angleRad - (lookYawRad + Mathf.PI);
+            float rel = angleRad - lookYawRad;
             return -rel * Mathf.Rad2Deg;
         }
 
-        public void Add(float angleRad, float amount)
+        public void Add(float angleRad, float amount, bool? head = null)
         {
             if (_marks.Count >= MaxMarks)
             {
                 _marks.RemoveAt(0);
             }
 
-            _marks.Add(new HurtMark { Angle = angleRad, Amount = amount, Age = 0f });
+            _marks.Add(new HurtMark { Angle = angleRad, Amount = amount, Age = 0f, Head = head });
         }
 
         public void Tick(float dt)

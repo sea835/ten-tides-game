@@ -76,6 +76,24 @@ namespace TenTides.Core.Fire
         }
 
         /// <summary>
+        /// Chỉ Unity gọi (sau <see cref="UpdateFrame"/>): súng lên đạn chậm (xem <see cref="FireConst.SlowGunIntervalMs"/>) thì sau
+        /// <see cref="FireConst.SlowGunSettleDelayMs"/> kéo tâm ngắm về chỗ cũ nhanh, không đợi 1,3 × chu kỳ như UpdateFrame.
+        /// Không đụng súng thường (trả ngay). Cùng quy ước dấu với nhánh "loạt bắn kết thúc" của UpdateFrame.
+        /// </summary>
+        public static void SettleSlowGun(RecoilState r, LookState look, double dt, double now, double lastShot, double rpm, Func<double, double> clampPitch)
+        {
+            if (rpm <= 0 || FireRules.IntervalMs(rpm) < FireConst.SlowGunIntervalMs) return;
+            if (now - lastShot < FireConst.SlowGunSettleDelayMs) return;
+            double back = 1 - Math.Exp(-dt * FireConst.SlowGunBackRate);
+            double bp = r.Pitch * back;
+            double by = r.Yaw * back;
+            r.Pitch -= bp;
+            r.Yaw -= by;
+            look.Pitch = clampPitch(look.Pitch + bp);
+            look.Yaw -= by;
+        }
+
+        /// <summary>
         /// Giật của một phát vừa bắn (fire() dòng 1056–1073): giật gốc của khẩu × phụ kiện × bipod × ống ngắm, dồn vào
         /// pend (góc nhìn), hất màn hình, lùi báng, cộng độ toả hồi. `rand` là Math.random đúng thứ tự TS: hai số trong
         /// recoilFor, rồi vYaw, rồi vRoll. Gọi TRƯỚC khi tăng Shot (như TS: recoilFor dùng shot cũ).

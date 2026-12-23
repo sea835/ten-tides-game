@@ -82,7 +82,8 @@ namespace TenTides.Weapons
             AudioEngine engine = AudioEngine.Instance;
             if (engine == null) return;
             engine.PlayGunshotLayered(def.Id, null, true, eff != null && eff.Suppressed, def.Class, def.Damage);
-            engine.ScheduleGunAfterShot(AudioEngine.LocalShotFoleyOwner, def.Class, def.Pump, null);
+            if (BoltCycle.Applies(def)) ScheduleBoltAudio(engine, AudioEngine.LocalShotFoleyOwner, def, null); // 4 nhịp khớp tay (WeaponController.Bolt.cs)
+            else engine.ScheduleGunAfterShot(AudioEngine.LocalShotFoleyOwner, def.Class, def.Pump, null);
         }
 
         /// <summary>Hook thay PlayGunshot của người khác: tiếng nổ nhiều lớp tại đầu nòng, bolt / bơm nếu ở gần.</summary>
@@ -94,7 +95,8 @@ namespace TenTides.Weapons
             bool suppressed = m.s != 0;
             string cls = wd != null ? wd.Class : null;
             engine.PlayGunshotLayered(m.w, origin, false, suppressed, cls, wd != null ? wd.Damage : double.NaN);
-            if (wd != null) engine.ScheduleGunAfterShot(OwnerOf(m.id), wd.Class, wd.Pump, origin);
+            if (BoltCycle.Applies(wd)) ScheduleBoltAudio(engine, OwnerOf(m.id), wd, origin);
+            else if (wd != null) engine.ScheduleGunAfterShot(OwnerOf(m.id), wd.Class, wd.Pump, origin);
         }
 
         /// <summary>

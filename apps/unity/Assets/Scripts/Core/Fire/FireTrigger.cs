@@ -102,8 +102,15 @@ namespace TenTides.Core.Fire
             WeaponDef def = f.Def;
             FireStance st = f.Stance;
 
-            // Súng dao, ném, mìn, khí tài: không đi qua nhánh này.
-            if (f.Kind != SlotKind.Gun) return FireAction.NotGun;
+            // Súng dao, ném, mìn, khí tài: không đi qua nhánh này. Bỏ lệnh bấm (web Shooter.tsx 597–601): không thì ném quả
+            // cuối xong server đổi về súng cũ (cùng ô, không nhịp rút súng) và cú bấm rút chốt nổ thành một viên đạn.
+            if (f.Kind != SlotKind.Gun)
+            {
+                inp.Pressed = false;
+                inp.PressedAt = 0;
+                inp.FireAfterReload = false;
+                return FireAction.NotGun;
+            }
 
             // 548–564: đổi súng thì lấy băng thật và đặt lại mốc rút súng; cùng súng thì đồng bộ băng sau 350 ms không bắn.
             if (g.Slot != f.Slot || g.Weapon != f.WeaponId || g.Sight != f.Sight)

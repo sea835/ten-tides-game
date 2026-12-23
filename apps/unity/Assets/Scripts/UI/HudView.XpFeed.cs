@@ -27,6 +27,7 @@ namespace TenTides.UI
         }
 
         private static readonly Color XpGold = new Color(1f, 0.878f, 0.541f, 1f);
+        private static readonly Color XpLoss = new Color(1f, 0.36f, 0.3f, 1f); // bắn nhầm đồng đội: đỏ, không "thưởng"
         /// <summary>Lớp USS của dòng lên quân hàm (khung vát vàng, BattleHud.uss .tt-xp-rankup).</summary>
         public const string XpRankUpClass = "tt-xp-rankup";
         /// <summary>Lớp USS của dòng "+N XP" (khung vát tối nhẹ để đọc được trên tuyết).</summary>
@@ -166,7 +167,10 @@ namespace TenTides.UI
                     r.Badge.SetRank(0);
                     r.Amount.style.display = DisplayStyle.Flex;
                     r.Text.style.fontSize = 13f;
-                    r.Text.style.color = XpGold;
+                    bool loss = line.Amount < 0 || line.Kind == TeamkillKind;
+                    r.Text.style.color = loss ? XpLoss : XpGold;
+                    r.Amount.style.color = loss ? XpLoss : XpGold;
+                    r.Amount.style.display = line.Amount == 0 && loss ? DisplayStyle.None : DisplayStyle.Flex; // server không còn XP để trừ
                     r.Amount.text = XpAmountText(line.Amount);
                     r.Text.text = " · " + XpKindLabel(line.Kind);
                 }
@@ -177,11 +181,17 @@ namespace TenTides.UI
         }
 
         /// <summary>"+100 XP" (dùng lại khoá meta.record.xpEach).</summary>
-        public static string XpAmountText(int amount) => XpText("meta.record.xpEach", "+{0} XP", "+{0} XP", amount);
+        public static string XpAmountText(int amount) => amount < 0
+            ? XpText("wire.xp.lossEach", "−{0} XP", "−{0} XP", -amount)
+            : XpText("meta.record.xpEach", "+{0} XP", "+{0} XP", amount);
+
+        /// <summary>Loại XP server gửi khi trừ điểm vì bắn nhầm đồng đội (amount âm).</summary>
+        public const string TeamkillKind = "teamkill";
 
         /// <summary>Nhãn loại XP theo ngôn ngữ (khoá meta.xp.*); loại lạ thì giữ nguyên chữ server gửi.</summary>
         public static string XpKindLabel(string kind)
         {
+            if (kind == TeamkillKind) return Loc.TryGet("wire.xp.teamkill", out string tk) ? tk : Loc.IsEnglish ? "Friendly fire" : "Bắn nhầm đồng đội";
             if (string.IsNullOrEmpty(kind) || !Xp.IsXpKind(kind)) return kind ?? string.Empty;
             if (Loc.TryGet("meta.xp." + kind.ToLowerInvariant(), out string text)) return text;
             return Enum.TryParse(kind, true, out XpKind k) ? Xp.LabelOf(k) : kind;

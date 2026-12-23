@@ -128,12 +128,17 @@ namespace TenTides.AtmosphereView
                 HasBump = m.HasProperty(BumpScaleId),
                 BumpScale = m.HasProperty(BumpScaleId) ? m.GetFloat(BumpScaleId) : 1f,
             };
-            // Vũng: chỉ thay shader URP Lit đục (PuddleLit dùng nguyên thuộc tính/CBUFFER của Lit), giữ hàng vẽ.
-            if (PuddleShader != null && m.shader != null && m.shader.name == ShaderLibrary.LitName && PuddleSurfaces.Accepts(m.name))
+            // Vũng: nhận cả URP Lit đục lẫn vật liệu tường/sàn đã gắn PuddleLit (nhờ MapLoader phong hoá), giữ hàng vẽ và thuộc tính _TT_*.
+            bool isLit = m.shader != null && m.shader.name == ShaderLibrary.LitName;
+            bool isPuddleLit = m.shader != null && m.shader.name == PuddleSurfaces.ShaderName;
+            if (PuddleShader != null && (isLit || isPuddleLit) && PuddleSurfaces.Accepts(m.name))
             {
-                int queue = e.Wet.renderQueue;
-                e.Wet.shader = PuddleShader;
-                e.Wet.renderQueue = queue;
+                if (isLit)
+                {
+                    int queue = e.Wet.renderQueue;
+                    e.Wet.shader = PuddleShader;
+                    e.Wet.renderQueue = queue;
+                }
                 e.Puddles = true;
             }
             _byOriginal[m] = e;

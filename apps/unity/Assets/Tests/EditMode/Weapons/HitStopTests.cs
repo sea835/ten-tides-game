@@ -95,6 +95,33 @@ namespace TenTides.Tests.EditMode.Weapons
         }
 
         [Test]
+        public void HeadKill_WithAnyGun_StopsBrieflyAndSofterThanSniper()
+        {
+            var c = new HitStopClock();
+            c.OnServerHit("kill", false, "ak", T0 - 100, T0, headKill: true);
+            Assert.AreEqual(HitStopClock.HeadKillScale, c.ScaleAt(T0 + 10), 1e-6f);
+            Assert.AreEqual(1f, c.ScaleAt(T0 + HitStopClock.HeadKillMs), 1e-6f);
+            Assert.Greater(HitStopClock.HeadKillScale, HitStopClock.SniperKillScale);
+
+            var body = new HitStopClock();
+            body.OnServerHit("kill", false, "ak", T0 - 100, T0, headKill: false);
+            Assert.AreEqual(1f, body.ScaleAt(T0 + 10), 1e-6f, "a body kill only marks (scale 1)");
+
+            var crew = new HitStopClock();
+            crew.OnServerHit("kill", true, "ak", T0 - 100, T0, headKill: true);
+            Assert.AreEqual(1f, crew.ScaleAt(T0 + 10), 1e-6f, "vehicle blast kills do not freeze");
+
+            Assert.AreEqual(0.15f, AfterAwmKillHead().ScaleAt(T0 + 10), 1e-6f, "a sniper head kill keeps the stronger sniper stop");
+        }
+
+        private static HitStopClock AfterAwmKillHead()
+        {
+            var c = new HitStopClock();
+            c.OnServerHit("kill", false, "awm", T0 - 200, T0, headKill: true);
+            return c;
+        }
+
+        [Test]
         public void ScaledDt_ClampsRawDtThenScales()
         {
             HitStopClock c = AfterAwmKill();

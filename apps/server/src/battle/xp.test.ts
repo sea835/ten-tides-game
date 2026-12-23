@@ -35,6 +35,20 @@ describe("sổ XP", () => {
     ledger.dispose();
   });
 
+  it("penalize trừ XP trận khi bắn nhầm đồng đội, không xuống dưới 0 và không đụng XP gốc", () => {
+    const sent: [string, XpMessage][] = [];
+    const ledger = new XpLedger((id, msg) => sent.push([id, msg]));
+    ledger.active = true;
+    ledger.track("u1", player(), 1000);
+    ledger.award("u1", "kill");
+    ledger.penalize("u1", 40);
+    expect(ledger.pending("u1")).toBe(XP_AWARD.kill - 40);
+    ledger.penalize("u1", 1000);
+    expect(ledger.pending("u1")).toBe(0);
+    expect(sent.at(-1)![1]).toMatchObject({ kind: "teamkill", amount: -(XP_AWARD.kill - 40) });
+    ledger.dispose();
+  });
+
   it("drain dồn XP vào gốc, vào lại phòng giữ XP chờ ghi", () => {
     const ledger = new XpLedger();
     ledger.active = true;

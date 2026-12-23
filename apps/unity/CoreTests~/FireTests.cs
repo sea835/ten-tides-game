@@ -692,7 +692,7 @@ namespace TenTides.Core.Fire.Tests
         }
 
         [Test]
-        public void Scenario_FriendlyFire_AndSelfAndDeadAreSkipped()
+        public void Scenario_FriendlyFireHits_SelfAndDeadAreSkipped()
         {
             WeaponDef def = Weapon("m416");
             var mate = Standing("mate", 0, 10, "red");
@@ -706,7 +706,8 @@ namespace TenTides.Core.Fire.Tests
             };
             var f = ServerHits.Resolve(def, new V3(0, 1.4, 0), new List<V3> { new V3(0, 0, 1) }, hits, OpenStops(1, def), "me", "red", true,
                 id => id == "mate" ? mate : id == "dead" ? dead : null, id => null);
-            Assert.That(f.Dealt.Count, Is.EqualTo(0));
+            // Đồng đội trúng như địch (bắn nhầm); người chết và chính mình thì bỏ.
+            Assert.That(f.Dealt.Count, Is.EqualTo(1));
         }
 
         [Test]
@@ -797,6 +798,23 @@ namespace TenTides.Core.Fire.Tests
             f.Stance.Sprinting = false;
             s.Input.Held = true;
             Assert.That(Step(s, f, 1016, out _), Is.EqualTo(FireAction.Fired));
+        }
+
+        [Test]
+        public void Scenario_GrenadePressDoesNotFireGunAfterServerSwitchesBack()
+        {
+            // Cầm lựu đạn, bấm rút chốt rồi thả: ném quả cuối, server đổi lại primary1 (cùng súng, không nhịp rút) → không được nổ đạn.
+            WeaponDef m416 = Weapon("m416");
+            var s = ReadyState("m416", 30);
+            var gun = Frame("m416", m416, 30);
+            var frag = Frame("", null, 0);
+            frag.Kind = SlotKind.Throwable;
+            frag.Slot = "frag";
+            s.Input.Pressed = true;
+            s.Input.PressedAt = 1000;
+            Assert.That(Step(s, frag, 1000, out _), Is.EqualTo(FireAction.NotGun));
+            Assert.That(s.Input.Pressed, Is.False, "cầm lựu đạn thì lệnh bấm bị bỏ");
+            Assert.That(Step(s, gun, 1100, out _), Is.EqualTo(FireAction.None));
         }
 
         [Test]
