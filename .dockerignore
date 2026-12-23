@@ -4,3 +4,10 @@ dist
 apps/client/dist
 .DS_Store
 *.local
+# Bản Unity, tài sản và tài liệu không cần cho server (giữ package.json của mọi workspace cho pnpm --frozen-lockfile)
+apps/unity
+apps/client/public
+apps/client/src
+assets
+docs
+*.md

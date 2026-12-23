@@ -298,7 +298,19 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 
 ## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
 
-### E-000. Đợt W23 (23/12, chưa commit — chờ chủ dự án "commit đi"; KHÔNG push)
+### E-0000. Bản chơi thử 23/12 (chưa commit — chờ "commit đi" và đồng ý push)
+- `Net/ServerAddress.cs` (+ gọi trong `NetClient.Awake`): địa chỉ server = tham số `-server <url>` > biến môi trường `TENTIDES_SERVER_URL` >
+  dòng đầu `StreamingAssets/server.txt` > `ws://localhost:2567`. server.txt chỉ ghi vào BẢN BUILD, không ghi vào Assets.
+- `Editor/Build/BuildWindows.cs`: build Windows Mono x64 ngay trên Mac (IL2CPP Windows cần máy Windows).
+- Bản build: `~/tt-work/w23/dist/TenTides-{Windows,Mac}.zip`, server.txt = `wss://ten-tides-server.onrender.com`.
+- Server lên Render: `render.yaml` (Docker, Free, Singapore, nhánh feat/unity), Dockerfile node:24-slim, `.dockerignore` bỏ Unity/tài sản/tài liệu.
+  Chủ dự án tạo dịch vụ trên dashboard (không có RENDER_API_KEY).
+- Sửa test chập chờn W23 `squad.test.ts` (bắn nhầm: chỗ sinh ngẫu nhiên có tường chặn đạn, hỏng ~1/3 lần) → đưa lên y 260 như `friendly.test.ts`, 40/40.
+- Lính nghe tiếng súng không trúng mình thì liếc về phía nòng (`RemotePlayers.HandleShot` → `IRemoteSoldierAnimator.NotifyHeardShot`,
+  tầm 60 m, giảm thanh 15 m, `HeardStrength` tuyến tính; test `HeardShotTests`). Mục 4 của E-000 (NotifyHeardShot) xong. Chưa có trong 2 zip.
+- Cổng (sau HeardShot): EditMode 2023/2027 (1 hỏng FxBlack có sẵn, 3 skip), Core 667, pnpm 841/1 skip, chuỗi 1160; smoke Mac 40 bot 0 exception.
+
+### E-000. Đợt W23 (23/12, commit a818c8c, gộp feat/unity b1e0caf, đã push 23/12)
 Chủ dự án giao 4 bug + 9 tính năng; coder (sonnet/agy Gemini) KHÔNG tự test, tester riêng (sonnet) chạy cổng + chụp ảnh. Gộp trong
 worktree tích hợp `~/tt-wt/integ` rồi mới vào cây chính. Patch dự phòng `~/tt-work/w23/patches/`, spec `~/tt-work/w23/*.md`.
 - **mounts**: súng máy xe/trực thăng/ụ súng có giật 0,3–0,6°/phát, quá nhiệt ~5,5 s rồi kẹt 3 s, tiếng riêng "hmg" (Core `MountGun.cs`,

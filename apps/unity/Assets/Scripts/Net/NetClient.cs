@@ -171,6 +171,7 @@ namespace TenTides.Net
         private void Awake()
         {
             UndefinedAwareExtensionHandler.Install();
+            serverUrl = ServerAddress.Resolve(serverUrl);
         }
 
         private async void Start()
