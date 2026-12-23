@@ -12,7 +12,7 @@ namespace TenTides.Map
     /// Cây, cỏ cao và đồ vặt của bản đồ. Ma trận dựng một lần lúc nạp; mỗi khung chỉ gọi Graphics.RenderMeshInstanced
     /// cho các lô còn trong tầm (không cấp phát). Cỏ cao chia ô để cắt theo khoảng cách; thân cây có CapsuleCollider.
     /// </summary>
-    public sealed class MapVegetation : IDisposable
+    public sealed partial class MapVegetation : IDisposable
     {
         /// <summary>Tên shader gió/instancing (Assets/Shaders/Vegetation). Phải có trong bản build (xem báo cáo).</summary>
         public const string ShaderName = "TenTides/Vegetation/Instanced";
@@ -28,11 +28,17 @@ namespace TenTides.Map
         public const float GrassDrawDistance = 90f;
         private const float GrassCell = 24f;
         private const float TreeCell = 150f;
-        private const float CoreLodDistance = 85f;
         private const float CanopyLodDistance = 115f;
         /// <summary>Mật độ cỏ cao theo m² (web Vegetation.tsx: fillPatches(world.tallGrass, 3.4, 16)).</summary>
         private const float GrassPerSquareMetre = 3.4f;
         private const float BoundsMargin = 8f;
+        /// <summary>Gió tán cây rừng/dừa (m) và tốc độ; vỏ dùng cùng tốc độ để thân và tán lắc đồng pha.</summary>
+        public const float TreeCrownWind = 0.30f;
+        public const float TreeCrownSpeed = 1.2f;
+        public const float PalmCrownWind = 0.30f;
+        public const float PalmCrownSpeed = 1.4f;
+        /// <summary>Phần _WindStrength của tán dời theo cả khối như thân (shader _TrunkShare); phần còn lại là cành lay riêng.</summary>
+        public const float TreeTrunkShare = 0.35f;
         private const float TwoPi = Mathf.PI * 2f;
         private const float Deg = Mathf.Rad2Deg;
 
@@ -204,30 +210,34 @@ namespace TenTides.Map
             if (trees.Count == 0) return;
 
             Mesh broadTrunk = VegetationMeshes.BroadTrunk();
-            Mesh canopy = VegetationMeshes.BroadCanopy();
-            Mesh canopyLod = VegetationMeshes.BroadCanopyLod();
-            Mesh canopyCore = VegetationMeshes.BroadCanopyCore();
+            // Tán mới (MapVegetation.Canopy.cs): thẻ lá nhỏ lặp ô atlas, không còn khối lõi đặc; cành chính lộ ra dưới tán.
+            Mesh canopy = TreeCanopyMeshes.Canopy();
+            Mesh canopyLod = TreeCanopyMeshes.CanopyLod();
+            Mesh branches = TreeCanopyMeshes.Branches();
             Mesh palmTrunk = VegetationMeshes.PalmTrunk();
             Mesh palmCrown = VegetationMeshes.PalmCrown();
             c.Loaded.TrackAsset(broadTrunk);
             c.Loaded.TrackAsset(canopy);
             c.Loaded.TrackAsset(canopyLod);
-            c.Loaded.TrackAsset(canopyCore);
+            c.Loaded.TrackAsset(branches);
             c.Loaded.TrackAsset(palmTrunk);
             c.Loaded.TrackAsset(palmCrown);
 
-            Color leafCol = LeafColour(c.Biome);
-            Color coreCol = Color.Lerp(leafCol, leafCol * 0.72f, 0.45f);
-            Material barkMat = Mat(c, "VegBroadBark", Color.white, 0.10f, 0f, 1f);
+            // Thân và tán lắc cùng nhịp (cùng tốc độ/pha): tán dời đúng bằng ngọn thân (độ cao² của vỏ × TrunkSway = _WindStrength tán × TreeTrunkShare).
+            Material barkMat = Mat(c, "VegBroadBark", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed);
             Bind(barkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
-            Material coreMat = Mat(c, "VegBroadCore", coreCol, 0.16f, 0.25f, 1.2f);
-            Bind(coreMat, null, null, null, cutoff: 0f, translucency: 0.25f, barkMapping: false, shadowStrength: 0.25f, foliage: true);
-            Material leafMat = Mat(c, "VegBroadLeaf", leafCol, 0.18f, 0.30f, 1.2f);
-            Bind(leafMat, c.Art?.leafAtlas, c.Art?.leafNormal, null, cutoff: 0.42f, translucency: 0.65f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f);
-            Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, 0f, 1f);
+            // Cành chính: cùng vân vỏ, lắc cứng theo đúng ngọn thân (_RigidSway) nên không tách khỏi tán.
+            Material branchMat = Mat(c, "VegBranch", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed);
+            Bind(branchMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false, rigidSway: 1f);
+            // Lá: xanh ô liu đã giảm bão hoà, _LeafTiles = 3 (lá ~12 cm thay vì 40 cm), tối ở lõi tán (_CrownAO), xuyên sáng mép, rung từng thẻ.
+            Material leafMat = Mat(c, "VegBroadLeaf", CanopyColour(c.Biome), 0.22f, TreeCrownWind, TreeCrownSpeed);
+            Bind(leafMat, c.Art?.leafAtlas, c.Art?.leafNormal, null, cutoff: 0.42f, translucency: 0.6f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f,
+                trunkShare: TreeTrunkShare, leafFlutter: 0.22f, crownAo: 0.30f, leafTiles: 3f);
+            Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, PalmCrownWind * TreeTrunkShare, PalmCrownSpeed);
             Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
-            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.26f, 0.44f, 0.45f), 0.15f, 0.30f, 1.4f);
-            Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.6f, barkMapping: false, shadowStrength: 0.32f, foliage: true);
+            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.26f, 0.44f, 0.45f), 0.18f, PalmCrownWind, PalmCrownSpeed);
+            Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.7f, barkMapping: false, shadowStrength: 0.32f, foliage: true,
+                trunkShare: TreeTrunkShare, leafFlutter: 0.25f);
 
             var broadTrunkCells = new Dictionary<long, List<Matrix4x4>>();
             var canopyCells = new Dictionary<long, List<Matrix4x4>>();
@@ -269,13 +279,14 @@ namespace TenTides.Map
             }
             foreach (List<Matrix4x4> list in canopyCells.Values)
             {
-                // Lõi tán không đổ bóng đen lên lá ngoài; ở xa > 85 m bỏ lõi, > 115 m chuyển qua LOD tán nhẹ.
-                AddBatches(canopyCore, coreMat, list, castShadows: false, cull: CoreLodDistance);
+                // > 115 m chuyển qua LOD tán nhẹ (cành chính chỉ vẽ trong tầm đó).
+                AddBatches(branches, branchMat, list, castShadows: true, cull: CanopyLodDistance);
                 AddBatches(canopy, leafMat, list, castShadows: true, cull: CanopyLodDistance, minDist: 0f);
                 AddBatches(canopyLod, leafMat, list, castShadows: false, cull: float.MaxValue, minDist: CanopyLodDistance);
             }
             AddBatches(palmTrunk, palmBarkMat, palmTrunkM, castShadows: true, cull: float.MaxValue);
             AddBatches(palmCrown, frondMat, palmCrownM, castShadows: true, cull: float.MaxValue);
+            AddTreeFoot(c, trees, barkMat);
             AddTreeColliders(c, trees, parent);
         }
 
@@ -325,7 +336,7 @@ namespace TenTides.Map
             Mesh tuft = VegetationMeshes.GrassTuft();
             c.Loaded.TrackAsset(tuft);
             Material grassMat = Mat(c, "VegTallGrass", Hsl(0.21f, 0.38f, 0.48f), 0.20f, 0.35f, 1.6f);
-            Bind(grassMat, c.Art?.tallGrassAtlas, null, null, cutoff: c.Art?.tallGrassAtlas != null ? 0.35f : 0f, translucency: 0.55f, barkMapping: false, shadowStrength: 0.32f, foliage: true);
+            Bind(grassMat, c.Art?.tallGrassAtlas, null, null, cutoff: c.Art?.tallGrassAtlas != null ? 0.35f : 0f, translucency: 0.7f, barkMapping: false, shadowStrength: 0.32f, foliage: true, leafFlutter: 0.12f);
 
             foreach (GrassPatch p in patches)
             {
@@ -468,7 +479,8 @@ namespace TenTides.Map
         }
 
         /// <summary>Gắn vân vỏ/lá cho vật liệu cây (null thì dùng mặc định của shader: trắng, không bump).</summary>
-        private static void Bind(Material m, Texture2D albedo, Texture2D normal, Texture2D arm, float cutoff, float translucency, bool barkMapping, float shadowStrength = 1f, bool foliage = false, float bumpScale = 1f)
+        private static void Bind(Material m, Texture2D albedo, Texture2D normal, Texture2D arm, float cutoff, float translucency, bool barkMapping, float shadowStrength = 1f, bool foliage = false, float bumpScale = 1f,
+            float trunkShare = 0f, float leafFlutter = 0f, float crownAo = 0f, float leafTiles = 1f, float rigidSway = 0f)
         {
             m.SetTexture("_MainTex", albedo);
             m.SetTexture("_BumpMap", normal);
@@ -480,6 +492,11 @@ namespace TenTides.Map
             m.SetFloat("_ShadowStrength", shadowStrength);
             m.SetFloat("_Foliage", foliage ? 1f : 0f);
             m.SetFloat("_BumpScale", bumpScale);
+            m.SetFloat("_TrunkShare", trunkShare);
+            m.SetFloat("_LeafFlutter", leafFlutter);
+            m.SetFloat("_CrownAO", crownAo);
+            m.SetFloat("_LeafTiles", leafTiles);
+            m.SetFloat("_RigidSway", rigidSway);
         }
 
         /// <summary>
@@ -521,6 +538,19 @@ namespace TenTides.Map
                 case "jungle": return Hsl(0.29f, 0.48f, 0.42f);
                 default: return leaf;
             }
+        }
+
+        /// <summary>
+        /// Màu nền vật liệu tán: LeafColour kéo về xám 30 % và tối 8 % (lá thật xanh ô liu xám-vàng, không neon); atlas lá vốn nhạt
+        /// nên albedo cuối rơi khoảng G 60–90/255.
+        /// </summary>
+        public static Color CanopyColour(string biome)
+        {
+            Color leaf = LeafColour(biome);
+            float g = leaf.grayscale;
+            Color c = Color.Lerp(new Color(g, g, g, 1f), leaf, 0.7f) * 0.92f;
+            c.a = 1f;
+            return c;
         }
 
         private static Color Srgb(string hex)

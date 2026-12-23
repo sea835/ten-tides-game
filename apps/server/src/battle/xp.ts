@@ -60,6 +60,16 @@ export class XpLedger {
     return amount;
   }
 
+  /** Trừ XP trận (bắn nhầm đồng đội): không xuống dưới 0; báo riêng kind "teamkill" với số âm. */
+  penalize(playerId: string, amount: number) {
+    const e = this.entries.get(playerId);
+    if (!this.active || !e || amount <= 0) return;
+    const lost = Math.min(amount, e.earned);
+    e.earned -= lost;
+    e.player.badge.rank = rankOf(e.base + e.earned);
+    this.notify(playerId, { kind: "teamkill", amount: -lost, match: e.earned, rank: e.player.badge.rank });
+  }
+
   /** XP đang chờ ghi của một người. */
   pending(playerId: string): number {
     return this.entries.get(playerId)?.earned ?? 0;

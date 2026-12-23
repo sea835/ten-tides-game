@@ -90,6 +90,25 @@ namespace TenTides.Core.Vehicles
         public const double Barrel = 1.15;
         /// <summary>Đại liên M2/M249 (vehicles.ts HMG, dòng 96: rpm 560).</summary>
         public const double HmgRpm = 560;
+
+        // ---- Cảm giác bắn phía client (đại liên xe / thuyền / súng cửa trực thăng / ụ súng): MountGunState dùng. ----
+        /// <summary>Mỗi viên đẩy tâm ngắm lên chừng này độ (ngẫu nhiên trong khoảng) và lệch ngang ±KickSideDeg.</summary>
+        public const double KickMinDeg = 0.30, KickMaxDeg = 0.60, KickSideDeg = 0.20;
+        /// <summary>Xe chạy hết tốc (SpreadFullSpeed m/s) thì giật và tản đạn nhân tới 1,6 / SpreadMoving.</summary>
+        public const double KickMovingBoost = 0.6;
+        public const double KickCapDeg = 10;
+        /// <summary>Nhả cò quá chừng này giây thì tâm tự hồi: hằng số mũ (1/s) và phần tâm tự về (phần còn lại người chơi tự ghì).</summary>
+        public const double KickRecoverDelay = 0.16, KickRecoverRate = 7, KickRecoverApply = 0.55;
+        /// <summary>Tản đạn (rad, nửa góc nón): đứng yên và cộng thêm khi xe chạy hết tốc.</summary>
+        public const double SpreadBase = 0.004, SpreadMoving = 0.010, SpreadFullSpeed = 20;
+        /// <summary>Cứ TracerEvery viên có một vệt đạn; vỏ đạn rơi mỗi CasingEvery viên.</summary>
+        public const int TracerEvery = 3, CasingEvery = 2;
+        /// <summary>
+        /// Nhiệt nòng: mỗi viên cộng HeatPerShot, nguội HeatCoolPerSec mọi lúc. Xả liên tục ~5,5 s (560 v/p) là chạm 1 và kẹt
+        /// OverheatLockSeconds; hết kẹt nòng còn HeatResume (không quá nhiệt lại ngay).
+        /// Server cũng thêm quá nhiệt: khi server gửi nhiệt thì client ưu tiên số của server (MountHudBus.ServerHeat), số này là dự đoán.
+        /// </summary>
+        public const double HeatPerShot = 0.0356, HeatCoolPerSec = 0.15, OverheatLockSeconds = 3.0, HeatResume = 0.45;
     }
 
     /// <summary>Giáp xe tăng theo mặt trúng (vehicles.ts HULL_ARMOR, dòng 425-433).</summary>

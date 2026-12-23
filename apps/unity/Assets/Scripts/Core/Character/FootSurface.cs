@@ -5,7 +5,7 @@ using System;
 namespace TenTides.Core.Character
 {
     /// <summary>Loại hạt dưới chân.</summary>
-    public enum FootFxKind { None = 0, Dust = 1, Splash = 2, Snow = 3 }
+    public enum FootFxKind { None = 0, Dust = 1, Splash = 2, Snow = 3, Mud = 4 }
 
     public static class FootSurface
     {
@@ -28,6 +28,7 @@ namespace TenTides.Core.Character
             // So sánh trực tiếp không phân biệt hoa thường để tránh cấp phát chuỗi mới mỗi bước chân.
             if (string.Equals(biome, "snow", StringComparison.OrdinalIgnoreCase) || snowCover > 0.5) return FootFxKind.Snow;
             if (string.Equals(biome, "desert", StringComparison.OrdinalIgnoreCase)) return FootFxKind.Dust;
+            if (string.Equals(biome, "mud", StringComparison.OrdinalIgnoreCase)) return FootFxKind.Mud;
             return FootFxKind.None;
         }
 

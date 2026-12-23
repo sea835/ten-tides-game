@@ -182,5 +182,52 @@ namespace TenTides.Tests.EditMode.Camera
             Assert.AreEqual(CameraDirector.InactivePriority, vehCam.Priority.Value);
             Assert.That(director.Brain.DefaultBlend.Time, Is.InRange(0.25f, 0.40f));
         }
+
+        [Test]
+        public void HurtJolt_KickScalesWithDamage_HeadIsStrongest_AndMutesWhenShakeDisabled()
+        {
+            GameSettingsData enabled = GameSettingsData.CreateDefault();
+            enabled.screenShakeDisabled = false;
+            GameSettingsData disabled = enabled;
+            disabled.screenShakeDisabled = true;
+
+            float light = HurtJolt.KickDeg(10.0, false, null, in enabled, out bool lightHead);
+            float heavy = HurtJolt.KickDeg(50.0, false, null, in enabled, out _);
+            float head = HurtJolt.KickDeg(90.0, false, null, in enabled, out bool isHead);
+            Assert.IsFalse(lightHead);
+            Assert.IsTrue(isHead);
+            Assert.Less(light, heavy);
+            Assert.Greater(head, heavy);
+            Assert.That(head, Is.InRange(3f, 5f));
+            Assert.AreEqual(0f, HurtJolt.KickDeg(90.0, false, null, in disabled, out _));
+            Assert.AreEqual(0f, HurtJolt.KickDeg(0.0, false, null, in enabled, out _));
+        }
+
+        [Test]
+        public void HurtJolt_SnapsThenRecoversWithin300ms_AndKicksAwayFromTheShooter()
+        {
+            var j = new HurtJolt();
+            j.Hit(4f, head: true, side: 1f); // đạn từ bên phải
+            float peak = 0f;
+            for (int i = 0; i < 6; i++)
+            {
+                j.Step(0.01f);
+                peak = Mathf.Max(peak, Mathf.Abs(j.PitchDeg));
+            }
+
+            Assert.Greater(peak, 2f, "the head snaps within ~60 ms");
+            Assert.LessOrEqual(peak, HurtJolt.MaxDeg + 1e-3f);
+            for (int i = 0; i < 19; i++) j.Step(0.01f); // tổng 0,25 s
+            Assert.Less(Mathf.Abs(j.PitchDeg) + Mathf.Abs(j.YawDeg) + Mathf.Abs(j.RollDeg), 0.5f, "recovered by ~0.25 s");
+            for (int i = 0; i < 60; i++) j.Step(0.01f);
+            Assert.IsTrue(j.IsResting, "fully settled inside a second");
+
+            var left = new HurtJolt();
+            var right = new HurtJolt();
+            left.Hit(4f, true, -1f);
+            right.Hit(4f, true, 1f);
+            for (int i = 0; i < 5; i++) { left.Step(0.01f); right.Step(0.01f); }
+            Assert.Less(Mathf.Sign(left.YawDeg) * Mathf.Sign(right.YawDeg), 0f, "opposite sides give opposite yaw");
+        }
     }
 }

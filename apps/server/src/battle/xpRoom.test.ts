@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { XP_AWARD } from "@tentides/content";
+import { TEAMKILL, XP_AWARD } from "@tentides/content";
 import { PlayerState } from "@tentides/protocol";
 import { BattleRoom } from "./BattleRoom.ts";
 import { Bots } from "./bots.ts";
@@ -33,7 +33,7 @@ function makeWar() {
 }
 
 describe("XP trong trận", () => {
-  it("hạ gục địch được XP (vào đầu nhiều hơn), hạ đồng đội thì không", () => {
+  it("hạ gục địch được XP (vào đầu nhiều hơn), hạ nhầm đồng đội thì không XP mà bị trừ", () => {
     const { room, rewards } = makeWar();
     const team = (id: string) => room.state.players.get(id)!.team;
     const ids = ["u1", "u2", "u3"];
@@ -48,7 +48,8 @@ describe("XP trong trận", () => {
     if (mate) {
       const before = rewards.xp.pending(killer);
       room.kill(mate, killer, "m416", false);
-      expect(rewards.xp.pending(killer)).toBe(before);
+      // Hạ nhầm đồng đội: không XP, còn bị trừ TEAMKILL.xp (không dưới 0).
+      expect(rewards.xp.pending(killer)).toBe(Math.max(0, before - TEAMKILL.xp));
     }
     expect(enemy || mate).toBeTruthy();
     expect(room.state.players.get(killer)!.badge.rank).toBeGreaterThanOrEqual(1);

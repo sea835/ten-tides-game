@@ -51,6 +51,20 @@ namespace TenTides.Weapons
 
         private static readonly string[] Fingers = { "thumb", "index", "middle", "ring", "pinky" };
 
+        // Tên xương ngón dựng một lần (PlaceArm chạy mỗi khung trong chu trình khoá nòng: không nội suy chuỗi mỗi khung).
+        private static readonly string[] FingerBonesR = BuildFingerBones("R"), FingerBonesL = BuildFingerBones("L");
+
+        private static string[] BuildFingerBones(string side)
+        {
+            var names = new string[Fingers.Length * 3];
+            for (int f = 0; f < Fingers.Length; f++)
+            {
+                for (int j = 0; j < 3; j++) names[f * 3 + j] = $"{Fingers[f]}_0{j + 1}_{side}";
+            }
+
+            return names;
+        }
+
         public static readonly Grip GripTrigger = new Grip
         {
             Thumb = new FingerCurl(-35f, 25f, 25f),
@@ -231,6 +245,51 @@ namespace TenTides.Weapons
             }
         }
 
+        // Nắm núm khoá nòng: ngón cái và trỏ kẹp núm, ba ngón còn lại cuộn.
+        private static readonly Grip GripBolt = new Grip
+        {
+            Thumb = new FingerCurl(-22f, 28f, 22f),
+            Index = new FingerCurl(40f, 52f, 30f),
+            Middle = new FingerCurl(60f, 70f, 40f),
+            Ring = new FingerCurl(66f, 74f, 40f),
+            Pinky = new FingerCurl(70f, 72f, 38f),
+        };
+
+        private readonly Grip _scratchGrip = new Grip();
+
+        /// <summary>
+        /// Chu trình khoá nòng (WeaponViewModel.Bolt): tay phải rời tay cầm (<paramref name="reach"/> 0→1) tới <paramref name="knobWrist"/>
+        /// (cổ tay khi nắm núm, toạ độ Unity của nhóm súng) rồi đi theo núm. Khuỷu nhích theo, cẳng tay vẫn dài đúng cỡ.
+        /// </summary>
+        public void PoseRightBolt(string weaponClass, Vector3 knobWrist, float reach)
+        {
+            if (_smr == null) return;
+            ArmSpec rest = RightArm(weaponClass);
+            Vector3 gltfKnob = new Vector3(-knobWrist.x, knobWrist.y, knobWrist.z); // Unity → glTF: đảo X
+            Vector3 elbow = Vector3.Lerp(ElbowR, ElbowR + new Vector3(0.02f, 0.05f, 0.1f), reach);
+            var pose = new ArmPose(
+                Vector3.Lerp(rest.Pose.Wrist, gltfKnob, reach),
+                elbow,
+                Vector3.Lerp(rest.Pose.Axis, new Vector3(0.45f, 0f, 1f), reach),
+                Vector3.Lerp(rest.Pose.Palm, new Vector3(1f, 0.35f, 0f), reach));
+            LerpGrip(_scratchGrip, rest.Grip, GripBolt, reach);
+            PlaceArm("R", new ArmSpec(pose, _scratchGrip));
+        }
+
+        private static void LerpGrip(Grip dst, Grip a, Grip b, float t)
+        {
+            dst.Thumb = LerpCurl(a.Thumb, b.Thumb, t);
+            dst.Index = LerpCurl(a.Index, b.Index, t);
+            dst.Middle = LerpCurl(a.Middle, b.Middle, t);
+            dst.Ring = LerpCurl(a.Ring, b.Ring, t);
+            dst.Pinky = LerpCurl(a.Pinky, b.Pinky, t);
+        }
+
+        private static FingerCurl LerpCurl(FingerCurl a, FingerCurl b, float t)
+        {
+            return new FingerCurl(Mathf.Lerp(a.A0, b.A0, t), Mathf.Lerp(a.A1, b.A1, t), Mathf.Lerp(a.A2, b.A2, t));
+        }
+
         /// <summary>Đặt thẳng hai tư thế (công cụ chỉnh tay, ảnh chụp): left = null thì ẩn tay trái.</summary>
         public void ApplySpecs(ArmSpec right, ArmSpec? left)
         {
@@ -257,8 +316,8 @@ namespace TenTides.Weapons
 
         private void PlaceArm(string side, ArmSpec? specOpt)
         {
-            if (!_bones.TryGetValue($"fore_{side}", out Transform fore) ||
-                !_bones.TryGetValue($"hand_{side}", out Transform hand))
+            if (!_bones.TryGetValue(side == "R" ? "fore_R" : "fore_L", out Transform fore) ||
+                !_bones.TryGetValue(side == "R" ? "hand_R" : "hand_L", out Transform hand))
             {
                 return;
             }
@@ -278,8 +337,8 @@ namespace TenTides.Weapons
             ArmSpec spec = specOpt.Value;
             ArmPose pose = spec.Pose;
 
-            Matrix4x4 restHand = _restGltf[hand.name];
-            Matrix4x4 restFore = _restGltf[fore.name];
+            Matrix4x4 restHand = _restGltf[side == "R" ? "hand_R" : "hand_L"];
+            Matrix4x4 restFore = _restGltf[side == "R" ? "fore_R" : "fore_L"];
             Vector3 restW = restHand.GetColumn(3);
             Vector3 restE = restFore.GetColumn(3);
 
@@ -311,7 +370,7 @@ namespace TenTides.Weapons
                 for (int j = 0; j < 3; j++)
                 {
                     float angle = j == 0 ? curl.A0 : j == 1 ? curl.A1 : curl.A2;
-                    string boneName = $"{fingerName}_0{j + 1}_{side}";
+                    string boneName = (side == "R" ? FingerBonesR : FingerBonesL)[f * 3 + j];
                     if (!_bones.TryGetValue(boneName, out Transform fb) || !_restGltf.TryGetValue(boneName, out Matrix4x4 r))
                     {
                         continue;
@@ -329,9 +388,9 @@ namespace TenTides.Weapons
         {
             for (int f = 0; f < Fingers.Length; f++)
             {
-                for (int j = 1; j <= 3; j++)
+                for (int j = 0; j < 3; j++)
                 {
-                    if (_bones.TryGetValue($"{Fingers[f]}_0{j}_{side}", out Transform b))
+                    if (_bones.TryGetValue((side == "R" ? FingerBonesR : FingerBonesL)[f * 3 + j], out Transform b))
                     {
                         b.localScale = scale;
                     }

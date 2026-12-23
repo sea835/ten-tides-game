@@ -15,14 +15,6 @@ namespace TenTides.Core.Vehicles
         /// <summary>Máu sau khi mất `amount`: làm tròn như JS, không xuống dưới 0 (TS: damage, v.hp = max(0, round(hp − amount))).</summary>
         public static double HpAfter(double hp, double amount) => Math.Max(0, JsMath.Round(hp - amount));
 
-        /// <summary>
-        /// Bắn xe của đội mình (người bắn cùng đội, không phải chính người ngồi trên xe, không phải đấu đơn): bỏ qua. TS: damage 587.
-        /// </summary>
-        public static bool IgnoredFriendlyFire(bool attackerExists, string attackerTeam, string vehicleTeam, bool solo, bool attackerOnBoard)
-        {
-            return attackerExists && attackerTeam != "" && attackerTeam == vehicleTeam && !solo && !attackerOnBoard;
-        }
-
         /// <summary>Đạn thường găm vào xe: sát thương = raw × bulletFactor × hệ số giáp (TS: bulletHit 499-500).</summary>
         public static double BulletDamage(double raw, double bulletFactor, double armorMult) => raw * bulletFactor * armorMult;
 

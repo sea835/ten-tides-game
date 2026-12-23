@@ -94,10 +94,11 @@ namespace TenTides.Game
             HitmarkerKind kind = h.kind == HitMessage.KindValues.Kill ? HitmarkerKind.Kill
                 : h.kind == HitMessage.KindValues.Head ? HitmarkerKind.Headshot
                 : HitmarkerKind.Normal;
+            hudView.HitFriendly = h.friendly == 1; // trước TriggerHitmarker: dấu xanh mảnh, không banner hạ gục
             hudView.Model.TriggerHitmarker(kind, Mathf.RoundToInt((float)h.amount), h.armor);
             // Server xác nhận hạ gục: đầu lâu dưới tâm ngắm (viền vàng nếu trúng đầu; xe nổ thì theo số người chết theo).
             // TS: apps/client/src/game/battle/killConfirm.ts dòng 76–103.
-            if (h.kind == HitMessage.KindValues.Kill) hudView.Model.Skulls.Register(h.head == 1, h.crew);
+            if (h.kind == HitMessage.KindValues.Kill && h.friendly != 1) hudView.Model.Skulls.Register(h.head == 1, h.crew);
         }
 
         /// <summary>Bị bắn: ghi hướng nguồn đạn để vẽ mũi tên quanh tâm (TS: Shooter.tsx dòng 419–421).</summary>
@@ -105,7 +106,7 @@ namespace TenTides.Game
         {
             if (h == null || hudView == null || netClient == null) return;
             if (!netClient.TryGetMyServerPlayer(out PlayerState me) || me == null) return;
-            hudView.Model.Hurts.Add(HurtTracker.AngleOf(h.x, h.z, me.x, me.z), (float)h.amount);
+            hudView.Model.Hurts.Add(HurtTracker.AngleOf(h.x, h.z, me.x, me.z), (float)h.amount, h.head == 1);
         }
 
         /// <summary>Server cộng XP (chỉ người đã đăng nhập): dòng "+100 XP · Hạ gục"; mốc quân hàm đầu tiên lấy từ badge của mình.</summary>
@@ -169,7 +170,7 @@ namespace TenTides.Game
                 m.IsScoped = playerMotor != null && playerMotor.IsAiming && weapon.Stance.Scoped;
                 TenTides.RainGlass.RainGlassInputs.Scoped = m.IsScoped;
                 FillScope(m.Scope, m.IsScoped, weapon.Tables, weapon.ActiveWeaponId, ActiveSight(me.kit), weapon.Stance.Zero, weapon.Stance.AdsT);
-                m.Scope.StepBreath(Time.deltaTime, m.Scope.Active && playerMotor != null && playerMotor.Input != null && playerMotor.Input.Player.Sprint.IsPressed()); // B-GUN-6: nín thở = giữ Shift (web Shooter.tsx:740)
+                m.Scope.StepBreath(Time.deltaTime, false); // hơi thở/nín thở đã bỏ (2026-12-23): chỉ giữ đồng hồ pha cho rung tay nhẹ
                 if (m.Scope.Active)
                 {
                     Camera cam = Camera.main;
@@ -490,6 +491,7 @@ namespace TenTides.Game
                     WeaponLabel = WeaponLabel(k.weapon, tables),
                     IsHeadshot = k.headshot,
                     IsLocalInvolved = local,
+                    IsTeamkill = IsTeamkill(s, k),
                     KillerRank = RankOf(s, k.killer),
                     VictimRank = RankOf(s, k.victim),
                 });
@@ -498,6 +500,14 @@ namespace TenTides.Game
 
             lastN = Math.Max(lastN, newest);
             return myDeath != null;
+        }
+
+        /// <summary>Server không gắn cờ vào KillState: suy từ đội hai bên (không tính tự sát, đội 0/rỗng).</summary>
+        public static bool IsTeamkill(IslandState s, KillState k)
+        {
+            if (s.players == null || k.killer == k.victim || string.IsNullOrEmpty(k.killer)) return false;
+            return s.players.TryGetValue(k.killer, out PlayerState a) && s.players.TryGetValue(k.victim, out PlayerState b)
+                && a != null && b != null && !string.IsNullOrEmpty(a.team) && a.team == b.team;
         }
 
         public static string NameOf(IslandState s, string id)

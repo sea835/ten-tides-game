@@ -21,7 +21,7 @@ namespace TenTides.Weapons
     /// súng trên màn hình không bị cú ngóc camera triệt tiêu.
     /// </summary>
     [DefaultExecutionOrder(LateSyncOrder)]
-    public sealed class WeaponViewModel : MonoBehaviour
+    public sealed partial class WeaponViewModel : MonoBehaviour
     {
         public const int DefaultViewLayer = 7;
 
@@ -72,6 +72,7 @@ namespace TenTides.Weapons
         public RecoilViewSim RecoilSim => _recoil;
         private float _aim;
         private float _bob;
+        private float _idleT;
         private float _wall;
         private float _sprint;
         private float _lastLand;
@@ -324,7 +325,7 @@ namespace TenTides.Weapons
             _root.SetPositionAndRotation(camT.position, camT.rotation);
             if (viewCamera != null)
             {
-                viewCamera.fieldOfView = GameSettings.Current.fov;
+                viewCamera.fieldOfView = GunHold.ViewmodelFov(GameSettings.Current.fov); // FOV riêng: súng không méo khi FOV thế giới rộng
                 viewCamera.transform.localPosition = Vector3.zero;
                 viewCamera.transform.localRotation = Quaternion.identity;
             }
@@ -337,6 +338,7 @@ namespace TenTides.Weapons
             _aim += (aimTarget - _aim) * ease14;
             _sprint += ((stance.Sprinting && !stance.Aiming ? 1f : 0f) - _sprint) * ease8;
 
+            _idleT += dt;
             if (stance.Moving && !stance.Airborne)
             {
                 float rate = 12.5f + Mathf.Clamp((float)stance.Speed, 0f, 10f) * 1.1f;
@@ -433,16 +435,22 @@ namespace TenTides.Weapons
             float ip = insW * (_weaponClass == "pistol" ? 0.75f : 1f);
             bool isPistol = _weaponClass == "pistol";
 
+            // Khoá nòng súng bắn tỉa (WeaponViewModel.Bolt.cs): tay phải, cần khoá, súng nhún theo thao tác.
+            bool boltGun = UpdateBoltCycle(nowMs, def, fireState, reloadingNow);
+            BoltGunJolt(out float boltDx, out float boltRoll, out float boltPitch);
+
             // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
-            float gx = 0.24f * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
-            float gy = -0.25f * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY - _wall * 0.06f - _sprint * 0.03f + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
-            float gzThree = -0.50f * hip - (isPistol ? 0.30f : 0.40f) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * 0.06f + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            GunHoldPose hold = GunHold.For(_weaponClass); // GunHold.cs: tư thế cầm theo lớp súng
+            GunHold.Idle(_idleT, _aim, stance.Moving ? 1f : 0f, out float idleDy, out float idlePitch);
+            float gx = boltDx + hold.X * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
+            float gy = -hold.Down * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY + idleDy - _wall * 0.06f - _sprint * hold.SprintDrop + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
+            float gzThree = -hold.Z * hip - (isPistol ? 0.30f : 0.40f) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
             _gunG.localPosition = new Vector3(gx, gy, -gzThree);
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
-            float rx = _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
-            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + _sprint * 0.55f + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
-            float rz = _recoil.RollDeg * Mathf.Deg2Rad + _sprint * 0.25f + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
+            float rx = boltPitch + idlePitch + hold.CantPitch * hip - _sprint * hold.SprintPitch + _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
+            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + hold.CantYaw * hip + _sprint * hold.SprintYaw + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
+            float rz = boltRoll + _recoil.RollDeg * Mathf.Deg2Rad + hold.CantRoll * hip + _sprint * hold.SprintRoll + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
             _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);
@@ -510,7 +518,7 @@ namespace TenTides.Weapons
             {
                 float since = (float)((nowMs - _actionAtMs) / 1000.0);
                 float k = 0f;
-                if (_weaponClass == "sniper") k = Bump(since, 0.35f, 0.95f);
+                if (_weaponClass == "sniper") k = _bolt.Pull; // chu trình đầy đủ ở WeaponViewModel.Bolt.cs
                 else if (def.Pump) k = Bump(since, 0.12f, 0.50f);
                 else k = RecoilVisMath.ActionCycle(since, isPistol);
 
@@ -519,6 +527,7 @@ namespace TenTides.Weapons
                 if (reloadingNow && isPistol) k = Mathf.Max(k, 1f - Ramp(rProg, 0.78f, 0.86f));
 
                 _actionTransform.localPosition = _actionBasePos + new Vector3(0f, 0f, -_actionTravel * k);
+                if (boltGun) ApplyBoltAction();
                 if (def.Pump && _leftG != null)
                 {
                     Vector3 lp = _leftG.localPosition;
@@ -643,6 +652,8 @@ namespace TenTides.Weapons
             _sightId = sightId ?? "";
             _atts = atts ?? "";
 
+            _bolt = default;
+            _boltArmPosed = false;
             if (def == null)
             {
                 return;
@@ -684,6 +695,7 @@ namespace TenTides.Weapons
             {
                 _actionBasePos = _actionTransform.localPosition;
             }
+            BoltOnRebuild(spec, _weaponId);
 
             bool extMag = HasAttachment(_atts, "extmag") || HasAttachment(_atts, "extquick");
             if (_magTransform != null && extMag)
@@ -708,12 +720,7 @@ namespace TenTides.Weapons
             AttachMuzzleDevice(_gunVisualRoot, muzzleBase, _atts, _weaponClass == "pistol");
 
             // Gắn ống ngắm trên ray và tính độ cao đường ngắm cho ADS.
-            Vector3 railPos = GunSpecs.RailMount(_weaponId);
-            if (usedRealGun && gunManifest != null && gunManifest.Anchors.TryGetValue("rail", out Vector3 rAnc))
-            {
-                railPos = new Vector3(-rAnc.x, rAnc.y, rAnc.z);
-            }
-
+            // Số đo ray ở GunSpecs.RailSeatOf (đo từ mesh thân; anchor "rail" của manifest lệch tới 7 cm ở AKM, UMP45, SCAR).
             float ironSightY = spec.Sight;
             if (usedRealGun && gunManifest != null && gunManifest.Anchors.TryGetValue("sight", out Vector3 sAnc))
             {
@@ -724,14 +731,25 @@ namespace TenTides.Weapons
             {
                 var sightParent = new GameObject($"Sight_{_sightId}").transform;
                 sightParent.SetParent(_gunVisualRoot, false);
-                sightParent.localPosition = railPos;
 
                 GameObject sightPrefab = _db != null ? _db.GetSightPrefab(_sightId) : null;
                 GunManifestModel sightManifest = null;
                 _tables?.ManifestModels.TryGetValue("gun_att_" + _sightId, out sightManifest);
+                // Hộp bao của ống (toạ độ gốc của nó): GLB lấy từ manifest, ống thủ tục dài len, đáy ở y = 0 (đã có chân đế).
+                GunSpecs.ProceduralSightBounds(_sightId, out Vector3 sMin, out Vector3 sMax);
+                if (sightPrefab != null && sightManifest != null)
+                {
+                    sMin = sightManifest.BoundsMin;
+                    sMax = sightManifest.BoundsMax;
+                }
+
+                Vector3 railPos = GunSpecs.SightParent(_weaponId, sMin, sMax);
+                sightParent.localPosition = railPos;
                 if (sightPrefab != null)
                 {
                     Instantiate(sightPrefab, sightParent, false);
+                    // Mô hình ống GLB chỉ có thân ống: thêm chân đế lấp khe giữa ray và đáy ống.
+                    GunSpecs.BuildSightMount(sightParent, sMin, sMax, ResolveGearMaterial("gear:metal") ?? _procGunMat, new Color(0.18f, 0.19f, 0.20f), ResolveGearMaterial("gear:metal") == null);
                 }
                 else
                 {
@@ -918,7 +936,7 @@ namespace TenTides.Weapons
             viewCamera.cullingMask = layerMask;
             viewCamera.nearClipPlane = 0.03f;
             viewCamera.farClipPlane = 5f;
-            viewCamera.fieldOfView = GameSettings.Current.fov;
+            viewCamera.fieldOfView = GunHold.ViewmodelFov(GameSettings.Current.fov); // FOV riêng: súng không méo khi FOV thế giới rộng
 
             var viewData = viewCamera.GetUniversalAdditionalCameraData();
             viewData.renderType = CameraRenderType.Overlay;

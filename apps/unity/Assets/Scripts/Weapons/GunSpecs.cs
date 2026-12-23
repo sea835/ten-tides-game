@@ -42,27 +42,30 @@ namespace TenTides.Weapons
             }
         }
 
+        // 2026-12-23: Support của UMP45 (z 0,22 chỉ có nòng mảnh, tay trái trôi) và SKS (thấp hơn ốp lót 4 cm) đặt lại theo mặt cắt mesh: tay ngay dưới ốp lót.
+        // 2026-12-23: súng dựng thủ tục (m249, dp28, kar98k, rpg7, igla, tow) có đường ngắm sắt cao hơn nắp thân tới 4–8 cm (số lấy từ mô hình
+        // web cao hơn) nên ống ngắm và đầu ruồi lơ lửng trên thân. Nay Sight = nắp thân (Muzzle.y + 0,011) + ~3 cm.
         // Lưu ý: GunModel.tsx có bên phải = -x, trái = +x. Sang Unity (glTFast đảo X): bên phải = +x, trái = -x.
         private static readonly Dictionary<string, Spec> Specs = new Dictionary<string, Spec>(StringComparer.Ordinal)
         {
             ["p92"] = new Spec(new Vector3(0f, 0.075f, 0.165f), 0.094f, new Vector3(-0.024f, -0.012f, 0.005f), 0f, new Vector3(0.016f, 0.08f, 0.07f), 0.03f, true, new Vector3(0f, -0.015f, -0.012f)),
             ["deagle"] = new Spec(new Vector3(0f, 0.085f, 0.215f), 0.108f, new Vector3(-0.026f, -0.014f, 0.005f), 0f, new Vector3(0.019f, 0.09f, 0.09f), 0.035f, true, new Vector3(0f, -0.02f, -0.015f)),
-            ["ump45"] = new Spec(new Vector3(0f, 0.095f, 0.35f), 0.165f, new Vector3(0f, 0.03f, 0.22f), 0.31f, new Vector3(0.028f, 0.1f, 0.07f), 0.025f, true, new Vector3(0f, -0.045f, 0.13f)),
+            ["ump45"] = new Spec(new Vector3(0f, 0.095f, 0.35f), 0.165f, new Vector3(0f, 0.04f, 0.30f), 0.31f, new Vector3(0.028f, 0.1f, 0.07f), 0.025f, true, new Vector3(0f, -0.045f, 0.13f)),
             ["vector"] = new Spec(new Vector3(0f, 0.095f, 0.355f), 0.16f, new Vector3(0f, 0.025f, 0.21f), 0.29f, new Vector3(0.026f, 0.105f, 0.07f), 0.025f, true, new Vector3(0f, -0.07f, 0.1f)),
             ["m416"] = new Spec(new Vector3(0f, 0.105f, 0.565f), 0.172f, new Vector3(0f, 0.06f, 0.3f), 0.34f, new Vector3(0.028f, 0.115f, 0.06f), 0.02f, true, new Vector3(0f, -0.03f, 0.115f)),
             ["akm"] = new Spec(new Vector3(0f, 0.09f, 0.68f), 0.145f, new Vector3(0f, 0.055f, 0.29f), 0.41f, new Vector3(0.026f, 0.1f, 0.06f), 0.03f, true, new Vector3(0f, -0.04f, 0.14f)),
             ["scar"] = new Spec(new Vector3(0f, 0.1f, 0.51f), 0.178f, new Vector3(0f, 0.06f, 0.28f), 0.36f, new Vector3(0.028f, 0.115f, 0.07f), 0.02f, true, new Vector3(0f, -0.03f, 0.115f)),
-            ["m249"] = new Spec(new Vector3(0f, 0.09f, 0.66f), 0.185f, new Vector3(0f, 0.045f, 0.3f), 0.4f, new Vector3(0.035f, 0.105f, 0.08f), 0.02f, true, new Vector3(0f, -0.04f, 0.1f)),
-            ["dp28"] = new Spec(new Vector3(0f, 0.09f, 0.68f), 0.155f, new Vector3(0f, 0.045f, 0.28f), 0.42f, new Vector3(0.026f, 0.09f, 0.07f), 0.02f, true, new Vector3(0f, 0.14f, 0.06f)),
+            ["m249"] = new Spec(new Vector3(0f, 0.09f, 0.66f), 0.135f, new Vector3(0f, 0.045f, 0.3f), 0.4f, new Vector3(0.035f, 0.105f, 0.08f), 0.02f, true, new Vector3(0f, -0.04f, 0.1f)),
+            ["dp28"] = new Spec(new Vector3(0f, 0.09f, 0.68f), 0.13f, new Vector3(0f, 0.045f, 0.28f), 0.42f, new Vector3(0.026f, 0.09f, 0.07f), 0.02f, true, new Vector3(0f, 0.14f, 0.06f)),
             ["minigun"] = new Spec(new Vector3(0f, 0.08f, 0.78f), 0.2f, new Vector3(0f, 0.15f, 0.35f), 0.18f, new Vector3(0.08f, 0.05f, 0.08f), 0f, true, new Vector3(0f, -0.06f, 0.08f)),
             ["s686"] = new Spec(new Vector3(0f, 0.095f, 0.66f), 0.118f, new Vector3(0f, 0.04f, 0.34f), 0.41f, new Vector3(0.02f, 0.09f, 0.05f), 0f, false, new Vector3(0f, -0.1f, 0.1f)),
             ["s1897"] = new Spec(new Vector3(0f, 0.1f, 0.67f), 0.12f, new Vector3(0f, 0.04f, 0.32f), 0.41f, new Vector3(0.022f, 0.095f, 0.08f), 0.06f, false, new Vector3(0f, -0.1f, 0.1f)),
-            ["sks"] = new Spec(new Vector3(0f, 0.085f, 0.66f), 0.128f, new Vector3(0f, 0.035f, 0.27f), 0.4f, new Vector3(0.022f, 0.095f, 0.07f), 0.025f, true, new Vector3(0f, -0.02f, 0.12f)),
-            ["kar98k"] = new Spec(new Vector3(0f, 0.09f, 0.7f), 0.145f, new Vector3(0f, 0.035f, 0.26f), 0.42f, new Vector3(0.022f, 0.1f, 0.04f), 0.07f, false, new Vector3(0f, -0.1f, 0.1f)),
+            ["sks"] = new Spec(new Vector3(0f, 0.085f, 0.66f), 0.128f, new Vector3(0f, 0.066f, 0.27f), 0.4f, new Vector3(0.022f, 0.095f, 0.07f), 0.025f, true, new Vector3(0f, -0.02f, 0.12f)),
+            ["kar98k"] = new Spec(new Vector3(0f, 0.09f, 0.7f), 0.126f, new Vector3(0f, 0.035f, 0.26f), 0.42f, new Vector3(0.022f, 0.1f, 0.04f), 0.07f, false, new Vector3(0f, -0.1f, 0.1f)),
             ["awm"] = new Spec(new Vector3(0f, 0.1f, 0.78f), 0.16f, new Vector3(0f, 0.04f, 0.29f), 0.43f, new Vector3(0.024f, 0.115f, 0.05f), 0.07f, true, new Vector3(0f, 0.015f, 0.07f)),
-            ["rpg7"] = new Spec(new Vector3(0f, 0.1f, 0.64f), 0.17f, new Vector3(0f, 0.03f, 0.22f), 0.38f, new Vector3(0f, 0.1f, -0.35f), 0f, true, new Vector3(0f, 0.1f, 0.56f)),
-            ["igla"] = new Spec(new Vector3(0f, 0.11f, 0.72f), 0.18f, new Vector3(0f, 0.03f, 0.26f), 0.42f, new Vector3(0f, 0.11f, -0.4f), 0f, true, new Vector3(0f, 0.11f, 0.62f)),
-            ["tow"] = new Spec(new Vector3(0f, 0.1f, 0.68f), 0.17f, new Vector3(0f, 0.03f, 0.24f), 0.4f, new Vector3(0f, 0.1f, -0.38f), 0f, true, new Vector3(0f, 0.1f, 0.58f)),
+            ["rpg7"] = new Spec(new Vector3(0f, 0.1f, 0.64f), 0.14f, new Vector3(0f, 0.03f, 0.22f), 0.38f, new Vector3(0f, 0.1f, -0.35f), 0f, true, new Vector3(0f, 0.1f, 0.56f)),
+            ["igla"] = new Spec(new Vector3(0f, 0.11f, 0.72f), 0.15f, new Vector3(0f, 0.03f, 0.26f), 0.42f, new Vector3(0f, 0.11f, -0.4f), 0f, true, new Vector3(0f, 0.11f, 0.62f)),
+            ["tow"] = new Spec(new Vector3(0f, 0.1f, 0.68f), 0.14f, new Vector3(0f, 0.03f, 0.24f), 0.4f, new Vector3(0f, 0.1f, -0.38f), 0f, true, new Vector3(0f, 0.1f, 0.58f)),
         };
 
         private static readonly Spec DefaultSpec = Specs["m416"];
@@ -72,10 +75,84 @@ namespace TenTides.Weapons
             return !string.IsNullOrEmpty(weaponId) && Specs.TryGetValue(weaponId, out Spec s) ? s : DefaultSpec;
         }
 
-        public static Vector3 RailMount(string weaponId)
+        /// <summary>
+        /// Chỗ ống ngắm ngồi trên ray: y là đỉnh ray, z0 là chỗ mặc định, [ZMin, ZMax] là đoạn ray phẳng để ống ngắm nằm trọn trong.
+        /// Súng GLB: đo từ đỉnh mesh thân tại |x| &lt; 1,2 cm (script phân tích 2026-12-23). Súng thủ tục: nắp thân.
+        /// </summary>
+        public readonly struct RailSeat
         {
+            public readonly float Y, Z0, ZMin, ZMax;
+            public RailSeat(float y, float z0, float zMin, float zMax) { Y = y; Z0 = z0; ZMin = zMin; ZMax = zMax; }
+            public Vector3 Point => new Vector3(0f, Y, Z0);
+        }
+
+        private static readonly Dictionary<string, RailSeat> Rails = new Dictionary<string, RailSeat>(StringComparer.Ordinal)
+        {
+            // AKM không có anchor "rail": số cũ (0,133; z 0,07) rơi đúng rãnh lõm của nắp (đỉnh chỉ 0,062) nên ống ngắm lơ lửng 7 cm.
+            ["akm"] = new RailSeat(0.136f, 0.16f, 0.10f, 0.25f),
+            ["m416"] = new RailSeat(0.160f, 0.308f, 0.10f, 0.45f),
+            ["awm"] = new RailSeat(0.148f, 0.161f, 0.05f, 0.25f),
+            // UMP45: anchor cũ (0,153; z 0,073) cao hơn đỉnh thân (0,127) 2,6 cm.
+            ["ump45"] = new RailSeat(0.127f, 0.11f, 0.02f, 0.20f),
+            // SCAR: anchor cũ z 0,065 rơi vào vùng thấp 0,147; răng ray 0,166 nằm quanh z 0,165.
+            ["scar"] = new RailSeat(0.166f, 0.165f, 0.09f, 0.23f),
+            ["sks"] = new RailSeat(0.120f, 0.154f, 0.0f, 0.50f),
+            ["vector"] = new RailSeat(0.148f, 0.146f, -0.05f, 0.30f),
+            // DP-28: đĩa đạn nằm trên nắp thân (z ~0,03–0,10), ống ngắm đặt phía trước đĩa để không xuyên vào.
+            ["dp28"] = new RailSeat(0.101f, 0.17f, 0.10f, 0.24f),
+        };
+
+        /// <summary>Có số đo ray riêng cho khẩu này (nếu không thì dùng nắp thân thủ tục).</summary>
+        public static bool HasMeasuredRail(string weaponId) => !string.IsNullOrEmpty(weaponId) && Rails.ContainsKey(weaponId);
+
+        public static RailSeat RailSeatOf(string weaponId)
+        {
+            if (!string.IsNullOrEmpty(weaponId) && Rails.TryGetValue(weaponId, out RailSeat r)) return r;
             Spec g = Get(weaponId);
-            return new Vector3(0f, g.Sight - 0.012f, g.Stock == 0f ? 0.045f : 0.07f);
+            // Súng thủ tục: nắp thân (receiver) cao Muzzle.y + 0,011, dài z −0,08…0,24 (súng ngắn −0,02…0,14).
+            bool pistol = g.Stock == 0f;
+            float z0 = pistol ? 0.045f : 0.07f;
+            return new RailSeat(g.Muzzle.y + 0.011f, z0, pistol ? -0.02f : -0.08f, pistol ? 0.14f : 0.24f);
+        }
+
+        public static Vector3 RailMount(string weaponId) => RailSeatOf(weaponId).Point;
+
+        /// <summary>
+        /// Gốc của ống ngắm trên ray: y = đỉnh ray, z kẹp cho cả ống nằm trong đoạn ray (ống dài hơn ray thì đặt giữa ray).
+        /// <paramref name="sightMin"/>/<paramref name="sightMax"/>: hộp bao của mô hình ống (cùng toạ độ với gốc của nó).
+        /// </summary>
+        public static Vector3 SightParent(string weaponId, Vector3 sightMin, Vector3 sightMax)
+        {
+            RailSeat r = RailSeatOf(weaponId);
+            float lo = r.ZMin - sightMin.z, hi = r.ZMax - sightMax.z;
+            float z = lo <= hi ? Mathf.Clamp(r.Z0, lo, hi) : (r.ZMin + r.ZMax) * 0.5f - (sightMin.z + sightMax.z) * 0.5f;
+            return new Vector3(0f, r.Y, z);
+        }
+
+        /// <summary>
+        /// Chân đế lấp khe giữa ray và đáy ống (mô hình ống GLB chỉ có thân ống, đáy cao hơn gốc 0,7–1,5 cm nên lơ lửng): hộp rộng 3,2 cm
+        /// từ gốc tới đáy ống. Không làm gì nếu khe &lt; 2 mm (red dot, holo).
+        /// </summary>
+        public static void BuildSightMount(Transform parent, Vector3 sightMin, Vector3 sightMax, Material mat, Color tint, bool applyTint)
+        {
+            float gap = sightMin.y;
+            if (gap < 0.002f) return;
+            float len = Mathf.Min(0.07f, sightMax.z - sightMin.z);
+            CreateBox(parent, "mount", new Vector3(0f, gap * 0.5f, (sightMin.z + sightMax.z) * 0.5f), new Vector3(0.032f, gap + 0.002f, len), Quaternion.identity, mat, tint, applyTint);
+        }
+
+        /// <summary>
+        /// Núm khoá nòng của súng bắn tỉa lên đạn tay (toạ độ nhóm súng, lúc khoá đóng): tay phải tới đây khi kéo khoá.
+        /// AWM đo từ hộp bao của mesh "action" (x 0,011–0,042, z 0,03–0,18); Kar98k là chốt thủ tục ở CreateBox "bolt".
+        /// </summary>
+        public static Vector3 BoltKnob(string weaponId)
+        {
+            switch (weaponId)
+            {
+                case "awm": return new Vector3(0.038f, 0.09f, 0.05f);
+                case "kar98k": return new Vector3(0.027f, 0.095f, 0.075f);
+                default: return new Vector3(0.03f, Get(weaponId).Muzzle.y - 0.005f, 0.07f);
+            }
         }
 
         public static float OpticHeight(string sight)
@@ -195,10 +272,12 @@ namespace TenTides.Weapons
                 CreateBox(body.transform, "stock", new Vector3(0f, s.Muzzle.y - 0.02f, -s.Stock * 0.5f), new Vector3(0.038f, 0.09f, s.Stock), Quaternion.identity, stockMat, tintFallback ? new Color(0.26f, 0.20f, 0.14f) : Color.white, tintFallback);
             }
 
-            // Đầu ruồi + thước ngắm sau đơn giản.
-            CreateBox(body.transform, "front_sight", new Vector3(0f, s.Sight - 0.008f, s.Muzzle.z - 0.04f), new Vector3(0.006f, 0.022f, 0.01f), Quaternion.identity, metalMat, tintFallback ? new Color(0.15f, 0.16f, 0.17f) : Color.white, tintFallback);
-            CreateBox(body.transform, "rear_sight_l", new Vector3(-0.011f, s.Sight - 0.004f, -0.04f), new Vector3(0.008f, 0.018f, 0.012f), Quaternion.identity, metalMat, tintFallback ? new Color(0.15f, 0.16f, 0.17f) : Color.white, tintFallback);
-            CreateBox(body.transform, "rear_sight_r", new Vector3(0.011f, s.Sight - 0.004f, -0.04f), new Vector3(0.008f, 0.018f, 0.012f), Quaternion.identity, metalMat, tintFallback ? new Color(0.15f, 0.16f, 0.17f) : Color.white, tintFallback);
+            // Đầu ruồi (đứng trên nòng) + thước ngắm sau (đứng trên nắp thân), đỉnh đúng độ cao đường ngắm Sight; chân lún 2 mm vào thân để không hở.
+            Color sightTint = tintFallback ? new Color(0.15f, 0.16f, 0.17f) : Color.white;
+            float barrelTop = s.Muzzle.y + 0.012f - 0.002f, recTop = s.Muzzle.y + 0.011f - 0.002f, sightTop = s.Sight + 0.002f;
+            CreateBox(body.transform, "front_sight", new Vector3(0f, (barrelTop + sightTop) * 0.5f, s.Muzzle.z - 0.04f), new Vector3(0.006f, sightTop - barrelTop, 0.01f), Quaternion.identity, metalMat, sightTint, tintFallback);
+            CreateBox(body.transform, "rear_sight_l", new Vector3(-0.011f, (recTop + sightTop) * 0.5f, -0.04f), new Vector3(0.008f, sightTop - recTop, 0.012f), Quaternion.identity, metalMat, sightTint, tintFallback);
+            CreateBox(body.transform, "rear_sight_r", new Vector3(0.011f, (recTop + sightTop) * 0.5f, -0.04f), new Vector3(0.008f, sightTop - recTop, 0.012f), Quaternion.identity, metalMat, sightTint, tintFallback);
 
             // Băng đạn.
             var magGo = new GameObject("mag");
@@ -216,6 +295,16 @@ namespace TenTides.Weapons
             actGo.transform.SetParent(parent, false);
             CreateBox(actGo.transform, "bolt", new Vector3(isPistol ? 0f : 0.025f, s.Muzzle.y + 0.005f, recZ), isPistol ? new Vector3(0.032f, 0.032f, 0.18f) : new Vector3(0.008f, 0.018f, 0.06f), Quaternion.identity, steelMat, tintFallback ? new Color(0.55f, 0.57f, 0.6f) : Color.white, tintFallback);
             actionTransform = actGo.transform;
+        }
+
+        /// <summary>Hộp bao của ống ngắm thủ tục (cùng toạ độ gốc ống): đáy y = 0 (đã có chân đế), dài theo loại ống.</summary>
+        public static void ProceduralSightBounds(string sightId, out Vector3 min, out Vector3 max)
+        {
+            bool dot = sightId == "reddot" || sightId == "holo";
+            float len = dot ? 0.04f : sightId == "x2" ? 0.09f : sightId == "x4" ? 0.14f : sightId == "x8" ? 0.20f : 0.25f;
+            float h = OpticHeight(sightId);
+            min = new Vector3(-0.02f, 0f, -len * 0.5f);
+            max = new Vector3(0.02f, h + (dot ? 0.017f : 0.018f), len * 0.5f);
         }
 
         public static void BuildProceduralSight(Transform parent, string sightId, Material baseMat, Func<string, Material> resolveMat = null)
@@ -259,6 +348,15 @@ namespace TenTides.Weapons
             }
         }
 
+        // Edit mode (test, màn xem súng) không cho Destroy: dùng DestroyImmediate.
+        private static void DestroyCollider(GameObject go)
+        {
+            Collider c = go.GetComponent<Collider>();
+            if (c == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(c);
+            else UnityEngine.Object.DestroyImmediate(c);
+        }
+
         private static void CreateBox(Transform parent, string name, Vector3 pos, Vector3 scale, Quaternion rot, Material mat, Color color, bool applyTint = true)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -267,7 +365,7 @@ namespace TenTides.Weapons
             go.transform.localPosition = pos;
             go.transform.localRotation = rot;
             go.transform.localScale = scale;
-            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+            DestroyCollider(go);
             var r = go.GetComponent<Renderer>();
             if (r != null)
             {
@@ -289,7 +387,7 @@ namespace TenTides.Weapons
             go.transform.localPosition = pos;
             go.transform.localRotation = rot;
             go.transform.localScale = new Vector3(radius * 2f, length * 0.5f, radius * 2f);
-            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+            DestroyCollider(go);
             var r = go.GetComponent<Renderer>();
             if (r != null)
             {

@@ -113,6 +113,19 @@ namespace TenTides.Tests.EditMode.Hud
             Assert.AreEqual(0.1f, m.Skulls.Skulls[0].Age, 1e-6f);
         }
 
+        [Test]
+        public void HurtMark_CarriesServerHeadFlag_AndExplicitFlagBeatsTheDamageGuess()
+        {
+            var m = new HudModel();
+            m.Hurts.Add(0f, 90f); // server không gửi cờ
+            m.Hurts.Add(0f, 90f, false); // server nói thân dù sát thương lớn
+            m.Hurts.Add(0f, 10f, true); // server nói đầu dù sát thương nhỏ (mũ đỡ)
+            Assert.IsNull(m.Hurts.Marks[0].Head);
+            Assert.IsTrue(TenTides.Core.Combat.HurtFeel.IsHeadHit(90f, false, m.Hurts.Marks[0].Head));
+            Assert.IsFalse(TenTides.Core.Combat.HurtFeel.IsHeadHit(90f, false, m.Hurts.Marks[1].Head));
+            Assert.IsTrue(TenTides.Core.Combat.HurtFeel.IsHeadHit(10f, true, m.Hurts.Marks[2].Head));
+        }
+
         // ---------------------------------------------------------------- hướng bị bắn
 
         [Test]

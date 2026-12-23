@@ -90,7 +90,8 @@ namespace TenTides.FxEditor
             {
                 case DecalKind.BulletMetal: return 9f;
                 case DecalKind.BulletWood: return 7f;
-                case DecalKind.BulletSand: return 4f;
+                case DecalKind.BulletSand: return 4.5f;
+                case DecalKind.BulletMud: return 7.5f;
                 case DecalKind.BulletDirt: return 6f;
                 default: return 8f;
             }
@@ -108,6 +109,7 @@ namespace TenTides.FxEditor
                 case DecalKind.BulletMetal: PaintMetal(c, rng, tile); break;
                 case DecalKind.BulletDirt: PaintDirt(c, rng, tile); break;
                 case DecalKind.BulletSand: PaintSand(c, rng, tile); break;
+                case DecalKind.BulletMud: PaintMud(c, rng, tile); break;
                 default: PaintConcrete(c, rng, tile); break;
             }
             // Viền ô: mờ hẳn trước mép để mip không loang sang ô bên cạnh.
@@ -494,6 +496,61 @@ namespace TenTides.FxEditor
                     {
                         c.Over(i, new Color(0.08f, 0.06f, 0.04f), hole);
                         c.H[i] = Mathf.Lerp(c.H[i], -0.9f, hole);
+                    }
+                }
+            });
+        }
+
+        // ------------------------------------------------------------------ bùn: vũng sẫm nhão và cục bùn bắn quanh
+
+        private static void PaintMud(Canvas c, System.Random rng, int tile)
+        {
+            int s = tile * 59 + 31;
+            float craterR = 0.25f + 0.15f * F(rng);
+            float splatAng = F(rng) * Mathf.PI * 2f;
+            int blobN = 18 + rng.Next(18);
+            var blobs = new Vector3[blobN];
+            for (int k = 0; k < blobN; k++)
+            {
+                float a = splatAng + (F(rng) * 2f - 1f) * (F(rng) < 0.55f ? 1.15f : Mathf.PI);
+                float d = craterR * 0.95f + (0.84f - craterR * 0.95f) * Mathf.Pow(F(rng), 1.35f);
+                blobs[k] = new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0.014f + 0.038f * F(rng) * (1f - d * 0.7f));
+            }
+            Color mudCore = new Color(0.08f, 0.055f, 0.035f);
+            Color mudWet = new Color(0.16f, 0.115f, 0.075f);
+            Color mudRim = new Color(0.24f, 0.175f, 0.115f);
+
+            Each(c, (i, u, v, r, th) =>
+            {
+                float dir = 0.5f + 0.5f * Mathf.Cos(th - splatAng);
+                float rc = craterR * (1f + 0.35f * (AngNoise(th, s, 5f) - 0.5f) * 2f) * (0.9f + 0.25f * dir);
+
+                // Vành bùn ướt loang sẫm quanh vũng.
+                float halo = Smooth(rc * (1.85f + 0.5f * dir), rc * 0.9f, r) * Smooth(0.25f, 0.65f, Fbm(u * 10f, v * 10f, s + 1) + 0.2f);
+                if (halo > 0f)
+                {
+                    c.Over(i, Color.Lerp(mudWet, mudRim, Fbm(u * 18f, v * 18f, s + 2)), halo * 0.72f);
+                    c.H[i] = Mathf.Max(c.H[i], 0.25f * halo);
+                }
+
+                // Lòng vũng bùn lõm sâu sẫm màu.
+                float cr = Smooth(rc + 0.02f, rc - 0.02f, r);
+                if (cr > 0f)
+                {
+                    float k = r / Mathf.Max(0.01f, rc);
+                    c.Over(i, Color.Lerp(mudCore, mudWet, k * 0.85f), cr * 0.95f);
+                    c.H[i] = Mathf.Lerp(c.H[i], -0.75f * (1f - k * k), cr);
+                }
+
+                for (int k = 0; k < blobs.Length; k++)
+                {
+                    float d = Vector2.Distance(new Vector2(u, v), new Vector2(blobs[k].x, blobs[k].y));
+                    float br = blobs[k].z * (0.75f + 0.45f * Fbm(u * 30f, v * 30f, s + 7 + k));
+                    float w = Smooth(br + 0.008f, br - 0.006f, d);
+                    if (w > 0f)
+                    {
+                        c.Over(i, Color.Lerp(mudCore, mudRim, Hash(k, tile, s)), w * 0.92f);
+                        c.H[i] = Mathf.Max(c.H[i], 0.4f * w);
                     }
                 }
             });

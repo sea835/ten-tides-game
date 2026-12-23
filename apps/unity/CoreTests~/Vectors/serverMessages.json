@@ -625,6 +625,20 @@
      "csharp": "int",
      "optional": true,
      "nullable": false
+    },
+    {
+     "name": "friendly",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "melee",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
     }
    ],
    "sample": {
@@ -632,7 +646,9 @@
     "armor": true,
     "amount": 8,
     "head": 1,
-    "crew": 1
+    "crew": 1,
+    "friendly": 1,
+    "melee": 1
    }
   },
   "hurt": {
@@ -666,13 +682,21 @@
      "csharp": "bool",
      "optional": false,
      "nullable": false
+    },
+    {
+     "name": "head",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
     }
    ],
    "sample": {
     "x": 12.5,
     "z": -3.25,
     "amount": 8,
-    "armor": true
+    "armor": true,
+    "head": 1
    }
   },
   "knock": {

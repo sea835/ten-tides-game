@@ -288,6 +288,18 @@ namespace TenTides.Tests.Puddles
             }
         }
 
+        private static readonly string[] WeatheringProperties =
+        {
+            "_TT_DirtStrength",
+            "_TT_DirtHeight",
+            "_TT_StreakStrength",
+            "_TT_MossStrength",
+            "_TT_MacroStrength",
+            "_TT_EdgeWear",
+            "_TT_RoofWeather",
+            "_TT_PuddleAccept",
+        };
+
         [Test]
         public void PuddleShader_KeepsLitPropertiesForSrpBatcher()
         {
@@ -295,10 +307,15 @@ namespace TenTides.Tests.Puddles
             Shader puddle = PuddleSurfaces.ResolveShader();
             Assert.IsNotNull(lit);
             Assert.IsNotNull(puddle);
-            Assert.That(puddle.GetPropertyCount(), Is.EqualTo(lit.GetPropertyCount()), "cùng bộ thuộc tính URP Lit");
+            Assert.That(puddle.GetPropertyCount(), Is.EqualTo(lit.GetPropertyCount() + WeatheringProperties.Length),
+                "bộ thuộc tính URP Lit + 8 thuộc tính phong hoá _TT_*");
             for (int i = 0; i < lit.GetPropertyCount(); i++)
             {
                 Assert.That(puddle.FindPropertyIndex(lit.GetPropertyName(i)), Is.GreaterThanOrEqualTo(0), lit.GetPropertyName(i));
+            }
+            foreach (string prop in WeatheringProperties)
+            {
+                Assert.That(puddle.FindPropertyIndex(prop), Is.GreaterThanOrEqualTo(0), prop);
             }
             StringAssert.Contains("Shaders/LitInput.hlsl", File.ReadAllText(PuddleShaderPath), "CBUFFER UnityPerMaterial của URP Lit");
         }
@@ -351,6 +368,40 @@ namespace TenTides.Tests.Puddles
             wet.Restore();
             Assert.That(a.GetComponent<Renderer>().sharedMaterial, Is.SameAs(road));
             Assert.That(b.GetComponent<Renderer>().sharedMaterial, Is.SameAs(roof));
+        }
+
+        [Test]
+        public void WetSurfaces_AcceptsPuddleLitBuildingFloorsAndPreservesWeathering()
+        {
+            Shader puddle = PuddleSurfaces.ResolveShader();
+            Assert.IsNotNull(puddle);
+            Material concrete = Track(new Material(puddle) { name = "concrete" });
+            Material brick = Track(new Material(puddle) { name = "brick" });
+            concrete.SetFloat("_TT_DirtStrength", 0.75f);
+            brick.SetFloat("_TT_DirtStrength", 0.82f);
+
+            var root = Track(new GameObject("PuddleLitWetRoot"));
+            var floorGo = Track(GameObject.CreatePrimitive(PrimitiveType.Quad));
+            var wallGo = Track(GameObject.CreatePrimitive(PrimitiveType.Quad));
+            floorGo.transform.SetParent(root.transform);
+            wallGo.transform.SetParent(root.transform);
+            floorGo.GetComponent<Renderer>().sharedMaterial = concrete;
+            wallGo.GetComponent<Renderer>().sharedMaterial = brick;
+
+            var wet = new WetSurfaces { PuddleShader = puddle };
+            wet.BindRoot(root);
+
+            Material concreteWet = floorGo.GetComponent<Renderer>().sharedMaterial;
+            Material brickWet = wallGo.GetComponent<Renderer>().sharedMaterial;
+            Assert.That(wet.PuddleMaterialCount, Is.EqualTo(1), "bê tông dùng PuddleLit vẫn được nhận vũng");
+            Assert.That(concreteWet.shader.name, Is.EqualTo(PuddleSurfaces.ShaderName));
+            Assert.That(concreteWet.GetFloat("_TT_DirtStrength"), Is.EqualTo(0.75f).Within(1e-4f));
+            Assert.That(brickWet.shader.name, Is.EqualTo(PuddleSurfaces.ShaderName));
+            Assert.That(brickWet.GetFloat("_TT_DirtStrength"), Is.EqualTo(0.82f).Within(1e-4f));
+
+            wet.Restore();
+            Assert.That(floorGo.GetComponent<Renderer>().sharedMaterial, Is.SameAs(concrete));
+            Assert.That(wallGo.GetComponent<Renderer>().sharedMaterial, Is.SameAs(brick));
         }
 
         [Test]

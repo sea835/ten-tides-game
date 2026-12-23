@@ -40,14 +40,23 @@ namespace TenTides.Audio
         public readonly float CabinCutoff;
         /// <summary>Hệ số Doppler (0 tắt, 1 vật lý đủ).</summary>
         public readonly float Doppler;
+        /// <summary>W23: lớp giữa idle–rev (tuỳ chọn; thiếu mẫu thì lùi về hai lớp).</summary>
+        public readonly string MidGroup;
+        /// <summary>W23: lớp phụ theo tốc độ/quay: xích rít (tank), lốp/sỏi (jeep), nước vỗ thân (thuyền). Chỉ phát khi đủ gần và mức > 0.</summary>
+        public readonly string AuxGroup;
+        /// <summary>W23: tần số nổ (Hz) của mẫu idle / mid / rev: bộ trộn trượt cao độ mọi lớp theo cùng tần số nổ ảo f = idle·(rev/idle)^rpm. 0 = không dùng.</summary>
+        public readonly float IdleHz, MidHz, RevHz;
 
         public bool HasLayers => IdleGroup != null;
+        /// <summary>Số vòng bắt buộc ở Full (idle, rev, xích); lớp giữa và lớp phụ tính riêng trong VehicleEngineBudget.</summary>
         public int FullLoopCost => (IdleGroup != null ? 1 : 0) + (RevGroup != null ? 1 : 0) + (TrackGroup != null ? 1 : 0);
 
         private VehicleEngineProfile(
             EngineKind kind, string basicGroup, int[] basicIds, string idle, string rev, string track,
-            float hearing, float top, float pitchScale, float localGain, float cabinCutoff, float doppler)
+            float hearing, float top, float pitchScale, float localGain, float cabinCutoff, float doppler,
+            string mid = null, string aux = null, float idleHz = 0f, float midHz = 0f, float revHz = 0f)
         {
+            MidGroup = mid; AuxGroup = aux; IdleHz = idleHz; MidHz = midHz; RevHz = revHz;
             Kind = kind; BasicGroup = basicGroup; BasicIds = basicIds; IdleGroup = idle; RevGroup = rev; TrackGroup = track;
             Hearing = hearing; TopSpeed = top; PitchScale = pitchScale; LocalGain = localGain; CabinCutoff = cabinCutoff; Doppler = doppler;
         }
@@ -56,25 +65,29 @@ namespace TenTides.Audio
         private static readonly VehicleEngineProfile TankP = new VehicleEngineProfile(
             EngineKind.Tank, VehicleSoundGroups.TankReal, VehicleSoundGroups.TankRealIds,
             VehicleSoundGroups.TankIdle, VehicleSoundGroups.TankRev, VehicleSoundGroups.TankTracks,
-            hearing: 160f, top: 8f, pitchScale: 1f, localGain: 0.7f, cabinCutoff: 1300f, doppler: 0.6f);
+            hearing: 160f, top: 8f, pitchScale: 1f, localGain: 0.7f, cabinCutoff: 1300f, doppler: 0.6f,
+            mid: VehicleSoundGroups.TankMid, aux: VehicleSoundGroups.TrackSqueal, idleHz: 22f, midHz: 34f, revHz: 47f);
 
         // TS: motors.ts motorEngine: top 21 (jeep), hearing 90.
         private static readonly VehicleEngineProfile JeepP = new VehicleEngineProfile(
             EngineKind.Jeep, VehicleSoundGroups.JeepReal, VehicleSoundGroups.JeepRealIds,
             VehicleSoundGroups.JeepIdle, VehicleSoundGroups.JeepRev, null,
-            hearing: 100f, top: 21f, pitchScale: 1f, localGain: 0.6f, cabinCutoff: 4200f, doppler: 0.8f);
+            hearing: 100f, top: 21f, pitchScale: 1f, localGain: 0.6f, cabinCutoff: 4200f, doppler: 0.8f,
+            mid: VehicleSoundGroups.JeepMid, aux: VehicleSoundGroups.JeepRoad, idleHz: 26.67f, midHz: 50.67f, revHz: 96f);
 
         // TS: motors.ts: boat top 15.
         private static readonly VehicleEngineProfile BoatP = new VehicleEngineProfile(
             EngineKind.Boat, VehicleSoundGroups.BoatReal, VehicleSoundGroups.BoatRealIds,
             VehicleSoundGroups.BoatIdle, VehicleSoundGroups.BoatRev, null,
-            hearing: 100f, top: 15f, pitchScale: 1f, localGain: 0.6f, cabinCutoff: 5000f, doppler: 0.8f);
+            hearing: 100f, top: 15f, pitchScale: 1f, localGain: 0.6f, cabinCutoff: 5000f, doppler: 0.8f,
+            mid: VehicleSoundGroups.BoatMid, aux: VehicleSoundGroups.BoatWash, idleHz: 17f, midHz: 34f, revHz: 66f);
 
         // TS: motors.ts: rhib top 26, high 1.35.
         private static readonly VehicleEngineProfile RhibP = new VehicleEngineProfile(
             EngineKind.Rhib, VehicleSoundGroups.BoatReal, VehicleSoundGroups.BoatRealIds,
             VehicleSoundGroups.BoatIdle, VehicleSoundGroups.BoatRev, null,
-            hearing: 110f, top: 26f, pitchScale: 1.18f, localGain: 0.6f, cabinCutoff: 5000f, doppler: 0.8f);
+            hearing: 110f, top: 26f, pitchScale: 1.18f, localGain: 0.6f, cabinCutoff: 5000f, doppler: 0.8f,
+            mid: VehicleSoundGroups.BoatMid, aux: VehicleSoundGroups.BoatWash, idleHz: 17f, midHz: 34f, revHz: 66f);
 
         // TS: air.ts rotorSound: ROTOR_HEARING 320. Lớp: nhịp cánh (idle) + tua-bin (rev).
         // AUD-OVERHAUL (C): tầm nghe 1200 m (trực thăng thật nghe được trên 1 km; 320 m làm nó im ở 300 m: −41 dB). Mức theo

@@ -81,7 +81,7 @@ describe("Battleground: đồng đội, xe tăng, 50 máy", () => {
     expect(me.kit.primary1).not.toBe("");
   });
 
-  it("đạn không trúng đồng đội; người nằm sấp trúng theo thân nằm", () => {
+  it("đạn trúng đồng đội mất máu (bắn nhầm); người nằm sấp trúng theo thân nằm", () => {
     const room = makeRoom();
     start(room, "squad", 10, 1);
     (room as unknown as { beginBattle: () => void }).beginBattle();
@@ -95,7 +95,8 @@ describe("Battleground: đồng đội, xe tăng, 50 máy", () => {
     const o: [number, number, number] = [me.x, me.y + 1.4, me.z];
     const d = Math.hypot(mate.x - me.x, mate.y - me.y, mate.z - me.z);
     room.fire("human0", "m416", o, [[mate.x - o[0], mate.y + 1.2 - o[1], mate.z - o[2]]], [{ target: id, part: "body", d, ray: 0 }]);
-    expect(mate.hp).toBe(hp);
+    // Bắn nhầm đồng đội: nay mất máu như địch.
+    expect(mate.hp).toBeLessThan(hp);
     // Địch nằm sấp: báo trúng ở tầm ngực người đứng thì server không nhận (đạn bay qua trên lưng).
     const [enemyId, enemy] = [...room.state.players.entries()].find(([, p]) => p.bot && p.team !== "human0" && !p.vehicle)!;
     enemy.x = me.x + 12;

@@ -165,6 +165,8 @@ namespace TenTides.UI
         public float Angle;
         public float Amount;
         public float Age;
+        /// <summary>Cờ trúng đầu từ server (null = chưa biết, đoán theo sát thương).</summary>
+        public bool? Head;
     }
 
     /// <summary>
@@ -200,14 +202,14 @@ namespace TenTides.UI
             return -rel * Mathf.Rad2Deg;
         }
 
-        public void Add(float angleRad, float amount)
+        public void Add(float angleRad, float amount, bool? head = null)
         {
             if (_marks.Count >= MaxMarks)
             {
                 _marks.RemoveAt(0);
             }
 
-            _marks.Add(new HurtMark { Angle = angleRad, Amount = amount, Age = 0f });
+            _marks.Add(new HurtMark { Angle = angleRad, Amount = amount, Age = 0f, Head = head });
         }
 
         public void Tick(float dt)

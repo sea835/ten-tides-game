@@ -120,6 +120,8 @@ namespace TenTides.Core.Audio
 
         /// <summary>
         /// Thao tác sau mỗi phát bắn: bolt (súng bắn tỉa) hoặc bơm (shotgun bơm). Trả false nếu khẩu không cần.
+        /// Từ 2026-12-23 người chơi (và người khác) dùng 4 nhịp <see cref="TenTides.Core.Fire.BoltCycle.Beats"/> thay cho một tiếng bolt ở đây
+        /// cho súng bắn tỉa lên đạn tay; hàm này còn cho bơm shotgun và đường cũ.
         /// TS: Shooter.tsx dòng 1040–1042 (người khác bắn tỉa: Effects.tsx dòng 881).
         /// </summary>
         public static bool AfterShot(string cls, bool pump, out GunFoleyEvent ev)

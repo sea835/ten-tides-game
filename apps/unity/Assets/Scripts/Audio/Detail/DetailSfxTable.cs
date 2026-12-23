@@ -69,7 +69,9 @@ namespace TenTides.Audio.Detail
         Dirt,
         Metal,
         Wood,
-        Water
+        Water,
+        Sand,
+        Mud
     }
 
     /// <summary>Một dòng của bảng: nhóm mẫu, độ to, tầm nghe, bus. Dữ liệu thuần, không đụng Unity.</summary>
@@ -224,7 +226,10 @@ namespace TenTides.Audio.Detail
             if (n.Contains("metal") || n.Contains("steel") || n.Contains("iron") || n.Contains("tole")) return DetailSurface.Metal;
             if (n.Contains("wood") || n.Contains("plank") || n.Contains("timber") || n.Contains("deck")) return DetailSurface.Wood;
             if (n.Contains("water") || n.Contains("river")) return DetailSurface.Water;
-            if (n.Contains("dirt") || n.Contains("sand") || n.Contains("grass") || n.Contains("soil") || n.Contains("mud") || n.Contains("terrain") || n.Contains("snow")) return DetailSurface.Dirt;
+            if (n.Contains("sandbag")) return DetailSurface.Dirt;
+            if (n.Contains("mud") || n.Contains("swamp") || n.Contains("bog")) return DetailSurface.Mud;
+            if (n.Contains("sand")) return DetailSurface.Sand;
+            if (n.Contains("dirt") || n.Contains("grass") || n.Contains("soil") || n.Contains("terrain") || n.Contains("snow")) return DetailSurface.Dirt;
             return DetailSurface.Concrete;
         }
 
@@ -234,6 +239,8 @@ namespace TenTides.Audio.Detail
             switch (s)
             {
                 case DetailSurface.Dirt: return "impact_dirt";
+                case DetailSurface.Sand: return "impact_sand";
+                case DetailSurface.Mud: return "impact_mud";
                 case DetailSurface.Metal: return "impact_metal";
                 case DetailSurface.Wood: return "impact_wood";
                 case DetailSurface.Water: return "impact_water";
@@ -244,17 +251,19 @@ namespace TenTides.Audio.Detail
         /// <summary>Nền mềm: vỏ đạn rơi chỉ còn tiếng bịch (web: `surface === "soft"`).</summary>
         public static bool IsSoft(DetailSurface s)
         {
-            return s == DetailSurface.Dirt || s == DetailSurface.Water;
+            return s == DetailSurface.Dirt || s == DetailSurface.Water || s == DetailSurface.Sand || s == DetailSurface.Mud;
         }
 
-        /// <summary>Cao độ của tiếng nảy: kim loại sáng hơn, đất trầm hơn.</summary>
+        /// <summary>Cao độ của tiếng nảy: kim loại sáng hơn, đất/bùn trầm hơn.</summary>
         public static float BouncePitch(DetailSurface s)
         {
             switch (s)
             {
                 case DetailSurface.Metal: return 1.12f;
                 case DetailSurface.Wood: return 0.96f;
+                case DetailSurface.Sand: return 0.88f;
                 case DetailSurface.Dirt: return 0.82f;
+                case DetailSurface.Mud: return 0.72f;
                 case DetailSurface.Water: return 0.75f;
                 default: return 1f;
             }
@@ -268,6 +277,8 @@ namespace TenTides.Audio.Detail
                 case DetailSurface.Metal: return 0.7f;
                 case DetailSurface.Wood: return 0.5f;
                 case DetailSurface.Water: return 0.9f;
+                case DetailSurface.Mud: return 0.55f;
+                case DetailSurface.Sand: return 0.42f;
                 case DetailSurface.Dirt: return 0.35f;
                 default: return 0.45f;
             }

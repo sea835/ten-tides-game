@@ -272,6 +272,76 @@ namespace TenTides.CameraSystem
     }
 
     /// <summary>
+    /// Cú giật đầu khi MÌNH bị bắn trúng (W23): đầu giật mạnh 3–5° rồi hồi trong ~0,25 s, thân nhẹ hơn nhiều; hướng giật theo
+    /// phía đạn tới (đạn từ phải: đầu hất sang trái + nghiêng). Ba lò xo (ngóc, xoay ngang, nghiêng) cùng hằng số
+    /// <see cref="Sigma"/>/<see cref="Wd"/> (đỉnh ~40 ms, còn < 1% sau 0,25 s). Dùng cùng chỗ với <see cref="FireJolt"/>.
+    /// </summary>
+    public sealed class HurtJolt
+    {
+        public const float Sigma = 20f;
+        public const float Wd = 16f;
+        public const float MaxDeg = 6f;
+
+        private FeelSpring _pitch;
+        private FeelSpring _yaw;
+        private FeelSpring _roll;
+
+        /// <summary>Góc ngóc lên (độ, dương = nhìn lên).</summary>
+        public float PitchDeg => _pitch.X;
+        /// <summary>Góc xoay ngang (độ, dương = quay phải).</summary>
+        public float YawDeg => _yaw.X;
+        public float RollDeg => _roll.X;
+
+        public bool IsResting =>
+            Mathf.Abs(_pitch.X) + Mathf.Abs(_yaw.X) + Mathf.Abs(_roll.X) < 0.003f
+            && Mathf.Abs(_pitch.V) + Mathf.Abs(_yaw.V) + Mathf.Abs(_roll.V) < 0.05f;
+
+        /// <summary>Độ giật (độ) theo sát thương: <see cref="HurtFeel"/> (0 khi tắt rung màn hình hoặc không có sát thương).</summary>
+        public static float KickDeg(double amount, bool armor, bool? explicitHead, in GameSettingsData settings, out bool head)
+        {
+            head = false;
+            if (!GameSettings.IsScreenShakeEnabled(in settings) || amount <= 0.0 || double.IsNaN(amount))
+            {
+                return 0f;
+            }
+
+            head = TenTides.Core.Combat.HurtFeel.IsHeadHit((float)amount, armor, explicitHead);
+            float intensity = TenTides.Core.Combat.HurtFeel.Intensity((float)amount, head);
+            return TenTides.Core.Combat.HurtFeel.CameraKickDeg(intensity, head);
+        }
+
+        /// <summary>
+        /// Thêm một cú giật. <paramref name="side"/> −1 (đạn từ trái) … +1 (từ phải), 0 = trước/sau. Đầu: hất ra sau (ngóc) + quay
+        /// và nghiêng về phía ngược đạn; thân: chỉ nghiêng/quay nhẹ. Cộng dồn kẹp ở <see cref="MaxDeg"/>.
+        /// </summary>
+        public void Hit(float kickDeg, bool head, float side)
+        {
+            if (kickDeg <= 0f || float.IsNaN(kickDeg)) return;
+            side = Mathf.Clamp(side, -1f, 1f);
+            float pitch = head ? kickDeg * 0.85f : kickDeg * 0.4f;
+            float yaw = -side * kickDeg * (head ? 0.55f : 0.35f);
+            float roll = side * kickDeg * (head ? 0.7f : 0.5f);
+            _pitch.Kick(pitch, Sigma, Wd);
+            _yaw.Kick(yaw, Sigma, Wd);
+            _roll.Kick(roll, Sigma, Wd);
+        }
+
+        public void Step(float dt)
+        {
+            _pitch.Step(dt, Sigma, Wd, MaxDeg);
+            _yaw.Step(dt, Sigma, Wd, MaxDeg);
+            _roll.Step(dt, Sigma, Wd, MaxDeg);
+        }
+
+        public void Reset()
+        {
+            _pitch.Reset();
+            _yaw.Reset();
+            _roll.Reset();
+        }
+    }
+
+    /// <summary>
     /// Lượng rung màn hình cộng dồn có trần và tan dần theo e^(−7t), như <c>shake.amount</c> của web (LocalPlayer.tsx dòng 1113–1124).
     /// Dùng cho rung khi đạn sượt: mỗi lần cộng trả về phần ĐÃ cộng được (sau khi kẹp), CameraDirector phát đúng phần đó thành Impulse.
     /// // TS: apps/client/src/game/battle/Effects.tsx dòng 933, 939 (min(trần, amount + delta)); LocalPlayer.tsx dòng 1123 (decay).

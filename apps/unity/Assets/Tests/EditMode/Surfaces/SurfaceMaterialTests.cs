@@ -49,7 +49,9 @@ namespace TenTides.Tests.Surfaces
         {
             Material mat = Load(key);
             Assert.IsNotNull(mat, key);
-            Assert.AreEqual("Universal Render Pipeline/Lit", mat.shader.name, key);
+            Assert.That(mat.shader.name,
+                Is.EqualTo("Universal Render Pipeline/Lit").Or.EqualTo("TenTides/Surfaces/PuddleLit"),
+                key);
             Assert.IsTrue(mat.enableInstancing, key);
         }
 

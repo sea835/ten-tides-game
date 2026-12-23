@@ -1,3 +1,4 @@
+using TenTides.Core.Combat;
 using TenTides.Core.Protocol;
 using TenTides.Net;
 using TenTides.Settings;
@@ -20,6 +21,11 @@ namespace TenTides.CameraSystem
         private bool _feelShakeSubscribed;
         private readonly FireJolt _fireJolt = new FireJolt();
         private readonly ShakeBank _whizBank = new ShakeBank();
+        private readonly HurtJolt _hurtJolt = new HurtJolt();
+        private readonly HurtShockGate _hurtShockGate = new HurtShockGate();
+
+        /// <summary>Cú giật đầu khi bị bắn trúng (W23; cho test/chẩn đoán).</summary>
+        public HurtJolt HurtJoltState => _hurtJolt;
 
         /// <summary>Số cú rung do đạn sượt đã phát (cho test/chẩn đoán).</summary>
         public int WhizImpulseCount { get; private set; }
@@ -76,11 +82,12 @@ namespace TenTides.CameraSystem
 
             _whizBank.Step(dt);
             _fireJolt.Step(dt);
+            _hurtJolt.Step(dt);
             if (soldierCamera != null && _currentMode == CameraMode.Soldier && brain != null && !brain.IsBlending
-                && (_fireJolt.PitchDeg != 0f || _fireJolt.RollDeg != 0f))
+                && (_fireJolt.PitchDeg != 0f || _fireJolt.RollDeg != 0f || !_hurtJolt.IsResting))
             {
-                // Góc X âm = nhìn lên trong Unity.
-                soldierCamera.transform.Rotate(-_fireJolt.PitchDeg, 0f, _fireJolt.RollDeg, Space.Self);
+                // Góc X âm = nhìn lên trong Unity. Cú giật khi bị trúng cộng thêm xoay ngang + nghiêng theo hướng đạn.
+                soldierCamera.transform.Rotate(-_fireJolt.PitchDeg - _hurtJolt.PitchDeg, _hurtJolt.YawDeg, _fireJolt.RollDeg + _hurtJolt.RollDeg, Space.Self);
             }
         }
 
@@ -138,6 +145,33 @@ namespace TenTides.CameraSystem
         {
             if (msg == null) return;
             FeelBus.NotifyPulse(FeelMath.PulseFromDamage(msg.amount));
+            HurtBus.Raise((float)msg.amount, msg.armor, msg.head == 1); // âm giật mình (AudioEngine.HurtFeel.cs)
+            HurtKick(msg);
+        }
+
+        /// <summary>
+        /// W23: đầu giật 3–5° hồi 0,25 s hướng theo đạn tới, thân nhẹ hơn; <see cref="HurtShockGate"/> giới hạn tần suất.
+        /// Tắt khi "tắt rung màn hình".
+        /// </summary>
+        private void HurtKick(HurtMessage msg)
+        {
+            float kick = HurtJolt.KickDeg(msg.amount, msg.armor, msg.head == 1, GameSettings.Current, out bool head);
+            if (kick <= 0f) return;
+            HurtShockGate.Shock shock = _hurtShockGate.Allow(Time.unscaledTimeAsDouble * 1000.0, head, out float scale);
+            if (shock == HurtShockGate.Shock.None) return;
+
+            float side = 0f;
+            if (mainCamera != null)
+            {
+                Transform cam = mainCamera.transform;
+                Vector3 src = NetClient.WebToUnityPosition(msg.x, cam.position.y, msg.z);
+                Vector3 local = cam.InverseTransformDirection(src - cam.position);
+                local.y = 0f;
+                float m = local.magnitude;
+                if (m > 0.05f) side = local.x / m;
+            }
+
+            _hurtJolt.Hit(kick * scale, shock == HurtShockGate.Shock.Head, side);
         }
 
         private void FeelBoom(BoomMessage msg)

@@ -1,0 +1,32 @@
+{
+    "name": "TenTides.Tests.EditMode.Surfaces",
+    "rootNamespace": "TenTides.Tests.EditMode.Surfaces",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TenTides.TerrainView",
+        "TenTides.Audio",
+        "TenTides.Weapons",
+        "TenTides.Settings",
+        "TenTides.Core",
+        "TenTides.Character",
+        "TenTides.Map",
+        "TenTides.Player",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

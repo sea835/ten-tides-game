@@ -692,7 +692,7 @@ namespace TenTides.Core.Fire.Tests
         }
 
         [Test]
-        public void Scenario_FriendlyFire_AndSelfAndDeadAreSkipped()
+        public void Scenario_FriendlyFireHits_SelfAndDeadAreSkipped()
         {
             WeaponDef def = Weapon("m416");
             var mate = Standing("mate", 0, 10, "red");
@@ -706,7 +706,8 @@ namespace TenTides.Core.Fire.Tests
             };
             var f = ServerHits.Resolve(def, new V3(0, 1.4, 0), new List<V3> { new V3(0, 0, 1) }, hits, OpenStops(1, def), "me", "red", true,
                 id => id == "mate" ? mate : id == "dead" ? dead : null, id => null);
-            Assert.That(f.Dealt.Count, Is.EqualTo(0));
+            // Đồng đội trúng như địch (bắn nhầm); người chết và chính mình thì bỏ.
+            Assert.That(f.Dealt.Count, Is.EqualTo(1));
         }
 
         [Test]

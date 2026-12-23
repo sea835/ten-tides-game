@@ -398,6 +398,8 @@ namespace TenTides.Audio
         public void Tick(double now, float dt)
         {
             TickGunFoley(now); // AUD-GUNS: thao tác súng theo lịch (AudioEngine.Guns.cs)
+            HurtFeelTick(now); // W23: nhịp tim khi máu thấp (AudioEngine.HurtFeel.cs)
+            MusicTick(now, dt); // A10: nhạc nền trận (AudioEngine.Music.cs)
             for (int i = 0; i < _pool.Count; i++)
             {
                 PooledVoice v = _pool[i];
@@ -951,6 +953,7 @@ namespace TenTides.Audio
 
             float delay = UseSpeedOfSoundDelay() ? AudioMath.SpeedOfSoundDelay(dist3D) : 0f;
             string k = string.IsNullOrEmpty(kind) ? "frag" : kind;
+            DuckMusic(TenTides.Core.Audio.MusicPlan.BlastDuckSeconds(dist3D, k)); // A10: hạ nhạc khi nổ gần (AudioEngine.Music.cs)
 
             if (string.Equals(k, "flash", StringComparison.OrdinalIgnoreCase))
             {
@@ -1114,12 +1117,13 @@ namespace TenTides.Audio
             }
 
             AudioClip clip = (_hitBank ?? (_hitBank = new HitSoundBank())).Get(kind);
+            HitSoundGate.TakePending(out float hitRate, out float hitGain); // W23: chuỗi hạ cao/to dần, bắn dồn nhỏ bớt
             return PlayClipInternal(
                 clip,
                 null,
-                1f,
+                hitGain,
                 Bus.Ui,
-                rate: 1f,
+                rate: hitRate,
                 priority: VoicePriority.Self,
                 hearing: AudioDefaults.DefaultHearing,
                 delay: 0f,
@@ -1133,13 +1137,15 @@ namespace TenTides.Audio
         /// (`sourceUnityPos` là vị trí thế giới Unity của người bắn); không biết gốc thì phát 2D.
         /// TS: apps/client/src/game/sound/guns.ts dòng 1219 (playHurt), 1231 (playArmorHit), battle/Shooter.tsx dòng 419–424
         /// </summary>
-        public bool PlayHurt(Vector3? sourceUnityPos, bool armor)
+        public bool PlayHurt(Vector3? sourceUnityPos, bool armor, double amount = -1.0)
         {
             EnsureInitialized();
             if (muted)
             {
                 return true;
             }
+
+            PlayHurtFeel(amount, armor); // W23: ping sát tai + ù tai khi bị bắn đầu (AudioEngine.HurtFeel.cs)
 
             Vector3? pos = null;
             if (sourceUnityPos.HasValue && HurtDirection.TryGetVirtualSource(ListenerPosition, sourceUnityPos.Value, out Vector3 virt))
@@ -1578,7 +1584,7 @@ namespace TenTides.Audio
         {
             // AUD-OVERHAUL (B): mỗi khẩu đúng một mẫu thân / xa / giảm thanh (Guns/GunSampleTable.cs), không xoay vòng mẫu.
             pickedDistantSample = false;
-            GunSampleChoice c = GunSampleTable.For(weaponId, cls);
+            GunSampleChoice c = SampleChoiceFor(weaponId, cls); // AudioEngine.Mounts.cs: "hmg" có mẫu riêng
             if (suppressed)
             {
                 return _bank.PickNamed(GunSampleTable.SuppressedGroup, c.SuppressedClip) ?? _bank.PickIndex(GunSampleTable.SuppressedGroup, 0);
@@ -1602,7 +1608,7 @@ namespace TenTides.Audio
         /// <summary>Mẫu súng xa của khẩu (AUD-OVERHAUL: một mẫu cố định, không bao giờ là mẫu nổ).</summary>
         private AudioClip PickDistantGunshotClip(string weaponId, string cls)
         {
-            string name = string.IsNullOrEmpty(weaponId) ? GunSampleTable.FarClipFor(cls) : GunSampleTable.For(weaponId, cls).FarClip;
+            string name = string.IsNullOrEmpty(weaponId) ? GunSampleTable.FarClipFor(cls) : SampleChoiceFor(weaponId, cls).FarClip;
             return _bank.PickNamed(GunSampleTable.FarGroup, name) ?? _bank.PickIndex(GunSampleTable.FarGroup, 0);
         }
 
@@ -1622,6 +1628,7 @@ namespace TenTides.Audio
                 case "m249":
                 case "dp28":
                 case "minigun":
+                case "hmg": // đại liên gắn xe / trực thăng / ụ súng (AudioEngine.Mounts.cs)
                     return "lmg";
                 case "sks":
                     return "dmr";

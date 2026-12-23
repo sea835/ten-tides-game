@@ -75,6 +75,7 @@ namespace TenTides.Weapons
             ScopeSwayApplyView(cam); // B-GUN-6: lắc tay qua ống theo hơi thở (WeaponController.Sway.cs), TRƯỚC khi ghi tư thế nhắm
             Transform t = cam.transform;
             _feelAim.Capture(t.position, t.rotation, Time.frameCount);
+            BoltApplyView(cam, Time.realtimeSinceStartupAsDouble * 1000.0); // khoá nòng bắn tỉa: ống nhún theo nhịp (WeaponController.Bolt.cs)
 
             GameSettingsData s = GameSettings.Current;
             bool on = s.feelGunKick && !s.screenShakeDisabled && s.feelGunKickAmount > 0f && _stance.FirstPerson;
@@ -144,6 +145,7 @@ namespace TenTides.Weapons
         /// <summary>Gọi cuối LateUpdate (sau viewModel.UpdateViewModel): nòng nóng và trạng thái cho hậu kỳ phản hồi.</summary>
         private void FeelLateUpdate(float dt, double nowMs)
         {
+            BoltSettleStep(dt, nowMs); // súng lên đạn chậm: tâm ngắm hồi nhanh về chỗ cũ (WeaponController.Bolt.cs)
             GameSettingsData s = GameSettings.Current;
             float now = Time.unscaledTime;
 

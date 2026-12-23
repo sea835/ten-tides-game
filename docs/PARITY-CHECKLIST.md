@@ -255,7 +255,7 @@ Các nhóm: vũ khí, di chuyển, xe cłt, không quân, hải chiến, khí t�
 | Âm thanh khí tài, dao, ném: rút chốt, ném, đặt, cờ lê, tiêm | `game/sound/gadgets.ts` (9–63), `game/sound/guns.ts` (1434, 1734, 1745, 1805, 1820) | Audio/Detail/DetailSfxTable.cs:135–152; Audio/AudioEngine.Detail.cs | done | `grenade_pin`, `place`, `wrench`, `inject` | A7. |
 | Âm thanh vũ khí xe và chi viện: pháo tăng, cối và còi rơi, rocket, pháo sáng, còi báo động | `game/sound/guns.ts` (playCannon 1880), `game/sound/mortar.ts` (8, 25), `game/sound/air.ts` (141, 155), `game/sound/streaks.ts` (11) | Vehicles/VehicleAudioDriver.cs:96, 201, 210; Air/AirAudioDriver.cs:220–244; Naval/NavalAudioDriver.cs:238, 276 | done | `playCannon`, `whistle`, `flare`, `siren`, `gun_cannon` | A8. |
 | Âm thanh thế giới: sập nhà, đạn nảy, vỏ đạn rơi, lựu đạn nảy, mìn bíp, tíc vùng bo, đếm ngược, mua đồ | `game/battle/Wreckage.tsx` (225), `game/battle/Shooter.tsx` (978), `game/battle/Casings.tsx` (103), `game/battle/Effects.tsx` (650, 988), `game/battle/BattleHud.tsx` (642, 681, 781) | Audio/Detail/DetailSfxTable.cs:143–169; Weapons/Impacts/ImpactPlanner.cs:163 (đạn nảy) | done | `crumble`, `ricochet`, `shell_brass` | A9. |
-| Nhạc nền theo nhịp trận và phím N tắt nhạc | `game/sound/Soundscape.tsx` (140–240, 548, 723) | Audio/AudioTypes.cs:123–181 (Bus.Music chỉ là ánh xạ mixer) | missing | `Music`, `music` | Không có nguồn phát nhạc, phím N chưa gán (B-AUD-14, A10). |
+| Nhạc nền theo nhịp trận và phím N tắt nhạc | `game/sound/Soundscape.tsx` (140–240, 548, 723) | Core/Audio/MusicPlan.cs; Audio/AudioEngine.Music.cs; Audio/AudioDirector.Music.cs; Game/MatchFlow.cs (phím N) | done | `Music`, `music` | Không có nguồn phát nhạc, phím N chưa gán (B-AUD-14, A10). |
 | Âm thanh UI và nhịp dồn trước khi lật thẻ gacha | `game/sound/ui.ts` (74, 84) | Account/UiSound/UiSfx.cs:50–63; Account/UiSound/UiSoundSynth.cs:110 | done | `ui`, `gachaBuildUp` | A11. |
 | Nền môi trường ngoài gió và mưa: biển, sóng vỗ, lửa, rừng, đêm | `game/sound/Soundscape.tsx` (528–536) | Audio/Ambience/AmbienceController.cs:40 (amb_*) | done | `amb_`, `ambience` | A12. |
 
@@ -276,6 +276,9 @@ Lần U3b (theo NEXT-PLAN, đề A-WAR): bốn hàng (WarCommand, clearOrders, z
 
 Lần wave D (đợt docs, 12/2026): đối chiếu từng dòng với mã trong apps/unity. Đổi 36 dòng sang done (27 từ missing, 9 từ partial), đổi 1 dòng thành N/A, và 2 dòng từ missing sang partial (áp chế, dòng XP). Mọi dòng done có đường dẫn tệp trong cột File Unity. Danh sách còn lại nằm ở bảng cuối file.
 
+Lần W23 (23/12): nhạc nền trận xong → bảng chính 193 done, 0 missing, 0 partial, 1 N/A. Phần "Còn lại" chỉ còn việc bị chặn
+(8 súng GLB cần BLENDSWAP_KEY; build Windows cần máy Windows), việc đo (âm thanh/raycast 50v50) và tối ưu Điện Biên (91 fps, mục tiêu 120).
+
 Nguồn: mã nguồn thực tế (`apps/client/src/**`, `apps/unity/Assets/Scripts/**`). Không sử dụng `UNITY-PORT-PLAN.md`. Tài liệu này chỉ mô tả trạng thái, không thay đổi mã.
 
 ## Còn lại sau wave C
@@ -286,14 +289,14 @@ khi có. Mục khác là ước lượng, ghi "(ước lượng)".
 | ID | Thiếu gì | Ước lượng |
 |---|---|---|
 | (đã xong 19/12) | Bộ rằn ri mua được hiện trên lính và tay áo góc 1 (Net/OutfitLook.cs) | — |
-| A10 / B-AUD-14 | Nhạc nền theo nhịp trận, phím N, stinger thắng và thua (CHƯA) | M |
-| B-VIS-4 | Vũng nước và gợn mưa ở chỗ phẳng (MỘT PHẦN, wetness đã có) | M |
-| B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA) | M (ước lượng) |
-| B-REL-1 | Build Windows, IL2CPP cần máy Windows (CHƯA) | M |
-| B-GUN-6 | Có mã: bóng mép, glint địch < 10°, nín thở Shift giảm lắc ống còn 12 % (Weapons/WeaponController.Sway.cs, ScopeBreath); còn: kiểm trong trận (MỘT PHẦN) | S |
+| A10 / B-AUD-14 | XONG 23/12 (W23b, chưa nghe bằng tai): drone/trống/dây staccato/swell theo pha lobby·fight·shrink·ended, crossfade 2,5 s, stinger thắng/thua, phím N + toast, duck khi nổ/trúng nặng (Core/Audio/MusicPlan.cs, Audio/AudioEngine.Music.cs, AudioDirector.Music.cs, scripts/audio/recipes.music.mjs). Còn: chỉnh mức theo tai | S |
+| B-VIS-4 | ĐỔI THEO CHỦ DỰ ÁN (19/12): đất luôn mờ, mưa chỉ làm tối — không làm vũng trên địa hình; tường/sàn bê tông PuddleLit vẫn ướt (W23 thêm phong hoá) | — |
+| B-VIS-11 | 8 súng chưa có GLB, cần BLENDSWAP_KEY (CHƯA — chặn bởi khoá, chủ dự án tự đặt env) | M (ước lượng) |
+| B-REL-1 | Build Windows, IL2CPP cần máy Windows (CHƯA — chặn bởi phần cứng) | M |
+| B-GUN-6 | ĐỔI THEO CHỦ DỰ ÁN (23/12, W23): bỏ nín thở (ScopeBreath là vỏ rỗng) và bỏ giật hất trời, thêm kéo khoá nòng (BoltCycle); bóng mép + glint giữ; còn: kiểm trong trận | S |
 | B-AUD-0 | Số đo Profiler (0 voice bị ảo hoá với 40 bot) và độ trễ loopback trước và sau (MỘT PHẦN) | S |
 | B-PERF-3 | Đo AudioEngine.Tick ≤ 0,3 ms và raycast ≤ 16 mỗi khung trong 50v50 (MỘT PHẦN) | S |
 | Dòng XP trong trận | XONG (rà 19/12): dòng XP + huy hiệu rankup (UI/HudView.XpFeed.cs), XP trận ở màn cuối (Game/MatchFlow.cs HandleMatchXp → MatchSummaryView.SetMatchXp) | — |
-| U4 (phụ đề, mù màu) | Phụ đề, chỉ báo âm thanh, mù màu. Đổi ngôn ngữ đã xong (MỘT PHẦN) | M (ước lượng) |
-| U6 | Đo 50v50 ≥ 120 FPS sau khi thêm âm thanh và hiệu ứng (MỘT PHẦN) | L (ước lượng) |
+| U4 (phụ đề, mù màu) | XONG (rà 23/12): mù màu 3 kiểu (UI/Access/ColorblindPalette.cs, SettingsMenuController cbDeut/cbProt/cbTrit, HudAccessibilityApplier); phụ đề tiếng bước/xe/trực thăng (`ad4948a`); đổi ngôn ngữ | — |
+| U6 | ĐO 23/12 (M5 Pro, high, 99 bot, 120 s): Frontier 214 fps (720p), Stalingrad bão 143 fps (1080p) ĐẠT; Điện Biên mưa 91 fps (1080p) CHƯA ĐẠT — GPU ~10 ms, 3452 draw, 14 triệu tam giác; trước W23 là 66 fps (W23 không làm nặng thêm). Log `~/tt-work/w23/perf/`. Còn: tối ưu Điện Biên (MỘT PHẦN) | M |
 | U1 | Không xác định được trạng thái, cần Claude xác nhận | — |

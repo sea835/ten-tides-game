@@ -11,6 +11,7 @@ namespace TenTides.Audio.Footsteps
         Metal = 5,
         Water = 6,
         Snow = 7,
+        Mud = 8,
     }
 
     /// <summary>Kiểu bước. Quyết định độ to, tầm nghe, lớp quần áo/đồ nghề và nhóm mẫu chính.</summary>

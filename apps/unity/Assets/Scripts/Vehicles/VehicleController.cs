@@ -71,6 +71,7 @@ namespace TenTides.VehiclesView
         private double _pitch;
         private double _readyAtMs;
         private double _nextGunShotMs;
+        private readonly MountGunFeel _mountFeel = new MountGunFeel(); // giật / nhiệt / tiếng / rung của đại liên gắn (MountGunFeel.cs)
         private bool _tankZoomToggle;
         private float _currentFov = 70f;
 
@@ -137,6 +138,7 @@ namespace TenTides.VehiclesView
 
         private void OnDestroy()
         {
+            _mountFeel.Dispose();
             if (_ownsInput && _input != null)
             {
                 _input.Vehicle.Disable();
@@ -290,6 +292,7 @@ namespace TenTides.VehiclesView
                 _pitch = kind == "mortar" ? VehicleAim.ClampElevation(v.pitch) : v.pitch;
                 _readyAtMs = kind == "tank" ? nowMs + 1500.0 : 0.0;
                 _nextGunShotMs = 0.0;
+                _mountFeel.Reset();
                 _tankZoomToggle = false;
                 _moveSendTimer = 0f;
                 _aimSendTimer = 0f;
@@ -465,11 +468,20 @@ namespace TenTides.VehiclesView
 
                     SendAimAtRate(dt, _turret, _pitch);
 
+                    _mountFeel.SyncServer(nowMs / 1000.0, v.heat, v.jam);
+                    _mountFeel.Tick(nowMs / 1000.0, dt, lookController, aimOnScreen, aimScreenX, aimScreenY);
                     if ((input.FirePressed || input.FireHeld) && !input.Typing && nowMs >= _nextGunShotMs && state.phase == "battle")
                     {
-                        double intervalMs = 60000.0 / MountSpec.HmgRpm;
-                        _nextGunShotMs = Math.Max(_nextGunShotMs, nowMs) + intervalMs;
-                        FireMountedHmg(state, myId, me.team ?? "", vid, mz, nowMs);
+                        if (!_mountFeel.State.CanFire)
+                        {
+                            _mountFeel.OnTriggerWhileLocked(input.FirePressed); // quá nhiệt: kẹt ~3 s, chỉ nghe cạch
+                        }
+                        else
+                        {
+                            double intervalMs = 60000.0 / MountSpec.HmgRpm;
+                            _nextGunShotMs = Math.Max(_nextGunShotMs, nowMs) + intervalMs;
+                            FireMountedHmg(state, myId, me.team ?? "", vid, mz, nowMs);
+                        }
                     }
                 }
             }
@@ -528,6 +540,9 @@ namespace TenTides.VehiclesView
         {
             // Tương tự Carriers.tsx fireMounted: dò vật cản thế giới (bỏ qua xe mình), rồi dò thân người địch.
             double maxRange = 600.0;
+            // Giật + nhiệt + tản đạn (xe chạy thì toả rộng): hướng bắn thật lệch khỏi tâm một chút, server nhận đúng hướng này.
+            MountShotResult shot = _mountFeel.BeginShot(nowMs / 1000.0, _speed, mz.D, out V3 spreadDir);
+            mz = new Muzzle(mz.Pivot, mz.O, spreadDir);
             Vector3 uO = NetClient.WebToUnityPosition(mz.O.X, mz.O.Y, mz.O.Z);
             Vector3 uD = new Vector3((float)-mz.D.X, (float)mz.D.Y, (float)mz.D.Z).normalized;
             double tEnd = maxRange;
@@ -613,9 +628,10 @@ namespace TenTides.VehiclesView
                 if (vehicleWorld?.FxPool != null)
                 {
                     float nowSec = (float)(nowMs / 1000.0);
-                    vehicleWorld.FxPool.SpawnFlash(uO, nowSec, 0.35f, 0.05f);
-                    vehicleWorld.FxPool.SpawnTracer(uO, uO + uD * (float)tEnd, 720f, 0.045f, nowSec);
+                    vehicleWorld.FxPool.SpawnFlash(uO, nowSec, 0.5f, 0.06f);
+                    if (shot.Tracer) vehicleWorld.FxPool.SpawnTracer(uO, uO + uD * (float)tEnd, 720f, 0.05f, nowSec); // vệt đạn mỗi vài viên
                 }
+                _mountFeel.OnShotSent(shot, _speed, uO, uD, lookController, cameraDirector ?? CameraDirector.ResolveInstance());
             }
         }
 
@@ -1130,6 +1146,7 @@ namespace TenTides.VehiclesView
 
             if (wasInVehicle)
             {
+                _mountFeel.Reset();
                 vehicleWorld?.ClearLocalOverride();
                 vehicleWorld?.FxPool?.SetMortarImpactMark(false, Vector3.zero);
                 if (lookController != null)

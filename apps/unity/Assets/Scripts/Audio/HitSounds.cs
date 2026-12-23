@@ -1,43 +1,115 @@
+using TenTides.Core.Combat;
 using UnityEngine;
 
 namespace TenTides.Audio
 {
     /// <summary>
-    /// Chọn loại tiếng theo tin "hit" của server và giữ cooldown giữa các dấu trúng.
+    /// Chọn loại tiếng theo tin "hit" của server và giữ nhịp nghỉ giữa các dấu trúng (W23: nghỉ ngắn theo loại thay cho 200 ms chung,
+    /// để SMG bắn nhanh vẫn nghe từng phát mà không lặp gắt; đầu không bị dấu thân che; đồng đội không có tiếng thưởng).
+    /// Hạ gục leo thang theo chuỗi hạ: tiếng cao và to dần (đọc bằng <see cref="TakePending"/> ngay sau <c>Next</c>).
     /// TS: apps/client/src/game/battle/Shooter.tsx dòng 71 (HITMARKER_COOLDOWN), 395–410 (xử lý Messages.hit)
     /// TS: apps/client/src/game/battle/killConfirm.ts dòng 71 (playKillConfirm(head))
     /// </summary>
     public sealed class HitSoundGate
     {
-        /// <summary>Khoảng nghỉ tối thiểu giữa hai dấu trúng thường (ms). TS: Shooter.tsx dòng 71.</summary>
-        public const double MarkerCooldownMs = 200.0;
-
         private double _lastMarkerMs = double.NegativeInfinity;
+        private double _lastHeadMs = double.NegativeInfinity;
+        private double _lastArmorMs = double.NegativeInfinity;
+        private double _lastFriendlyMs = double.NegativeInfinity;
+        private readonly KillChain _chain = new KillChain();
+
+        /// <summary>Số mạng trong chuỗi hạ liên hoàn hiện tại (sau lần hạ gần nhất).</summary>
+        public int Chain => _chain.Count;
+
+        // Tốc độ và độ to của tiếng vừa được chọn; PlayHitFeedback đọc rồi trả về 1. Chỉ luồng chính.
+        private static float _pendingRate = 1f;
+        private static float _pendingGain = 1f;
+
+        /// <summary>Lấy (và xoá) tốc độ phát + độ to của quyết định gần nhất của <c>Next</c>; chưa có thì 1 / 1.</summary>
+        public static void TakePending(out float rate, out float gain)
+        {
+            rate = _pendingRate;
+            gain = _pendingGain;
+            _pendingRate = 1f;
+            _pendingGain = 1f;
+        }
 
         /// <summary>
         /// Kind "kill": luôn kêu (tiếng riêng, mang thông tin mới), chuông kim loại nếu `head` = 1.
-        /// Kind "head"/"body": kêu nếu đã qua cooldown kể từ dấu trúng trước, ngược lại trả null.
+        /// Kind "head"/"body": kêu nếu qua nghỉ của loại đó, ngược lại trả null.
         /// </summary>
         public HitSoundKind? Next(string kind, int? head, double nowMs)
         {
-            if (kind == "kill")
+            return Next(kind, head, false, false, false, nowMs);
+        }
+
+        /// <summary>
+        /// Bản đủ cờ: `armor` (địch có giáp), `friendly` (trúng đồng đội: tiếng "bụp" trầm, không thưởng, chuỗi hạ không tính),
+        /// `melee` (hạ bằng dao). Server chưa gửi `friendly`/`melee`: người gọi suy từ đội mục tiêu / loại súng.
+        /// </summary>
+        public HitSoundKind? Next(string kind, int? head, bool armor, bool friendly, bool melee, double nowMs)
+        {
+            _pendingRate = 1f;
+            _pendingGain = 1f;
+            HitCue cue = HitFeel.Classify(kind, head == 1 || kind == "head", armor, friendly, melee);
+            if (HitFeel.IsKill(cue))
             {
+                int chain = _chain.Register(nowMs);
+                _pendingRate = HitFeel.KillRate(chain);
+                _pendingGain = HitFeel.KillGain(chain);
                 _lastMarkerMs = nowMs;
-                return head == 1 ? HitSoundKind.KillHead : HitSoundKind.Kill;
+                return ToKind(cue);
             }
 
-            if (nowMs - _lastMarkerMs <= MarkerCooldownMs)
+            double cd = HitFeel.CooldownMs(cue);
+            switch (cue)
             {
-                return null;
+                case HitCue.Friendly:
+                    if (nowMs - _lastFriendlyMs <= cd) return null;
+                    _lastFriendlyMs = nowMs;
+                    return HitSoundKind.Friendly;
+                case HitCue.Head:
+                    if (nowMs - _lastHeadMs <= cd) return null;
+                    _lastHeadMs = nowMs;
+                    break;
+                case HitCue.Armor:
+                    if (nowMs - _lastArmorMs <= cd) return null;
+                    _lastArmorMs = nowMs;
+                    break;
+                default:
+                    if (nowMs - _lastMarkerMs <= cd) return null;
+                    break;
             }
 
+            _pendingGain = HitFeel.RapidGain(nowMs - _lastMarkerMs);
             _lastMarkerMs = nowMs;
-            return kind == "head" ? HitSoundKind.Head : HitSoundKind.Body;
+            return ToKind(cue);
+        }
+
+        /// <summary>Hạ gục thì chuỗi tiếp tục; chết hoặc hết trận gọi <see cref="Reset"/>.</summary>
+        public static HitSoundKind ToKind(HitCue cue)
+        {
+            switch (cue)
+            {
+                case HitCue.Head: return HitSoundKind.Head;
+                case HitCue.Armor: return HitSoundKind.ArmorMark;
+                case HitCue.Friendly: return HitSoundKind.Friendly;
+                case HitCue.Kill: return HitSoundKind.Kill;
+                case HitCue.KillHead: return HitSoundKind.KillHead;
+                case HitCue.KillMelee: return HitSoundKind.KillMelee;
+                default: return HitSoundKind.Body;
+            }
         }
 
         public void Reset()
         {
             _lastMarkerMs = double.NegativeInfinity;
+            _lastHeadMs = double.NegativeInfinity;
+            _lastArmorMs = double.NegativeInfinity;
+            _lastFriendlyMs = double.NegativeInfinity;
+            _chain.Reset();
+            _pendingRate = 1f;
+            _pendingGain = 1f;
         }
     }
 
@@ -99,7 +171,7 @@ namespace TenTides.Audio
     /// <summary>Kho clip tổng hợp: mỗi loại dựng một lần khi cần (không cấp phát lúc trận chạy sau lần đầu).</summary>
     public sealed class HitSoundBank
     {
-        private readonly AudioClip[] _clips = new AudioClip[6];
+        private readonly AudioClip[] _clips = new AudioClip[HitSynth.KindCount];
         private readonly AudioClip[] _streak = new AudioClip[HitSynth.StreakTierCount];
 
         public AudioClip Get(HitSoundKind kind)

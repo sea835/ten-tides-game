@@ -150,8 +150,6 @@ namespace TenTides.Account.Meta.Gunsmith
             _tables.ManifestModels.TryGetValue("gun_" + WeaponId, out manifest);
             Vector3 muzzle = spec.Muzzle;
             if (real && manifest != null && manifest.Anchors.TryGetValue("muzzle", out Vector3 mAnc)) muzzle = new Vector3(-mAnc.x, mAnc.y, mAnc.z);
-            Vector3 rail = GunSpecs.RailMount(WeaponId);
-            if (real && manifest != null && manifest.Anchors.TryGetValue("rail", out Vector3 rAnc)) rail = new Vector3(-rAnc.x, rAnc.y, rAnc.z);
 
             // Đầu nòng: bù giật, che lửa, giảm thanh, choke.
             foreach (string id in Attachments.Split(','))
@@ -171,9 +169,21 @@ namespace TenTides.Account.Meta.Gunsmith
             {
                 var node = new GameObject("Sight_" + Sight).transform;
                 node.SetParent(root, false);
-                node.localPosition = rail;
                 GameObject sp = _db != null ? _db.GetSightPrefab(Sight) : null;
-                if (sp != null) Object.Instantiate(sp, node, false);
+                // Cùng công thức đặt ống với WeaponViewModel (GunSpecs.SightParent): ngồi trên ray, kẹp trong đoạn ray, có chân đế.
+                GunSpecs.ProceduralSightBounds(Sight, out Vector3 sMin, out Vector3 sMax);
+                if (sp != null && _tables.ManifestModels.TryGetValue("gun_att_" + Sight, out GunManifestModel sm))
+                {
+                    sMin = sm.BoundsMin;
+                    sMax = sm.BoundsMax;
+                }
+
+                node.localPosition = GunSpecs.SightParent(WeaponId, sMin, sMax);
+                if (sp != null)
+                {
+                    Object.Instantiate(sp, node, false);
+                    if (CanBuildProcedural) GunSpecs.BuildSightMount(node, sMin, sMax, _db != null ? _db.proceduralGunMaterial : null, new Color(0.18f, 0.19f, 0.20f), true);
+                }
                 else if (CanBuildProcedural) GunSpecs.BuildProceduralSight(node, Sight, _db != null ? _db.proceduralGunMaterial : null);
             }
 

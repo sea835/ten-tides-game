@@ -540,7 +540,7 @@ for (let n = 0; n < 160; n++) {
 }
 
 // ---------------------------------------------------------------- hệ số bộ phận, năng lượng, sát thương (wounds.ts)
-const weaponJson = (d: (typeof WEAPON_LIST)[number]) => ({ id: d.id, ammo: d.ammo, pellets: d.pellets, headshot: d.headshot, damage: d.damage, range: d.range, velocity: d.velocity });
+const weaponJson = (d: (typeof WEAPON_LIST)[number]) => ({ id: d.id, class: d.class, ammo: d.ammo, pellets: d.pellets, headshot: d.headshot, damage: d.damage, range: d.range, velocity: d.velocity });
 for (const def of WEAPON_LIST) {
   for (const zone of HIT_ZONES) cases.push({ fn: "zoneMult", weapon: weaponJson(def), zone, expect: zoneMult(def, zone) });
   for (let n = 0; n < 3; n++) {

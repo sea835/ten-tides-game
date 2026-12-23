@@ -15,6 +15,10 @@ namespace TenTides.Weapons
         public const float SniperKillScale = 0.15f;
         /// <summary>Phát bắn cuối phải nằm trong khoảng này (ms) mới tính là hạ do súng. TS: killConfirm.ts dòng 68–76.</summary>
         public const double SniperKillWindowMs = 1500.0;
+        /// <summary>Khựng nhẹ khi hạ gục bằng phát trúng đầu (mọi súng, W23): thời lượng (ms).</summary>
+        public const double HeadKillMs = 30.0;
+        /// <summary>Hệ số thời gian của cú khựng hạ-đầu (0,35: chậm còn 35%, nhẹ hơn súng tỉa 0,15).</summary>
+        public const float HeadKillScale = 0.35f;
         /// <summary>Đánh dấu khi server báo hạ gục (hệ số 1: chỉ đánh dấu, không chậm). TS: Shooter.tsx dòng 155–170, 416.</summary>
         public const double KillMarkMs = 90.0;
         /// <summary>Đánh dấu khi server báo trúng thường (hệ số 1). TS: Shooter.tsx dòng 155–170, 416.</summary>
@@ -72,10 +76,11 @@ namespace TenTides.Weapons
         /// Xử lý một tin `hit` từ server. Hạ gục bằng súng khoá nòng thì khựng 40 ms ở 0,15; sau đó đánh dấu 90 ms (kill)
         /// hoặc 45 ms (còn lại) với hệ số 1 mà không cắt cú khựng thật. TS: killConfirm.ts dòng 68–76; Shooter.tsx dòng 155–170.
         /// </summary>
-        public void OnServerHit(string kind, bool hasCrew, string weaponId, double lastShotMs, double nowMs)
+        public void OnServerHit(string kind, bool hasCrew, string weaponId, double lastShotMs, double nowMs, bool headKill = false)
         {
             bool kill = kind == "kill";
             if (kill && IsSniperKill(weaponId, hasCrew, lastShotMs, nowMs)) Stop(nowMs, SniperKillMs, SniperKillScale);
+            else if (kill && headKill && !hasCrew) Stop(nowMs, HeadKillMs, HeadKillScale); // "đã tay" khi hạ bằng đầu
             Stop(nowMs, kill ? KillMarkMs : HitMarkMs);
         }
     }

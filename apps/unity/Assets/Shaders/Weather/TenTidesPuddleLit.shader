@@ -1,8 +1,7 @@
-// Bề mặt URP Lit đọng vũng nước khi mưa (B-VIS-4): đường, bê tông, sàn đá của bản đồ. WetSurfaces đổi shader của
-// BẢN SAO ướt sang shader này cho vật liệu nhận vũng (PuddleSurfaces.Accepts); cỏ, gỗ, mái giữ URP Lit.
-// Mọi thuộc tính và CBUFFER lấy nguyên từ URP Lit (LitInput.hlsl) nên vật liệu giữ nguyên giá trị và SRP Batcher vẫn
-// gộp được; chỉ pass ForwardLit chèn vũng + gợn (TenTidesWet.hlsl, biến toàn cục _TT_Puddle/_TT_RippleRain) trước
-// UniversalFragmentPBR, các pass khác dùng lại của URP Lit. Không có TS tương ứng (web không có vũng nước).
+// Bề mặt URP Lit cho khối thế giới và mặt đọng vũng khi mưa (B-VIS-4 + phong hoá nhà cửa):
+// - Giữ nguyên mọi thuộc tính/keyword/pass của URP Lit (ShadowCaster/GBuffer/DepthOnly/DepthNormals dùng UsePass).
+// - Pass ForwardLit chèn phong hoá theo toạ độ thế giới (TT_ApplyBuildingWeathering) và vũng nước mưa (TT_ApplyPuddle)
+//   trước UniversalFragmentPBR. Các thuộc tính _TT_* đặt ngoài UnityPerMaterial để giữ nguyên LitInput.hlsl của URP 17.
 Shader "TenTides/Surfaces/PuddleLit"
 {
     Properties
@@ -67,6 +66,16 @@ Shader "TenTides/Surfaces/PuddleLit"
         [ToggleUI] _ReceiveShadows("Receive Shadows", Float) = 1.0
         // Editmode props
         _QueueOffset("Queue offset", Float) = 0.0
+
+        // Weathering (bẩn chân tường, vệt nước, rêu, biến thiên mảng, sờn mép, mái, nhận vũng)
+        _TT_DirtStrength("Base Dirt Strength", Range(0.0, 1.0)) = 0.65
+        _TT_DirtHeight("Base Dirt Height (m)", Range(0.2, 2.5)) = 1.05
+        _TT_StreakStrength("Water Streak Strength", Range(0.0, 1.0)) = 0.55
+        _TT_MossStrength("North Moss & Stain", Range(0.0, 1.0)) = 0.45
+        _TT_MacroStrength("Macro Variation", Range(0.0, 1.0)) = 0.95
+        _TT_EdgeWear("Convex Edge Wear", Range(0.0, 1.0)) = 0.50
+        _TT_RoofWeather("Roof Weathering", Range(0.0, 1.0)) = 0.0
+        _TT_PuddleAccept("Rain Puddle Accept", Range(0.0, 1.0)) = 1.0
 
         // ObsoleteProperties
         [HideInInspector] _MainTex("BaseMap", 2D) = "white" {}
@@ -171,21 +180,46 @@ Shader "TenTides/Surfaces/PuddleLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "TenTidesWet.hlsl"
 
-            /// Vũng nước trên mặt phẳng rồi gọi PBR gốc của URP (chỉ khi _TT_Puddle > 0: nhánh đồng nhất, trời khô gần như miễn phí).
+            half _TT_DirtStrength;
+            half _TT_DirtHeight;
+            half _TT_StreakStrength;
+            half _TT_MossStrength;
+            half _TT_MacroStrength;
+            half _TT_EdgeWear;
+            half _TT_RoofWeather;
+            float _TT_PuddleAccept;
+
+            /// Phong hoá công trình + vũng nước mưa trước khi gọi PBR gốc của URP.
             half4 TenTidesPuddlePBR(InputData inputData, SurfaceData surfaceData)
             {
-                if (_TT_Puddle > 0.001)
+                half3 albedo = surfaceData.albedo;
+                half smoothness = surfaceData.smoothness;
+                half metallic = surfaceData.metallic;
+                half occlusion = surfaceData.occlusion;
+
+                TT_ApplyBuildingWeathering(
+                    inputData.positionWS,
+                    inputData.normalWS,
+                    albedo,
+                    smoothness,
+                    occlusion,
+                    _TT_DirtStrength,
+                    _TT_DirtHeight,
+                    _TT_StreakStrength,
+                    _TT_MossStrength,
+                    _TT_MacroStrength,
+                    _TT_EdgeWear,
+                    _TT_RoofWeather);
+
+                if (_TT_Puddle > 0.001 || _TT_Wetness > 0.001)
                 {
-                    half3 albedo = surfaceData.albedo;
-                    half smoothness = surfaceData.smoothness;
-                    half metallic = surfaceData.metallic;
-                    half occlusion = surfaceData.occlusion;
-                    TT_ApplyPuddle(inputData.positionWS, inputData.normalWS, albedo, smoothness, metallic, occlusion, 1.0);
-                    surfaceData.albedo = albedo;
-                    surfaceData.smoothness = smoothness;
-                    surfaceData.metallic = metallic;
-                    surfaceData.occlusion = occlusion;
+                    TT_ApplyPuddle(inputData.positionWS, inputData.normalWS, albedo, smoothness, metallic, occlusion, _TT_PuddleAccept);
                 }
+
+                surfaceData.albedo = albedo;
+                surfaceData.smoothness = smoothness;
+                surfaceData.metallic = metallic;
+                surfaceData.occlusion = occlusion;
                 return UniversalFragmentPBR(inputData, surfaceData);
             }
 

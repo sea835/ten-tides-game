@@ -15,6 +15,8 @@ namespace TenTides.Audio
         public float Size;
         /// <summary>Người nghe đang ngồi trong phương tiện này.</summary>
         public bool Local;
+        /// <summary>W23: tốc độ quay thân xe quanh trục đứng, chuẩn hoá 0–1 (xe tăng quay tại chỗ → xích rít, máy gồng).</summary>
+        public float Turn;
     }
 
     /// <summary>Mức và tốc độ phát từng lớp (trước khi nhân khoảng cách/Doppler).</summary>
@@ -28,6 +30,9 @@ namespace TenTides.Audio
         public float IdleLevel, IdleRate, RevLevel, RevRate, TrackLevel, TrackRate;
         /// <summary>Vừa sang số lên trong khung này.</summary>
         public bool Shifted;
+        /// <summary>W23: lớp giữa, lớp phụ (xích rít / lốp / nước vỗ), tổng mức trước khi chia lớp, vị trí trượt idle→mid→rev (0–1),
+        /// hệ số rung nhẹ cao độ (≈1 ± 1,5 %, rõ nhất ở không tải), cường độ tiếng ục nhả ga (0 = không).</summary>
+        public float MidLevel, MidRate, AuxLevel, AuxRate, Master, Blend, Wobble, Pop;
     }
 
     /// <summary>
@@ -43,6 +48,7 @@ namespace TenTides.Audio
         private float _rpm;
         private int _gear;
         private float _shiftDip;
+        private float _time, _loadHold, _popCool;
 
         public VehicleEngineProfile Profile => _p;
         public float Rpm => _rpm;
@@ -59,6 +65,35 @@ namespace TenTides.Audio
             _rpm = 0.12f;
             _gear = 0;
             _shiftDip = 0f;
+            _time = 0f;
+            _loadHold = 0f;
+            _popCool = 0f;
+        }
+
+        /// <summary>Tần số nổ ảo (Hz) ở vòng tua `rpm`: nội suy mũ giữa idle và rev nên cao độ tăng đều theo tai.</summary>
+        public static float FireHz(VehicleEngineProfile p, float rpm)
+        {
+            return p.IdleHz * Mathf.Pow(p.RevHz / Mathf.Max(1f, p.IdleHz), Mathf.Clamp01(rpm));
+        }
+
+        /// <summary>Equal-power ba lớp: t ∈ [0, 0,5] idle → mid, t ∈ [0,5, 1] mid → rev. Tổng bình phương luôn bằng 1.</summary>
+        public static void CrossFade3(float t, out float idle, out float mid, out float rev)
+        {
+            float x = Mathf.Clamp01(t);
+            if (x < 0.5f)
+            {
+                float a = x * Mathf.PI;
+                idle = Mathf.Cos(a);
+                mid = Mathf.Sin(a);
+                rev = 0f;
+            }
+            else
+            {
+                float a = (x - 0.5f) * Mathf.PI;
+                idle = 0f;
+                mid = Mathf.Cos(a);
+                rev = Mathf.Sin(a);
+            }
         }
 
         /// <summary>Số của jeep theo tỉ lệ tốc độ k (0–1): 0 = số 1 … 3 = số 4.</summary>
@@ -98,7 +133,7 @@ namespace TenTides.Audio
         public EngineMix Step(float dt, in EngineFrame f)
         {
             dt = Mathf.Clamp(dt, 0f, 0.25f);
-            var m = new EngineMix();
+            var m = new EngineMix { Wobble = 1f };
             float load = Mathf.Clamp01(f.Load);
             float loc = f.Local ? _p.LocalGain : 1f;
             float speedAbs = Mathf.Abs(f.Speed);
@@ -110,15 +145,21 @@ namespace TenTides.Audio
                 {
                     // TS: guns.ts tankEngine: k = min(1, |v|/8); rec.set((0.35 + 0.35k) * (local ? 0.7 : 1), 0.8 + 0.4k).
                     float k = Mathf.Clamp01(speedAbs / _p.TopSpeed);
-                    float target = Mathf.Clamp01(0.1f + 0.78f * k + 0.12f * load);
+                    float turn = Mathf.Clamp01(f.Turn);
+                    // Quay tại chỗ: máy gồng lên (W23).
+                    float target = Mathf.Clamp01(0.1f + 0.78f * k + 0.12f * load + 0.22f * turn);
                     _rpm = Ease(_rpm, target, dt, 0.7f, 1.0f);
                     m.BasicLevel = (0.35f + 0.35f * _rpm) * loc;
                     m.BasicRate = 0.8f + 0.4f * _rpm;
-                    FillLayers(ref m, loc, 0.55f + 0.3f * _rpm, SmoothStep(0.2f, 0.8f, _rpm),
-                        Mathf.Lerp(0.8f, 1.25f, _rpm), Mathf.Lerp(0.7f, 1.2f, _rpm));
-                    // Xích: nhịp lách cạch tỉ lệ tốc độ, im khi đứng yên.
-                    m.TrackLevel = (0.12f + 0.45f * k) * SmoothStep(0.1f, 0.7f, speedAbs) * (f.Local ? 0.8f : 1f);
-                    m.TrackRate = 0.5f + 1.1f * k;
+                    FillLayers(ref m, loc * Push(load), 0.55f + 0.3f * _rpm, SmoothStep(0.15f, 0.85f, _rpm), load);
+                    // Xích: nhịp lách cạch tỉ lệ tốc độ, im khi đứng yên — nhưng quay tại chỗ thì xích vẫn lết (W23: xích luôn bật khi xe gần).
+                    float kt = Mathf.Max(k, 0.55f * turn);
+                    float movement = Mathf.Max(speedAbs, 3f * turn);
+                    m.TrackLevel = (0.12f + 0.45f * kt) * SmoothStep(0.1f, 0.7f, movement) * (f.Local ? 0.8f : 1f);
+                    m.TrackRate = 0.5f + 1.1f * kt;
+                    // Xích rít kim loại khi quay: mạnh nhất lúc đứng yên, át dần khi chạy thẳng nhanh.
+                    m.AuxLevel = 0.5f * SmoothStep(0.12f, 0.6f, turn) * (1f - 0.5f * k) * loc;
+                    m.AuxRate = 0.9f + 0.25f * turn;
                     break;
                 }
                 case EngineKind.Jeep:
@@ -127,6 +168,8 @@ namespace TenTides.Audio
                     float k = Mathf.Clamp01(speedAbs / _p.TopSpeed);
                     float kk = k * JeepGears;
                     int gear = JeepGearFor(k);
+                    // Trễ 0,06 số khi tụt số: tốc độ dao động quanh ranh giới không được nhấp nháy sang số liên tục.
+                    if (gear < _gear && kk > _gear - 0.06f) gear = _gear;
                     float frac = kk - gear;
                     float target = speedAbs < 0.3f && load < 0.1f ? 0.18f : JeepRpmTarget(gear, frac, load);
                     if (gear > _gear)
@@ -134,16 +177,20 @@ namespace TenTides.Audio
                         m.Shifted = true;
                         _shiftDip = 1f;
                     }
+                    else if (gear < _gear)
+                    {
+                        _rpm = Mathf.Min(1f, _rpm + 0.14f); // tụt số: máy "rồ" bù ga
+                    }
                     _gear = gear;
                     _rpm = Ease(_rpm, target, dt, 0.22f, 0.12f);
                     _shiftDip = Mathf.Max(0f, _shiftDip - dt / ShiftDipSeconds);
                     float dip = 1f - 0.35f * _shiftDip;
                     m.BasicLevel = (0.3f + 0.4f * k) * loc * dip;
                     m.BasicRate = (0.75f + 0.55f * _rpm) * pitch;
-                    float rotHz = 800f + _rpm * 2800f;
-                    float idleRate = Mathf.Clamp(rotHz / 800f, 1f, 1.5f);
-                    float revRate = Mathf.Clamp(rotHz / 2900f, 0.6f, 1.15f);
-                    FillLayers(ref m, loc * dip, 0.5f + 0.25f * _rpm, SmoothStep(0.28f, 0.55f, _rpm), idleRate * pitch, revRate * pitch);
+                    FillLayers(ref m, loc * dip * Push(load), 0.5f + 0.25f * _rpm, SmoothStep(0.18f, 0.9f, _rpm), load);
+                    // Lốp / sỏi / gió: theo tốc độ, không theo vòng tua (lái xuống dốc không ga vẫn nghe).
+                    m.AuxLevel = 0.55f * SmoothStep(0.12f, 0.85f, k) * (f.Local ? 1.15f : 1f);
+                    m.AuxRate = 0.75f + 0.5f * k;
                     break;
                 }
                 case EngineKind.Boat:
@@ -155,8 +202,10 @@ namespace TenTides.Audio
                     _rpm = Ease(_rpm, target, dt, 0.35f, 0.5f);
                     m.BasicLevel = (0.3f + 0.4f * k) * loc;
                     m.BasicRate = (0.75f + 0.55f * k) * pitch;
-                    FillLayers(ref m, loc, 0.45f + 0.3f * _rpm, SmoothStep(0.25f, 0.7f, _rpm),
-                        Mathf.Lerp(0.85f, 1.35f, _rpm) * pitch, Mathf.Lerp(0.65f, 1.2f, _rpm) * pitch);
+                    FillLayers(ref m, loc * Push(load), 0.45f + 0.3f * _rpm, SmoothStep(0.25f, 0.9f, _rpm), load);
+                    // Nước vỗ thân + bọt rẽ nước: lên theo tốc độ (lướt thì dày).
+                    m.AuxLevel = 0.7f * SmoothStep(0.05f, 0.9f, k) * loc;
+                    m.AuxRate = 0.7f + 0.5f * k;
                     break;
                 }
                 case EngineKind.Heli:
@@ -195,18 +244,54 @@ namespace TenTides.Audio
                 }
             }
 
+            _time = (_time + dt) % 628.3f;
+            if (_p.Kind == EngineKind.Tank || _p.Kind == EngineKind.Jeep || _p.Kind == EngineKind.Boat || _p.Kind == EngineKind.Rhib)
+            {
+                // Rung cao độ nhẹ, không đều (rõ nhất ở không tải): máy sống chứ không đều đều như đồng hồ.
+                float idleness = 1f - Mathf.Clamp01(_rpm);
+                m.Wobble = 1f + (0.014f * Mathf.Sin(_time * 4.3f) + 0.009f * Mathf.Sin(_time * 11.7f + 1.3f) + 0.006f * Mathf.Sin(_time * 1.9f + 0.4f))
+                    * (0.35f + 0.65f * idleness);
+                // Nhả ga từ tải cao khi vòng tua còn cao → "ục" + lép bép; sang số lên lúc đang ăn ga cũng xì nhẹ.
+                _popCool = Mathf.Max(0f, _popCool - dt);
+                _loadHold = Mathf.Max(load, _loadHold - dt / 0.9f);
+                if (_loadHold > 0.45f && load < 0.12f && _rpm > 0.4f && _popCool <= 0f)
+                {
+                    m.Pop = Mathf.Clamp01(0.35f + 0.65f * _rpm);
+                    _popCool = 1.2f;
+                    _loadHold = 0f;
+                }
+
+                if (m.Shifted && load > 0.3f)
+                {
+                    m.Pop = Mathf.Max(m.Pop, 0.3f);
+                }
+            }
+
             m.Rpm = _rpm;
             m.Gear = _gear;
             return m;
         }
 
-        private static void FillLayers(ref EngineMix m, float level, float master, float crossT, float idleRate, float revRate)
+        /// <summary>Ăn ga mạnh thì máy to và thô hơn (tăng tốc, leo dốc).</summary>
+        private static float Push(float load) => 1f + 0.2f * Mathf.Clamp01(load);
+
+        /// <summary>
+        /// Chia ba lớp idle/mid/rev theo vòng tua, equal-power (tổng công suất không thủng ở đường nối), và đặt cao độ từng lớp theo CÙNG
+        /// một tần số nổ ảo nên không có "hai động cơ" lệch tông ở chỗ giao. Tải cao đẩy trượt về phía rev (thô hơn).
+        /// </summary>
+        private void FillLayers(ref EngineMix m, float level, float master, float crossT, float load)
         {
-            CrossFade(crossT, out float wi, out float wr);
-            m.IdleLevel = level * master * wi;
-            m.RevLevel = level * master * wr;
-            m.IdleRate = idleRate;
-            m.RevRate = revRate;
+            float blend = Mathf.Clamp01(crossT + 0.1f * load * _rpm);
+            CrossFade3(blend, out float wi, out float wm, out float wr);
+            m.Master = level * master;
+            m.Blend = blend;
+            m.IdleLevel = m.Master * wi;
+            m.MidLevel = m.Master * wm;
+            m.RevLevel = m.Master * wr;
+            float fv = FireHz(_p, _rpm) * _p.PitchScale;
+            m.IdleRate = Mathf.Clamp(fv / _p.IdleHz, 0.7f, 1.9f);
+            m.MidRate = Mathf.Clamp(fv / _p.MidHz, 0.65f, 1.6f);
+            m.RevRate = Mathf.Clamp(fv / _p.RevHz, 0.6f, 1.25f);
         }
     }
 }

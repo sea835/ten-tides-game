@@ -48,6 +48,12 @@ namespace TenTides.Player
         [SerializeField] private bool defaultBattleMode = true;
         [SerializeField] private float offlineWaterLevel = -1000f;
 
+        /// <summary>Độ lầy đích của mặt đất dưới chân (0 cứng … 1 bùn); PlayerFootsteps (Audio) lấy mẫu ~10 Hz rồi đặt vào đây.</summary>
+        public float GroundDragTarget { get; set; }
+        private float _groundDrag;
+        /// <summary>Thời gian (s) đổi độ lầy từ 0 lên 1, để qua ranh giới đất/bùn không giật tốc.</summary>
+        public const float GroundDragBlend = 0.3f;
+
         private readonly KinematicState _state = new KinematicState();
         private UnityMovementWorld _world;
         private TenTidesInput _input;
@@ -494,6 +500,8 @@ namespace TenTides.Player
                 strength = sVal;
             }
 
+            _groundDrag = StepGroundDrag(_groundDrag, _inVehicle ? 0f : GroundDragTarget, Time.deltaTime);
+
             double waterLevel = roomMapLoader != null && roomMapLoader.CurrentMap?.Meta != null
                 ? roomMapLoader.CurrentMap.Meta.seaLevel
                 : offlineWaterLevel;
@@ -528,6 +536,7 @@ namespace TenTides.Player
                 Stamina = me != null && me.stamina > 0 ? me.stamina : 100.0,
                 Breath = me != null ? me.breath : 100.0,
                 WaterLevel = waterLevel,
+                GroundDrag = _groundDrag,
                 LookYaw = lookYaw,
                 ViewYaw = viewYaw,
                 FirstPersonCam = _firstPersonCam,
@@ -535,6 +544,10 @@ namespace TenTides.Player
                 AimAtMs = _aimAtMs,
             };
         }
+
+        /// <summary>Đuổi độ lầy hiện tại tới đích trong ~<see cref="GroundDragBlend"/> s (tuyến tính).</summary>
+        public static float StepGroundDrag(float current, float target, float dt) =>
+            Mathf.MoveTowards(current, Mathf.Clamp01(target), dt / GroundDragBlend);
 
         private void ApplyBodyTransform(V3 centerWeb, double facingRad)
         {
@@ -632,7 +645,7 @@ namespace TenTides.Player
             if (_state.Grounded && !_state.Swimming && hSpeed > 0.5f)
             {
                 GaitMode mode = _state.Prone ? GaitMode.Prone : _state.Crouching ? GaitMode.Crouch : GaitMode.Stand;
-                _stepPhase += dt * (float)Gait.PhaseRate(hSpeed, mode);
+                _stepPhase += dt * (float)Gait.PhaseRate(hSpeed, mode) * (1f - 0.1f * _groundDrag); // bùn: nhịp chậm hơn
             }
 
             float stepAmt = _state.Grounded && !_state.Swimming ? Mathf.Min(1f, hSpeed / 7f) : 0f;
@@ -646,7 +659,7 @@ namespace TenTides.Player
                 }
             }
 
-            bobY = (Mathf.Abs(Mathf.Sin(_stepPhase)) - 0.5f) * 0.045f * stepAmt * bobK;
+            bobY = (Mathf.Abs(Mathf.Sin(_stepPhase)) - 0.5f) * 0.045f * stepAmt * bobK * (1f + 0.2f * _groundDrag); // bùn: nặng hơn
             bobX = Mathf.Cos(_stepPhase) * 0.025f * stepAmt * bobK;
 
             Vector3 velUnity = new Vector3((float)-_state.Vx, 0f, (float)_state.Vz);

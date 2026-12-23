@@ -1,0 +1,299 @@
+using System;
+using System.IO;
+using System.Text;
+using TenTides.Character;
+using TenTides.Net;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace TenTides.EditorTools.Shots
+{
+    /// <summary>
+    /// Ảnh kiểm W23 chars (lính bớt nhựa/đơ/cứng), Edit mode, camera tạm, không vào Play mode.
+    /// Chạy: TT_SHOT_DIR=&lt;thư mục&gt; unity_exec.sh $PWD TenTides.EditorTools.Shots.CharShots.All (hoặc từng hàm).
+    /// Góc chụp: đứng (hít/thở ra, trước + hông), đi, chạy nước rút (hông + 3/4 trước), rẽ gấp, dừng gấp, trúng ngực, trúng chân,
+    /// cận mặt, cận tay, cận vải áo/giáp dưới nắng. Ghi thêm chars_log.txt (số Breath/Fatigue/StopPitch/Stagger… theo mốc ảnh).
+    /// </summary>
+    public static class CharShots
+    {
+        private const string PrefabPath = "Assets/Prefabs/Soldier.prefab";
+        private const float Dt = 1f / 60f;
+        private const int W = 960, H = 720;
+
+        private static readonly StringBuilder Log = new StringBuilder();
+        private static double s_now = 1.0;
+
+        public static string ShotDir()
+        {
+            string dir = Environment.GetEnvironmentVariable("TT_SHOT_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/CharShots"));
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+        public static void All()
+        {
+            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups })
+            {
+                try { a(); }
+                catch (Exception e) { Note("LỖI " + a.Method.Name + ": " + e); }
+            }
+
+            File.WriteAllText(Path.Combine(ShotDir(), "chars_log.txt"), Log.ToString());
+        }
+
+        private static void Note(string s)
+        {
+            Log.AppendLine(s);
+            Debug.Log("[CharShots] " + s);
+        }
+
+        // ------------------------------------------------------------------ cảnh
+
+        private static SoldierAnimator Begin(string weapon = "m416")
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.68f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.5f, 0.5f, 0.46f);
+            RenderSettings.ambientGroundColor = new Color(0.28f, 0.26f, 0.2f);
+            RenderSettings.fog = false;
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.7f;
+            sun.color = new Color(1f, 0.95f, 0.86f);
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(0f, -0.5f, 0f);
+            ground.transform.localScale = new Vector3(120f, 1f, 120f);
+            var gm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.36f, 0.38f, 0.25f) };
+            ground.GetComponent<Renderer>().sharedMaterial = gm;
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var go = (GameObject)Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            go.name = "CharShot_Soldier";
+            var a = go.GetComponent<SoldierAnimator>();
+            a.EnsureInitialized();
+            a.SetGroundProbeSettings(0, false);
+            a.Secondary.Reset(7u); // pha thở/đổi chân cố định để ảnh chạy lại giống nhau
+            s_now = 1.0;
+            Set(a, new RemoteSoldierMotion { Speed = 0f, Hp = 100f, Weapon = weapon });
+            Frames(a, 20, 0f);
+            return a;
+        }
+
+        private static void End(SoldierAnimator a)
+        {
+            a.ResetAnimatorState();
+            Object.DestroyImmediate(a.gameObject);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        private static void Set(SoldierAnimator a, RemoteSoldierMotion m) => a.ApplyMotion(in m);
+
+        /// <summary>Chạy n khung; speed &gt; 0 thì lính thật sự tiến về trước (để vận tốc đo từ vị trí khớp Speed).</summary>
+        private static void Frames(SoldierAnimator a, int n, float speed)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                s_now += Dt;
+                if (speed > 0f) a.transform.position += a.transform.forward * (speed * Dt);
+                a.Step(Dt, s_now);
+            }
+        }
+
+        private static Camera Cam(Vector3 pos, Vector3 look, float fov)
+        {
+            var go = new GameObject("CharShotCam");
+            var cam = go.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.46f, 0.55f, 0.66f);
+            cam.fieldOfView = fov;
+            cam.nearClipPlane = 0.03f;
+            cam.farClipPlane = 200f;
+            cam.transform.position = pos;
+            cam.transform.LookAt(look);
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            return cam;
+        }
+
+        /// <summary>Ảnh từ góc cho trước, camera đi theo lính (toạ độ cục bộ của lính: x phải, z trước).</summary>
+        private static void Shoot(SoldierAnimator a, string name, Vector3 localCam, Vector3 localLook, float fov)
+        {
+            Transform t = a.transform;
+            Camera cam = Cam(t.TransformPoint(localCam), t.TransformPoint(localLook), fov);
+            var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = rt;
+            for (int i = 0; i < 2; i++) cam.Render();
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            cam.targetTexture = null;
+            RenderTexture.ReleaseTemporary(rt);
+            File.WriteAllBytes(Path.Combine(ShotDir(), name + ".png"), tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            Object.DestroyImmediate(cam.gameObject);
+            Note($"ảnh {name}: breath={a.Secondary.Breath:F2} fatigue={a.Secondary.Fatigue:F2} stop={a.Secondary.StopPitch:F3} stagger={a.Secondary.StaggerDrop:F3} head={a.Secondary.HeadYaw:F2}");
+        }
+
+        private static readonly Vector3 SideCam = new Vector3(3.4f, 1.15f, 0.3f), SideLook = new Vector3(0f, 1.0f, 0.2f);
+        private static readonly Vector3 FrontCam = new Vector3(0.6f, 1.3f, 3.6f), FrontLook = new Vector3(0f, 1.0f, 0f);
+        private static readonly Vector3 TqCam = new Vector3(2.4f, 1.4f, 2.6f), TqLook = new Vector3(0f, 1.0f, 0.1f);
+
+        // ------------------------------------------------------------------ các bộ ảnh
+
+        /// <summary>Đứng yên: khung hít vào / thở ra (ngực, vai), đổi chân trụ (khung đầu và khung sau ~6 s).</summary>
+        public static void Idle()
+        {
+            SoldierAnimator a = Begin();
+            double best = -2, worst = 2;
+            int fi = 0, fo = 0;
+            for (int f = 0; f < 60 * 8; f++)
+            {
+                Frames(a, 1, 0f);
+                double b = a.Secondary.Breath;
+                if (b > best) { best = b; fi = f; }
+                if (b < worst) { worst = b; fo = f; }
+            }
+
+            Note($"đứng: hít đỉnh khung {fi}, thở ra đáy khung {fo}");
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int target = pass == 0 ? fi : fo;
+                End(a);
+                a = Begin();
+                Frames(a, target + 1, 0f);
+                string tag = pass == 0 ? "inhale" : "exhale";
+                Shoot(a, "idle_side_" + tag, SideCam, SideLook, 28f);
+                Shoot(a, "idle_front_" + tag, FrontCam, FrontLook, 28f);
+            }
+
+            End(a);
+            a = Begin();
+            Frames(a, 60 * 5, 0f);
+            Shoot(a, "idle_34_t5s", TqCam, TqLook, 28f);
+            Frames(a, 60 * 4, 0f);
+            Shoot(a, "idle_34_t9s_other_leg", TqCam, TqLook, 28f);
+            End(a);
+        }
+
+        /// <summary>Đi, chạy nước rút (hông + 3/4 trước + tay không), sau khi chạy lâu: thở dốc.</summary>
+        public static void Moving()
+        {
+            SoldierAnimator a = Begin();
+            Set(a, new RemoteSoldierMotion { Moving = true, Speed = 1.4f, Hp = 100f, Weapon = "m416" });
+            Frames(a, 90, 1.4f);
+            Shoot(a, "walk_side", SideCam, SideLook, 28f);
+            Set(a, new RemoteSoldierMotion { Moving = true, Running = true, Speed = 8f, Hp = 100f, Weapon = "m416" });
+            Frames(a, 90, 8f);
+            Shoot(a, "sprint_side", SideCam, SideLook, 28f);
+            Shoot(a, "sprint_34_front", new Vector3(-2.6f, 1.3f, 3.2f), TqLook, 28f);
+            Frames(a, 60 * 8, 8f);
+            Shoot(a, "sprint_after8s", SideCam, SideLook, 28f);
+            Set(a, new RemoteSoldierMotion { Speed = 0f, Hp = 100f, Weapon = "m416" });
+            Frames(a, 40, 0f);
+            Shoot(a, "winded_idle_front", FrontCam, FrontLook, 28f);
+            End(a);
+
+            a = Begin("");
+            Set(a, new RemoteSoldierMotion { Moving = true, Running = true, Speed = 8f, Hp = 100f, Weapon = "" });
+            Frames(a, 100, 8f);
+            Shoot(a, "sprint_unarmed_side", SideCam, SideLook, 28f);
+            Shoot(a, "sprint_unarmed_front", FrontCam, FrontLook, 28f);
+            End(a);
+        }
+
+        /// <summary>Rẽ gấp 90° giữa lúc chạy: nghiêng người vào cua, súng trễ.</summary>
+        public static void Turn()
+        {
+            SoldierAnimator a = Begin();
+            Set(a, new RemoteSoldierMotion { Moving = true, Running = true, Speed = 7f, Hp = 100f, Weapon = "m416" });
+            Frames(a, 90, 7f);
+            for (int f = 0; f < 20; f++)
+            {
+                a.transform.rotation = Quaternion.Euler(0f, 90f * (f + 1) / 20f, 0f);
+                Frames(a, 1, 7f);
+                if (f == 10) Shoot(a, "turn_mid_front", new Vector3(-2.0f, 1.3f, 3.2f), TqLook, 30f);
+            }
+
+            Shoot(a, "turn_end_side", SideCam, SideLook, 28f);
+            End(a);
+        }
+
+        /// <summary>Dừng gấp từ chạy: khựng + chúi, rồi ổn định.</summary>
+        public static void Stop()
+        {
+            SoldierAnimator a = Begin();
+            Set(a, new RemoteSoldierMotion { Moving = true, Running = true, Speed = 7f, Hp = 100f, Weapon = "m416" });
+            Frames(a, 90, 7f);
+            Shoot(a, "stop_0_running", SideCam, SideLook, 28f);
+            Set(a, new RemoteSoldierMotion { Speed = 0f, Hp = 100f, Weapon = "m416" });
+            double peak = 0;
+            for (int f = 0; f < 40; f++)
+            {
+                Frames(a, 1, 0f);
+                peak = Math.Max(peak, a.Secondary.StopPitch);
+                if (f == 6) Shoot(a, "stop_1_100ms", SideCam, SideLook, 28f);
+                if (f == 14) Shoot(a, "stop_2_250ms", SideCam, SideLook, 28f);
+                if (f == 39) Shoot(a, "stop_3_settled", SideCam, SideLook, 28f);
+            }
+
+            Note($"dừng gấp: StopPitch đỉnh {peak:F3} rad");
+            End(a);
+        }
+
+        /// <summary>Trúng ngực (từ trước, từ bên) và trúng chân: ảnh ở 80 ms và 300 ms sau phát đạn.</summary>
+        public static void Hits()
+        {
+            var cases = new (string name, double dx, double dz, double ey)[]
+            {
+                ("hit_chest_front", 0, -1, 1.1),
+                ("hit_chest_left", -1, 0, 1.1),
+                ("hit_leg_front", 0, -1, 0.3),
+                ("hit_leg_left", -1, 0, 0.3),
+            };
+            foreach (var c in cases)
+            {
+                SoldierAnimator a = Begin();
+                Set(a, new RemoteSoldierMotion { Speed = 0f, Hp = 100f, Weapon = "m416" });
+                Frames(a, 20, 0f);
+                a.NotifyShot(c.dx, 0, c.dz, 0, c.ey, 0);
+                Set(a, new RemoteSoldierMotion { Speed = 0f, Hp = 80f, Weapon = "m416" });
+                Frames(a, 5, 0f);
+                Shoot(a, c.name + "_80ms", c.dx != 0 ? FrontCam : SideCam, c.dx != 0 ? FrontLook : SideLook, 28f);
+                Frames(a, 15, 0f);
+                Shoot(a, c.name + "_300ms", c.dx != 0 ? FrontCam : SideCam, c.dx != 0 ? FrontLook : SideLook, 28f);
+                End(a);
+            }
+
+            SoldierAnimator g = Begin();
+            Frames(g, 10, 0f);
+            g.NotifyHeardShot(6.0, 0.0); // tiếng súng bên trái
+            Frames(g, 25, 0f);
+            Shoot(g, "glance_left_front", new Vector3(0.4f, 1.55f, 1.6f), new Vector3(0f, 1.5f, 0f), 24f);
+            End(g);
+        }
+
+        /// <summary>Cận mặt, cận tay, cận vải áo/giáp dưới nắng: kiểm da (đỏ má/mũi), vải nhám, bẩn từ giày, AO nách/khuỷu, giáp sờn.</summary>
+        public static void Closeups()
+        {
+            SoldierAnimator a = Begin();
+            Frames(a, 30, 0f);
+            Shoot(a, "close_face", new Vector3(0.35f, 1.62f, 0.85f), a.transform.InverseTransformPoint(a.Rig.Head.position + new Vector3(0f, 0.1f, 0f)), 22f);
+            Shoot(a, "close_hand_r", new Vector3(-0.75f, 1.0f, 0.55f), a.transform.InverseTransformPoint(a.Rig.HandR.position), 24f);
+            Shoot(a, "close_cloth_torso", new Vector3(0.9f, 1.3f, 0.9f), new Vector3(0f, 1.25f, 0.1f), 26f);
+            Shoot(a, "close_armpit_back", new Vector3(-0.9f, 1.35f, -0.9f), new Vector3(0f, 1.25f, -0.1f), 26f);
+            Shoot(a, "close_legs_boots", new Vector3(1.4f, 0.5f, 1.2f), new Vector3(0f, 0.4f, 0f), 30f);
+            Shoot(a, "close_helmet_gear", new Vector3(0.9f, 1.8f, 1.1f), a.transform.InverseTransformPoint(a.Rig.Head.position + new Vector3(0f, 0.12f, 0f)), 26f);
+            End(a);
+        }
+    }
+}

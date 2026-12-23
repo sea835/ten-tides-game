@@ -25,7 +25,6 @@ namespace TenTides.Tests.EditMode.Feel
         {
             _saved = GameSettings.Current;
             FeelBus.Reset();
-            ScopeBreath.ForgetLatest();
         }
 
         [TearDown]
@@ -33,7 +32,6 @@ namespace TenTides.Tests.EditMode.Feel
         {
             GameSettings.Set(_saved, save: false, applyToEngine: false);
             FeelBus.Reset();
-            ScopeBreath.ForgetLatest();
         }
 
         private static GameSettingsData Def() => GameSettingsData.CreateDefault();
@@ -588,56 +586,54 @@ namespace TenTides.Tests.EditMode.Feel
             }
         }
 
-        // ------------------------------------------------------------------ 5. nín thở
+        // ------------------------------------------------------------------ 5. không còn nín thở (bỏ 2026-12-23)
 
         [Test]
-        public void HoldBreath_CutsSwayToAtMostAQuarter_AndExhaustedBreathShakesMoreThanNormal()
+        public void NoBreathHolding_TheKeyAndTimeNeverChangeTheScopeSway()
         {
             var breath = new ScopeBreath();
-            float normal = ScopeSway.Amplitude(1f, false, false, false);
+            float steady = ScopeSway.Amplitude(false, false, false);
 
-            // Chưa giữ phím: 1 (bình thường).
-            for (int i = 0; i < 30; i++) breath.Step(1f / 60f, true, false);
-            Assert.AreEqual(1f, breath.SwayK, 0.01f);
+            // Giữ phím 10 s (trước đây: nín thở 4 s rồi cạn hơi): hệ số lắc luôn 1, không cạn, không thở dốc.
+            for (int i = 0; i < 600; i++)
+            {
+                breath.Step(1f / 60f, true, true);
+                Assert.AreEqual(1f, breath.SwayK);
+                Assert.IsFalse(breath.Holding);
+                Assert.IsFalse(breath.Exhausted);
+            }
 
-            // Giữ 1 giây: hệ số trộn về 0,12.
-            for (int i = 0; i < 60; i++) breath.Step(1f / 60f, true, true);
-            Assert.IsTrue(breath.Holding);
-            float held = ScopeSway.Amplitude(breath.SwayK, false, false, false);
-            Assert.LessOrEqual(held, 0.25f * normal, $"nín thở: lắc {held / normal:P0} so với bình thường");
-
-            // Giữ tiếp tới cạn hơi (4 s): thở dốc, lắc mạnh hơn bình thường.
-            for (int i = 0; i < 60 * 4; i++) breath.Step(1f / 60f, true, true);
-            Assert.IsTrue(breath.Exhausted);
-            Assert.Greater(ScopeSway.Amplitude(breath.SwayK, false, false, false), 1.4f * normal, "cạn hơi: lắc mạnh hơn bình thường");
-
-            // Thả phím, hồi đủ 40% thì hết thở dốc.
-            for (int i = 0; i < 60 * 6; i++) breath.Step(1f / 60f, true, false);
-            Assert.IsFalse(breath.Exhausted);
-            Assert.AreEqual(1f, breath.SwayK, 0.05f);
+            Assert.AreEqual(0f, breath.HeldAmount);
+            Assert.AreEqual(0f, breath.ExhaustAmount);
+            Assert.AreEqual(steady, ScopeSway.Amplitude(false, false, false), "biên độ chỉ phụ thuộc tư thế");
         }
 
         [Test]
-        public void HoldBreath_CurrentSwayK_IsSharedWithTheCameraSide_AndGoesStale()
+        public void ScopeSway_HasNoBreathingRhythm_OnlyAFastTinyTremor()
         {
-            var breath = new ScopeBreath();
-            int frame = Time.frameCount;
-            for (int i = 0; i < 60; i++) breath.Step(1f / 60f, true, true);
-            Assert.LessOrEqual(ScopeBreath.CurrentSwayK(frame), 0.25f);
-            Assert.AreEqual(1f, ScopeBreath.CurrentSwayK(frame + 100), "HUD ngừng cập nhật thì về 1");
-            ScopeBreath.ForgetLatest();
-            Assert.AreEqual(1f, ScopeBreath.CurrentSwayK(frame));
+            // Trước đây sóng chậm 0,15–0,5 Hz (như nhịp thở); nay mọi sóng ≥ 0,9 Hz và biên độ nhỏ hơn mức cũ 0,0014.
+            Assert.Less(ScopeSway.BaseAmplitudeRad, 0.0014f * 0.5f);
+            ScopeSway.Angles(0f, 1f, out float y0, out float p0);
+            float prevYaw = y0;
+            int crossings = 0;
+            for (int i = 1; i <= 1000; i++)
+            {
+                ScopeSway.Angles(i * 0.01f, 1f, out float y, out _);
+                if ((prevYaw < 0f) != (y < 0f)) crossings++;
+                prevYaw = y;
+            }
+
+            Assert.Greater(crossings, 10 * 2, "10 s đổi dấu hàng chục lần: không có nhịp phập phồng 4–6 s");
         }
 
         [Test]
         public void ScopeSway_FollowsTheWebPostureFactors_AndStaysInsideItsEnvelope()
         {
-            float stand = ScopeSway.Amplitude(1f, false, false, false);
-            Assert.AreEqual(0.0014f, stand, 1e-7f);
-            Assert.AreEqual(stand * 0.3f, ScopeSway.Amplitude(1f, true, false, false), 1e-7f);
-            Assert.AreEqual(stand * 0.65f, ScopeSway.Amplitude(1f, false, true, false), 1e-7f);
-            Assert.AreEqual(stand * 2.2f, ScopeSway.Amplitude(1f, false, false, true), 1e-7f);
-            Assert.AreEqual(stand * 0.12f, ScopeSway.Amplitude(ScopeBreath.SwayHeld, false, false, false), 1e-7f);
+            float stand = ScopeSway.Amplitude(false, false, false);
+            Assert.AreEqual(0.0006f, stand, 1e-7f);
+            Assert.AreEqual(stand * 0.3f, ScopeSway.Amplitude(true, false, false), 1e-7f);
+            Assert.AreEqual(stand * 0.65f, ScopeSway.Amplitude(false, true, false), 1e-7f);
+            Assert.AreEqual(stand * 2.2f, ScopeSway.Amplitude(false, false, true), 1e-7f);
 
             float maxYaw = 0f, maxPitch = 0f;
             for (int i = 0; i < 4000; i++)

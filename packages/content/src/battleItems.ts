@@ -116,14 +116,14 @@ export const WEAPONS: readonly WeaponDef[] = [
   // S1897: shotgun bơm 5 viên, nạp từng viên (bắn được giữa chừng), kéo bơm sau mỗi phát.
   w({ id: "s1897", name: "S1897", class: "shotgun", ammo: "12g", mag: 5, rpm: 75, damage: 24, pellets: 9, range: 24, hipSpread: 0.07, adsSpread: 0.055, recoil: 0.065, recoilSide: 0.018, auto: false, reload: 0.4, shell: 0.5, pump: true, zoom: 1.2, price: 1300, headshot: 1.5 }),
   w({ id: "sks", name: "SKS", class: "dmr", ammo: "762", mag: 10, extMag: 20, rpm: 330, damage: 55, range: 220, hipSpread: 0.035, adsSpread: 0.003, recoil: 0.03, recoilSide: 0.008, auto: false, reload: 2.9, zoom: 1.5, price: 3200, speed: 0.95, headshot: 2.3 }),
-  w({ id: "kar98k", name: "Kar98k", class: "sniper", ammo: "762", mag: 5, rpm: 48, damage: 79, headshot: head(79, 197), range: 400, hipSpread: 0.05, adsSpread: 0.0008, recoil: 0.06, recoilSide: 0.01, auto: false, reload: 3.8, zoom: 1.5, price: 3800, speed: 0.95 }),
+  w({ id: "kar98k", name: "Kar98k", class: "sniper", ammo: "762", mag: 5, rpm: 48, damage: 140, headshot: head(140, 300), range: 400, hipSpread: 0.05, adsSpread: 0.0008, recoil: 0.06, recoilSide: 0.01, auto: false, reload: 3.8, zoom: 1.5, price: 3800, speed: 0.95 }),
   // RPG-7: một quả mỗi lần nạp; rời ống chậm (115 m/s) rồi động cơ đẩy lên 295 m/s, võng theo trọng lực.
   w({ id: "rpg7", name: "RPG-7", class: "launcher", ammo: "rocket", mag: 1, rpm: 40, damage: 0, range: 160, hipSpread: 0.04, adsSpread: 0.006, recoil: 0.05, recoilSide: 0.01, auto: false, reload: 3.4, zoom: 1.4, price: 2200, speed: 0.88, headshot: 1, explosive: { radius: 4.5, damage: 110, armor: 380 }, boost: { vmax: 295, accel: 400 } }),
   // IGLA: tên lửa vác vai phòng không tầm nhiệt. Ngắm giữ tâm lên trực thăng ~1,5 giây để khoá rồi bắn: tên lửa tự
   // đuổi theo (aircraft.ts). Không khoá thì bay thẳng như rocket. Sát thương nổ vào người nhỏ (đầu nổ cận đích).
   w({ id: "igla", name: "Tên lửa vác vai IGLA", class: "launcher", ammo: "missile", mag: 1, rpm: 30, damage: 0, range: 400, hipSpread: 0.03, adsSpread: 0.004, recoil: 0.04, recoilSide: 0.01, auto: false, reload: 6.5, zoom: 1.8, price: 3600, speed: 0.85, headshot: 1, explosive: { radius: 3.5, damage: 70, armor: 390 }, boost: { vmax: 175, accel: 220 } }),
-  // AWM: trúng đầu 250, mũ cấp 3 cũng không đỡ nổi (một phát gục).
-  w({ id: "awm", name: "AWM", class: "sniper", ammo: "300", mag: 5, extMag: 7, rpm: 40, damage: 105, headshot: head(105, 250), range: 500, hipSpread: 0.05, adsSpread: 0.0005, recoil: 0.07, recoilSide: 0.01, auto: false, reload: 4.2, zoom: 1.5, price: 0, speed: 0.93, rare: true }),
+  // Bắn tỉa lên đạn tay: một phát thân/đầu gục người đủ máu không giáp, chân/tay 90 (SNIPER_LIMB trong wounds.ts); mũ cấp 3 không cứu nổi phát đầu.
+  w({ id: "awm", name: "AWM", class: "sniper", ammo: "300", mag: 5, extMag: 7, rpm: 40, damage: 160, headshot: head(160, 360), range: 500, hipSpread: 0.05, adsSpread: 0.0005, recoil: 0.07, recoilSide: 0.01, auto: false, reload: 4.2, zoom: 1.5, price: 0, speed: 0.93, rare: true }),
 ];
 
 /**
@@ -522,4 +522,7 @@ export const FLASH = { fuse: 1.6, radius: 28, seconds: 5 };
 /** Lựu đạn nổ trong đám khói thì thổi tan một khoảng bán kính `radius` m trong `seconds` giây rồi khói mới lấp lại. */
 export const SMOKE_CLEAR = { radius: 6, seconds: 6 };
 /** Cận chiến bằng dao: tầm với, sát thương (đâm sau lưng nhân đôi), thời gian hồi. */
+/** Hạ nhầm đồng đội: mất chừng này điểm hạ gục và XP trận (không cộng XP, không tính chuỗi). */
+export const TEAMKILL = { kills: 1, xp: 50 };
+
 export const MELEE = { range: 2.4, damage: 50, backstab: 2, cooldown: 0.7 };

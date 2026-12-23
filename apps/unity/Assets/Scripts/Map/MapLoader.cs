@@ -963,12 +963,140 @@ namespace TenTides.Map
 
         internal const float MaxTintRatio = 1.6f;
 
+        internal readonly struct WeatheringProfile
+        {
+            public readonly float DirtStrength;
+            public readonly float DirtHeight;
+            public readonly float StreakStrength;
+            public readonly float MossStrength;
+            public readonly float MacroStrength;
+            public readonly float EdgeWear;
+            public readonly float RoofWeather;
+            public readonly float PuddleAccept;
+
+            public WeatheringProfile(
+                float dirtStrength,
+                float dirtHeight,
+                float streakStrength,
+                float mossStrength,
+                float macroStrength,
+                float edgeWear,
+                float roofWeather,
+                float puddleAccept)
+            {
+                DirtStrength = dirtStrength;
+                DirtHeight = dirtHeight;
+                StreakStrength = streakStrength;
+                MossStrength = mossStrength;
+                MacroStrength = macroStrength;
+                EdgeWear = edgeWear;
+                RoofWeather = roofWeather;
+                PuddleAccept = puddleAccept;
+            }
+        }
+
+        internal const string PuddleLitShaderName = "TenTides/Surfaces/PuddleLit";
+
+        // Mức phong hoá riêng theo từng loại vật liệu công trình (gạch/bê tông/gỗ/đá/vữa/mái) để không đồng đều giả tạo.
+        private static readonly Dictionary<string, WeatheringProfile> WeatheringProfiles =
+            new Dictionary<string, WeatheringProfile>(StringComparer.Ordinal)
+            {
+                { "brick",        new WeatheringProfile(0.82f, 1.15f, 0.85f, 0.55f, 1.00f, 0.72f, 0.00f, 0.0f) },
+                { "concrete",     new WeatheringProfile(0.75f, 1.20f, 0.88f, 0.48f, 1.00f, 0.75f, 0.20f, 1.0f) },
+                { "concrete_top", new WeatheringProfile(0.35f, 0.70f, 0.25f, 0.55f, 1.00f, 0.65f, 0.40f, 1.0f) },
+                { "plaster",      new WeatheringProfile(0.78f, 1.05f, 0.90f, 0.42f, 1.00f, 0.78f, 0.00f, 0.0f) },
+                { "wood",         new WeatheringProfile(0.92f, 1.00f, 0.45f, 0.62f, 1.00f, 0.60f, 0.48f, 0.0f) },
+                { "stone",        new WeatheringProfile(0.86f, 1.25f, 0.68f, 0.78f, 1.00f, 0.68f, 0.15f, 0.0f) },
+                { "stone_top",    new WeatheringProfile(0.45f, 0.75f, 0.25f, 0.68f, 1.00f, 0.55f, 0.35f, 1.0f) },
+                { "roof",         new WeatheringProfile(0.25f, 0.60f, 0.55f, 0.72f, 1.00f, 0.48f, 1.00f, 0.0f) },
+            };
+
+        internal static bool TryGetWeatheringProfile(string matKey, out WeatheringProfile profile)
+        {
+            if (!string.IsNullOrEmpty(matKey) && WeatheringProfiles.TryGetValue(matKey, out profile))
+            {
+                return true;
+            }
+            profile = default;
+            return false;
+        }
+
+        internal static void ApplyWeatheringProfile(Material mat, string matKey)
+        {
+            if (mat == null || !TryGetWeatheringProfile(matKey, out WeatheringProfile p))
+            {
+                return;
+            }
+            if (mat.HasProperty("_TT_DirtStrength")) mat.SetFloat("_TT_DirtStrength", p.DirtStrength);
+            if (mat.HasProperty("_TT_DirtHeight")) mat.SetFloat("_TT_DirtHeight", p.DirtHeight);
+            if (mat.HasProperty("_TT_StreakStrength")) mat.SetFloat("_TT_StreakStrength", p.StreakStrength);
+            if (mat.HasProperty("_TT_MossStrength")) mat.SetFloat("_TT_MossStrength", p.MossStrength);
+            if (mat.HasProperty("_TT_MacroStrength")) mat.SetFloat("_TT_MacroStrength", p.MacroStrength);
+            if (mat.HasProperty("_TT_EdgeWear")) mat.SetFloat("_TT_EdgeWear", p.EdgeWear);
+            if (mat.HasProperty("_TT_RoofWeather")) mat.SetFloat("_TT_RoofWeather", p.RoofWeather);
+            if (mat.HasProperty("_TT_PuddleAccept")) mat.SetFloat("_TT_PuddleAccept", p.PuddleAccept);
+        }
+
+        private static bool MatchesWeatheringProfile(Material mat, in WeatheringProfile p)
+        {
+            const float eps = 1e-3f;
+            return mat.HasProperty("_TT_DirtStrength") && Mathf.Abs(mat.GetFloat("_TT_DirtStrength") - p.DirtStrength) < eps
+                && mat.HasProperty("_TT_DirtHeight") && Mathf.Abs(mat.GetFloat("_TT_DirtHeight") - p.DirtHeight) < eps
+                && mat.HasProperty("_TT_StreakStrength") && Mathf.Abs(mat.GetFloat("_TT_StreakStrength") - p.StreakStrength) < eps
+                && mat.HasProperty("_TT_MossStrength") && Mathf.Abs(mat.GetFloat("_TT_MossStrength") - p.MossStrength) < eps
+                && mat.HasProperty("_TT_MacroStrength") && Mathf.Abs(mat.GetFloat("_TT_MacroStrength") - p.MacroStrength) < eps
+                && mat.HasProperty("_TT_EdgeWear") && Mathf.Abs(mat.GetFloat("_TT_EdgeWear") - p.EdgeWear) < eps
+                && mat.HasProperty("_TT_RoofWeather") && Mathf.Abs(mat.GetFloat("_TT_RoofWeather") - p.RoofWeather) < eps
+                && mat.HasProperty("_TT_PuddleAccept") && Mathf.Abs(mat.GetFloat("_TT_PuddleAccept") - p.PuddleAccept) < eps;
+        }
+
+        private static Material EnsureWeatheringMaterial(
+            Material source,
+            string matKey,
+            in WeatheringProfile profile,
+            LoadedMap loaded)
+        {
+            if (source == null)
+            {
+                return null;
+            }
+
+            bool isPuddleLit = source.shader != null && source.shader.name == PuddleLitShaderName;
+            if (isPuddleLit && MatchesWeatheringProfile(source, in profile))
+            {
+                return source;
+            }
+
+            Shader puddleLit = isPuddleLit ? source.shader : (ShaderLibrary.Find(PuddleLitShaderName) ?? source.shader);
+            Material copy = new Material(source)
+            {
+                name = source.name,
+                enableInstancing = true,
+            };
+            if (!isPuddleLit && puddleLit != null)
+            {
+                int queue = copy.renderQueue;
+                copy.shader = puddleLit;
+                copy.renderQueue = queue;
+            }
+            ApplyWeatheringProfile(copy, matKey);
+            loaded?.TrackAsset(copy);
+            return copy;
+        }
+
         /// <summary>
         /// Vật liệu của từng khối: vật liệu gốc theo chất liệu (vân PBR), và bản sao có màu tint riêng của web (xem TintedBaseColor)
         /// (cùng texture, khác _BaseColor). Màu trùng màu gốc thì dùng chung vật liệu gốc.
         /// </summary>
         internal sealed class BoxMaterialCache
         {
+            private const int GroundHeightRes = 256;
+            private static readonly int GroundHeightId = Shader.PropertyToID("_TT_GroundHeight");
+            private static readonly int GroundRectId = Shader.PropertyToID("_TT_GroundRect");
+            private static TerrainData _lastGroundTerrainData;
+            private static Texture2D _lastGroundTex;
+            private static Vector4 _lastGroundRect;
+
             private readonly Shader _shader;
             private readonly MapVisualOptions _options;
             private readonly LoadedMap _loaded;
@@ -980,6 +1108,53 @@ namespace TenTides.Map
                 _shader = shader;
                 _options = options;
                 _loaded = loaded;
+                EnsureGroundHeightGlobal(loaded);
+            }
+
+            // Nướng độ cao mặt đất 256×256 để shader khối tính bẩn chân tường theo độ cao trên mặt đất thật của từng vị trí.
+            internal static void EnsureGroundHeightGlobal(LoadedMap loaded)
+            {
+                if (loaded == null || loaded.TerrainData == null || loaded.Terrain == null)
+                {
+                    return;
+                }
+                TerrainData td = loaded.TerrainData;
+                Vector3 tp = loaded.Terrain.transform.position;
+                Vector4 rect = new Vector4(tp.x, tp.z, 1f / Mathf.Max(td.size.x, 1e-3f), 1f / Mathf.Max(td.size.z, 1e-3f));
+                if (_lastGroundTex != null && ReferenceEquals(_lastGroundTerrainData, td))
+                {
+                    Shader.SetGlobalTexture(GroundHeightId, _lastGroundTex);
+                    Shader.SetGlobalVector(GroundRectId, _lastGroundRect);
+                    return;
+                }
+
+                int res = GroundHeightRes;
+                float[] heights = new float[res * res];
+                for (int z = 0; z < res; z++)
+                {
+                    float nz = (z + 0.5f) / res;
+                    int row = z * res;
+                    for (int x = 0; x < res; x++)
+                    {
+                        heights[row + x] = td.GetInterpolatedHeight((x + 0.5f) / res, nz) + tp.y;
+                    }
+                }
+
+                var tex = new Texture2D(res, res, TextureFormat.RFloat, false, true)
+                {
+                    name = "TT_GroundHeight",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.DontSave,
+                };
+                tex.SetPixelData(heights, 0);
+                tex.Apply(false, true);
+                loaded.TrackAsset(tex);
+                _lastGroundTerrainData = td;
+                _lastGroundTex = tex;
+                _lastGroundRect = rect;
+                Shader.SetGlobalTexture(GroundHeightId, tex);
+                Shader.SetGlobalVector(GroundRectId, rect);
             }
 
             public Material Get(string matKey, string tint)
@@ -1009,7 +1184,11 @@ namespace TenTides.Map
                         enableInstancing = true,
                     };
                     mat.SetColor("_BaseColor", color);
-                    _loaded.TrackAsset(mat);
+                    if (_options?.BoxShader == null)
+                    {
+                        ApplyWeatheringProfile(mat, matKey);
+                    }
+                    _loaded?.TrackAsset(mat);
                     _tinted[(matKey, tint)] = mat;
                 }
                 return mat;
@@ -1022,21 +1201,36 @@ namespace TenTides.Map
             MapVisualOptions options,
             LoadedMap loaded)
         {
+            bool customBoxShader = options?.BoxShader != null;
+            bool hasProfile = TryGetWeatheringProfile(matKey, out WeatheringProfile profile);
+
             if (options?.BoxMaterials != null && options.BoxMaterials.TryGetValue(matKey, out Material optMat) && optMat != null)
             {
-                return optMat;
+                return customBoxShader || !hasProfile
+                    ? optMat
+                    : EnsureWeatheringMaterial(optMat, matKey, in profile, loaded);
             }
 
 #if UNITY_EDITOR
-            // Vật liệu vân đã tạo sẵn (Assets/Materials/Surfaces). Bản build cần tham chiếu serialize: shortcut: chỉ Editor nạp qua AssetDatabase, nâng khi làm build.
-            Material assetMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Surfaces/{matKey}.mat");
-            if (assetMat != null)
+            if (!customBoxShader)
             {
-                return assetMat;
+                // Vật liệu vân đã tạo sẵn (Assets/Materials/Surfaces). Bản build dùng artLibrary.SurfaceMap().
+                Material assetMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Surfaces/{matKey}.mat");
+                if (assetMat != null)
+                {
+                    return hasProfile
+                        ? EnsureWeatheringMaterial(assetMat, matKey, in profile, loaded)
+                        : assetMat;
+                }
             }
 #endif
 
-            if (shader == null)
+            Shader effectiveShader = customBoxShader
+                ? shader
+                : (hasProfile
+                    ? (ShaderLibrary.Find(PuddleLitShaderName) ?? shader)
+                    : shader);
+            if (effectiveShader == null)
             {
                 return null;
             }
@@ -1045,7 +1239,7 @@ namespace TenTides.Map
                 ? s
                 : new MatStyle("#A19D95", 0.1f, 0f);
 
-            Material mat = new Material(shader)
+            Material mat = new Material(effectiveShader)
             {
                 name = $"RuntimeBox_{matKey}",
                 enableInstancing = true,
@@ -1053,7 +1247,11 @@ namespace TenTides.Map
             mat.SetColor("_BaseColor", style.DefaultColor);
             mat.SetFloat("_Smoothness", style.Smoothness);
             mat.SetFloat("_Metallic", style.Metallic);
-            loaded.TrackAsset(mat);
+            if (!customBoxShader)
+            {
+                ApplyWeatheringProfile(mat, matKey);
+            }
+            loaded?.TrackAsset(mat);
             return mat;
         }
 

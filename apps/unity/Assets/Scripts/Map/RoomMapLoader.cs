@@ -306,11 +306,16 @@ namespace TenTides.Map
 
         private MapVisualOptions BuildVisualOptions()
         {
+            // Không để boxTemplateMaterial (URP Lit mặc định) chặn đường PuddleLit của MapLoader; chỉ truyền BoxShader khi dùng shader riêng.
+            Shader boxShader = boxTemplateMaterial != null && boxTemplateMaterial.shader != null &&
+                               boxTemplateMaterial.shader.name != Settings.ShaderLibrary.LitName
+                ? boxTemplateMaterial.shader
+                : null;
             return new MapVisualOptions
             {
                 TerrainMaterial = terrainMaterial,
                 WaterMaterial = waterMaterial,
-                BoxShader = boxTemplateMaterial != null ? boxTemplateMaterial.shader : null,
+                BoxShader = boxShader,
                 FlagPoleMaterial = flagPoleMaterial,
                 FlagBannerMaterial = flagBannerMaterial,
                 BoxMaterials = artLibrary != null ? artLibrary.SurfaceMap() : null,

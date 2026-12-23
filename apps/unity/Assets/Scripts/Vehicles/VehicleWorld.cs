@@ -493,6 +493,8 @@ namespace TenTides.VehiclesView
                 double hl = VehicleFit.TankGround(map, e.AnimX - c * 1.4, e.AnimZ + s * 1.4);
                 e.TiltX += ((float)Math.Atan2(hb - hf, 5.2) - e.TiltX) * Mathf.Min(1f, dt * 6f);
                 e.TiltZ += ((float)Math.Atan2(hr - hl, 2.8) - e.TiltZ) * Mathf.Min(1f, dt * 6f);
+                // Xích bám đáy (sông, bãi lội) đúng tại chỗ đang vẽ, không theo y nội suy từ mạng: y trễ làm xe lơ lửng trên nước khi xuống sông.
+                drawY = VehicleFit.VehicleY(e.Kind, map, e.AnimX, e.AnimZ);
             }
             else if (e.Kind == "jeep")
             {
@@ -503,7 +505,10 @@ namespace TenTides.VehiclesView
                 e.TiltX += ((float)Math.Atan2(hb - hf, 3.0) - e.TiltX) * Mathf.Min(1f, dt * 9f);
                 e.TiltZ += ((float)Math.Atan2(hr - hl, 1.9) - e.TiltZ) * Mathf.Min(1f, dt * 9f);
                 float rough = Mathf.Min(1f, Mathf.Abs(e.Speed) / (float)JeepSpec.Forward);
-                drawY += Math.Sin(t * 13.0 + e.AnimX * 0.7) * 0.035 * rough + Math.Sin(t * 7.3 + e.AnimZ) * 0.02 * rough;
+                // Bánh bám đáy khi lội nước; chỉ nhấp nhô trên cạn (dưới nước bánh chìm, không nảy lên khỏi mặt).
+                drawY = VehicleFit.VehicleY(e.Kind, map, e.AnimX, e.AnimZ);
+                double bump = drawY < -0.1 ? 0.25 : 1.0;
+                drawY += (Math.Sin(t * 13.0 + e.AnimX * 0.7) * 0.035 * rough + Math.Sin(t * 7.3 + e.AnimZ) * 0.02 * rough) * bump;
 
                 if (!wreck && e.Visuals.WheelPivots.Count > 0)
                 {

@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { HMG, JEEP, MINE, TANK, TRACKS_SECONDS, WEAPON, WRECK_SECONDS, makeRand, mountMuzzle, seatPos } from "@tentides/content";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HMG, HMG_HEAT, JEEP, MINE, TANK, TRACKS_SECONDS, WEAPON, WRECK_SECONDS, makeRand, mountMuzzle, seatPos } from "@tentides/content";
 import { PlayerState } from "@tentides/protocol";
 import { BattleRoom } from "./BattleRoom.ts";
 import { Bots } from "./bots.ts";
-import { Vehicles } from "./vehicles.ts";
+import { Vehicles, scatter } from "./vehicles.ts";
 import { War } from "./war.ts";
 
 /** Phòng Battleground không mạng, đang giữa trận (đồng đội), chưa có ai. */
@@ -234,5 +234,65 @@ describe("đảo sinh tồn: xe trinh sát, thuyền bỏ trống", () => {
     r.beginBattle();
     for (let k = 0; k < 20 * 20; k++) r.tick(0.05);
     for (const v of room.state.vehicles.values()) if (v.kind !== "tank") expect(v.driver).toBe("");
+  });
+});
+
+describe("đại liên gắn xe: quá nhiệt, toả đạn", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("bắn liên tục ~5–6 s thì kẹt nòng ~3 s (server từ chối), rồi bắn lại được; state báo nhiệt", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    const room = makeRoom();
+    const spot = room.vehicles.findSpot(0, 0, 0, 150, makeRand(5), "jeep")!;
+    const vid = room.vehicles.spawn(spot.x, spot.z, spot.rotY, "", "", "jeep");
+    const v = room.state.vehicles.get(vid)!;
+    addPlayer(room, "g", "t1", spot.x, spot.z);
+    room.vehicles.enter("g");
+    room.vehicles.switchSeat("g", 2);
+    const o = mountMuzzle("jeep", v, Math.PI / 2, 0).o;
+    const interval = 60000 / HMG.rpm;
+    let jamAt = -1;
+    for (let t = 0; t < 8000 && jamAt < 0; t += interval) {
+      vi.setSystemTime(1_000_000 + t);
+      room.vehicles.gun("g", { o, d: [1, 0, 0], hits: [] });
+      if (v.jam) jamAt = t;
+    }
+    expect(jamAt).toBeGreaterThan(4500);
+    expect(jamAt).toBeLessThan(6500);
+    expect(v.heat).toBe(100);
+    // Đang kẹt: bắn không ăn.
+    const tJam = 1_000_000 + jamAt;
+    vi.setSystemTime(tJam + 1000);
+    room.vehicles.tick(0.05);
+    expect(v.jam).toBe(true);
+    const jammedRay = vi.fn();
+    (room as unknown as { shootRays: unknown }).shootRays = jammedRay;
+    room.vehicles.gun("g", { o, d: [1, 0, 0], hits: [] });
+    expect(jammedRay).not.toHaveBeenCalled();
+    // Hết kẹt: nòng còn nóng vừa phải, bắn lại được.
+    vi.setSystemTime(tJam + HMG_HEAT.jam * 1000 + 50);
+    room.vehicles.tick(0.05);
+    expect(v.jam).toBe(false);
+    expect(v.heat).toBeGreaterThan(30);
+    room.vehicles.gun("g", { o, d: [1, 0, 0], hits: [] });
+    expect(jammedRay).toHaveBeenCalledTimes(1);
+    // Ngưng bắn thì nguội hẳn.
+    vi.setSystemTime(tJam + HMG_HEAT.jam * 1000 + 20_000);
+    room.vehicles.tick(0.05);
+    expect(v.heat).toBe(0);
+  });
+
+  it("scatter: nón nửa góc ang, vector đơn vị; ang 0 giữ nguyên", () => {
+    const d: [number, number, number] = [0, 0, 1];
+    expect(scatter(d, 0)).toBe(d);
+    let max = 0;
+    for (let k = 0; k < 200; k++) {
+      const r = scatter(d, 0.03);
+      expect(Math.hypot(...r)).toBeCloseTo(1, 9);
+      max = Math.max(max, Math.acos(r[2]));
+    }
+    expect(max).toBeLessThanOrEqual(0.03 + 1e-9);
+    expect(max).toBeGreaterThan(0.02);
   });
 });

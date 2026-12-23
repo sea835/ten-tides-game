@@ -430,8 +430,8 @@ namespace TenTides.Character
                 {
                     new Vector2(0.004f, 0.095f), new Vector2(0.010f, 0.110f), new Vector2(0.009f, 0.200f), new Vector2(0.008f, 0.245f), new Vector2(-0.002f, 0.250f),
                 }, 14);
-                // Đế bốt dày, rộng hơn giày (đáy 2 mm trên mặt đất như giày gốc).
-                g.Use(foot, GearTile.Polymer).Box(new Vector3(0.112f * s, 0.013f, 0.073f), new Vector3(0.056f, 0.011f, 0.153f), 0.3f, 12, 4);
+                // Đế cao su nâu sẫm ôm sát giày (rộng hơn ~0,5 cm mỗi bên, gót -0,055 → mũi +0,165, không thò ra ngoài; đáy 2 mm trên mặt đất).
+                g.Use(foot, GearTile.Boot).Box(new Vector3(0.112f * s, 0.010f, 0.055f), new Vector3(0.050f, 0.008f, 0.110f), 0.3f, 12, 4);
             }
         }
     }

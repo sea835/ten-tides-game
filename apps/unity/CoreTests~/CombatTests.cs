@@ -116,6 +116,18 @@ namespace TenTides.Core.Tests
         public void BulletPhysicsGroup() =>
             RunGroup("bulletAt", "bulletDrop", "bulletSteps", "flightTime", "flightDistance", "projectileAt", "weaponDrop", "hitboxHeight", "hitPart");
 
+        /// <summary>Súng bắn tỉa: tay, chân đúng 90 máu trong tầm hiệu quả; súng khác giữ bảng theo cỡ đạn.</summary>
+        [Test]
+        public void SniperLimbsAre90()
+        {
+            var kar = new WeaponDef { Id = "kar98k", Class = "sniper", Ammo = "762", Damage = 140, Headshot = 300.0 / 140, Range = 400, Velocity = 760 };
+            Assert.That(Wounds.ShotDamage(kar, 100, HitZone.Leg), Is.EqualTo(90).Within(1e-9));
+            Assert.That(Wounds.ShotDamage(kar, 100, HitZone.Arm), Is.EqualTo(90).Within(1e-9));
+            Assert.That(Wounds.ShotDamage(kar, 100, HitZone.Chest), Is.GreaterThanOrEqualTo(100));
+            var akm = new WeaponDef { Id = "akm", Class = "ar", Ammo = "762", Damage = 49, Headshot = 2, Range = 110, Velocity = 715 };
+            Assert.That(Wounds.ZoneMult(akm, HitZone.Leg), Is.EqualTo(0.8).Within(1e-9)); // đạn nặng: chân 0,8 như bảng cũ
+        }
+
         /// <summary>Mọi case trong file đều thuộc một nhóm trên, không case nào bị bỏ sót.</summary>
         [Test]
         public void EveryCaseIsCovered()
@@ -374,6 +386,7 @@ namespace TenTides.Core.Tests
             return new WeaponDef
             {
                 Id = w.GetProperty("id").GetString(),
+                Class = w.GetProperty("class").GetString(),
                 Ammo = w.GetProperty("ammo").GetString(),
                 Pellets = Int(w, "pellets"),
                 Headshot = Num(w, "headshot"),

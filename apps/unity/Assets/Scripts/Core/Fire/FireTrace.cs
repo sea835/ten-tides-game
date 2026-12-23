@@ -46,9 +46,8 @@ namespace TenTides.Core.Fire
 
     public static class FireTrace
     {
-        /// <summary>Người địch: không phải mình, còn sống, không cùng đội (dòng 147–149).</summary>
-        public static bool IsEnemy(ShotTarget t, string me, string myTeam) =>
-            t.Id != me && t.Alive && !(myTeam != "" && t.Team == myTeam);
+        /// <summary>Người dò trúng được: không phải mình, còn sống. Đồng đội cũng trúng (bắn nhầm); myTeam giữ cho khớp chữ ký cũ.</summary>
+        public static bool IsEnemy(ShotTarget t, string me, string myTeam) => t.Id != me && t.Alive;
 
         /// <summary>
         /// Dò một tia (dòng 889–948). `o` là đầu nòng, `d` hướng đơn vị, `k` số tia. Tường dò theo từng đoạn dây cung

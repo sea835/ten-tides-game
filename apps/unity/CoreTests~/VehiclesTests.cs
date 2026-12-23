@@ -542,16 +542,12 @@ namespace TenTides.Core.Vehicles.Tests
 
         // ================================================================== 3. luật đối chiếu tính tay
 
-        /// <summary>vehicles.ts damage 579-589: máu làm tròn, không âm; bắn xe đội mình (không đấu đơn, không phải người trên xe) thì bỏ qua.</summary>
+        /// <summary>vehicles.ts damage 579-589: máu làm tròn, không âm (xe đồng đội cũng bị tính sát thương, không còn bỏ qua).</summary>
         [Test]
-        public void DamageHpAndFriendlyFire()
+        public void DamageHp()
         {
             Assert.AreEqual(860, VehicleRules.HpAfter(1000, 140.4), 0, "1000 − 140,4 làm tròn 860");
             Assert.AreEqual(0, VehicleRules.HpAfter(10, 50), 0, "không âm");
-            Assert.IsTrue(VehicleRules.IgnoredFriendlyFire(true, "red", "red", false, false));
-            Assert.IsFalse(VehicleRules.IgnoredFriendlyFire(true, "red", "red", true, false), "đấu đơn thì bắn được");
-            Assert.IsFalse(VehicleRules.IgnoredFriendlyFire(true, "red", "red", false, true), "người trên xe thì tính");
-            Assert.IsFalse(VehicleRules.IgnoredFriendlyFire(true, "blue", "red", false, false), "địch thì tính");
         }
 
         /// <summary>vehicles.ts blast 610-620: nổ tâm xe được hệ số blastFactor; ngoài bán kính không mất máu.</summary>

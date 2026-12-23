@@ -30,6 +30,9 @@ namespace TenTides.Audio.Footsteps
         private bool _wasWalking;
         private float _minVy;
         private float _nextBind;
+        private float _nextDragSample;
+        /// <summary>Chu kỳ (s) lấy mẫu mặt đất để đặt độ lầy cho PlayerMotor (~10 Hz).</summary>
+        private const float DragSampleInterval = 0.1f;
 
         private void LateUpdate()
         {
@@ -45,10 +48,19 @@ namespace TenTides.Audio.Footsteps
             KinematicState st = _motor.State;
             if (st == null || _motor.InVehicle)
             {
+                _motor.GroundDragTarget = 0f;
                 _foot.Reset();
                 _wasAir = false;
                 _wasWalking = false;
                 return;
+            }
+
+            if (Time.unscaledTime >= _nextDragSample)
+            {
+                _nextDragSample = Time.unscaledTime + DragSampleInterval;
+                FootstepSurfaceProbe probe = FootstepSurfaceProbe.Shared;
+                FootstepSurface under = st.Grounded && !st.Swimming ? probe.Sample(_motor.FeetPosition) : FootstepSurface.Concrete;
+                _motor.GroundDragTarget = probe.LastHitBox ? 0f : FootstepSurfaces.DragOf(under); // đứng trên hộp/nhà thì cứng
             }
 
             Tick(st, Time.deltaTime, _motor.FeetPosition);

@@ -119,6 +119,7 @@ namespace TenTides.Audio
             }
 
             WorldLateUpdate();
+            MusicLateUpdate(); // A10: nhạc nền trận (AudioDirector.Music.cs)
         }
 
         /// <summary>

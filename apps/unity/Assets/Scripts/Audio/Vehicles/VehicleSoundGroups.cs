@@ -14,6 +14,14 @@ namespace TenTides.Audio
         public const string JeepRev = "eng_jeep_rev";
         public const string BoatIdle = "eng_boat_idle";
         public const string BoatRev = "eng_boat_rev";
+        // W23: lớp giữa (idle → mid → rev trượt theo cùng một tần số nổ ảo), lớp phụ theo tốc độ/quay, nhả ga.
+        public const string TankMid = "eng_tank_mid";
+        public const string JeepMid = "eng_jeep_mid";
+        public const string BoatMid = "eng_boat_mid";
+        public const string TrackSqueal = "eng_track_squeal";
+        public const string JeepRoad = "eng_jeep_road";
+        public const string BoatWash = "eng_boat_wash";
+        public const string EnginePop = "eng_pop";
         public const string HeliBlade = "eng_heli_blade";
         public const string HeliTurbine = "eng_heli_turbine";
 

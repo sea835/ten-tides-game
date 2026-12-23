@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOAT, HULL_ARMOR, JEEP, TANK, WEAPON, armorFactor, boatFits, boatStep, jeepFits, jeepStep, rayVehicle, seatPos, trackHit, vehicleSpec, vehicleStep, warMap } from "./index.ts";
+import { BOAT, HMG, HMG_HEAT, HULL_ARMOR, JEEP, TANK, WEAPON, armorFactor, boatFits, boatStep, fireHeat, jeepFits, jeepStep, rayVehicle, seatPos, settleHeat, shotDamage, trackHit, vehicleSpec, vehicleStep, warMap, type GunHeat } from "./index.ts";
 
 const map = warMap(3);
 
@@ -143,5 +143,45 @@ describe("đứt xích", () => {
     for (let k = 0; k < 40; k++) ({ pose, speed } = vehicleStep("tank", map, pose, 1, 1, speed, 0.05, false));
     expect(Math.hypot(pose.x - start.x, pose.z - start.z)).toBeLessThan(0.01);
     expect(Math.abs(pose.rotY)).toBeGreaterThan(0.5);
+  });
+});
+
+describe("nhiệt nòng đại liên", () => {
+  const rate = 60000 / HMG.rpm;
+  it("bắn liên tục ~5–6 s thì kẹt, kẹt 3 s, hết kẹt nòng còn nóng, ngừng bắn thì nguội", () => {
+    const h: GunHeat = { heat: 0, at: 0, jamUntil: 0 };
+    let t = 1000;
+    let n = 0;
+    while (fireHeat(h, t) && !h.jamUntil && n < 200) {
+      n++;
+      t += rate;
+    }
+    expect(h.jamUntil).toBeGreaterThan(0);
+    const seconds = (n * rate) / 1000;
+    expect(seconds).toBeGreaterThan(5);
+    expect(seconds).toBeLessThan(6.5);
+    expect(fireHeat(h, t + 1000)).toBe(false);
+    expect(fireHeat(h, t + HMG_HEAT.jam * 1000 + 1)).toBe(true);
+    expect(h.heat).toBeGreaterThan(HMG_HEAT.restart);
+    settleHeat(h, t + 60_000);
+    expect(h.heat).toBe(0);
+  });
+
+  it("loạt ngắn có nghỉ không bao giờ kẹt", () => {
+    const h: GunHeat = { heat: 0, at: 0, jamUntil: 0 };
+    let t = 0;
+    for (let burst = 0; burst < 40; burst++) {
+      for (let k = 0; k < 10; k++) {
+        expect(fireHeat(h, t)).toBe(true);
+        t += rate;
+      }
+      t += 1500;
+    }
+    expect(h.heat).toBeLessThan(0.5);
+  });
+
+  it("sát thương đại liên giảm theo cự ly, vẫn gục bộ binh ở gần trong 3 phát", () => {
+    expect(HMG.damage * 3).toBeGreaterThanOrEqual(100);
+    expect(shotDamage(HMG, 300, "chest")).toBeLessThan(HMG.damage * 0.6);
   });
 });

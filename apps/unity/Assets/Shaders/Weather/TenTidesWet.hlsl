@@ -28,6 +28,9 @@ float4 _TT_RainOccRect;
 float4 _TT_RainOccTexel; // (số ô x, số ô z, 1/x, 1/z) của lưới mái che; RainOcclusion đặt.
 TEXTURE2D(_TT_RainOcclusion);
 SAMPLER(sampler_TT_RainOcclusion);
+float4 _TT_GroundRect; // (gốc xz, 1/kích thước xz; z <= 0 = chưa có bản đồ độ cao đất)
+TEXTURE2D(_TT_GroundHeight);
+SAMPLER(sampler_TT_GroundHeight);
 
 // Hằng số khớp PuddleMath (C#): test PuddleShaderTests đọc tệp này để so.
 #define TT_PUDDLE_NORMAL_MIN 0.92
@@ -217,6 +220,174 @@ void TT_ApplyPuddle(float3 positionWS, inout float3 normalWS, inout half3 albedo
     R.y = max(R.y, 0.02);
     half3 probe = GlossyEnvironmentReflection(half3(R), 1.0h - smoothness, half(1.0));
     occlusion *= TT_SkyBoundScale(probe, R);
+}
+
+// ---------------------------------------------------------------------------- phong hoá công trình theo toạ độ thế giới
+
+float TT_SampleGroundY(float2 xz)
+{
+    if (_TT_GroundRect.z <= 0.0) return 0.0;
+    float2 uv = saturate((xz - _TT_GroundRect.xy) * _TT_GroundRect.zw);
+    return SAMPLE_TEXTURE2D_LOD(_TT_GroundHeight, sampler_TT_GroundHeight, uv, 0).r;
+}
+
+float TT_BldgFbm2(float2 p)
+{
+    return TT_WetNoise(p) * 0.65 + TT_WetNoise(p * 2.13 + float2(13.7, -5.9)) * 0.35;
+}
+
+// Nhiễu 3D rẻ từ hai mặt chiếu lệch góc để tường xoay góc bất kỳ không bị kéo vệt.
+float TT_BldgNoise3D(float3 p)
+{
+    float a = TT_WetNoise(float2(p.x + p.z * 0.57, p.y * 0.91 - p.x * 0.23));
+    float b = TT_WetNoise(float2(p.z - p.x * 0.43, p.y * 0.83 + p.z * 0.31) + 19.4);
+    return 0.5 * (a + b);
+}
+
+// Mở rộng tương phản cho nhiễu đã cộng trung bình nhiều tầng để không bị co cụm quanh 0,5.
+float TT_BldgContrast(float n, float gain)
+{
+    return saturate((n - 0.5) * gain + 0.5);
+}
+
+// Phong hoá nhà cửa (trời khô lẫn mưa): biến thiên mảng 3–8 m (±10–12 % sáng), bẩn chân tường 0,3–1,2 m (tối 25–40 %,
+// nâu đất), vệt nước chảy dưới bệ cửa/mép mái (10–20 %, 0,5–2 m), rêu mặt bắc nhẹ, sờn cạnh lồi, mái bạc màu/ố,
+// gỗ xám bạc ở phần phơi nắng mưa & tối ở chân; không bao giờ tăng smoothness.
+void TT_ApplyBuildingWeathering(
+    float3 positionWS,
+    float3 normalWS,
+    inout half3 albedo,
+    inout half smoothness,
+    inout half occlusion,
+    half dirtStrength,
+    half dirtHeight,
+    half streakStrength,
+    half mossStrength,
+    half macroStrength,
+    half edgeWear,
+    half roofWeather)
+{
+    // 1) Biến thiên lớn theo mảng 3–8 m: độ sáng ±10–12 % (tuyến tính ~±22 %), sắc ±4 %, không tăng smoothness.
+    if (macroStrength > 0.001h)
+    {
+        float mA = TT_BldgNoise3D(positionWS / 5.7);
+        float mB = TT_BldgNoise3D(positionWS / 3.1 + float3(7.1, -3.4, 11.2));
+        float macroSigned = clamp(((mA * 0.65 + mB * 0.35) - 0.5) * 2.7, -1.0, 1.0);
+        float macroHue = clamp((mB - 0.5) * 2.4, -1.0, 1.0);
+        half mStr = saturate(macroStrength);
+        half bright = 1.0h + (half)macroSigned * 0.22h * mStr;
+        half3 hueShift = half3(1.0h + (half)macroHue * 0.045h * mStr, 1.0h, 1.0h - (half)macroHue * 0.045h * mStr);
+        albedo *= bright * hueShift;
+        smoothness *= 1.0h - max(-(half)macroSigned, 0.0h) * 0.15h * mStr;
+    }
+
+    float wallMask = smoothstep(0.78, 0.22, abs(normalWS.y));
+    float horiz = positionWS.x * normalWS.z - positionWS.z * normalWS.x;
+    float wallId = round((positionWS.x * normalWS.x + positionWS.z * normalWS.z) * 0.25) * 3.17;
+    float hAboveGround = positionWS.y - TT_SampleGroundY(positionWS.xz);
+
+    // 2) Bẩn chân tường 0,3–1,2 m trên mặt đất: tối 25–40 %, ngả nâu đất, mép trên loang nhiễu.
+    if (dirtStrength > 0.001h && wallMask > 0.001)
+    {
+        float nEdge = TT_BldgContrast(TT_BldgFbm2(float2(horiz * 0.95, positionWS.x * 0.35 + positionWS.z * 0.35)), 2.0);
+        float topH = (float)dirtHeight * lerp(0.45, 1.20, nEdge);
+        float baseBand = 1.0 - smoothstep(topH * 0.25, max(topH, 0.30), max(hAboveGround, 0.0));
+        float splash = TT_BldgContrast(TT_BldgNoise3D(positionWS * 2.4), 1.8);
+        half baseDirt = saturate((half)(wallMask * baseBand * (0.72 + 0.28 * splash)) * saturate(dirtStrength));
+        half3 dirtTarget = albedo * half3(0.54h, 0.43h, 0.31h) + half3(0.028h, 0.020h, 0.012h);
+        albedo = lerp(albedo, dirtTarget, baseDirt * 0.92h);
+        smoothness *= 1.0h - 0.40h * baseDirt;
+        occlusion *= 1.0h - 0.25h * baseDirt;
+    }
+
+    // 3) Vệt nước chảy dưới bệ cửa sổ (~1,45 m) và mép mái (~3,4–3,8 m): vệt dọc tối 10–20 %, dài 0,5–2 m.
+    if (streakStrength > 0.001h && wallMask > 0.001)
+    {
+        float s1 = TT_WetNoise(float2(horiz * 2.1 + wallId, hAboveGround * 0.35));
+        float s2 = TT_WetNoise(float2(horiz * 4.8 - wallId * 0.7, hAboveGround * 0.60 + 4.1));
+        float dripCol = smoothstep(0.44, 0.72, TT_BldgContrast(s1 * 0.60 + s2 * 0.40, 2.0));
+        float streakCycle = 2.0 + 0.6 * TT_WetNoise(float2(horiz * 0.6 + wallId, 3.7));
+        float originPhase = TT_WetNoise(float2(horiz * 0.9 + wallId, 11.3));
+        float downT = frac(-(hAboveGround - 1.45 + originPhase * 0.55) / streakCycle);
+        float taper = smoothstep(0.0, 0.07, downT) * (1.0 - smoothstep(0.22, 0.88, downT));
+        half streaks = saturate((half)(wallMask * dripCol * (0.28 + 0.72 * taper)) * saturate(streakStrength));
+        albedo *= 1.0h - streaks * half3(0.30h, 0.33h, 0.36h);
+        smoothness *= 1.0h - 0.25h * streaks;
+    }
+
+    // 4) Rêu/ố xanh-xám nhẹ ở mặt hướng bắc (+Z, khuất nắng) và vùng chân tường ẩm.
+    if (mossStrength > 0.001h && wallMask > 0.001)
+    {
+        float north = smoothstep(-0.10, 0.75, normalWS.z);
+        float lowShelter = 1.0 - smoothstep(0.6, 3.8, max(hAboveGround, 0.0));
+        float shelter = saturate(north * 0.85 + lowShelter * 0.40 * (0.35 + 0.65 * north));
+        float mRaw = TT_BldgFbm2(float2(horiz * 0.65 + hAboveGround * 0.45, hAboveGround * 0.75 + wallId)) * 0.70
+                   + TT_BldgNoise3D(positionWS * 2.6) * 0.30;
+        float mPatch = smoothstep(0.42, 0.76, TT_BldgContrast(mRaw, 2.2));
+        half mossMask = saturate((half)(wallMask * shelter * mPatch) * saturate(mossStrength));
+        half3 mossTarget = albedo * half3(0.64h, 0.74h, 0.56h) + half3(0.025h, 0.036h, 0.022h);
+        albedo = lerp(albedo, mossTarget, mossMask * 0.72h);
+        smoothness *= 1.0h - 0.50h * mossMask;
+    }
+
+    // 5) Sờn mép lồi: độ cong dương của pháp tuyến bề mặt (đã có normal map + cạnh bo), bỏ qua rãnh lõm (occlusion thấp).
+    if (edgeWear > 0.001h)
+    {
+        float3 dPdx = ddx(positionWS);
+        float3 dPdy = ddy(positionWS);
+        float3 dNdx = ddx(normalWS);
+        float3 dNdy = ddy(normalWS);
+        float lenX = dot(dPdx, dPdx);
+        float lenY = dot(dPdy, dPdy);
+        float curvX = lenX > 1e-10 ? dot(dNdx, dPdx) * rsqrt(lenX) : 0.0;
+        float curvY = lenY > 1e-10 ? dot(dNdy, dPdy) * rsqrt(lenY) : 0.0;
+        float convex = max(0.0, curvX) + max(0.0, curvY);
+        float ridgeMask = smoothstep(0.08, 0.42, convex) * smoothstep(0.45, 0.85, (float)occlusion);
+        float dist = length(_WorldSpaceCameraPos - positionWS);
+        float edgeFade = 1.0 - smoothstep(18.0, 50.0, dist);
+        float chip = smoothstep(0.30, 0.76, TT_BldgContrast(TT_BldgNoise3D(positionWS * 3.8), 2.0));
+        half wear = saturate((half)(ridgeMask * (0.35 + 0.65 * chip) * edgeFade) * saturate(edgeWear));
+        half3 wornCol = min(albedo * 1.38h + half3(0.06h, 0.055h, 0.048h), half3(0.88h, 0.88h, 0.88h));
+        albedo = lerp(albedo, wornCol, wear * 0.75h);
+        smoothness *= 1.0h - 0.25h * wear;
+    }
+
+    // 6) Mái bạc màu + ố, và gỗ xám bạc ở phần phơi nắng mưa (trên cao / mặt ngửa).
+    if (roofWeather > 0.001h)
+    {
+        half rStr = saturate(roofWeather);
+        float upMask = smoothstep(0.20, 0.72, normalWS.y);
+        float exposedWall = wallMask * smoothstep(0.55, 1.45, max(hAboveGround, 0.0)) * 0.65;
+        float sunExpose = saturate(upMask + exposedWall * saturate((float)rStr * 1.4));
+        if (sunExpose > 0.001)
+        {
+            float bleachRaw = TT_BldgFbm2(positionWS.xz * 0.28 + positionWS.y * 0.15 + 4.7);
+            float bleachN = TT_BldgContrast(bleachRaw, 2.2);
+            half bleach = saturate((half)(sunExpose * smoothstep(0.25, 0.80, bleachN)) * rStr);
+            half luma = dot(albedo, half3(0.2126h, 0.7152h, 0.0722h));
+            half3 bleachedCol = lerp(albedo, half3(luma, luma, luma) * half3(1.18h, 1.15h, 1.10h) + half3(0.055h, 0.052h, 0.048h), 0.72h);
+            albedo = lerp(albedo, bleachedCol, bleach * 0.78h);
+        }
+
+        if (upMask > 0.001)
+        {
+            float roofNorth = 0.55 + 0.45 * smoothstep(-0.25, 0.55, normalWS.z);
+            float stainRaw = TT_BldgFbm2(positionWS.xz * 0.75 - 3.1) * 0.65 + TT_WetNoise(positionWS.xz * 2.4) * 0.35;
+            float stainN = TT_BldgContrast(stainRaw, 2.2);
+            half roofStain = saturate((half)(upMask * roofNorth * smoothstep(0.40, 0.80, stainN)) * rStr);
+            half3 stainCol = albedo * half3(0.45h, 0.52h, 0.36h) + half3(0.022h, 0.028h, 0.016h);
+            albedo = lerp(albedo, stainCol, roofStain * 0.76h);
+            smoothness *= 1.0h - 0.55h * roofStain;
+        }
+
+        float downMask = smoothstep(-0.12, -0.70, normalWS.y);
+        if (downMask > 0.001)
+        {
+            half eaveDark = (half)downMask * rStr;
+            albedo *= 1.0h - 0.42h * eaveDark;
+            occlusion *= 1.0h - 0.35h * eaveDark;
+        }
+    }
 }
 
 #endif

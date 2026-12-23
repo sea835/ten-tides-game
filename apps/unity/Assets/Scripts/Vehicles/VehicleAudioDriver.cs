@@ -18,6 +18,8 @@ namespace TenTides.VehiclesView
         {
             public readonly ImpactDetector Impact = new ImpactDetector();
             public readonly AccelLoad Load = new AccelLoad();
+            public float PrevYaw, Turn;
+            public bool HasYaw;
             public int Stamp;
         }
 
@@ -150,12 +152,25 @@ namespace TenTides.VehiclesView
                 VehicleEngineProfile profile = VehicleEngineProfile.For(kind);
                 float load = per.Load.Step(Mathf.Abs(speed), dt, profile.TopSpeed * 0.35f);
 
+                // W23: tốc độ quay thân xe (xích rít, máy gồng) và độ dốc (leo dốc = máy chịu tải dù tốc độ không tăng).
+                Transform root = e.Visuals.Root.transform;
+                float yaw = root.eulerAngles.y;
+                if (per.HasYaw && dt > 1e-4f)
+                {
+                    float rate = Mathf.Abs(Mathf.DeltaAngle(per.PrevYaw, yaw)) / dt;
+                    per.Turn = Mathf.Lerp(per.Turn, Mathf.Clamp01(rate / 70f), 1f - Mathf.Exp(-dt / 0.15f));
+                }
+
+                per.PrevYaw = yaw;
+                per.HasYaw = true;
+                load = Mathf.Max(load, VehicleAudioMath.GradeLoad(root.forward.y, Mathf.Abs(speed)));
+
                 if (per.Impact.Step(speed, dt, out float intensity))
                 {
                     engine.PlayVehicleCrash(pos, intensity, kind == EngineKind.Tank, local);
                 }
 
-                var frame = new EngineFrame { Speed = speed, Load = load, Local = local };
+                var frame = new EngineFrame { Speed = speed, Load = load, Local = local, Turn = per.Turn };
                 _voices.Submit(kv.Key, kind, pos, in frame);
             }
 

@@ -196,6 +196,8 @@ namespace TenTides.Game
                 _matchXpRank = 0;
             }
 
+            HandleMusicKey(); // A10: phím N bật/tắt nhạc nền
+
             if (_keys.Player.Pause.WasPressedThisFrame() && MatchRules.CanPause(_screen))
             {
                 if (SettingsMenuBridge.IsRebinding)
@@ -248,6 +250,20 @@ namespace TenTides.Game
                 _nextScoreRefresh = Time.unscaledTime + ScoreRefreshInterval;
                 RebuildScore(s);
             }
+        }
+
+        /// <summary>N bật/tắt nhạc nền (web: Soundscape.tsx dòng 548). Ghi GameSettings.musicEnabled nên AudioEngine và màn Cài đặt tự theo. Không bắt phím khi đang gõ chữ hay gán phím.</summary>
+        private void HandleMusicKey()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb == null || !kb.nKey.wasPressedThisFrame) return;
+            if (SettingsMenuBridge.IsOpen || SettingsMenuBridge.IsRebinding) return;
+            if (_comms == null) _comms = FindFirstObjectByType<CommsController>();
+            if (_comms != null && _comms.IsChatOpen) return;
+            if (_root?.panel?.focusController?.focusedElement is TextField) return;
+            bool on = !GameSettings.Current.musicEnabled;
+            GameSettings.Update((ref GameSettingsData d) => d.musicEnabled = on);
+            hudView?.Model.ShowToast(on ? Loc.Tr("Nhạc: bật") : Loc.Tr("Nhạc: tắt"));
         }
 
         // ------------------------------------------------------------------ màn và chuột/phím

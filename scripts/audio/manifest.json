@@ -2,8 +2,8 @@
   "note": "Sinh bởi scripts/audio/generate.mjs. Không sửa tay. Kiểm: node scripts/audio/generate.mjs --check",
   "sampleRate": 48000,
   "bits": 16,
-  "node": "v20.20.2",
-  "ffmpeg": "ffmpeg version 9.0.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "node": "v24.18.1",
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
   "files": [
     {
       "file": "mech_fire_ar_900000101_1.wav",
@@ -1894,6 +1894,276 @@
       "seconds": 0.466,
       "bytes": 44806,
       "sha256": "210a1aeaf9b1c57c5f3ea0211d0734f6d79046683d2f58a0e5e704348aa64848"
+    },
+    {
+      "file": "step_mud_900001006_1.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.199,
+      "bytes": 19166,
+      "sha256": "ab8d917d555308d1d26cef8ec1b736b44073f58338fd98958261daa705d0bbd6"
+    },
+    {
+      "file": "step_mud_900001006_2.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.268,
+      "bytes": 25758,
+      "sha256": "6e8e852b585e5ffceb026f9fe84e972a3c64662cb196658acfd26778a5ec13f7"
+    },
+    {
+      "file": "step_mud_900001006_3.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.258,
+      "bytes": 24840,
+      "sha256": "169c5ac03d8ce085c18413768fb0dcab4f32b5f9d5cd7b3e1c37f41aed090e9a"
+    },
+    {
+      "file": "step_mud_900001006_4.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.286,
+      "bytes": 27476,
+      "sha256": "5751196ea35bc0a2667dc540a2b3e185ab4306d6900b464885def3ba7ae58a1a"
+    },
+    {
+      "file": "step_mud_900001006_5.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.285,
+      "bytes": 27384,
+      "sha256": "a4882de429832a29336771b6cd80d3341c7c1142e5377a48c02776b9ae05762f"
+    },
+    {
+      "file": "step_mud_900001006_6.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.266,
+      "bytes": 25616,
+      "sha256": "a9f63a7e10ec1442c88f942e36ca3b366f4f579e4b67d205e904559bab2de118"
+    },
+    {
+      "file": "step_mud_900001006_7.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.275,
+      "bytes": 26402,
+      "sha256": "72cb34ebb2958625425c48b0d00364d9d8925799741ae2e55cd0170d644f54ca"
+    },
+    {
+      "file": "step_mud_900001006_8.wav",
+      "group": "step_mud",
+      "id": 900001006,
+      "kind": "synth",
+      "seconds": 0.246,
+      "bytes": 23700,
+      "sha256": "379c8cd10e1317a22ca08cf4a1a482a6029903456eb8c50b7e35cbf8a39a6954"
+    },
+    {
+      "file": "impact_sand_900001007_1.wav",
+      "group": "impact_sand",
+      "id": 900001007,
+      "kind": "synth",
+      "seconds": 0.205,
+      "bytes": 19678,
+      "sha256": "dbc7b068cd2729aa5201e72bd6700ffce860307d7ba958a58b5d0930f52e3a21"
+    },
+    {
+      "file": "impact_sand_900001007_2.wav",
+      "group": "impact_sand",
+      "id": 900001007,
+      "kind": "synth",
+      "seconds": 0.209,
+      "bytes": 20078,
+      "sha256": "b9e53ec708d2f8996fd387296f0ebeb1bd849787ce96230b3344554a54b98ee0"
+    },
+    {
+      "file": "impact_sand_900001007_3.wav",
+      "group": "impact_sand",
+      "id": 900001007,
+      "kind": "synth",
+      "seconds": 0.191,
+      "bytes": 18344,
+      "sha256": "0fbfe5b762c161155178f78bfc7b1547e0da2f636d5b31c25b55af149ed6cd04"
+    },
+    {
+      "file": "impact_sand_900001007_4.wav",
+      "group": "impact_sand",
+      "id": 900001007,
+      "kind": "synth",
+      "seconds": 0.199,
+      "bytes": 19190,
+      "sha256": "0ebcf873bfcd2ee93dbd5ac4eda47de137a1055a6fc382ffdff77926b5f31bd4"
+    },
+    {
+      "file": "impact_sand_900001007_5.wav",
+      "group": "impact_sand",
+      "id": 900001007,
+      "kind": "synth",
+      "seconds": 0.175,
+      "bytes": 16806,
+      "sha256": "006d16d127bd9fc98401d07ff1a29c76985265dd98623937aef446fc182d0892"
+    },
+    {
+      "file": "impact_mud_900001008_1.wav",
+      "group": "impact_mud",
+      "id": 900001008,
+      "kind": "synth",
+      "seconds": 0.197,
+      "bytes": 18938,
+      "sha256": "ffa68e2829c1cfb1660bcf617f81ef6fb33af880d886b53f8508ba29ba6304a7"
+    },
+    {
+      "file": "impact_mud_900001008_2.wav",
+      "group": "impact_mud",
+      "id": 900001008,
+      "kind": "synth",
+      "seconds": 0.196,
+      "bytes": 18842,
+      "sha256": "37cc3722e11c832ba5f247f226a805257da11d9bd3849069aad6782dea455801"
+    },
+    {
+      "file": "impact_mud_900001008_3.wav",
+      "group": "impact_mud",
+      "id": 900001008,
+      "kind": "synth",
+      "seconds": 0.202,
+      "bytes": 19424,
+      "sha256": "f8b49049d243f65871b3d839053b98be1697321879b453f021ad056bc6b94c13"
+    },
+    {
+      "file": "impact_mud_900001008_4.wav",
+      "group": "impact_mud",
+      "id": 900001008,
+      "kind": "synth",
+      "seconds": 0.201,
+      "bytes": 19354,
+      "sha256": "a8299f15133b1471d08ae88dae52b366829753beea78a24bde524217102ebd47"
+    },
+    {
+      "file": "impact_mud_900001008_5.wav",
+      "group": "impact_mud",
+      "id": 900001008,
+      "kind": "synth",
+      "seconds": 0.198,
+      "bytes": 19062,
+      "sha256": "ca9e31abb356782694791c53ffce3725561611bac2b1a428e90524a209d13bc5"
+    },
+    {
+      "file": "music_drone_lobby_900001201_1.wav",
+      "group": "music_drone_lobby",
+      "id": 900001201,
+      "kind": "synth",
+      "seconds": 22,
+      "bytes": 2112044,
+      "sha256": "f00f19f07012a2c37dae916555065a8dfb28efdc9046f6557e9fec368860dd07"
+    },
+    {
+      "file": "music_drone_fight_900001202_1.wav",
+      "group": "music_drone_fight",
+      "id": 900001202,
+      "kind": "synth",
+      "seconds": 22,
+      "bytes": 2112044,
+      "sha256": "46b16e4be3779ef57a7b3fda323cd54af3caf522540c63376f9a86d40b51dca5"
+    },
+    {
+      "file": "music_drone_shrink_900001203_1.wav",
+      "group": "music_drone_shrink",
+      "id": 900001203,
+      "kind": "synth",
+      "seconds": 22,
+      "bytes": 2112044,
+      "sha256": "0dabf9f3110a109bb69dd204a76c85e737471fa2adcf370589c523d628576784"
+    },
+    {
+      "file": "music_drums_lobby_900001204_1.wav",
+      "group": "music_drums_lobby",
+      "id": 900001204,
+      "kind": "synth",
+      "seconds": 7.273,
+      "bytes": 698226,
+      "sha256": "ff07a43a983fa1b6bba429d1d22684f86ee2c4f69c90684949dcd09c2ce065ce"
+    },
+    {
+      "file": "music_drums_fight_900001205_1.wav",
+      "group": "music_drums_fight",
+      "id": 900001205,
+      "kind": "synth",
+      "seconds": 7.273,
+      "bytes": 698226,
+      "sha256": "cd62d824873e8ac48ec11fd22e6135d2e7f69b56fff20c6bc49f827842614f44"
+    },
+    {
+      "file": "music_drums_shrink_900001206_1.wav",
+      "group": "music_drums_shrink",
+      "id": 900001206,
+      "kind": "synth",
+      "seconds": 6.316,
+      "bytes": 606360,
+      "sha256": "49178d20698bde28637c68e80d03c0be8ca2cf10aae69e3a04caf2b12e19b829"
+    },
+    {
+      "file": "music_ost_shrink_900001207_1.wav",
+      "group": "music_ost_shrink",
+      "id": 900001207,
+      "kind": "synth",
+      "seconds": 6.316,
+      "bytes": 606360,
+      "sha256": "9be2a12ef78dbc30ca9c62429fda3859cd47de2ba79dcaa7f36c4d42f41e4cb6"
+    },
+    {
+      "file": "music_swell_900001208_1.wav",
+      "group": "music_swell",
+      "id": 900001208,
+      "kind": "synth",
+      "seconds": 8.052,
+      "bytes": 772992,
+      "sha256": "6c117f79bc6c3e6384b2e2715cb455fae4947486171cbe29ae8a40f71b1ccdf6"
+    },
+    {
+      "file": "music_swell_900001208_2.wav",
+      "group": "music_swell",
+      "id": 900001208,
+      "kind": "synth",
+      "seconds": 8.068,
+      "bytes": 774572,
+      "sha256": "09ca400de015b63f9c6cad790656e7e7c51beff6e820a7655af5c453957ffc42"
+    },
+    {
+      "file": "music_swell_900001208_3.wav",
+      "group": "music_swell",
+      "id": 900001208,
+      "kind": "synth",
+      "seconds": 9.266,
+      "bytes": 889620,
+      "sha256": "bcd3b7f13d2c9fc6b637d029940ee3dfb6816cf1ff64454c81b0bb85aed92e75"
+    },
+    {
+      "file": "music_stinger_win_900001209_1.wav",
+      "group": "music_stinger_win",
+      "id": 900001209,
+      "kind": "synth",
+      "seconds": 3.244,
+      "bytes": 311440,
+      "sha256": "abc0a8469afae84e870280bb5dbd05ee0cd8d622171d6bd7d111a925bf5aa570"
+    },
+    {
+      "file": "music_stinger_lose_900001210_1.wav",
+      "group": "music_stinger_lose",
+      "id": 900001210,
+      "kind": "synth",
+      "seconds": 4.221,
+      "bytes": 405298,
+      "sha256": "88a212f32ee0708efe937780a7caea0609f1074d42dbf7d4e6ae6efa34c120c2"
     },
     {
       "file": "gun_magnum_683175_v1.wav",

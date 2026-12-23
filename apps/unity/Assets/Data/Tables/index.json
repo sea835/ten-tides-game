@@ -6,8 +6,8 @@
     {
       "name": "weapons",
       "file": "weapons.json",
-      "sha1": "7576e028f7295195e7ba49e10e735d24a07ec55a",
-      "bytes": 8773,
+      "sha1": "4f0986ca06e225304bd25674471ba364d50767d6",
+      "bytes": 8765,
       "count": 18,
       "skipped": []
     },
@@ -126,14 +126,15 @@
     {
       "name": "vehicles",
       "file": "vehicles.json",
-      "sha1": "e32c7b8e45597a7345475f2d110b956519627ac8",
-      "bytes": 5554,
-      "count": 11,
+      "sha1": "970239993aff2e2c21eb9f48ff8c129d92d89e5a",
+      "bytes": 5719,
+      "count": 12,
       "skipped": [
         "armorFactor",
         "boatFits",
         "boatStep",
         "clampMount",
+        "fireHeat",
         "gunnerSeat",
         "inMountArc",
         "isBoat",
@@ -145,6 +146,7 @@
         "rayVehicle",
         "rayVehicleT",
         "seatPos",
+        "settleHeat",
         "trackHit",
         "vehicleFits",
         "vehicleLocal",

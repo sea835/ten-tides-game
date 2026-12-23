@@ -34,7 +34,7 @@ namespace TenTides.Audio
             public readonly MotionTracker Motion = new MotionTracker();
             public readonly EngineCandidate Cand = new EngineCandidate();
             public EngineDetail Detail;
-            public SampleLoop Basic, Idle, Rev, Track;
+            public SampleLoop Basic, Idle, Mid, Rev, Track, Aux;
             /// <summary>AUD-OVERHAUL: trực thăng dùng một vòng tổng hợp (HeliRotorSynth) thay cả bản ghi lẫn hai lớp mẫu.</summary>
             public SampleLoop Synth;
             public HeliRotorFx SynthFx;
@@ -80,7 +80,9 @@ namespace TenTides.Audio
             int n = 0;
             if (Alive(v.Basic)) { into.Add(v.Basic); n++; }
             if (Alive(v.Idle)) { into.Add(v.Idle); n++; }
+            if (Alive(v.Mid)) { into.Add(v.Mid); n++; }
             if (Alive(v.Rev)) { into.Add(v.Rev); n++; }
+            if (Alive(v.Aux)) { into.Add(v.Aux); n++; }
             if (Alive(v.Track)) { into.Add(v.Track); n++; }
             if (Alive(v.Synth)) { into.Add(v.Synth); n++; }
             return n;
@@ -164,8 +166,13 @@ namespace TenTides.Audio
                 v.Motion.Step(v.Position, dt);
                 EngineMix mix = v.Model.Step(dt, v.Frame);
                 EngineDetail want = v.Cand.Detail;
-                ApplyDetail(v, want, v.Cand.Loops);
+                ApplyDetail(v, want, v.Cand.Loops, in mix);
                 UpdateLoops(v, in mix, listener);
+                if (mix.Pop > 0f && want != EngineDetail.None)
+                {
+                    _engine.PlayEnginePop(v.Frame.Local ? (Vector3?)null : v.Position, mix.Pop, v.Model.Profile.Kind == EngineKind.Tank);
+                }
+
                 loops += CountLoops(v);
             }
 
@@ -204,7 +211,8 @@ namespace TenTides.Audio
 
         private static int CountLoops(Voice v)
         {
-            return (Alive(v.Basic) ? 1 : 0) + (Alive(v.Idle) ? 1 : 0) + (Alive(v.Rev) ? 1 : 0) + (Alive(v.Track) ? 1 : 0) + (Alive(v.Synth) ? 1 : 0);
+            return (Alive(v.Basic) ? 1 : 0) + (Alive(v.Idle) ? 1 : 0) + (Alive(v.Mid) ? 1 : 0) + (Alive(v.Rev) ? 1 : 0) + (Alive(v.Track) ? 1 : 0)
+                + (Alive(v.Aux) ? 1 : 0) + (Alive(v.Synth) ? 1 : 0);
         }
 
         private static bool Alive(SampleLoop l) => l != null && !l.IsDisposed && !l.IsStopped;
@@ -215,15 +223,17 @@ namespace TenTides.Audio
         /// <summary>HeliRotorFx của trực thăng `key` (test, chẩn đoán).</summary>
         public HeliRotorFx HeliFxOf(string key) => _voices.TryGetValue(key, out Voice v) && Alive(v.Synth) ? v.SynthFx : null;
 
-        private void ApplyDetail(Voice v, EngineDetail want, int budgetLoops)
+        private void ApplyDetail(Voice v, EngineDetail want, int budgetLoops, in EngineMix mix)
         {
             VehicleEngineProfile p = v.Model.Profile;
             if (p.Kind == EngineKind.Heli && UseHeliSynth)
             {
                 StopLoop(ref v.Basic);
                 StopLoop(ref v.Idle);
+                StopLoop(ref v.Mid);
                 StopLoop(ref v.Rev);
                 StopLoop(ref v.Track);
+                StopLoop(ref v.Aux);
                 if (want == EngineDetail.None)
                 {
                     StopLoop(ref v.Synth);
@@ -242,15 +252,23 @@ namespace TenTides.Audio
             {
                 bool ok = EnsureLoop(ref v.Idle, p.IdleGroup, null);
                 if (ok && p.RevGroup != null) ok = EnsureLoop(ref v.Rev, p.RevGroup, null);
-                bool wantTrack = p.TrackGroup != null && budgetLoops >= 3;
-                if (ok && wantTrack) EnsureLoop(ref v.Track, p.TrackGroup, null);
+                // Lớp giữa là tuỳ chọn: thiếu mẫu thì UpdateLoops lùi về trượt hai lớp.
+                if (ok && p.MidGroup != null) EnsureLoop(ref v.Mid, p.MidGroup, null);
+                // W23: xích luôn bật khi xe ở Full (ngân sách đã tính xích đến 70 m, Full chỉ tới 60 m).
+                if (ok && p.TrackGroup != null) EnsureLoop(ref v.Track, p.TrackGroup, null);
                 else StopLoop(ref v.Track);
+                // Lớp phụ chỉ giữ vòng khi mức đủ nghe (trễ 0,04 / 0,01) để khỏi chiếm chỗ lúc xe chạy thẳng, không quay.
+                bool auxOn = ok && VehicleEngineBudget.WantsAux(p, v.Cand) && mix.AuxLevel > (Alive(v.Aux) ? 0.01f : 0.04f);
+                if (auxOn) EnsureLoop(ref v.Aux, p.AuxGroup, null);
+                else StopLoop(ref v.Aux);
                 if (!ok)
                 {
                     // Thiếu mẫu tổng hợp (thư viện chưa nạp): lùi về vòng đơn.
                     StopLoop(ref v.Idle);
+                    StopLoop(ref v.Mid);
                     StopLoop(ref v.Rev);
                     StopLoop(ref v.Track);
+                    StopLoop(ref v.Aux);
                     want = EngineDetail.Basic;
                 }
                 else
@@ -264,8 +282,12 @@ namespace TenTides.Audio
                 if (EnsureLoop(ref v.Basic, p.BasicGroup, p.BasicIds))
                 {
                     StopLoop(ref v.Idle);
+                    StopLoop(ref v.Mid);
                     StopLoop(ref v.Rev);
-                    StopLoop(ref v.Track);
+                    StopLoop(ref v.Aux);
+                    // Xe tăng trong tầm xích vẫn lách cạch dù chỉ có vòng ghi âm (Plan cấp 2 vòng).
+                    if (p.TrackGroup != null && budgetLoops >= 2) EnsureLoop(ref v.Track, p.TrackGroup, null);
+                    else StopLoop(ref v.Track);
                 }
                 else if (p.IdleGroup != null)
                 {
@@ -325,8 +347,10 @@ namespace TenTides.Audio
         {
             StopLoop(ref v.Basic);
             StopLoop(ref v.Idle);
+            StopLoop(ref v.Mid);
             StopLoop(ref v.Rev);
             StopLoop(ref v.Track);
+            StopLoop(ref v.Aux);
             StopLoop(ref v.Synth);
             v.Detail = EngineDetail.None;
         }
@@ -357,42 +381,79 @@ namespace TenTides.Audio
                 return;
             }
 
+            float wob = mix.Wobble;
+            float engDist = local ? 0f : Vector3.Distance(v.Position, listener);
+            // Xe lướt qua gần: tầng trầm (idle, mid) đẩy lên → rung sàn. Ngồi trong thì trầm dày hơn (thân xe/buồng lái).
+            float lowK = local ? CabinBassBoost : 1f + VehicleAudioMath.PassByBass(engDist, v.Motion.Velocity.magnitude, p.TopSpeed, p.Kind == EngineKind.Tank ? 1f : 0.65f);
+
             if (Alive(v.Basic))
             {
-                v.Basic.Set(mix.BasicLevel, mix.BasicRate * dop, at, hearing);
-                Muffle(v.Basic, local, p);
+                v.Basic.Set(mix.BasicLevel, mix.BasicRate * dop * wob, at, hearing);
+                Muffle(v.Basic, local, p, mix.Rpm);
+            }
+
+            bool hasMid = Alive(v.Mid);
+            float idleLvl = mix.IdleLevel, midLvl = mix.MidLevel, revLvl = mix.RevLevel;
+            if (!hasMid && p.MidGroup != null)
+            {
+                // Thiếu mẫu lớp giữa: trượt hai lớp equal-power như trước (mix.Master đã gồm hệ số mức).
+                VehicleEngineModel.CrossFade(mix.Blend, out float wi, out float wr);
+                idleLvl = mix.Master * wi;
+                revLvl = mix.Master * wr;
             }
 
             if (Alive(v.Idle))
             {
                 // Lớp tổng hợp làm vòng đơn (khi thiếu mẫu thật) dùng mức/rate của vòng đơn.
                 bool solo = !Alive(v.Rev) && v.Detail == EngineDetail.Basic;
-                v.Idle.Set(solo ? mix.BasicLevel : mix.IdleLevel, (solo ? mix.BasicRate : mix.IdleRate) * dop, at, hearing);
-                Muffle(v.Idle, local, p);
+                v.Idle.Set(solo ? mix.BasicLevel : idleLvl * lowK, (solo ? mix.BasicRate : mix.IdleRate) * dop * wob, at, hearing);
+                Muffle(v.Idle, local, p, mix.Rpm);
+            }
+
+            if (hasMid)
+            {
+                v.Mid.Set(midLvl * lowK, mix.MidRate * dop * wob, at, hearing);
+                Muffle(v.Mid, local, p, mix.Rpm);
             }
 
             if (Alive(v.Rev))
             {
-                v.Rev.Set(mix.RevLevel, mix.RevRate * dop, at, hearing);
-                Muffle(v.Rev, local, p);
+                v.Rev.Set(revLvl, mix.RevRate * dop * wob, at, hearing);
+                Muffle(v.Rev, local, p, mix.Rpm);
             }
 
             if (Alive(v.Track))
             {
                 v.Track.Set(mix.TrackLevel, mix.TrackRate, at, Mathf.Min(hearing, VehicleEngineBudget.TrackRange * 1.5f));
-                Muffle(v.Track, local, p);
+                Muffle(v.Track, local, p, mix.Rpm);
             }
+
+            if (Alive(v.Aux))
+            {
+                v.Aux.Set(mix.AuxLevel, mix.AuxRate * dop, at, Mathf.Min(hearing, VehicleEngineBudget.AuxRange * 3f));
+                Muffle(v.Aux, local, p, mix.Rpm);
+            }
+        }
+
+        /// <summary>Ngồi trong xe: tầng trầm (idle/mid) to thêm để "rõ tiếng động cơ thấp".</summary>
+        public const float CabinBassBoost = 1.25f;
+
+        /// <summary>Tần số cắt lọc thấp trong buồng lái: máy gầm lên (vòng tua cao) thì lọt nhiều cao tần hơn — 75 %…125 % mức của loại xe.</summary>
+        public static float CabinCutoffFor(VehicleEngineProfile p, float rpm)
+        {
+            return p.CabinCutoff * (0.75f + 0.5f * Mathf.Clamp01(rpm));
         }
 
         /// <summary>
         /// Ngồi trong phương tiện thì lọc thấp. SampleLoop.Tick kéo cutoff về 20 kHz với vòng không có vị trí,
         /// nên đặt lại ngay sau Tick (Driver chạy ở LateUpdate, sau AudioEngine.Update).
         /// </summary>
-        private static void Muffle(SampleLoop loop, bool local, VehicleEngineProfile p)
+        private static void Muffle(SampleLoop loop, bool local, VehicleEngineProfile p, float rpm)
         {
             if (local && loop.LowPass != null)
             {
-                loop.LowPass.cutoffFrequency = p.CabinCutoff;
+                loop.LowPass.cutoffFrequency = CabinCutoffFor(p, rpm);
+                loop.LowPass.lowpassResonanceQ = 1.3f; // buồng kín: hơi "ù" ở tần số cắt
             }
         }
     }

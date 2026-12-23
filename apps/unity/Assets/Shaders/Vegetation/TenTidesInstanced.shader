@@ -3,6 +3,10 @@
 // Màu: _BaseColor × vân (_MainTex) × vertex rgb × biến thiên nhẹ theo từng instance (băm từ gốc).
 // Vỏ cây: _BarkMapping = 1 đổi UV theo mét (v = độ cao thật của instance), có bump theo đạo hàm và AO từ _ARM.
 // Lá: _Cutoff > 0 cắt alpha (atlas lá), _Translucency cho ánh sáng xuyên lá. Hai mặt.
+// W23 (veg): gió ba tầng — thân lắc chậm xuôi gió (vỏ: trọng số = độ cao²; tán: phần _TrunkShare của _WindStrength, cùng
+// pha với thân vì pha chỉ theo gốc xz), cành nhanh hơn theo vertex alpha, lá rung tần số cao (_LeafFlutter); cơn gió chạy qua rừng
+// theo hướng gió. Tán: tối ở lõi theo khoảng cách tới tâm tán (_CrownAO), xuyên sáng mạnh ở mép, màu khác nhau theo cây;
+// gốc vỏ tối ẩm rêu; ambient lá trộn trời để không đen kịt dưới bóng.
 Shader "TenTides/Vegetation/Instanced"
 {
     Properties
@@ -21,6 +25,11 @@ Shader "TenTides/Vegetation/Instanced"
         _UVTile ("Tile per metre (bark)", Float) = 0.5
         _ShadowStrength ("Shadow Receive Strength", Range(0, 1)) = 1
         _Foliage ("Foliage Outward Normal (1 = on)", Float) = 0
+        _TrunkShare ("Trunk-level sway share of _WindStrength (foliage)", Range(0, 1)) = 0
+        _LeafFlutter ("Leaf flutter (x _WindStrength)", Range(0, 0.5)) = 0
+        _CrownAO ("Crown core darkening", Range(0, 1)) = 0
+        _LeafTiles ("Leaf atlas repeats per cell (1 = off)", Float) = 1
+        _RigidSway ("Full trunk-level sway at any height (branches in crown space)", Float) = 0
     }
 
     SubShader
@@ -48,7 +57,16 @@ Shader "TenTides/Vegetation/Instanced"
             float _UVTile;
             half _ShadowStrength;
             float _Foliage;
+            float _TrunkShare;
+            float _LeafFlutter;
+            half _CrownAO;
+            float _LeafTiles;
+            float _RigidSway;
         CBUFFER_END
+
+        // Tâm và bán trục tán cây rừng trong không gian vật (bao năm khối cầu CanopyBlobs, lean = 1).
+        #define TT_CROWN_CENTRE float3(0.1, 0.15, -0.2)
+        #define TT_CROWN_RADII float3(3.0, 2.3, 2.6)
 
         // Gió toàn cục do AtmosphereController đặt (A-ENV): xy = vận tốc gió (m/s) trên mặt phẳng x-z Unity, z = tốc độ, w = hệ số giật.
         // Ngoài CBUFFER vật liệu nên không phá SRP Batcher. Chưa ai đặt (xy = 0) thì quay về hướng cũ (+x, +0,5 z).
@@ -62,19 +80,62 @@ Shader "TenTides/Vegetation/Instanced"
             return dir * 1.118034;
         }
 
-        // Vị trí thế giới của đỉnh sau gió. Dùng chung cho ForwardLit và hai pass depth để depth khớp hình vẽ.
+        // Vị trí thế giới của đỉnh sau gió. Dùng chung cho ForwardLit, ShadowCaster và hai pass depth để depth/bóng khớp hình vẽ.
+        // Ba tầng: thân (chậm, lệch xuôi gió), cành (nhịp cũ, nhanh hơn), lá rung (nhanh, nhỏ). Cơn gió `front` chạy qua rừng
+        // theo hướng gió: cây xuôi gió nhận cơn sau cây đầu gió, không còn cả rừng lắc đều cùng lúc.
         float3 TT_SwayPositionWS(float3 positionOS, float4 vertexColor)
         {
             float3 origin = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);
             float3 posWS = TransformObjectToWorld(positionOS);
-            float phase = _Time.y * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
+            float2 dir = TT_WindDir();
+            float t = _Time.y;
+            float phase = t * _WindSpeed + origin.x * 0.37 + origin.z * 0.23;
+            float along = dot(origin.xz, dir * 0.8944272);
+            float front = 0.5 + 0.5 * sin(along * 0.06 - t * 0.8 * max(_WindSpeed, 0.2));
+
+            // 1) Thân: vỏ dùng độ cao² (gốc đứng yên), tán dời cả khối bằng đúng đỉnh thân (_WindStrength × _TrunkShare).
+            float trunkW = _BarkMapping > 0.5 ? saturate(positionOS.y) : 1.0;
+            trunkW *= trunkW;
+            trunkW = _RigidSway > 0.5 ? 1.0 : trunkW;
+            float trunkAmp = _BarkMapping > 0.5 ? 1.0 : _TrunkShare;
+            float slow = 0.45 + 0.30 * sin(phase * 0.45) + 0.45 * front;
+            float trunk = _WindStrength * trunkAmp * trunkW * slow;
+
+            // 2) Cành: nhịp cũ (sin + 0,5 sin theo độ cao), mạnh lên khi cơn gió đi qua.
             float gust = sin(phase) + 0.5 * sin(phase * 2.3 + posWS.y * 0.7);
-            float sway = vertexColor.a * _WindStrength * gust;
+            float branch = vertexColor.a * _WindStrength * (1.0 - _TrunkShare) * gust * (0.55 + 0.6 * front);
+
+            // 3) Lá rung: pha riêng từng đỉnh (băm theo toạ độ vật) nên thẻ lá xoắn nhẹ thay vì tịnh tiến.
+            float h = frac(sin(dot(positionOS, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+            float flutter = vertexColor.a * _WindStrength * _LeafFlutter * (0.6 + front) * sin(t * 9.0 + h * 6.2831853);
+
+            float sway = trunk + branch;
             posWS.xz += sway * TT_WindDir();
+            posWS.xz += flutter * float2(-dir.y, dir.x) * 0.5;
+            posWS.y += flutter * 0.5;
             return posWS;
         }
 
         // UV vật liệu (bark mapping theo mét). Dùng chung để alpha clip của pass depth khớp ForwardLit.
+        // Thẻ lá (_LeafTiles > 1.5): ô atlas 4×3 được lặp _LeafTiles×_LeafTiles lần trong thẻ, nên một thẻ to mang nhiều chùm lá nhỏ
+        // (lá thật 5–10 cm thay vì vài lá to 40 cm). Mesh phải để UV nằm lọt trong ô (cách mép ≥ 0,002) để floor() tìm đúng ô.
+        float2 TT_LeafOrigin(float2 rawUv)
+        {
+            return _LeafTiles > 1.5 ? floor(rawUv * float2(4.0, 3.0)) * float2(0.25, 1.0 / 3.0) : float2(0.0, 0.0);
+        }
+
+        // UV liên tục (nội suy tuyến tính, dùng cho đạo hàm) và UV quấn lại trong ô (dùng để lấy mẫu).
+        float2 TT_LeafWrapUV(float2 uvCont, float2 org)
+        {
+            return _LeafTiles > 1.5 ? org + frac((uvCont - org) * float2(4.0, 3.0)) * float2(0.25, 1.0 / 3.0) : uvCont;
+        }
+
+        // Lặp ô làm đạo hàm UV phóng 3× nên mip nhảy ~1,6 bậc; atlas nền đen (rgb → 0) nên lá xa tối sầm. Thu đạo hàm lại để lá không đen đi.
+        float TT_LeafGradScale()
+        {
+            return _LeafTiles > 1.5 ? 0.5 : 1.0;
+        }
+
         float2 TT_MaterialUV(float2 uv, float4 positionOS)
         {
             if (_BarkMapping > 0.5)
@@ -82,13 +143,20 @@ Shader "TenTides/Vegetation/Instanced"
                 float heightM = length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1]));
                 uv = float2(uv.x * 2.0, positionOS.y * heightM) * _UVTile;
             }
+            else if (_LeafTiles > 1.5)
+            {
+                float2 org = TT_LeafOrigin(uv);
+                uv = org + (uv - org) * _LeafTiles;
+            }
             return TRANSFORM_TEX(uv, _MainTex);
         }
 
-        // Cắt alpha đúng như ForwardLit (_Cutoff > 0).
-        void TT_AlphaClip(float2 uv)
+        // Cắt alpha đúng như ForwardLit (_Cutoff > 0). Đạo hàm lấy từ UV liên tục để đường quấn ô không sinh vệt mip.
+        void TT_AlphaClip(float2 uv, float2 org)
         {
-            if (_Cutoff > 0) clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a - _Cutoff);
+            float2 dx = ddx(uv) * TT_LeafGradScale();
+            float2 dy = ddy(uv) * TT_LeafGradScale();
+            if (_Cutoff > 0) clip(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, TT_LeafWrapUV(uv, org), dx, dy).a - _Cutoff);
         }
 
         // Pass DepthOnly/DepthNormals (URP): cùng đỉnh, cùng cắt alpha với ForwardLit. Lá thì pháp tuyến hình học (không bump).
@@ -106,6 +174,7 @@ Shader "TenTides/Vegetation/Instanced"
             float4 positionCS : SV_POSITION;
             float3 normalWS : TEXCOORD0;
             float2 uv : TEXCOORD1;
+            float2 uvOrg : TEXCOORD2;
         };
 
         TTDepthVaryings TTDepthVert(TTDepthAttributes IN)
@@ -115,6 +184,7 @@ Shader "TenTides/Vegetation/Instanced"
             OUT.positionCS = TransformWorldToHClip(TT_SwayPositionWS(IN.positionOS.xyz, IN.color));
             OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
             OUT.uv = TT_MaterialUV(IN.uv, IN.positionOS);
+            OUT.uvOrg = TT_LeafOrigin(IN.uv);
             return OUT;
         }
         ENDHLSL
@@ -131,7 +201,8 @@ Shader "TenTides/Vegetation/Instanced"
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _SHADOWS_SOFT
+            // Bóng mềm đủ mức của URP 17 (như shader cỏ): bóng tán lên đất/cỏ không còn răng cưa cứng.
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -153,6 +224,9 @@ Shader "TenTides/Vegetation/Instanced"
                 float variation : TEXCOORD2;
                 float fogCoord : TEXCOORD3;
                 float2 uv : TEXCOORD4;
+                // x = khoảng cách chuẩn hoá tới tâm tán (0 lõi, ~1 mép), y = độ cao (mét với vỏ cây, đơn vị vật với tán).
+                float2 osData : TEXCOORD5;
+                float2 uvOrg : TEXCOORD6;
             };
 
             float Hash01(float2 p)
@@ -176,6 +250,10 @@ Shader "TenTides/Vegetation/Instanced"
                 OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
 
                 OUT.uv = TT_MaterialUV(IN.uv, IN.positionOS);
+                OUT.uvOrg = TT_LeafOrigin(IN.uv);
+                // Vỏ: mesh cao 1 đơn vị, nhân chiều cao thật của instance để rêu gốc tính theo mét (thân 9 m không rêu tới 1 m trên đất).
+                float heightM = _BarkMapping > 0.5 ? length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1])) : 1.0;
+                OUT.osData = float2(length((IN.positionOS.xyz - TT_CROWN_CENTRE) / TT_CROWN_RADII), IN.positionOS.y * heightM);
                 return OUT;
             }
 
@@ -196,15 +274,28 @@ Shader "TenTides/Vegetation/Instanced"
 
             half4 frag(Varyings IN, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
-                half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
+                float2 dUVx = ddx(IN.uv) * TT_LeafGradScale();
+                float2 dUVy = ddy(IN.uv) * TT_LeafGradScale();
+                float2 uvS = TT_LeafWrapUV(IN.uv, IN.uvOrg);
+                half4 tex = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uvS, dUVx, dUVy);
                 if (_Cutoff > 0) clip(tex.a - _Cutoff);
+
+                // Thẻ tán nhìn cạnh (mặt thẻ song song tia nhìn trong ~7°, |n·v| < 0,12) hiện thành vệt phẳng dài: cắt hẳn (không dither).
+                // Không áp cho lá mục/cỏ/dừa (nhìn xiên là bình thường).
+                if (_Foliage > 0.5 && _Cutoff > 0 && _LeafTiles > 2.5)
+                {
+                    float3 fn = cross(ddy(IN.positionWS), ddx(IN.positionWS));
+                    fn *= rsqrt(max(dot(fn, fn), 1e-12));
+                    float ndv = abs(dot(fn, normalize(GetWorldSpaceViewDir(IN.positionWS))));
+                    clip(ndv - 0.12);
+                }
 
                 // Lá hai mặt giữ pháp tuyến hướng ra ngoài tán để tán cây có khối tròn mềm, không tối sẫm nửa số thẻ.
                 float faceSign = _Foliage > 0.5 ? 1.0 : (isFrontFace ? 1.0 : -1.0);
                 float3 n = normalize(IN.normalWS) * faceSign;
-                float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
+                float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_BumpMap, uvS, dUVx, dUVy), _BumpScale);
                 n = PerturbNormal(IN.positionWS, n, IN.uv, nTS);
-                float ao = SAMPLE_TEXTURE2D(_ARM, sampler_ARM, IN.uv).r;
+                float ao = SAMPLE_TEXTURE2D_GRAD(_ARM, sampler_ARM, uvS, dUVx, dUVy).r;
 
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -215,19 +306,61 @@ Shader "TenTides/Vegetation/Instanced"
                     ? saturate((dot(n, mainLight.direction) + 0.58) / 1.58)
                     : saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
                 float shadow = lerp(1.0 - _ShadowStrength, 1.0, mainLight.shadowAttenuation);
-                float3 ambient = SampleSH(n);
+                // Lá/cỏ mỏng nhận sáng trời từ mọi phía: trộn SH theo pháp tuyến với SH hướng lên (không đen kịt dưới bóng, không phát sáng).
+                float3 ambient = _Foliage > 0.5
+                    ? lerp(SampleSH(n), SampleSH(float3(0.0, 1.0, 0.0)), 0.35) * 1.08
+                    : SampleSH(n);
+
+                // Tán: tối ở lõi (lá che nhau), sáng nhẹ ở đỉnh, nắng trực tiếp khó lọt vào lõi; rim = mép tán để xuyên sáng.
+                float crown = 1.0;
+                float crownSun = 1.0;
+                float rim = 1.0;
+                if (_CrownAO > 0.001)
+                {
+                    float d = IN.osData.x;
+                    float open = smoothstep(0.25, 1.0, d);
+                    float top = saturate(IN.osData.y * 0.35 + 0.35);
+                    crown = lerp(1.0 - _CrownAO, 1.0, open) * lerp(0.92, 1.06, top);
+                    crownSun = lerp(1.0 - 0.8 * _CrownAO, 1.0, open);
+                    rim = smoothstep(0.55, 1.05, d);
+                }
 
                 float shade = 1.0 + (IN.variation - 0.5) * 2.0 * _Variation;
-                float3 hueShift = _Foliage > 0.5
-                    ? lerp(float3(0.92, 0.98, 0.96), float3(1.08, 1.04, 0.88), IN.variation)
-                    : float3(1.0, 1.0, 1.0);
+                // Màu theo cây: lục lam ↔ vàng lục, ~15 % cây ngả ô liu/úa nhẹ.
+                float3 hueShift = float3(1.0, 1.0, 1.0);
+                if (_Foliage > 0.5)
+                {
+                    // Xám lục (ẩm, bóng) ↔ vàng ô liu (nắng), thêm ~15 % cây úa nâu và độ đậm khác nhau từng cây.
+                    hueShift = lerp(float3(0.86, 0.96, 0.92), float3(1.08, 1.02, 0.74), IN.variation);
+                    hueShift = lerp(hueShift, float3(1.02, 0.90, 0.74), step(0.85, frac(IN.variation * 7.13)) * 0.6);
+                    hueShift *= lerp(0.80, 1.08, frac(IN.variation * 3.71));
+                }
                 float3 albedo = _BaseColor.rgb * tex.rgb * IN.color.rgb * shade * hueShift;
-                float3 sunDirect = mainLight.color * (ndl * shadow + 0.08 * _Foliage * lerp(0.5, 1.0, shadow));
-                float3 lit = albedo * (ambient * ao + sunDirect);
+                if (_Foliage > 0.5)
+                {
+                    // Lá thật ít bão hoà hơn nhiều so với màu nền xanh: kéo về độ sáng ~22 %, mặt hướng xuống nhạt/xám hơn.
+                    float lum = dot(albedo, float3(0.299, 0.587, 0.114));
+                    albedo = lerp(float3(lum, lum, lum), albedo, 0.78);
+                    float under = saturate(0.5 - 0.5 * n.y);
+                    albedo = lerp(albedo, lum * float3(0.80, 0.84, 0.66) + albedo * 0.40, under * 0.55);
+                }
+                // Gốc thân tối ẩm, ánh rêu (rễ và đoạn sát đất): mặt đất ở y = 0,2 m của lưới thân; hết rêu ở ~0,9 m trên đất.
+                if (_BarkMapping > 0.5 && _RigidSway < 0.5)
+                {
+                    float foot = smoothstep(0.15, 1.1, IN.osData.y);
+                    albedo *= lerp(float3(0.74, 0.80, 0.62), float3(1.0, 1.0, 1.0), foot);
+                }
+                float sunGain = _LeafTiles > 2.5 ? 1.12 : 1.0;
+                float3 sunDirect = sunGain * mainLight.color * (ndl * shadow * crownSun + 0.08 * _Foliage * lerp(0.5, 1.0, shadow));
+                float3 lit = albedo * (ambient * ao * crown + sunDirect);
 
-                // Xuyên lá: mặt nhìn ngược nắng sáng lên (chỉ khi có translucency).
-                float back = pow(saturate(dot(V, -mainLight.direction)), 3.0);
-                lit += albedo * mainLight.color * (_Translucency * back * lerp(0.35, 1.0, mainLight.shadowAttenuation));
+                // Xuyên lá: mặt nhìn ngược nắng sáng lên (chỉ khi có translucency). Chỉ phần mỏng/lay (vertex alpha) mới xuyên;
+                // tán thì mạnh ở mép, yếu ở lõi.
+                float back = pow(saturate(dot(V, -mainLight.direction)), 5.0);
+                float thin = saturate(IN.color.a * 3.0 + 0.1);
+                // Màu xuyên sáng vàng lục đã giảm bão hoà (không còn mảng xanh neon phẳng khi nhìn ngược nắng ở sát camera).
+                float3 transTint = lerp(float3(dot(albedo, float3(0.299, 0.587, 0.114)).xxx), albedo, 0.65);
+                lit += transTint * 1.7 * mainLight.color * (_Translucency * back * thin * lerp(0.4, 1.0, rim) * lerp(0.5, 1.0, mainLight.shadowAttenuation));
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);
@@ -267,6 +400,7 @@ Shader "TenTides/Vegetation/Instanced"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float2 uvOrg : TEXCOORD1;
             };
 
             ShadowVaryings ShadowVert(ShadowAttributes IN)
@@ -281,14 +415,15 @@ Shader "TenTides/Vegetation/Instanced"
 #else
                 OUT.positionCS.z = max(OUT.positionCS.z, OUT.positionCS.w * UNITY_NEAR_CLIP_VALUE);
 #endif
-                OUT.uv = TRANSFORM_TEX(IN.uv, _MainTex);
+                OUT.uv = TT_MaterialUV(IN.uv, IN.positionOS);
+                OUT.uvOrg = TT_LeafOrigin(IN.uv);
                 return OUT;
             }
 
             half4 ShadowFrag(ShadowVaryings IN) : SV_Target
             {
                 // Bóng lá cắt theo alpha như lá; thân cây và đồ vặt (alpha = 1) đổ bóng đặc.
-                TT_AlphaClip(IN.uv);
+                TT_AlphaClip(IN.uv, IN.uvOrg);
                 return 0;
             }
             ENDHLSL
@@ -310,7 +445,7 @@ Shader "TenTides/Vegetation/Instanced"
 
             half4 DepthOnlyFrag(TTDepthVaryings IN) : SV_Target
             {
-                TT_AlphaClip(IN.uv);
+                TT_AlphaClip(IN.uv, IN.uvOrg);
                 return 0;
             }
             ENDHLSL
@@ -332,7 +467,7 @@ Shader "TenTides/Vegetation/Instanced"
             // Mã hóa như URP Lit DepthNormals (không oct): xyz = pháp tuyến thế giới đã chuẩn hóa, w = 0.
             half4 DepthNormalsFrag(TTDepthVaryings IN, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
-                TT_AlphaClip(IN.uv);
+                TT_AlphaClip(IN.uv, IN.uvOrg);
                 float faceSign = _Foliage > 0.5 ? 1.0 : (isFrontFace ? 1.0 : -1.0);
                 return half4(normalize(normalize(IN.normalWS) * faceSign), 0.0);
             }

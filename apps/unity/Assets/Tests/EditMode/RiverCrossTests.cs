@@ -106,6 +106,20 @@ namespace TenTides.Tests.EditMode
             Assert.Greater(s.Pos.Z, 100.0, $"đi 70 m qua hai dốc 50° mất quá 18 s, sửa rồi ~12,6 s, chưa sửa ~27,5 s (mới tới z={s.Pos.Z:F1})");
         }
 
+        // Tường bến/kè bê tông giữa sông cao hơn mặt nước 0,9 m (Verdun, Frontier có mố cầu, bến): bơi tới chỉ trượt dọc vách,
+        // Vy bị chặn ở mặt nước nên không bao giờ lên được. Phải tự chống tay trèo qua.
+        [Test]
+        public void QuayWallInRiver_SwimmerHeavesOver()
+        {
+            Terrain terrain = BuildRiver(-2.6f);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = new Vector3(0f, -1.1f, 72.5f);
+            wall.transform.localScale = new Vector3(60f, 4f, 1f);
+            Physics.SyncTransforms();
+            try { Cross(terrain, 0f, false, out bool swam); Assert.IsTrue(swam); }
+            finally { UnityEngine.Object.DestroyImmediate(wall); }
+        }
+
         private static void Cross(Terrain terrain, float water, bool run, out bool swam)
         {
             using var world = new UnityMovementWorld(null, terrain) { WaterLevel = water };

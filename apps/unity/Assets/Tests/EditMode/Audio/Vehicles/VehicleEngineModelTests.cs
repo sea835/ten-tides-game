@@ -204,7 +204,7 @@ namespace TenTides.Tests.EditMode.AudioVehicles
             }
 
             Assert.LessOrEqual(loops, VehicleEngineBudget.MaxLoops);
-            Assert.AreEqual(VehicleEngineBudget.MaxLoops - full * 1, audible, "mỗi xe Full (2 vòng) tốn thêm 1 chỗ so với Basic");
+            Assert.AreEqual(VehicleEngineBudget.MaxLoops - full * 3, audible, "mỗi jeep Full (idle + mid + rev + lốp = 4 vòng, trong 30 m) tốn thêm 3 chỗ so với Basic");
             Assert.AreEqual(VehicleEngineBudget.MaxFull, full);
             Assert.AreEqual("j0", list[0].Key, "gần nhất xếp đầu");
             Assert.AreEqual(EngineDetail.Full, list[0].Detail);
@@ -227,7 +227,7 @@ namespace TenTides.Tests.EditMode.AudioVehicles
             EngineCandidate Find(string k) => list.Find(c => c.Key == k);
             Assert.AreEqual(0, list.IndexOf(Find("mine")), "xe của mình luôn đầu");
             Assert.AreEqual(EngineDetail.Full, Find("mine").Detail);
-            Assert.AreEqual(3, Find("mine").Loops, "xe tăng của mình: idle + rev + xích");
+            Assert.AreEqual(5, Find("mine").Loops, "xe tăng của mình: idle + mid + rev + xích + xích rít");
             Assert.AreEqual(EngineDetail.None, Find("far").Detail, "ngoài tầm 160 m");
             Assert.AreEqual(EngineDetail.Full, Find("keep").Detail, "đã Full thì giữ tới 60 m");
             Assert.AreEqual(EngineDetail.Basic, Find("new").Detail, "chưa Full thì phải vào trong 45 m");

@@ -80,10 +80,14 @@ namespace TenTides.Core.Combat
             return HitZone.Leg;
         }
 
+        /// <summary>Súng bắn tỉa: tay, chân luôn mất chừng này máu trong tầm hiệu quả (TS: SNIPER_LIMB).</summary>
+        public const double SniperLimb = 90;
+
         /// <summary>Hệ số sát thương của bộ phận zone với súng def (TS: zoneMult).</summary>
         public static double ZoneMult(WeaponDef def, HitZone zone)
         {
             if (zone == HitZone.Head) return def.Headshot;
+            if (def.Class == "sniper" && (zone == HitZone.Arm || zone == HitZone.Leg)) return SniperLimb / def.Damage;
             double m = TableMult(Ballistics.CaliberOf(def.Ammo, def.Pellets), zone);
             return zone == HitZone.Neck ? Math.Min(def.Headshot, m) : m;
         }

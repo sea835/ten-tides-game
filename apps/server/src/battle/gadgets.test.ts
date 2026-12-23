@@ -305,7 +305,7 @@ describe("Kỹ Thuật", () => {
     room.onDispose();
   });
 
-  it("mìn chống tăng: người đi qua không nổ, xe phe mình không nổ, xe địch cán qua thì mất nhiều máu", () => {
+  it("mìn chống tăng: người đi qua không nổ, xe địch cán qua thì mất nhiều máu", () => {
     const { room } = makeWar();
     const at = flatLine(room);
     const eng = soldier(room, "u1", "engineer", at);
@@ -319,18 +319,29 @@ describe("Kỹ Thuật", () => {
     const enemy = soldier(room, "u2", "assault", [at[0], at[1], at[2]]);
     for (let k = 0; k < 10; k++) tickMines(0.1);
     expect(enemy.hp).toBe(100);
-    // Xe phe mình chạy qua: không nổ.
-    const own = room.vehicles.spawn(at[0], at[2], 0, eng.team);
-    room.state.vehicles.get(own)!.moving = true;
-    for (let k = 0; k < 10; k++) tickMines(0.1);
-    expect(room.state.vehicles.get(own)!.hp).toBe(TANK.hp);
-    room.state.vehicles.delete(own);
     enemy.x += 30;
     const foe = room.vehicles.spawn(at[0] + 0.5, at[2], 0, enemy.team);
     const fv = room.state.vehicles.get(foe)!;
     fv.moving = true;
     for (let k = 0; k < 10; k++) tickMines(0.1);
     expect(fv.hp).toBeLessThanOrEqual(TANK.hp - AT_MINE.armor);
+    room.onDispose();
+  });
+
+  it("mìn chống tăng nổ cả xe phe mình cán qua (bắn nhầm đồng đội)", () => {
+    const { room } = makeWar();
+    const at = flatLine(room);
+    const eng = soldier(room, "u1", "engineer", at);
+    eng.kit.active = "gadget2";
+    expect(use(room, "u1", { use: "atmine" })).toBe(true);
+    eng.x += 20;
+    const tickMines = (dt: number) => (room as unknown as { tickMines: (dt: number) => void }).tickMines(dt);
+    tickMines(AT_MINE.arm + 0.1);
+    const own = room.vehicles.spawn(at[0] + 0.5, at[2], 0, eng.team);
+    const ov = room.state.vehicles.get(own)!;
+    ov.moving = true;
+    for (let k = 0; k < 10; k++) tickMines(0.1);
+    expect(ov.hp).toBeLessThanOrEqual(TANK.hp - AT_MINE.armor);
     room.onDispose();
   });
 

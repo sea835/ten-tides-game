@@ -58,12 +58,46 @@ namespace TenTides.TerrainView
         {
             switch ((biome ?? "").ToLowerInvariant())
             {
-                case "temperate": return new[] { Hex("bda984"), Hex("5a7238"), Hex("878079"), Hex("6e5b44") };
-                case "jungle": return new[] { Hex("bda984"), Hex("3c5425"), Hex("878079"), Hex("5f4b37") };
-                case "desert": return new[] { Hex("bfa372"), Color.white, Hex("a58c68"), Hex("aa8653") };
+                case "temperate": return new[] { Hex("c7b289"), Hex("5a7238"), Hex("878079"), Hex("5d4a36") };
+                case "jungle": return new[] { Hex("c4ae86"), Hex("3c5425"), Hex("878079"), Hex("483726") };
+                case "desert": return new[] { Hex("cca96f"), Color.white, Hex("a58c68"), Hex("aa8653") };
                 case "snow": return new[] { Hex("d5dce3"), Color.white, Hex("5f5953"), Hex("857a6e") };
-                case "mud": return new[] { Hex("8f7958"), Hex("5f5751"), Hex("5f5953"), Hex("5f4b37") };
-                default: return new[] { Hex("bda984"), Hex("4c6632"), Hex("878079"), Hex("6e5b44") };
+                case "mud": return new[] { Hex("9c8662"), Hex("5a524c"), Hex("5f5953"), Hex("423222") };
+                default: return new[] { Hex("c7b289"), Hex("4c6632"), Hex("878079"), Hex("66533e") };
+            }
+        }
+
+        /// <summary>Kích thước lặp (m) riêng cho từng loại mặt đất: cát mịn nhỏ hơn đá/cỏ, bùn vừa phải thấy rõ vết.</summary>
+        public static Vector2 TileSizeFor(string id)
+        {
+            switch (id)
+            {
+                case "terrain_sand": return new Vector2(4.5f, 4.5f);
+                case "terrain_mud":
+                case "terrain_mud_rocks":
+                case "terrain_mud_leaves": return new Vector2(5.5f, 5.5f);
+                case "terrain_snow": return new Vector2(6f, 6f);
+                case "terrain_rock":
+                case "terrain_sandstone":
+                case "terrain_dry_rocks": return new Vector2(11f, 11f);
+                default: return new Vector2(8f, 8f);
+            }
+        }
+
+        /// <summary>Độ nổi pháp tuyến (không dùng độ bóng): cát gợn gió và bùn nhão nổi khối rõ dưới nắng xiên.</summary>
+        public static float NormalScaleFor(string id)
+        {
+            switch (id)
+            {
+                case "terrain_mud":
+                case "terrain_mud_rocks": return 1.65f;
+                case "terrain_sand": return 1.45f;
+                case "terrain_rock":
+                case "terrain_sandstone":
+                case "terrain_dry_rocks": return 1.4f;
+                case "terrain_mud_leaves":
+                case "terrain_burned": return 1.35f;
+                default: return 1.15f;
             }
         }
 
@@ -157,6 +191,14 @@ namespace TenTides.TerrainView
                     float s = slope[j, i];
                     float n = Patch(x, z);
                     float f = Fbm(x, z);
+                    // Độ lõm cục bộ (chỗ trũng thật so với 4 ô quanh): nền phẳng giả lập vẫn cho 0 nên không làm sai test hình phẳng.
+                    float avgNb = 0.25f * (
+                        heightAboveSea[j, i > 0 ? i - 1 : 0] +
+                        heightAboveSea[j, i + 1 < cols ? i + 1 : cols - 1] +
+                        heightAboveSea[j > 0 ? j - 1 : 0, i] +
+                        heightAboveSea[j + 1 < rows ? j + 1 : rows - 1, i]);
+                    float hollow = Mathf.Max(0f, avgNb - hh);
+                    float hub = Mathf.Clamp01(hubMap[j, i] * (0.75f + 0.5f * f));
                     Splat sp;
                     if (hh < 0.35f)
                     {
@@ -168,15 +210,35 @@ namespace TenTides.TerrainView
                     }
                     else if (kind == TerrainRuleKind.Mud)
                     {
-                        if (n > 0.35f) sp = new Splat(0f, 0.5f, 0f, 0.5f);
-                        else if (s > 0.55f) sp = new Splat(0f, 0f, 0.5f, 0.5f);
-                        else sp = new Splat(0f, 0f, 0.1f, 0.9f);
+                        // Vùng sình lầy: chỗ trũng, nền thấp và ven nước đọng bùn đậm; gò cao hơn mới lẫn đất cháy; dốc lộ đá.
+                        if (s > 0.55f)
+                        {
+                            sp = Splat.Lerp(Splat.Rock, Splat.Dirt, hh > 2f ? 0.28f : 0.45f);
+                        }
+                        else if (hollow > 0.04f || hh < 3.5f || bank[j, i] < 6f + n * 2f || hub > 0.1f)
+                        {
+                            float wetMud = Mathf.Clamp01(0.84f + 0.12f * f + (bank[j, i] < 4f ? 0.06f : 0f));
+                            sp = new Splat(1f - wetMud, 0f, 0f, wetMud);
+                        }
+                        else if (n > 0.22f && hh > 4f)
+                        {
+                            sp = new Splat(0f, 0.62f, 0f, 0.38f);
+                        }
+                        else
+                        {
+                            float mudW = Mathf.Clamp01(0.75f + 0.2f * f);
+                            sp = new Splat(0f, 1f - mudW, 0.06f, mudW);
+                        }
                     }
                     else
                     {
-                        // Cứ điểm: đất nện (kênh đất) lấn dần vào cỏ, mép mờ theo nhiễu.
-                        float hub = Mathf.Clamp01(hubMap[j, i] * (0.75f + 0.5f * f));
+                        // Cứ điểm: đất nện (kênh đất) lấn dần vào cỏ, mép mờ theo nhiễu; chỗ trũng địa hình đọng bùn/đất ẩm.
                         Splat basic = Generic(hh, s, n, inland[j, i] + 2f * (f - 0.5f), bank[j, i] + f - 0.5f);
+                        if (hollow > 0.10f && s < 0.22f && hh < 6f && inland[j, i] >= 12f)
+                        {
+                            float basin = Mathf.Clamp01((hollow - 0.10f) / 0.35f) * (bank[j, i] < 10f ? 0.85f : 0.68f);
+                            basic = Splat.Lerp(basic, Splat.Dirt, basin);
+                        }
                         sp = hub > 0f ? Splat.Lerp(basic, new Splat(0f, 0f, 0.3f, 0.7f), hub) : basic;
                     }
                     sp.WriteTo(weights, j, i);

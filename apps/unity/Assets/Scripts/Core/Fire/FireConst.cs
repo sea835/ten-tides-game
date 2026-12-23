@@ -60,6 +60,15 @@ namespace TenTides.Core.Fire
         public const double KickDecay = 5;
         public const double KickMax = 1.4;
 
+        /// <summary>
+        /// Súng lên đạn chậm (bolt/pump/tên lửa: chu kỳ ≥ 600 ms, tức ≤ 100 rpm): sau 90 ms tâm ngắm đã hồi về chỗ cũ với tốc độ 16/s
+        /// (~0,3 s). Bản TS (và vector kiểm thử) đợi tới 1,3 × chu kỳ ≈ 1,6 s nên bắn tỉa ngẩng lên trời. Chỉ <see cref="FireRecoil.SettleSlowGun"/> dùng,
+        /// không đổi <see cref="FireRecoil.UpdateFrame"/> nên vector TS vẫn khớp.
+        /// </summary>
+        public const double SlowGunIntervalMs = 600;
+        public const double SlowGunSettleDelayMs = 90;
+        public const double SlowGunBackRate = 16;
+
         /// <summary>Chu kỳ mặc định khi không có súng (ms) (dòng 789).</summary>
         public const double NoWeaponIntervalMs = 100;
 

@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: stone
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: 3dd87ab25b8d14bac821c89b0be2dfe4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -129,6 +129,14 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _TT_DirtHeight: 1.25
+    - _TT_DirtStrength: 0.86
+    - _TT_EdgeWear: 0.68
+    - _TT_MacroStrength: 1
+    - _TT_MossStrength: 0.78
+    - _TT_PuddleAccept: 0
+    - _TT_RoofWeather: 0.15
+    - _TT_StreakStrength: 0.68
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1

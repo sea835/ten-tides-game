@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { dbToLin, finish, fnv, makeLoop, makeRng, Render, SR } from "./dsp.mjs";
 import { DERIVED, transform } from "./derive.mjs";
 import { RECIPES as BASE_RECIPES } from "./recipes.mjs";
+import { MUSIC_RECIPES } from "./recipes.music.mjs";
 import { STEP_RECIPES } from "./recipes.steps.mjs";
 import { VEHICLE_GROUPS } from "./vehicles.mjs";
 import { decodeMono, encodeWav, ffmpegVersion } from "./wav.mjs";
@@ -32,7 +33,7 @@ const onlyIdx = args.indexOf("--only");
 const only = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 
 // Công thức nằm ở nhiều tệp (mỗi mảng việc một tệp recipes.<việc>.mjs, nối vào đây).
-const RECIPES = [...BASE_RECIPES, ...STEP_RECIPES];
+const RECIPES = [...BASE_RECIPES, ...STEP_RECIPES, ...MUSIC_RECIPES];
 
 const sha = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -48,7 +49,8 @@ function buildAll() {
       R.render(r, rng, i, R.count);
       let x = r.buf;
       if (R.loop) x = makeLoop(x, R.loop);
-      x = finish(x, { peakDb: -1, keepLength: !!R.loop, fadeMs: R.loop ? 0 : 8 });
+      // seamless: công thức đã tự dựng đúng một chu kỳ (nhạc nền): giữ nguyên độ dài, không mờ cuối, không chặn DC (sẽ làm gãy mối nối).
+      x = finish(x, { peakDb: -1, keepLength: !!(R.loop || R.seamless), fadeMs: R.loop || R.seamless ? 0 : 8, dc: !R.seamless });
       const file = `${R.group}_${R.id}_${i + 1}.wav`;
       out.push({ group: R.group, id: R.id, file, buf: encodeWav([x], { seed }), kind: "synth", desc: R.desc, need: R.need, seconds: x.length / SR });
     }

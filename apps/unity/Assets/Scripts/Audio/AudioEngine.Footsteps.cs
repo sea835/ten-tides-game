@@ -12,6 +12,10 @@ namespace TenTides.Audio
     {
         private readonly FootstepLayer[] _stepLayers = new FootstepLayer[FootstepPlanner.MaxLayers];
         private readonly FootstepBudget _stepBudget = new FootstepBudget();
+        private FootprintPool _footprints;
+
+        /// <summary>Pool dấu chân cát/bùn gắn kèm AudioEngine (có thể null nếu chưa có bước trên cát/bùn).</summary>
+        public FootprintPool Footprints => _footprints;
 
         /// <summary>Danh sách người đang phát bước (chỉ đọc, để test và đo).</summary>
         public FootstepBudget StepBudget => _stepBudget;
@@ -55,9 +59,24 @@ namespace TenTides.Audio
             int footIndex = 0,
             float hardness = 0f)
         {
+            if (FootprintPool.SupportsSurface(surface))
+            {
+                Vector3 listener = relation == FootstepRelation.Self ? feet : ListenerPosition;
+                EnsureFootprints().TryRecordStep(emitterId, feet, kind, surface, listener, footIndex, Clock());
+            }
             return AdmitFootstep(emitterId, feet, kind, relation, hardness)
                 ? EmitFootstep(feet, kind, surface, relation, footIndex, hardness)
                 : 0;
+        }
+
+        private FootprintPool EnsureFootprints()
+        {
+            if (_footprints != null) return _footprints;
+            var go = new GameObject("Footprints");
+            go.transform.SetParent(transform, false);
+            _footprints = go.AddComponent<FootprintPool>();
+            _footprints.BindClock(Clock);
+            return _footprints;
         }
 
         /// <summary>

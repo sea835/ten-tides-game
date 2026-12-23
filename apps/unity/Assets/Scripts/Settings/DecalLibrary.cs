@@ -12,6 +12,7 @@ namespace TenTides.Settings
         Blood = 4,
         Scorch = 5,
         BulletSand = 6,
+        BulletMud = 7,
     }
 
     /// <summary>
@@ -36,6 +37,7 @@ namespace TenTides.Settings
         [SerializeField] private Material bulletMetal;
         [SerializeField] private Material bulletDirt;
         [SerializeField] private Material bulletSand;
+        [SerializeField] private Material bulletMud;
         [SerializeField] private Material blood;
         [SerializeField] private Material scorch;
         /// <summary>Số ô mỗi cạnh của atlas lỗ đạn (1 = một hình duy nhất, kiểu cũ).</summary>
@@ -91,6 +93,7 @@ namespace TenTides.Settings
                 case DecalKind.BulletMetal: return bulletMetal;
                 case DecalKind.BulletDirt: return bulletDirt;
                 case DecalKind.BulletSand: return bulletSand != null ? bulletSand : bulletDirt;
+                case DecalKind.BulletMud: return bulletMud != null ? bulletMud : bulletDirt;
                 case DecalKind.Blood: return blood;
                 case DecalKind.Scorch: return scorch;
                 default: return bulletConcrete;
@@ -100,12 +103,17 @@ namespace TenTides.Settings
 #if UNITY_EDITOR
         /// <summary>Chỉ cho editor sinh asset: gán vật liệu lỗ đạn và cỡ atlas.</summary>
         public void EditorSetBullets(Material concrete, Material wood, Material metal, Material dirt, Material sand, int tileGrid)
+            => EditorSetBullets(concrete, wood, metal, dirt, sand, null, tileGrid);
+
+        /// <summary>Chỉ cho editor sinh asset: gán đủ vật liệu lỗ đạn (kể cả bùn) và cỡ atlas.</summary>
+        public void EditorSetBullets(Material concrete, Material wood, Material metal, Material dirt, Material sand, Material mud, int tileGrid)
         {
             bulletConcrete = concrete;
             bulletWood = wood;
             bulletMetal = metal;
             bulletDirt = dirt;
             bulletSand = sand;
+            bulletMud = mud;
             bulletTileGrid = Mathf.Max(1, tileGrid);
             _generatedLoaded = false;
         }
@@ -121,11 +129,11 @@ namespace TenTides.Settings
         public static bool IsBullet(DecalKind kind)
         {
             return kind == DecalKind.BulletConcrete || kind == DecalKind.BulletWood || kind == DecalKind.BulletMetal
-                || kind == DecalKind.BulletDirt || kind == DecalKind.BulletSand;
+                || kind == DecalKind.BulletDirt || kind == DecalKind.BulletSand || kind == DecalKind.BulletMud;
         }
 
         /// <summary>
-        /// Lỗ đạn theo BoxMat của khối trúng. Khớp WeaponController.BulletDecalForMat, riêng bao cát đổi sang vân cát.
+        /// Lỗ đạn theo BoxMat của khối trúng. Khớp WeaponController.BulletDecalForMat, riêng bao cát ra vân cát, bùn ra vũng bùn.
         /// </summary>
         public static DecalKind BulletKindForMat(string mat)
         {
@@ -144,8 +152,9 @@ namespace TenTides.Settings
                 case "sandbag":
                 case "sand":
                     return DecalKind.BulletSand;
-                case "dirt":
                 case "mud":
+                    return DecalKind.BulletMud;
+                case "dirt":
                     return DecalKind.BulletDirt;
                 default:
                     return DecalKind.BulletConcrete;
@@ -202,6 +211,8 @@ namespace TenTides.Settings
                 case DecalKind.BulletDirt:
                 case DecalKind.BulletSand:
                     return 1.1f + r01 * 0.45f;
+                case DecalKind.BulletMud:
+                    return 1.25f + r01 * 0.50f;
                 case DecalKind.BulletWood:
                 case DecalKind.BulletConcrete:
                 case DecalKind.BulletMetal:

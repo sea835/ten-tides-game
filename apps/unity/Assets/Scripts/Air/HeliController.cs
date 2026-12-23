@@ -71,6 +71,11 @@ namespace TenTides.AirView
         private bool _cockpit;
         private double _nextRocketMs;
         private double _nextGunShotMs;
+        // Cảm giác súng cửa (giật / nhiệt / tiếng / rung): MountGunState ở Core; bản đầy đủ cho xe ở Vehicles/MountGunFeel.cs.
+        private readonly MountGunState _mount = new MountGunState();
+        private readonly System.Random _mountRng = new System.Random();
+        private double _mountPrevX, _mountPrevZ, _mountSpeed;
+        private bool _mountDryClicked;
         private double _flareSentMs = -1e9;
         private float _currentFov = 70f;
 
@@ -247,6 +252,8 @@ namespace TenTides.AirView
                 _cockpit = false;
                 _nextRocketMs = 0.0;
                 _nextGunShotMs = 0.0;
+                _mount.Reset();
+                _mountSpeed = 0.0;
                 _moveSendTimer = 0f;
                 _lastMoveKey = "";
                 _aimSendTimer = 0f;
@@ -348,10 +355,22 @@ namespace TenTides.AirView
 
                 SendAimAtRate(dt, _gunYaw, _gunPitch);
 
+                // Số nhiệt/kẹt của server (ghế 2 = súng cửa phải: heat2/jam2); client không tự khoá lệch server.
+                if (_mount.SyncServer(nowMs / 1000.0, (seat == 2 ? v.heat2 : v.heat) / 100.0, seat == 2 ? v.jam2 : v.jam)) TenTides.Audio.AudioEngine.Instance?.PlayMountOverheat(null);
+                TickDoorGunFeel(nowMs / 1000.0, dt, gunAimOn, gunAimX, gunAimY);
                 if ((input.FirePressed || input.FireHeld) && !input.Typing && nowMs >= _nextGunShotMs && state.phase == "battle")
                 {
-                    _nextGunShotMs = Math.Max(_nextGunShotMs, nowMs) + 60000.0 / MountSpec.HmgRpm;
-                    FireDoorGun(state, myId, me.team ?? "", vid, mz, nowMs);
+                    if (!_mount.CanFire)
+                    {
+                        // Quá nhiệt: kẹt ~3 s, mỗi lần bấm cò chỉ nghe cạch.
+                        if (input.FirePressed || !_mountDryClicked) TenTides.Audio.AudioEngine.Instance?.PlayMountDryClick();
+                        _mountDryClicked = true;
+                    }
+                    else
+                    {
+                        _nextGunShotMs = Math.Max(_nextGunShotMs, nowMs) + 60000.0 / MountSpec.HmgRpm;
+                        FireDoorGun(state, myId, me.team ?? "", vid, mz, nowMs);
+                    }
                 }
             }
 
@@ -428,6 +447,9 @@ namespace TenTides.AirView
         private void FireDoorGun(IslandState state, string myId, string myTeam, string selfVid, Muzzle mz, double nowMs)
         {
             double maxRange = 600.0;
+            // Giật + nhiệt + tản đạn (heli bay nhanh thì toả rộng): server nhận đúng hướng đã lệch này.
+            MountShotResult shot = _mount.Fire(nowMs / 1000.0, _mountRng.NextDouble(), _mountRng.NextDouble(), _mountSpeed);
+            mz = new Muzzle(mz.Pivot, mz.O, MountGunState.Spread(mz.D, shot.SpreadRad, _mountRng.NextDouble(), _mountRng.NextDouble()));
             Vector3 uO = NetClient.WebToUnityPosition(mz.O.X, mz.O.Y, mz.O.Z);
             Vector3 uD = new Vector3((float)-mz.D.X, (float)mz.D.Y, (float)mz.D.Z).normalized;
             double tEnd = maxRange;
@@ -498,10 +520,45 @@ namespace TenTides.AirView
                 if (airWorld?.FxPool != null)
                 {
                     float nowSec = (float)(nowMs / 1000.0);
-                    airWorld.FxPool.SpawnFlash(uO, nowSec, 0.35f, 0.05f);
-                    airWorld.FxPool.SpawnTracer(uO, uO + uD * (float)tEnd, 720f, 0.05f, nowSec);
+                    airWorld.FxPool.SpawnFlash(uO, nowSec, 0.5f, 0.06f);
+                    if (shot.Tracer) airWorld.FxPool.SpawnTracer(uO, uO + uD * (float)tEnd, 720f, 0.05f, nowSec); // vệt đạn mỗi vài viên
                 }
+                OnDoorGunSent(shot, uO);
             }
+        }
+
+        /// <summary>Mỗi khung khi ngồi ghế súng cửa: tốc độ heli (cho tản đạn), nguội / hết kẹt, hồi tâm, báo thanh nhiệt HUD.</summary>
+        private void TickDoorGunFeel(double nowSec, float dt, bool aimOn, float aimX, float aimY)
+        {
+            if (dt > 1e-4f)
+            {
+                double inst = JsMath.Hypot(_pose.X - _mountPrevX, _pose.Z - _mountPrevZ) / dt;
+                _mountSpeed += (Math.Min(inst, 80.0) - _mountSpeed) * Math.Min(1.0, dt * 5.0);
+            }
+            _mountPrevX = _pose.X;
+            _mountPrevZ = _pose.Z;
+            bool wasLocked = _mount.Locked;
+            _mount.Tick(nowSec, dt, out double downDeg, out double yawDeg);
+            if (lookController != null && (downDeg != 0 || yawDeg != 0))
+            {
+                lookController.SetAngles(lookController.RawYawDeg + (float)yawDeg, lookController.RawPitchDeg + (float)downDeg, snap: false);
+            }
+            if (wasLocked && !_mount.Locked) _mountDryClicked = false;
+            MountHudBus.Set(Time.realtimeSinceStartupAsDouble, (float)_mount.Heat, _mount.Locked, aimOn, aimX, aimY);
+            MountHudBus.ServerHeat = _mount.ServerDriven ? (float)_mount.Heat : -1f;
+        }
+
+        /// <summary>Gói súng cửa đã gửi: đẩy tâm lên, tiếng .50 (mình bắn không có tin shot về), rung camera nhẹ, xì hơi khi quá nhiệt.</summary>
+        private void OnDoorGunSent(in MountShotResult shot, Vector3 muzzleUnity)
+        {
+            if (lookController != null)
+            {
+                lookController.SetAngles(lookController.RawYawDeg + (float)shot.KickYawDeg, lookController.RawPitchDeg - (float)shot.KickPitchDeg, snap: false);
+            }
+            TenTides.Audio.AudioEngine engine = TenTides.Audio.AudioEngine.Instance;
+            engine?.PlayMountGunshot(null, true);
+            if (shot.Overheated) engine?.PlayMountOverheat(null);
+            (cameraDirector ?? CameraDirector.ResolveInstance())?.EmitMountFire(muzzleUnity, Mathf.Clamp01((float)(_mountSpeed / MountSpec.SpreadFullSpeed)), shot.Overheated);
         }
 
         private void UpdateCamera(float dt, VehicleMap map)
@@ -891,6 +948,8 @@ namespace TenTides.AirView
 
             if (wasInHeli)
             {
+                _mount.Reset();
+                MountHudBus.Clear();
                 if (playerMotor != null) playerMotor.InVehicle = false;
                 airWorld?.ClearLocalOverride();
                 if (lookController != null) lookController.SetAimZoom(1f);

@@ -9,6 +9,9 @@ namespace TenTides.Weapons.Impacts
     /// </summary>
     public sealed class ImpactPlayer : IImpactSink
     {
+        public const int BloodEstimateBody = 30;
+        public const int BloodEstimateHead = 90;
+
         private readonly WeaponFxPool _fx;
         private readonly Action<Vector3, string> _sound;
         private readonly int[] _counts = new int[Enum.GetValues(typeof(ImpactKind)).Length];
@@ -38,19 +41,21 @@ namespace TenTides.Weapons.Impacts
             switch (e.Kind)
             {
                 case ImpactKind.Surface:
-                    _fx.SpawnDecal(e.Point, e.Normal, e.Size, e.Decal);
+                    _fx.SpawnBulletDecal(e.Point, e.Normal, e.Size, e.Decal);
                     _fx.SpawnSurfaceImpact(e.Point, e.Normal, e.Surface);
                     break;
                 case ImpactKind.Entry:
-                    _fx.SpawnDecal(e.Point, e.Normal, e.Size, e.Decal);
+                    _fx.SpawnBulletDecal(e.Point, e.Normal, e.Size, e.Decal);
                     _fx.SpawnSurfaceImpact(e.Point, e.Normal, e.Surface);
                     break;
                 case ImpactKind.Exit:
-                    _fx.SpawnDecal(e.Point, e.Normal, e.Size, e.Decal);
+                    _fx.SpawnBulletDecal(e.Point, e.Normal, e.Size, e.Decal);
                     _fx.SpawnExitBurst(e.Point, e.Normal, e.Dir, e.Surface);
                     break;
                 case ImpactKind.Blood:
                     _fx.SpawnBlood(e.Point, e.Dir, e.Head);
+                    // Máu vẽ lúc đạn tới, trước tin hit của server: chưa biết sát thương/đồng đội nên lấy mức điển hình (BloodEstimate).
+                    _fx.SpawnBloodFeel(e.Point, e.Dir, e.Head, e.Head ? BloodEstimateHead : BloodEstimateBody, friendly: false);
                     break;
                 case ImpactKind.Water:
                     _fx.SpawnSurfaceImpact(e.Point, Vector3.up, WeaponImpactSurface.Water);

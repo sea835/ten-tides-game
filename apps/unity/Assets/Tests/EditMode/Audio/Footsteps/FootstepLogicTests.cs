@@ -59,7 +59,7 @@ namespace TenTides.Tests.EditMode.Audio.Footsteps
                 Assert.IsTrue(seen.Add(g), "nhóm trùng: " + g);
             }
 
-            Assert.AreEqual(8, seen.Count, "8 bề mặt: cỏ, đất, cát, bê tông, gỗ, kim loại, nước nông, tuyết");
+            Assert.AreEqual(9, seen.Count, "9 bề mặt: cỏ, đất, cát, bê tông, gỗ, kim loại, nước nông, tuyết, bùn");
         }
 
         [TestCase("temperate", 4)]
@@ -105,7 +105,7 @@ namespace TenTides.Tests.EditMode.Audio.Footsteps
             Assert.AreEqual(FootstepSurface.Snow, FootstepSurfaces.FromSplatWeights("snow", new[] { 1f }, 1));
             Assert.AreEqual(FootstepSurface.Sand, FootstepSurfaces.FromSplatWeights("desert", new[] { 0.2f, 0.8f }, 2));
             Assert.AreEqual(FootstepSurface.Grass, FootstepSurfaces.FromSplatWeights("temperate", null, 0));
-            Assert.AreEqual(FootstepSurface.Dirt, FootstepSurfaces.DefaultForBiome("mud"));
+            Assert.AreEqual(FootstepSurface.Mud, FootstepSurfaces.DefaultForBiome("mud"));
         }
 
         [Test]

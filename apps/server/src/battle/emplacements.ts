@@ -305,6 +305,8 @@ export class Emplacements {
     v.pitch += Math.max(-turn, Math.min(turn, wantPitch - v.pitch));
     p.rotY = v.turret;
     if (Math.abs(diff) > 0.06) return;
+    // Kẹt nòng vì quá nhiệt: chờ súng nguội, không bóp cò vô ích.
+    if (v.jam) return;
     if (g.pause > 0) {
       g.pause -= dt;
       return;

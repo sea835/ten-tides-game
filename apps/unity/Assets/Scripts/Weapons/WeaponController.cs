@@ -536,11 +536,11 @@ namespace TenTides.Weapons
         }
 
         /// <summary>Chỉ pha battle mới có sát thương, nên chỉ lúc đó gói bắn mới được báo trúng (BattleRoom.shootRays).</summary>
-        /// <summary>Vết đạn theo vật liệu: đất cho terrain, còn lại theo BoxMat của khối trúng.</summary>
-        private DecalKind BulletDecalFor(Collider col)
+        /// <summary>Vết đạn theo vật liệu: dò splatmap nếu là terrain (cát/bùn/cỏ/đá), còn lại theo BoxMat của khối trúng.</summary>
+        private DecalKind BulletDecalFor(Collider col, Vector3 hitPoint = default)
         {
-            if (col is TerrainCollider) return DecalKind.BulletDirt;
             LoadedMap map = roomMapLoader != null ? roomMapLoader.CurrentMap : null;
+            if (col is TerrainCollider) return TerrainDecalFor(map, hitPoint);
             BoxPlacement[] boxes = map?.Placements?.boxes;
             if (boxes != null && map.TryGetBoxIndex(col, out int i) && i >= 0 && i < boxes.Length) return BulletDecalForMat(boxes[i].mat);
             return DecalKind.BulletConcrete;
@@ -677,7 +677,7 @@ namespace TenTides.Weapons
                 Vector3 ejectPos = viewModel != null && viewModel.HasValidEject ? viewModel.WorldEjectPos : muzzleWeb - (mainCamera != null ? mainCamera.transform.forward * 0.5f : Vector3.forward * 0.5f);
                 Vector3 ejectRight = viewModel != null && viewModel.HasValidEject ? viewModel.WorldEjectRight : (mainCamera != null ? mainCamera.transform.right : Vector3.right);
                 Vector3 fwd = mainCamera != null ? mainCamera.transform.forward : Vector3.forward;
-                float delay = def.Pump ? 0.3f : (def.Class == "sniper" ? 0.55f : 0f);
+                float delay = def.Pump ? 0.3f : (BoltCycle.Applies(def) ? (float)BoltCycle.EjectAt(def.Rpm) : def.Class == "sniper" ? 0.55f : 0f); // vỏ văng đúng lúc kéo khoá
                 float size = (def.Class == "pistol" || def.Class == "smg") ? 0.75f : (def.Class == "sniper" || def.Pump || def.Class == "dmr" ? 1.3f : 1f);
                 fxPool.SpawnCasing(ejectPos, ejectRight, fwd, delay, size, nowSec);
             }
@@ -739,7 +739,7 @@ namespace TenTides.Weapons
             // Tiếng dấu trúng thân/đầu, xác nhận hạ (chuông kim loại nếu trúng đầu). TS: battle/Shooter.tsx dòng 395–410.
             if (Application.isPlaying)
             {
-                HitSoundKind? snd = _hitSoundGate.Next(h.kind, h.head, Time.realtimeSinceStartupAsDouble * 1000.0);
+                HitSoundKind? snd = _hitSoundGate.Next(h.kind, h.head, h.armor, h.friendly == 1, h.melee == 1, Time.realtimeSinceStartupAsDouble * 1000.0);
                 if (snd.HasValue) AudioEngine.Instance?.PlayHitFeedback(snd.Value);
             }
 
@@ -774,7 +774,8 @@ namespace TenTides.Weapons
             fxPool.SpawnMuzzleFx(origin, shotFwd, wd != null ? wd.Class : "ar", firstPerson: false, flashless: m.s != 0, nowSec);
 
             // Xe tăng người khác phát tiếng pháo riêng (AUD-VEH: VehicleAudioDriver.PlayCannon), không phát tiếng súng chung.
-            if (m.w != "tank") PlayRemoteShotAudio(m, wd, origin); // AUD-GUNS: nhiều lớp + bolt/bơm gần (WeaponController.Audio.cs)
+            if (m.w == AudioEngine.MountWeaponId) AudioEngine.Instance?.PlayMountGunshot(origin, false); // đại liên gắn xe / trực thăng / ụ súng: AudioEngine.Mounts.cs
+            else if (m.w != "tank") PlayRemoteShotAudio(m, wd, origin); // AUD-GUNS: nhiều lớp + bolt/bơm gần (WeaponController.Audio.cs)
 
             Vector3 listenerPos = AudioEngine.Instance != null
                 ? AudioEngine.Instance.ListenerPosition
@@ -813,9 +814,9 @@ namespace TenTides.Weapons
             if (segDir.sqrMagnitude > 1e-6f &&
                 Physics.Raycast(endUnity - segDir * 0.25f, segDir, out RaycastHit surfHit, 0.55f, _shotWorld.WorldMask, QueryTriggerInteraction.Ignore))
             {
-                DecalKind decalKind = BulletDecalFor(surfHit.collider);
-                fxPool.SpawnDecal(surfHit.point, surfHit.normal, decalSize, decalKind);
-                WeaponImpactSurface surf = WeaponFxPool.SurfaceForDecal(decalKind);
+                DecalKind decalKind = BulletDecalFor(surfHit.collider, surfHit.point);
+                fxPool.SpawnBulletDecal(surfHit.point, surfHit.normal, decalSize, decalKind);
+                WeaponImpactSurface surf = ImpactSurfaceFor(surfHit.collider, decalKind);
                 fxPool.SpawnSurfaceImpact(surfHit.point, surfHit.normal, surf);
                 if (playAudio) AudioEngine.Instance?.PlayImpact(surfHit.point, WeaponFxPool.AudioGroupForSurface(surf));
             }
