@@ -55,6 +55,8 @@ namespace TenTides.Net
         void NotifyShot(double dirX, double dirY, double dirZ, double endX, double endY, double endZ);
         /// <summary>Một vụ nổ tại tâm (toạ độ web). Trả khoảng cách tới tâm, âm nếu ngoài tầm đẩy.</summary>
         double NotifyBlast(double cx, double cy, double cz);
+        /// <summary>Nghe tiếng súng tại (srcX, srcZ) toạ độ web, không trúng mình: liếc về đó với độ mạnh 0–1.</summary>
+        void NotifyHeardShot(double srcX, double srcZ, float strength);
     }
 
     /// <summary>
@@ -481,6 +483,28 @@ namespace TenTides.Net
                 if (hitId == null || hitEntry.Animator == null) continue;
                 hitEntry.Animator.NotifyShot(e[0] - m.o[0], e[1] - m.o[1], e[2] - m.o[2], e[0], e[1], e[2]);
             }
+            // Lính khác (không phải người bắn) nghe tiếng súng trong tầm thì liếc về phía nòng.
+            bool quiet = m.s.HasValue && m.s.Value != 0;
+            foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
+            {
+                SoldierEntry s = kv.Value;
+                if (s == null || s.Animator == null || s.Go == null || !s.Go.activeSelf || string.Equals(kv.Key, m.id, StringComparison.Ordinal)) continue;
+                Vector3 p = s.Go.transform.position;
+                double dx = m.o[0] + p.x, dz = m.o[2] - p.z;
+                float k = HeardStrength(dx * dx + dz * dz, quiet);
+                if (k > 0f) s.Animator.NotifyHeardShot(m.o[0], m.o[2], k);
+            }
+        }
+
+        /// <summary>Tầm nghe tiếng súng để liếc (m); súng giảm thanh nghe gần hơn nhiều.</summary>
+        public const double HearRadius = 60.0, HearRadiusQuiet = 15.0;
+
+        /// <summary>Độ liếc 0–1 theo bình phương khoảng cách ngang tới nòng: 1 sát bên, giảm tuyến tính về 0 ở mép tầm.</summary>
+        public static float HeardStrength(double distSq, bool quiet)
+        {
+            double r = quiet ? HearRadiusQuiet : HearRadius;
+            if (distSq >= r * r) return 0f;
+            return (float)(1.0 - System.Math.Sqrt(distSq) / r);
         }
 
         private static void CheckShotCandidate(

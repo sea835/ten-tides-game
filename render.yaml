@@ -1,0 +1,14 @@
+# Render Blueprint: server Colyseus (Docker) cho bản Unity thử nghiệm. Gói Free ngủ sau ~15 phút không có kết nối,
+# lần vào đầu tiên mất ~1 phút để thức. Không DATABASE_URL thì chạy chế độ khách (không tài khoản, không lưu kho).
+services:
+  - type: web
+    name: ten-tides-server
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: feat/unity
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production

@@ -87,6 +87,12 @@ describe("Battleground: đồng đội, xe tăng, 50 máy", () => {
     (room as unknown as { beginBattle: () => void }).beginBattle();
     const me = room.state.players.get("human0")!;
     const mate = [...room.state.players.values()].find((p) => p.bot && p.team === "human0" && !p.vehicle)!;
+    // Đưa cả hai lên trời (y 260, như friendly.test) cách 6 m: chỗ sinh ngẫu nhiên đôi khi có tường/đồi chặn đạn làm test chập chờn.
+    me.y = 260;
+    mate.x = me.x - 6;
+    mate.z = me.z;
+    mate.y = me.y;
+    mate.prone = false;
     const hp = mate.hp;
     me.kit.primary1 = "m416";
     me.kit.mag1 = 30;
