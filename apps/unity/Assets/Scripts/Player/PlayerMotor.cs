@@ -394,6 +394,7 @@ namespace TenTides.Player
             bool wasGrounded = _state.Grounded;
             double prevVy = _state.Vy;
             EnsureWorld().SetPosition(_state.Pos);
+            _world.WaterLevel = (float)input.WaterLevel;
             StepResult res = MovementStep.Step(_state, input, _world);
             if (!wasGrounded && _state.Grounded && prevVy < -2.0)
             {

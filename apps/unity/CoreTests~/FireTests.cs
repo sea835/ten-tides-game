@@ -800,6 +800,23 @@ namespace TenTides.Core.Fire.Tests
         }
 
         [Test]
+        public void Scenario_GrenadePressDoesNotFireGunAfterServerSwitchesBack()
+        {
+            // Cầm lựu đạn, bấm rút chốt rồi thả: ném quả cuối, server đổi lại primary1 (cùng súng, không nhịp rút) → không được nổ đạn.
+            WeaponDef m416 = Weapon("m416");
+            var s = ReadyState("m416", 30);
+            var gun = Frame("m416", m416, 30);
+            var frag = Frame("", null, 0);
+            frag.Kind = SlotKind.Throwable;
+            frag.Slot = "frag";
+            s.Input.Pressed = true;
+            s.Input.PressedAt = 1000;
+            Assert.That(Step(s, frag, 1000, out _), Is.EqualTo(FireAction.NotGun));
+            Assert.That(s.Input.Pressed, Is.False, "cầm lựu đạn thì lệnh bấm bị bỏ");
+            Assert.That(Step(s, gun, 1100, out _), Is.EqualTo(FireAction.None));
+        }
+
+        [Test]
         public void Scenario_SwapDelay_EatsPressBeforeReady()
         {
             // Dòng 678: chưa rút xong súng thì lệnh bấm bị tiêu (như TS, không giữ lại).

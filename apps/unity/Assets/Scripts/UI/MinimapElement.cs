@@ -255,7 +255,7 @@ namespace TenTides.UI
             {
                 float px = halfW + (_model.PlayerX - cx) * scale;
                 float py = halfH + (_model.PlayerZ - cz) * scale;
-                DrawPlayerArrow(painter, px, py, -_model.PlayerYawRad, pal.Accent);
+                DrawPlayerArrow(painter, px, py, ArrowAngleRad(_model.PlayerYawRad), pal.Accent);
             }
         }
 
@@ -307,6 +307,12 @@ namespace TenTides.UI
             painter.lineWidth = lineWidth;
             painter.Stroke();
         }
+
+        /// <summary>
+        /// Góc xoay mũi tên (đỉnh vẽ hướng lên) cho hướng nhìn <paramref name="playerYawRad"/> = −yaw Unity. Bản đồ vẽ z web hướng xuống,
+        /// còn yaw 0 nhìn về +z web, nên phải quay thêm 180°.
+        /// </summary>
+        public static float ArrowAngleRad(float playerYawRad) => Mathf.PI - playerYawRad;
 
         private static void DrawPlayerArrow(Painter2D painter, float px, float py, float angleRad, Color fill)
         {
