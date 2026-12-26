@@ -240,8 +240,8 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(cam.farClipPlane, Is.EqualTo(expectedFar).Within(0.01f));
             Assert.That(cam.farClipPlane, Is.GreaterThanOrEqualTo(AtmosphereMath.FarForFog(s.FogFar) - 0.01f));
             Assert.That(RenderSettings.skybox, Is.Not.Null, "vòm trời được dựng");
-            Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.b).Within(Tol), "đỉnh trời ăn theo giờ");
-            Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.r).Within(Tol), "chân trời ăn theo sương");
+            Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.gamma.b).Within(Tol), "đỉnh trời ăn theo giờ");
+            Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.gamma.r).Within(Tol), "chân trời ăn theo sương");
             Assert.That(RenderSettings.skybox.GetFloat("_Cloud"), Is.EqualTo(s.Weather.Cloud).Within(Tol), "mây ăn theo thời tiết");
             Assert.That(c.SkyProbe, Is.Not.Null, "probe phản chiếu bầu trời được tạo");
             Assert.That(c.SkyProbe.cullingMask, Is.EqualTo(0), "probe chỉ chụp skybox");

@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 740294d29e7514d61b4c6cfac04db858, type: 3}
+  m_Name: SoldierClipLibrary
+  m_EditorClassIdentifier: TenTides.Character::TenTides.Character.SoldierClipLibrary
+  avatar: {fileID: 9000000, guid: 22c496b8429a146cab3a89200bace9b4, type: 3}
+  clips:
+  - name: soldier_rifle_idle
+    kind: 0
+    clip: {fileID: -623603649343465320, guid: 5005054b920f84cde8798ed123f12e87, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0}
+  - name: soldier_rifle_walk
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: 525840a26dc6345d7923b73627a01f67, type: 3}
+    loop: 1
+    velocity: {x: -0, y: 1.08}
+  - name: soldier_rifle_run
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: f74380c9d9e3f40f288956b88a4e5eb6, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 3.17}
+  - name: soldier_walk
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: d75afb207793642faaa480aa8b31fc8d, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0.78}
+  - name: soldier_walk_backwards
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: ca73bf682cd344ccd8d4ca20857aa198, type: 3}
+    loop: 1
+    velocity: {x: -0, y: -0.97}
+  - name: soldier_jog
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: cc2c9532fee6045488ff170d0fa58b1d, type: 3}
+    loop: 1
+    velocity: {x: 0.01, y: 4.7}
+  - name: soldier_sprint
+    kind: 2
+    clip: {fileID: -623603649343465320, guid: 8aebf220b1ad8439a9f5a8f00ad1fe48, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 6.94}
+  - name: soldier_strafe_right
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: 6d0fee903e4034c2086cf1339ef1f1ab, type: 3}
+    loop: 1
+    velocity: {x: 0.74, y: 0}
+  - name: soldier_strafe_left
+    kind: 1
+    clip: {fileID: -623603649343465320, guid: 4c40e248da2ef40ba85719ca3bcecf14, type: 3}
+    loop: 1
+    velocity: {x: -0.78, y: 0}
+  - name: soldier_crouch_idle
+    kind: 3
+    clip: {fileID: -623603649343465320, guid: 8468868fc6107478ca85223e6ed4ddf6, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0}
+  - name: soldier_crouch_walk
+    kind: 4
+    clip: {fileID: -623603649343465320, guid: aacfeb8f8db9d44cc95d91b684e7121b, type: 3}
+    loop: 1
+    velocity: {x: -0, y: 0.58}
+  - name: soldier_pistol_prone
+    kind: 5
+    clip: {fileID: -623603649343465320, guid: 580519f97a1654a53991c22e279599e8, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0}
+  - name: soldier_crawl
+    kind: 6
+    clip: {fileID: -623603649343465320, guid: 0ec982f8d67e145a48941635d4f5146f, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0.78}
+  - name: soldier_laytoidle
+    kind: 7
+    clip: {fileID: -623603649343465320, guid: 0eb527f28a94d4d4da65831ce95cc144, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_jump_start
+    kind: 8
+    clip: {fileID: -623603649343465320, guid: 175359be14e8641a0a97c4682ead1ac0, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_jump_air
+    kind: 9
+    clip: {fileID: -623603649343465320, guid: 0c3dab42f129742db983caf45ecf3dd6, type: 3}
+    loop: 1
+    velocity: {x: 0, y: 0}
+  - name: soldier_jump_land
+    kind: 10
+    clip: {fileID: -623603649343465320, guid: 17d41c912b632449cad4ca53da1acf5b, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_hit_chest
+    kind: 11
+    clip: {fileID: -623603649343465320, guid: 5d1d59d916eb5472da7d109f69bf0181, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_hit_head
+    kind: 11
+    clip: {fileID: -623603649343465320, guid: 27893d4353c384bb2a4193aa911d2549, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_death_a
+    kind: 12
+    clip: {fileID: -623603649343465320, guid: 3d707e8fdb47549d49a3f77cc2d3f027, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_death_b
+    kind: 12
+    clip: {fileID: -623603649343465320, guid: 2ac9f779c79a44ce99b4d777140a979f, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_death_c
+    kind: 12
+    clip: {fileID: -623603649343465320, guid: a2bbf0549720849cc9d23fc7a915f117, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_death_d
+    kind: 12
+    clip: {fileID: -623603649343465320, guid: 9a9b560454c6f407ba5d78e331b5ec41, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_rifle_fire
+    kind: 13
+    clip: {fileID: -623603649343465320, guid: f95526b3c88ff4ff2bcb6583ad2a4d4a, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_rifle_reload
+    kind: 14
+    clip: {fileID: -623603649343465320, guid: 89b123dfa87074f87a6f12f81632ccc6, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}
+  - name: soldier_grenade_throw
+    kind: 15
+    clip: {fileID: -623603649343465320, guid: fa4e6c725d15c4f8d81b7a440298df39, type: 3}
+    loop: 0
+    velocity: {x: 0, y: 0}

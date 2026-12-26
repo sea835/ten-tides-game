@@ -261,7 +261,7 @@ namespace TenTides.Character
         {
             "helmet", "helmet_band", "goggles", "chinstrap", "earcups", "rails", "plate_front", "plate_back", "cummerbund",
             "shoulder_straps", "admin_pouch", "radio", "antenna", "pack", "team_panel", "sling", "belt", "buckle", "belt_pouches",
-            "armbands", "kneepads", "boot_shafts", "boot_soles",
+            "armbands", "kneepads", "boot_shafts",
         };
 
         public static void Build(GearMeshBuilder g, SoldierRole role, List<string> items)
@@ -375,14 +375,16 @@ namespace TenTides.Character
                 items?.Add("big_pack");
                 g.Use(Torso, GearTile.Strap).Box(packC + new Vector3(0f, -0.185f, -0.005f), new Vector3(0.090f, 0.030f, 0.030f), 0.9f, 10, 4);
             }
-            g.Use(Torso, GearTile.Team).Box(new Vector3(packC.x, packC.y + 0.06f, packC.z - packHz - 0.002f), new Vector3(0.052f, 0.036f, 0.004f), 0.25f, 8, 3);
+            // Miếng vá phe: tấm phẳng nổi 3 mm trên mặt balo.
+            float patchZ = packC.z - packHz - 0.003f;
+            g.Use(Torso, GearTile.Team).Grid(1, 1, (u, v) => new Vector3(packC.x + 0.060f * (u - 0.5f), packC.y + 0.06f + 0.038f * (v - 0.5f), patchZ),
+                (u, v) => new Vector3(packC.x, packC.y, packC.z));
 
-            // Dây đeo súng hai điểm: qua vai trái, chéo sau lưng (trên balo) xuống hông phải.
-            float bz = packC.z - packHz - 0.008f;
+            // Dây đeo súng hai điểm: qua vai trái, chéo lưng áp tấm sau (luồn dưới balo) rồi giắt vào thắt lưng phải.
             g.Use(Torso, GearTile.Strap).Strap(new[]
             {
-                new Vector3(-0.150f, 1.400f, 0.235f), new Vector3(-0.148f, 1.500f, 0.040f), new Vector3(-0.150f, 1.455f, -0.150f),
-                new Vector3(-0.090f, 1.360f, bz), new Vector3(0.120f, 1.090f, bz), new Vector3(0.175f, 1.040f, -0.175f),
+                new Vector3(-0.150f, 1.400f, 0.235f), new Vector3(-0.148f, 1.500f, 0.040f), new Vector3(-0.140f, 1.420f, -0.166f),
+                new Vector3(-0.050f, 1.300f, -0.187f), new Vector3(0.110f, 1.100f, -0.187f), new Vector3(0.140f, 0.985f, -0.125f),
             }, ChestHub, 0.030f, 0.006f);
         }
 
@@ -406,6 +408,39 @@ namespace TenTides.Character
             }
         }
 
+        // Tiết diện ống quần phải (đo từ soldier.glb): y, tâm x, bán trục x, tâm z, bán trục z. Bên trái lấy đối xứng.
+        private static readonly float[,] LegSection =
+        {
+            { 0.08f, 0.108f, 0.052f, -0.004f, 0.069f }, { 0.12f, 0.108f, 0.056f, -0.002f, 0.076f }, { 0.18f, 0.111f, 0.061f, -0.008f, 0.077f },
+            { 0.24f, 0.113f, 0.062f, -0.014f, 0.074f }, { 0.36f, 0.116f, 0.066f, -0.025f, 0.074f }, { 0.42f, 0.117f, 0.063f, -0.022f, 0.075f },
+            { 0.48f, 0.109f, 0.064f, -0.012f, 0.074f }, { 0.54f, 0.101f, 0.070f, -0.001f, 0.075f },
+        };
+
+        private static float LegAt(float y, int column)
+        {
+            int last = LegSection.GetLength(0) - 1, k = 0;
+            while (k < last - 1 && y > LegSection[k + 1, 0]) k++;
+            return Mathf.Lerp(LegSection[k, column], LegSection[k + 1, column], (y - LegSection[k, 0]) / (LegSection[k + 1, 0] - LegSection[k, 0]));
+        }
+
+        private static Vector3 LegCenter(float side, float y) => new Vector3(side * LegAt(y, 1), y, LegAt(y, 3));
+
+        /// <summary>Điểm trên ống quần ở cao độ y, góc phi (0 = trước), cách mặt vải off mét.</summary>
+        private static Vector3 LegPoint(float side, float y, float phi, float off) =>
+            LegCenter(side, y) + new Vector3((LegAt(y, 2) + off) * Mathf.Sin(phi), 0f, (LegAt(y, 4) + off) * Mathf.Cos(phi));
+
+        private static void LegLoft(GearMeshBuilder g, float side, int seg, params (float y, float off)[] p)
+        {
+            int n = p.Length - 1;
+            (float y, float off) At(float v)
+            {
+                float fi = v * n;
+                int k = Mathf.Min(n - 1, (int)fi);
+                return (Mathf.Lerp(p[k].y, p[k + 1].y, fi - k), Mathf.Lerp(p[k].off, p[k + 1].off, fi - k));
+            }
+            g.Grid(seg, n, (u, v) => LegPoint(side, At(v).y, 2f * Mathf.PI * u, At(v).off), (u, v) => LegCenter(side, At(v).y));
+        }
+
         private static void BuildLimbs(GearMeshBuilder g)
         {
             for (int s = -1; s <= 1; s += 2)
@@ -413,25 +448,30 @@ namespace TenTides.Character
                 // s = -1: trái (x âm trong Unity), s = +1: phải.
                 int upper = s < 0 ? UpperL : UpperR;
                 int shin = s < 0 ? ShinL : ShinR;
-                int foot = s < 0 ? FootL : FootR;
                 // Băng tay màu phe ở cánh tay trên.
                 g.Use(upper, GearTile.Team).Ring(new Vector3(0.185f * s, 0f, 0.012f), 0.070f, 0.086f, new[]
                 {
                     new Vector2(-0.002f, 1.268f), new Vector2(0.006f, 1.270f), new Vector2(0.006f, 1.318f), new Vector2(-0.002f, 1.320f),
                 }, 14);
-                // Đệm gối (vỏ cứng) + dây quanh khoeo.
-                g.Use(shin, GearTile.Knee).Box(new Vector3(0.107f * s, 0.465f, 0.082f), new Vector3(0.047f, 0.066f, 0.024f), 0.45f, 10, 6);
-                g.Use(shin, GearTile.Strap).Ring(new Vector3(0.115f * s, 0f, -0.012f), 0.060f, 0.078f, new[]
+                // Đệm gối: vỏ cứng cong theo ống chân (mép sát vải, giữa gồ 1,3 cm), dưới khớp gối nên đi theo xương chân khi gập.
+                g.Use(shin, GearTile.Knee).Grid(10, 6, (u, v) =>
                 {
-                    new Vector2(0f, 0.418f), new Vector2(0.006f, 0.420f), new Vector2(0.006f, 0.438f), new Vector2(0f, 0.440f),
-                }, 12);
-                // Cổ bốt cao ôm ống quần (ống chân bán trục 0,057/0,069).
-                g.Use(shin, GearTile.Boot).Ring(new Vector3(0.118f * s, 0f, -0.010f), 0.060f, 0.072f, new[]
+                    float edge = Mathf.Min(1f, 4f * Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v)));
+                    return LegPoint(s, Mathf.Lerp(0.418f, 0.508f, v), Mathf.Lerp(-1.05f, 1.05f, u), -0.002f + 0.015f * edge);
+                }, (u, v) => LegCenter(s, Mathf.Lerp(0.418f, 0.508f, v)));
+                g.Use(shin, GearTile.Strap);
+                LegLoft(g, s, 14, (0.432f, -0.001f), (0.435f, 0.004f), (0.455f, 0.004f), (0.458f, -0.001f));
+                // Cổ bốt ôm sát ống quần, ống quần bo chùm lên miệng bốt, ba nút dây ở mặt trước.
+                g.Use(shin, GearTile.Boot);
+                LegLoft(g, s, 14, (0.078f, -0.002f), (0.088f, 0.004f), (0.120f, 0.003f), (0.160f, 0.003f), (0.195f, 0.005f), (0.197f, -0.002f));
+                g.Use(shin, GearTile.Camo);
+                LegLoft(g, s, 14, (0.186f, -0.001f), (0.200f, 0.011f), (0.222f, 0.010f), (0.248f, -0.003f));
+                g.Use(shin, GearTile.Strap);
+                for (int k = 0; k < 3; k++)
                 {
-                    new Vector2(0.004f, 0.095f), new Vector2(0.010f, 0.110f), new Vector2(0.009f, 0.200f), new Vector2(0.008f, 0.245f), new Vector2(-0.002f, 0.250f),
-                }, 14);
-                // Đế cao su nâu sẫm ôm sát giày (rộng hơn ~0,5 cm mỗi bên, gót -0,055 → mũi +0,165, không thò ra ngoài; đáy 2 mm trên mặt đất).
-                g.Use(foot, GearTile.Boot).Box(new Vector3(0.112f * s, 0.010f, 0.055f), new Vector3(0.050f, 0.008f, 0.110f), 0.3f, 12, 4);
+                    float y = 0.108f + 0.030f * k;
+                    g.Box(LegPoint(s, y, 0f, 0.004f), new Vector3(0.024f, 0.004f, 0.004f), 0.5f, 6, 2);
+                }
             }
         }
     }

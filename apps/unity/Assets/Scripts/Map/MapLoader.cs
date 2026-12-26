@@ -301,6 +301,8 @@ namespace TenTides.Map
                 var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
                 loaded.PlankBoxCount = PlankDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     woodMats.Get("wood", null), tint => woodMats.Get("wood", tint));
+                // Xác máy bay thay khối trơn (chỉ phần vẽ).
+                AircraftDress.Place(root.transform, placements.boxes, propPlaced, loaded, woodMats.Get("metal", null));
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
                 loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
@@ -773,6 +775,7 @@ namespace TenTides.Map
                 case "hull":
                 case "rust":
                 case "fence": return 7;
+                case "sandbag": return 8;
                 default: return 0;
             }
         }
@@ -1053,6 +1056,8 @@ namespace TenTides.Map
                 { "container",    new WeatheringProfile(0.55f, 0.80f, 0.60f, 0.20f, 0.70f, 0.70f, 0.00f, 0.0f) },
                 { "hull",         new WeatheringProfile(0.40f, 0.80f, 0.55f, 0.20f, 0.60f, 0.50f, 0.00f, 0.0f) },
                 { "fence",        new WeatheringProfile(0.50f, 0.60f, 0.30f, 0.20f, 0.60f, 0.40f, 0.00f, 0.0f) },
+                // Bao cát: chỉ bám đất hàng dưới và loang mảng; không vệt nước, rêu, sờn cạnh hộp, vũng.
+                { "sandbag",      new WeatheringProfile(0.95f, 0.60f, 0.00f, 0.00f, 0.55f, 0.00f, 0.00f, 0.0f) },
             };
 
         internal static bool TryGetWeatheringProfile(string matKey, out WeatheringProfile profile)

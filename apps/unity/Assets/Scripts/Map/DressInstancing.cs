@@ -357,6 +357,8 @@ namespace TenTides.Map
 
         public DressBatch Batch => batch;
         public int Slot => slot;
+        // Tường dài chia đoạn: một khối giữ nhiều slot liên tiếp.
+        [SerializeField] private int count = 1;
 
         internal void Initialize(DressBatch ownerBatch, int ownerSlot)
         {
@@ -364,10 +366,13 @@ namespace TenTides.Map
             slot = ownerSlot;
         }
 
+        internal void AddSlot() => count++;
+
         // Gọi trực tiếp từ LoadedMap.SetPropVisible vì OnDisable không chạy trong EditMode.
         internal void SetVisible(bool v)
         {
-            if (batch != null) batch.SetHidden(slot, !v);
+            if (batch == null) return;
+            for (int i = 0; i < count; i++) batch.SetHidden(slot + i, !v);
         }
     }
 
@@ -382,6 +387,7 @@ namespace TenTides.Map
             public Quaternion BoxLocalRot;
             public Quaternion Lod0ExtraRot;
             public Vector3 BoxSize;
+            public Vector3 SlotPos;
         }
 
         private readonly Transform _root;
@@ -402,7 +408,8 @@ namespace TenTides.Map
             _proxyPrefix = proxyPrefix;
         }
 
-        public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial, Mesh midMesh = null)
+        public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial, Mesh midMesh = null,
+            Vector3 segmentOffset = default, Vector3? segmentSize = null)
         {
             (int cx, int cz) = MapLoader.ChunkCoords(-b.x, b.z, _half);
             Material instancedMat = GetInstancedMaterial(sourceMaterial);
@@ -423,7 +430,8 @@ namespace TenTides.Map
                 BoxLocalPos = new Vector3(-b.x, b.y, b.z),
                 BoxLocalRot = MapLoader.BoxRotation(b),
                 Lod0ExtraRot = lod0ExtraRot,
-                BoxSize = new Vector3(b.w, b.h, b.d),
+                BoxSize = segmentSize ?? new Vector3(b.w, b.h, b.d),
+                SlotPos = new Vector3(-b.x, b.y, b.z) + MapLoader.BoxRotation(b) * segmentOffset,
             });
         }
 
@@ -446,12 +454,13 @@ namespace TenTides.Map
 
                 var slotEntries = new List<DressBatch.SlotEntry>(pending.Count);
                 DressBatch batch = batchGo.AddComponent<DressBatch>();
+                DressProxy proxy = null;
 
                 for (int s = 0; s < pending.Count; s++)
                 {
                     PendingEntry p = pending[s];
-                    Matrix4x4 boxWorld = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot, Vector3.one);
-                    Matrix4x4 lod0World = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot * p.Lod0ExtraRot, Vector3.one);
+                    Matrix4x4 boxWorld = rootWorld * Matrix4x4.TRS(p.SlotPos, p.BoxLocalRot, Vector3.one);
+                    Matrix4x4 lod0World = rootWorld * Matrix4x4.TRS(p.SlotPos, p.BoxLocalRot * p.Lod0ExtraRot, Vector3.one);
 
                     slotEntries.Add(new DressBatch.SlotEntry
                     {
@@ -459,10 +468,16 @@ namespace TenTides.Map
                         MidMesh = p.MidMesh,
                         Lod0WorldMatrix = lod0World,
                         BoxWorldMatrix = boxWorld,
-                        ChunkLocalPos = p.BoxLocalPos - chunkOrigin,
+                        ChunkLocalPos = p.SlotPos - chunkOrigin,
                         LocalRot = p.BoxLocalRot,
                         BoxSize = p.BoxSize,
                     });
+
+                    if (s > 0 && pending[s - 1].BoxIndex == p.BoxIndex)
+                    {
+                        proxy.AddSlot();
+                        continue;
+                    }
 
                     var proxyGo = new GameObject($"{_proxyPrefix}_{p.BoxIndex}");
                     proxyGo.layer = rootLayer;
@@ -470,7 +485,7 @@ namespace TenTides.Map
                     proxyGo.transform.localPosition = p.BoxLocalPos;
                     proxyGo.transform.localRotation = p.BoxLocalRot;
 
-                    DressProxy proxy = proxyGo.AddComponent<DressProxy>();
+                    proxy = proxyGo.AddComponent<DressProxy>();
                     proxy.Initialize(batch, s);
                     _loaded?.SetPropGroup(p.BoxIndex, proxyGo);
                 }

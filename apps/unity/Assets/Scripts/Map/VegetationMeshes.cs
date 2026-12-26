@@ -37,25 +37,6 @@ namespace TenTides.Map
             4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
         };
 
-        /// <summary>Thân cây rừng: ống loe gốc (web broadTrunk, bỏ cành). Đáy chìm dưới đất.</summary>
-        public static Mesh BroadTrunk()
-        {
-            var mb = new Builder();
-            const int seg = 12;
-            const int rings = 5;
-            int prev = -1;
-            for (int k = 0; k <= rings; k++)
-            {
-                float t = k / (float)rings;
-                float y = -0.15f + 1.15f * t;
-                float r = Mathf.Lerp(0.4f, 0.2f, t) * (1f + Mathf.Max(0f, 0.25f - y) * 2.2f);
-                int cur = Ring(mb, new Vector3(0f, y, 0f), r, seg, 1f, 0f, 1f);
-                if (prev >= 0) Bridge(mb, prev, cur, seg);
-                prev = cur;
-            }
-            return mb.Build("VegBroadTrunk");
-        }
-
         /// <summary>
         /// Tán cây rừng: chùm lá thẻ alpha trên vỏ năm khối cầu, dày hơn ở rìa và nghiêng ra ngoài để phá viền tròn.
         /// Pháp tuyến hướng ra từ tâm tán + hơi ngửa lên trời để cả tán lên khối tròn đều; vertex rgb chứa AO theo độ sâu.
@@ -158,57 +139,74 @@ namespace TenTides.Map
             }
         }
 
-        /// <summary>Thân dừa: ống thon, cong theo 0.9·t² (web buildTrunk). Đáy y = 0, ngọn y = 1.</summary>
-        public static Mesh PalmTrunk()
+        /// <summary>Thân dừa: ống thon, cong theo 0.9·t² (web buildTrunk), đốt lồi/sẫm xen kẽ. Đáy y = 0, ngọn y = 1.</summary>
+        public static Mesh PalmTrunk(bool far = false)
         {
             var mb = new Builder();
-            const int seg = 10;
-            const int rings = 6;
+            int seg = far ? 6 : 8;
+            int rings = far ? 5 : 16;
             int prev = -1;
             for (int k = 0; k <= rings; k++)
             {
                 float t = k / (float)rings;
-                int cur = Ring(mb, new Vector3(0.9f * t * t, t, 0f), Mathf.Lerp(0.3f, 0.17f, t), seg, 1f, 0f, 1f);
+                bool node = !far && k % 2 == 1;
+                float r = Mathf.Lerp(0.3f, 0.17f, t) * (far ? 1f : node ? 1.09f : 0.93f);
+                int cur = Ring(mb, new Vector3(0.9f * t * t, t, 0f), r, seg, node ? 0.72f : 1f, 0f, 1f);
                 if (prev >= 0) Bridge(mb, prev, cur, seg);
                 prev = cur;
             }
-            return mb.Build("VegPalmTrunk");
+            return mb.Build(far ? "VegPalmTrunkLod" : "VegPalmTrunk");
         }
 
-        /// <summary>Tán dừa: chín tàu lá rủ, mỗi tàu một dải lưới (web buildCrown, bỏ chùm dừa).</summary>
-        public static Mesh PalmCrown()
+        public const int PalmFronds = 15;
+
+        /// <summary>Tán dừa: tàu lá non dựng, già rủ; mỗi tàu gập chữ V theo sống lá (lá chét nằm trong alpha của palm_frond).</summary>
+        public static Mesh PalmCrown(bool far = false)
         {
             var mb = new Builder();
-            const int count = 9;
-            const int segs = 8;
+            int count = far ? 9 : PalmFronds;
+            int segs = far ? 4 : 7;
+            int across = far ? 2 : 3;
             for (int f = 0; f < count; f++)
             {
-                float angle = f / (float)count * TwoPi + (f % 2) * 0.2f;
-                float length = 3.1f + (f % 3) * 0.35f;
-                float young = f % 3 == 0 ? 0.5f : 0f;
+                float angle = f * 2.39996f;
+                float age = f / (count - 1f);
+                float length = 2.7f + (f * 7 % 5) * 0.22f;
+                // Ba tàu già nhất ngả vàng nâu và rủ hẳn xuống.
+                bool dead = age > 0.82f;
+                float rise = dead ? -0.15f : Mathf.Lerp(1.2f, 0.1f, age);
+                float fall = dead ? 0.8f : Mathf.Lerp(0.55f, 0.9f, age);
+                Vector3 tone = dead ? new Vector3(1f, 0.64f, 0.42f) : Vector3.one;
+                var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var right = new Vector3(-dir.z, 0f, dir.x);
                 int first = mb.Count;
                 for (int s = 0; s <= segs; s++)
                 {
                     float u = s / (float)segs;
-                    float along = u * length;
-                    float droop = -(0.9f - young) * u * u * length * 0.45f + (0.35f + young) * u;
-                    for (int side = -1; side <= 1; side += 2)
+                    Vector3 rib = dir * (u * length * (1f - 0.12f * age * u)) + Vector3.up * ((rise * u - fall * u * u) * length);
+                    float half = (far ? 0.95f : 0.8f) * Mathf.Min(1f, 0.35f + u * 2.2f);
+                    for (int i = 0; i < across; i++)
                     {
-                        float width = 0.85f * side * Mathf.Min(1f, 0.3f + u * 2f);
-                        var p = new Vector3(
-                            Mathf.Cos(angle) * along - Mathf.Sin(angle) * width,
-                            droop - Mathf.Abs(width) * 0.3f,
-                            Mathf.Sin(angle) * along + Mathf.Cos(angle) * width);
-                        mb.Add(p, new Vector3(Mathf.Cos(angle) * 0.3f, 0.9f, Mathf.Sin(angle) * 0.3f).normalized, Shade(1f, 0.3f + 0.6f * u), new Vector2(u, side > 0 ? 1f : 0f));
+                        float side = i / (across - 1f) * 2f - 1f;
+                        Vector3 p = rib + right * (side * half) + Vector3.down * (Mathf.Abs(side) * half * 0.35f);
+                        Vector3 n = (Vector3.up * 0.9f + dir * 0.3f + right * (side * 0.35f)).normalized;
+                        // Gốc tàu (tâm tán) tối, sống lá sáng hơn mép.
+                        float light = Mathf.Lerp(0.4f, 1f, Mathf.Min(1f, u * 2f)) * (far ? 0.85f : side == 0f ? 1f : 0.7f);
+                        Color32 col = Shade(light, 0.3f + 0.6f * u);
+                        col = new Color32((byte)(col.r * tone.x), (byte)(col.g * tone.y), (byte)(col.b * tone.z), col.a);
+                        mb.Add(p, n, col, new Vector2(u, (side + 1f) * 0.5f));
                     }
                 }
                 for (int s = 0; s < segs; s++)
                 {
-                    int a = first + s * 2;
-                    mb.Quad(a, a + 2, a + 3, a + 1);
+                    for (int i = 0; i < across - 1; i++)
+                    {
+                        int a = first + s * across + i;
+                        mb.Quad(a, a + across, a + across + 1, a + 1);
+                    }
                 }
             }
-            return mb.Build("VegPalmCrown");
+            return mb.Build(far ? "VegPalmCrownLod" : "VegPalmCrown");
         }
 
         /// <summary>Khóm cỏ cao: sáu thẻ lá chéo, ba hàng mỗi thẻ, UV trỏ vào atlas 4 khóm (tall_grass_atlas.png).</summary>

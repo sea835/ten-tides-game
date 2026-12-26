@@ -1,0 +1,238 @@
+{
+ "clips": [
+  {
+   "file": "soldier_rifle_idle",
+   "source": "rifle-idle.glb",
+   "kind": "Idle",
+   "loop": true,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.933
+  },
+  {
+   "file": "soldier_rifle_walk",
+   "source": "rifle-walk.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": -0.0,
+   "vz": 1.08,
+   "length": 1.333
+  },
+  {
+   "file": "soldier_rifle_run",
+   "source": "rifle-run.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": 0.0,
+   "vz": 3.17,
+   "length": 0.833
+  },
+  {
+   "file": "soldier_walk",
+   "source": "walk.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": 0.0,
+   "vz": 0.78,
+   "length": 1.667
+  },
+  {
+   "file": "soldier_walk_backwards",
+   "source": "walk-backwards.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": -0.0,
+   "vz": -0.97,
+   "length": 0.967
+  },
+  {
+   "file": "soldier_jog",
+   "source": "jog.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": 0.01,
+   "vz": 4.7,
+   "length": 1.167
+  },
+  {
+   "file": "soldier_sprint",
+   "source": "sprint.glb",
+   "kind": "Sprint",
+   "loop": true,
+   "vx": 0.0,
+   "vz": 6.94,
+   "length": 0.8
+  },
+  {
+   "file": "soldier_strafe_right",
+   "source": "strafe-left.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": 0.74,
+   "vz": 0,
+   "length": 0.967
+  },
+  {
+   "file": "soldier_strafe_left",
+   "source": "strafe-right.glb",
+   "kind": "Move",
+   "loop": true,
+   "vx": -0.78,
+   "vz": 0,
+   "length": 0.967
+  },
+  {
+   "file": "soldier_crouch_idle",
+   "source": "crouch-idle.glb",
+   "kind": "CrouchIdle",
+   "loop": true,
+   "vx": 0,
+   "vz": 0,
+   "length": 3.633
+  },
+  {
+   "file": "soldier_crouch_walk",
+   "source": "crouch-walk.glb",
+   "kind": "CrouchMove",
+   "loop": true,
+   "vx": -0.0,
+   "vz": 0.58,
+   "length": 2.5
+  },
+  {
+   "file": "soldier_pistol_prone",
+   "source": "pistol-prone.glb",
+   "kind": "ProneIdle",
+   "loop": true,
+   "vx": 0,
+   "vz": 0,
+   "length": 2.467
+  },
+  {
+   "file": "soldier_crawl",
+   "source": "crawl.glb",
+   "kind": "ProneMove",
+   "loop": true,
+   "vx": 0,
+   "vz": 0.78,
+   "length": 1.7
+  },
+  {
+   "file": "soldier_laytoidle",
+   "source": "laytoidle.glb",
+   "kind": "GetUp",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.533
+  },
+  {
+   "file": "soldier_jump_start",
+   "source": "jump-start.glb",
+   "kind": "JumpStart",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.667
+  },
+  {
+   "file": "soldier_jump_air",
+   "source": "jump-air.glb",
+   "kind": "Fall",
+   "loop": true,
+   "vx": 0,
+   "vz": 0,
+   "length": 3.067
+  },
+  {
+   "file": "soldier_jump_land",
+   "source": "jump-land.glb",
+   "kind": "Land",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.6
+  },
+  {
+   "file": "soldier_hit_chest",
+   "source": "hit-chest.glb",
+   "kind": "Hit",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 0.367
+  },
+  {
+   "file": "soldier_hit_head",
+   "source": "hit-head.glb",
+   "kind": "Hit",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 0.5
+  },
+  {
+   "file": "soldier_death_a",
+   "source": "death-a.glb",
+   "kind": "Death",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 4.6
+  },
+  {
+   "file": "soldier_death_b",
+   "source": "death-b.glb",
+   "kind": "Death",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 2.0
+  },
+  {
+   "file": "soldier_death_c",
+   "source": "death-c.glb",
+   "kind": "Death",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 2.5
+  },
+  {
+   "file": "soldier_death_d",
+   "source": "death-d.glb",
+   "kind": "Death",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 2.167
+  },
+  {
+   "file": "soldier_rifle_fire",
+   "source": "rifle-fire.glb",
+   "kind": "Fire",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.2
+  },
+  {
+   "file": "soldier_rifle_reload",
+   "source": "rifle-reload.glb",
+   "kind": "Reload",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 2.7
+  },
+  {
+   "file": "soldier_grenade_throw",
+   "source": "grenade-throw.glb",
+   "kind": "Throw",
+   "loop": false,
+   "vx": 0,
+   "vz": 0,
+   "length": 1.933
+  }
+ ]
+}

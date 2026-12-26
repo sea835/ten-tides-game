@@ -35,7 +35,7 @@ namespace TenTides.Character
         private const float CROUCH_DROP = 0.45f;
         private const float PRONE_TILT = 1.42f;
         private const float PRONE_BACK = 0.93f;
-        private const float PRONE_LIFT = 0.12f;
+        private const float PRONE_LIFT = 0.04f; // web: 0.12, lính lơ lửng ~10 cm
         private const float SLIDE_DROP = 0.54f;
         private const float SLIDE_BACK = 0.5f;
         private const float BANK_PER_TURN = 0.09f;
@@ -454,6 +454,7 @@ namespace TenTides.Character
                 }
 
                 PoseRagdoll(_rag);
+                PoseHands(HandPose.Relaxed, HandPose.Relaxed);
                 HideActiveGun();
                 return;
             }
@@ -900,14 +901,14 @@ namespace TenTides.Character
             float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f + 0.55f * _vaultW + (float)_sec.ChestPitch;
             float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle + (float)_sec.ShoulderTwist * gaitW;
             float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f + (float)_limp.Roll(_limpW);
-            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y + (float)_sec.PouchY * (1f - 0.8f * aimW), (float)_sec.PouchZ * (1f - 0.8f * aimW));
+            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y + (float)_sec.PouchY * (1f - 0.8f * aimW), (float)_sec.PouchZ * (1f - 0.8f * aimW)) - _rig.TorsoParentOffset;
             Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
             _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
 
             float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f - (float)_hitH.X * 0.5f + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle;
             float headRy = -torsoRy * 0.8f + (float)Gait.IdleNoise(tb + 3.7, 5.3) * 0.1f * idle + (float)_sec.HeadYaw;
             float headRz = (withGun && !pistol ? 0.14f * aimW : 0f) - _lean * (float)Locomotion.LEAN_HEAD - _bank * 0.5f + (float)_hitHZ.X * 0.5f;
-            _rig.Head.localPosition = new Vector3(0f, NECK_Y - (pistol ? 0f : 0.045f) * aimW, 0.012f + (pistol ? 0.01f : 0.045f) * aimW);
+            _rig.Head.localPosition = new Vector3(0f, NECK_Y - (pistol ? 0f : 0.045f) * aimW, 0.012f + (pistol ? 0.01f : 0.045f) * aimW) - _rig.HeadParentOffset;
             _rig.Head.localRotation = WebEulerXYZ(headRx, headRy, headRz);
 
             // 12. Vũ khí & IK hai tay cầm súng.
@@ -1031,12 +1032,17 @@ namespace TenTides.Character
                 {
                     poleL.x += sinP * 0.3f * runW; // khuỷu lắc theo nhịp chạy, bàn tay vẫn bám súng
                 }
+                // Nằm thì +z của thân là hướng xuống đất: chống khuỷu xuống thay vì dang ngang.
+                poleR = Vector3.Lerp(poleR, new Vector3(-0.3f, -0.3f, 1f), prone);
+                poleL = Vector3.Lerp(poleL, new Vector3(0.3f, -0.3f, 1f), prone);
+                if (!acting && !pistol && _activeGunGo != null) FitGunToSupport(shL);
 
+                _rig.HandR.localRotation = WebEulerXYZ(0.2f, 0f, -0.35f);
                 if (!acting)
                 {
-                    SolveArm(_rig.UpperR, _rig.ForeR, shR, grip, poleR);
+                    if (_activeGunGo != null) SolveTriggerArm(shR, poleR);
+                    else SolveArm(_rig.UpperR, _rig.ForeR, shR, grip, poleR);
                 }
-                _rig.HandR.localRotation = WebEulerXYZ(0.2f, 0f, -0.35f);
                 if (!pistol && _activeGunGo != null)
                 {
                     SolveSupportArm(shL, poleL, reload);
@@ -1072,6 +1078,7 @@ namespace TenTides.Character
             // 13. Vượt vật cản: hai tay chống lên mép (B-MOV-5).
             UpdateVault(dt, airborne || _motion.Climbing || _motion.Swimming || proning || sliding || diving, withGun, torsoQ_w);
             SecondaryPost(withGun, acting);
+            PoseHandsFor(withGun, acting, pistol);
             if (!_motion.Self)
             {
                 (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch
@@ -1340,8 +1347,8 @@ namespace TenTides.Character
             knee += 1.8f * landSq * (1f - crouch);
 
             float draw = Mathf.Max(0f, (float)Math.Sin(ph)) * crawl;
-            thigh = Mathf.Lerp(thigh, Mathf.Lerp(0.05f - draw * 0.15f, 0.22f, _dive), prone);
-            knee = Mathf.Lerp(knee, Mathf.Lerp(0.12f + draw * 1.25f, 0.2f, _dive), prone);
+            thigh = Mathf.Lerp(thigh, Mathf.Lerp(-0.01f - draw * 0.15f, 0.22f, _dive), prone);
+            knee = Mathf.Lerp(knee, Mathf.Lerp(0.04f + draw * 1.25f, 0.2f, _dive), prone);
 
             thigh -= 0.7f * mid;
             knee += 1.3f * mid;
@@ -1556,7 +1563,7 @@ namespace TenTides.Character
 
             _rig.Hips.localRotation = Quaternion.identity;
             _rig.Torso.localRotation = Quaternion.identity;
-            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y, 0f);
+            _rig.Torso.localPosition = new Vector3(0f, WAIST_Y, 0f) - _rig.TorsoParentOffset;
 
             Vector3 headLocal = RagLocal(p, Ragdoll.HEAD, pelvisBase, left, up, fwd) - RagLocal(p, Ragdoll.NECK, pelvisBase, left, up, fwd);
             _rig.Head.localRotation = WebEulerXYZ(Mathf.Atan2(headLocal.z, headLocal.y), 0f, Mathf.Atan2(-headLocal.x, headLocal.y));

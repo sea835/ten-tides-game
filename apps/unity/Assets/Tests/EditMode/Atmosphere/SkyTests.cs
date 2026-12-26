@@ -252,6 +252,64 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(RenderSettings.skybox.GetFloat("_SunGlow"), Is.EqualTo(0f).Within(1e-4f));
         }
 
+        [Test]
+        public void PaintSky_ClearNoonIsBlueWithBrighterHorizon_OtherWeatherKeepsWebColors()
+        {
+            AtmosphereSnapshot noon = At(0.42);
+            AtmosphereSnapshot p = SkyPaintMath.PaintSky(in noon);
+            Assert.That(p.Top.b, Is.GreaterThan(p.Top.r * 3f), "đỉnh xanh");
+            Assert.That(p.Horizon.grayscale, Is.GreaterThan(p.Top.grayscale * 1.5f), "chân trời sáng hơn đỉnh");
+            Assert.That(p.FogColor, Is.EqualTo(p.Horizon), "sương ăn màu chân trời");
+            Assert.That(SkyPaintMath.SkyInput(p.Top, noon.Day).linear.b, Is.EqualTo(p.Top.b).Within(2e-3f), "shader nhận đúng màu");
+            foreach (AtmosphereSnapshot s in new[] { At(0.9), At(0.42, "fog"), At(0.42, "storm") })
+            {
+                AtmosphereSnapshot q = SkyPaintMath.PaintSky(in s);
+                Assert.That(q.Top, Is.EqualTo(s.Top));
+                Assert.That(q.Horizon, Is.EqualTo(s.Horizon));
+            }
+            Assert.That(AtmosphereController.GradeExposureBias(1f, 0.8f), Is.LessThan(AtmosphereController.GradeExposureBias(1f) - 0.5f), "đêm mưa tối hơn đêm quang");
+            Assert.That(AtmosphereController.GradeExposureBias(0f, 1f), Is.EqualTo(AtmosphereController.GradeExposureBias(0f)), "ngày không đổi");
+        }
+
+        [Test]
+        public void CloudsAndSky_FollowTimeAndWeather()
+        {
+            AtmosphereSnapshot noon = At(0.42), storm = At(0.42, "storm"), dusk = At(0.79), night = At(0.9);
+            SkyPaintMath.CloudColors(in noon, 0f, out Color dayLit, out _);
+            SkyPaintMath.CloudColors(in storm, 0f, out Color stormLit, out _);
+            SkyPaintMath.CloudColors(in night, 0f, out Color nightLit, out _);
+            SkyPaintMath.CloudColors(in dusk, SkyPaintMath.Compute(in dusk).Golden, out Color duskLit, out Color duskShade);
+            Assert.That(stormLit.grayscale, Is.LessThan(0.25f * dayLit.grayscale), "mây bão xám đậm");
+            Assert.That(nightLit.grayscale, Is.LessThan(0.05f), "mây đêm tối");
+            Assert.That(duskLit.r, Is.GreaterThan(duskLit.b * 2f), "phía nắng cam");
+            Assert.That(duskShade.b, Is.GreaterThan(duskShade.g), "đáy xám tím");
+            Assert.That(SkyPaintMath.SkyAndFog(in storm).FogColor.grayscale, Is.LessThan(0.7f * storm.FogColor.grayscale), "bão ngày tối nặng");
+            Assert.That(SkyPaintMath.SkyAndFog(in noon).Horizon, Is.EqualTo(noon.Horizon), "nắng trưa không đổi");
+        }
+
+        [Test]
+        public void EveningIsDesaturated_WetNightSkyMatchesFog_GlassAndTallGrassDimAtNight()
+        {
+            AtmosphereSnapshot noon = At(0.42), evening = At(0.72), rainNight = At(0.9, "rain"), clearNight = At(0.9);
+            Assert.That(SkyPaintMath.Evening(in noon), Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(SkyPaintMath.Evening(in evening), Is.GreaterThan(0.6f));
+            AtmosphereSnapshot e = SkyPaintMath.SkyAndFog(SkyPaintMath.PaintSky(in evening));
+            Assert.That(e.Top.b, Is.LessThan(e.Top.r * 3.5f), "đỉnh chiều xám xanh, không đậm màu");
+            Assert.That(e.Horizon.r, Is.GreaterThanOrEqualTo(e.Horizon.b), "chân trời chiều ấm");
+
+            AtmosphereSnapshot w = SkyPaintMath.SkyAndFog(in rainNight);
+            Assert.That(w.FogColor.grayscale, Is.EqualTo(w.Horizon.grayscale).Within(1e-4f), "sương cùng độ sáng với chân trời");
+            SkyPaintMath.CloudColors(in rainNight, 0f, out Color lit, out Color shade);
+            Assert.That(w.Horizon.grayscale, Is.InRange(shade.grayscale, lit.grayscale), "mây đêm mưa quanh cùng độ sáng");
+            Assert.That(SkyPaintMath.SkyExact(in clearNight), Is.EqualTo(0f).Within(1e-4f), "đêm quang giữ vẻ cũ");
+            Assert.That(SkyPaintMath.SkyAndFog(in clearNight).Horizon, Is.EqualTo(clearNight.Horizon));
+
+            Assert.That(SkyPaintMath.GlassOpacity(0f), Is.EqualTo(0.67f).Within(1e-4f));
+            Assert.That(SkyPaintMath.GlassOpacity(1f), Is.LessThan(0.3f));
+            Assert.That(VegetationWind.GrassTint(0f, 0f), Is.EqualTo(Color.white));
+            Assert.That(VegetationWind.GrassTint(1f, 0f).g, Is.LessThan(0.8f));
+        }
+
         // ------------------------------------------------------------------ cây lắc theo hướng gió
 
         [Test]

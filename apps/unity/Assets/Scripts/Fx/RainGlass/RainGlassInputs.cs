@@ -18,6 +18,9 @@ namespace TenTides.RainGlass
         /// <summary>Đang nhìn qua ống ngắm.</summary>
         public static bool Scoped;
 
+        /// <summary>Độ đục giọt/vệt 0–1 theo ánh sáng môi trường (AtmosphereController).</summary>
+        public static float Opacity = 0.67f;
+
         /// <summary>Lượng giọt mới theo đầu vào hiện tại.</summary>
         public static float Amount => RainGlassSim.Amount(Rain, Indoor, Underwater, Scoped);
 
@@ -28,6 +31,7 @@ namespace TenTides.RainGlass
             Indoor = 0f;
             Underwater = false;
             Scoped = false;
+            Opacity = 0.67f;
         }
     }
 }

@@ -142,7 +142,7 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
-        public void Layout_TinyOrHugeBox_IsSkipped()
+        public void Layout_TinyBoxSkipped_HugeBoxSegmented()
         {
             var root = new GameObject("TestSandbagSkip");
             var loaded = new LoadedMap();
@@ -158,14 +158,20 @@ namespace TenTides.Tests.EditMode
                 var placed = new bool[boxes.Length];
 
                 Assert.IsFalse(SandbagDress.ShouldDress(boxes[0], out _));
-                Assert.IsFalse(SandbagDress.ShouldDress(boxes[1], out int hugeCount));
-                Assert.Greater(hugeCount, SandbagDress.MaxBagsPerBox);
+                Assert.IsTrue(SandbagDress.ShouldDress(boxes[1], out int hugeCount));
+                Assert.Greater(hugeCount, SandbagDress.MaxBagsPerSegment);
 
                 int dressed = SandbagDress.Place(root.transform, boxes, placed, loaded, mat);
-                Assert.AreEqual(0, dressed);
+                Assert.AreEqual(1, dressed);
                 Assert.IsFalse(placed[0]);
-                Assert.IsFalse(placed[1]);
-                Assert.IsNull(root.transform.Find("Sandbags"));
+                Assert.IsTrue(placed[1]);
+
+                // 40 m → 14 đoạn dùng chung mesh, với hệ phá huỷ vẫn là một khối.
+                DressBatch batch = root.GetComponentInChildren<DressBatch>(true);
+                Assert.AreEqual(14, batch.VisibleInstanceCount);
+                Assert.LessOrEqual(batch.Lod0MeshCount, 4);
+                loaded.SetPropVisible(1, false);
+                Assert.AreEqual(0, batch.VisibleInstanceCount);
             }
             finally
             {

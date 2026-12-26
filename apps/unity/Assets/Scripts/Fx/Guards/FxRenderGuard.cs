@@ -283,6 +283,20 @@ namespace TenTides.FxGuards
             return IsFinite(length) && length > 0f && length <= MaxVegetationAxisMeters;
         }
 
+        /// <summary>
+        /// Kiểm tra trực tiếp Color hữu hạn cho Stretch particle (EmitParams.startColor là Color32 nên nén mất NaN trước khi vào guard).
+        /// </summary>
+        public static bool IsValidStretchColor(Color color)
+        {
+            if (IsFinite(color))
+            {
+                return true;
+            }
+
+            Reject(FxGuardSource.StretchParticle);
+            return false;
+        }
+
         private static bool IsValidStretchValues(
             ParticleSystemRenderer renderer,
             Vector3 position,

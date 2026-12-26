@@ -291,7 +291,7 @@ namespace TenTides.Tests.EditMode
             Assert.IsFalse(row0.ClassListContains("me"));
 
             Assert.IsTrue(row1.ClassListContains("me"));
-            Assert.AreEqual("Kar98k [HS]", row3.Q<Label>(className: "b-feed-weapon").text);
+            Assert.AreEqual("Kar98k · vào đầu", row3.Q<Label>(className: "b-feed-weapon").text);
 
             // Any extra pooled rows beyond N remain hidden
             for (int i = 4; i < initialPoolCount; i++)

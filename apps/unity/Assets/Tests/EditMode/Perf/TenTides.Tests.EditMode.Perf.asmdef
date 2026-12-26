@@ -5,6 +5,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Bench",
+        "TenTides.Editor",
         "TenTides.Game",
         "TenTides.Map",
         "TenTides.Settings",

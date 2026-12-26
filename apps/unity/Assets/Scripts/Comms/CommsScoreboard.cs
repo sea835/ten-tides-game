@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TenTides.Core.Protocol;
 using TenTides.Net.Schema;
+using TenTides.UI;
 
 namespace TenTides.CommsView
 {
@@ -27,6 +28,8 @@ namespace TenTides.CommsView
         public bool Visible;
         public bool IsTeamMode;
         public string ModeLabel = "";
+        /// <summary>Chiến trường (war) không giới hạn giờ: bảng điểm ẩn đồng hồ.</summary>
+        public bool HasTimeLimit = true;
         public int TimeLeftSeconds;
         public int BlueTickets;
         public int RedTickets;
@@ -145,6 +148,7 @@ namespace TenTides.CommsView
             string mode = state.battleMode ?? "solo";
             snap.IsTeamMode = mode != "solo";
             snap.ModeLabel = ModeDisplayName(mode);
+            snap.HasTimeLimit = HudModel.ModeHasTimeLimit(mode);
             snap.TimeLeftSeconds = state.timeLeft;
             snap.BlueTickets = state.ticketsBlue;
             snap.RedTickets = state.ticketsRed;

@@ -20,6 +20,7 @@ namespace TenTides.RainGlass
         private static readonly int DropId = Shader.PropertyToID("_RG_Drop");
         private static readonly int TailId = Shader.PropertyToID("_RG_Tail");
         private static readonly int SizeId = Shader.PropertyToID("_RG_Size");
+        private static readonly int FadeId = Shader.PropertyToID("_RG_Fade");
         private static readonly int SceneId = Shader.PropertyToID("_RG_Scene");
 
         private static readonly Vector4[] Drops = new Vector4[RainGlassSim.MaxDrops];
@@ -62,6 +63,7 @@ namespace TenTides.RainGlass
                 _material.name = "RainGlass";
                 _material.SetVectorArray(DropId, Drops);
                 _material.SetVectorArray(TailId, Tails);
+                _material.SetFloat(FadeId, RainGlassInputs.Opacity);
                 _pass = new DrawPass(_material);
             }
             if (!_registered)
@@ -115,6 +117,7 @@ namespace TenTides.RainGlass
                 _material.SetVectorArray(DropId, Drops);
                 _material.SetVectorArray(TailId, Tails);
             }
+            _material.SetFloat(FadeId, RainGlassInputs.Opacity);
             _material.SetVector(SizeId, new Vector4(Sim.Width, Sim.Height, 1f / Sim.Width, 1f / Sim.Height));
         }
 

@@ -66,10 +66,6 @@ Shader "TenTides/Vegetation/Instanced"
             float _RigidSway;
         CBUFFER_END
 
-        // Tâm và bán trục tán cây rừng trong không gian vật (bao năm khối cầu CanopyBlobs, lean = 1).
-        #define TT_CROWN_CENTRE float3(0.1, 0.15, -0.2)
-        #define TT_CROWN_RADII float3(3.0, 2.3, 2.6)
-
         // Gió toàn cục do AtmosphereController đặt (A-ENV): xy = vận tốc gió (m/s) trên mặt phẳng x-z Unity, z = tốc độ, w = hệ số giật.
         // Ngoài CBUFFER vật liệu nên không phá SRP Batcher. Chưa ai đặt (xy = 0) thì quay về hướng cũ (+x, +0,5 z).
         float4 _TT_Wind;
@@ -219,6 +215,8 @@ Shader "TenTides/Vegetation/Instanced"
                 float3 normalOS : NORMAL;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                // Tán: x = khoảng cách chuẩn hoá tới tâm cụm lá, y = độ cao trong cụm (−1..1).
+                float2 crown : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -231,7 +229,7 @@ Shader "TenTides/Vegetation/Instanced"
                 float variation : TEXCOORD2;
                 float fogCoord : TEXCOORD3;
                 float2 uv : TEXCOORD4;
-                // x = khoảng cách chuẩn hoá tới tâm tán (0 lõi, ~1 mép), y = độ cao (mét với vỏ cây, đơn vị vật với tán).
+                // Tán: như Attributes.crown. Vỏ cây: y = độ cao (mét).
                 float2 osData : TEXCOORD5;
                 float2 uvOrg : TEXCOORD6;
                 // Nhiễu mượt theo cụm lá (tán) hoặc theo vùng rộng (cỏ cao, dừa), 0..1: lệch màu từng chùm lá.
@@ -273,12 +271,13 @@ Shader "TenTides/Vegetation/Instanced"
                 OUT.uvOrg = TT_LeafOrigin(IN.uv);
                 // Vỏ: mesh cao 1 đơn vị, nhân chiều cao thật của instance để rêu gốc tính theo mét (thân 9 m không rêu tới 1 m trên đất).
                 float heightM = _BarkMapping > 0.5 ? length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1])) : 1.0;
-                OUT.osData = float2(length((IN.positionOS.xyz - TT_CROWN_CENTRE) / TT_CROWN_RADII), IN.positionOS.y * heightM);
+                OUT.osData = _CrownAO > 0.001 ? IN.crown : float2(0.0, IN.positionOS.y * heightM);
                 // Tán (_LeafTiles > 1.5): chùm ~1,5 m theo vị trí vật, lệch pha theo cây. Cỏ/dừa: vùng ~30 m theo vị trí thế giới (đồng nhiều mảng xanh/vàng).
-                float3 q = IN.positionOS.xyz * 0.9 + OUT.variation * 41.0;
+                // Lưới cây có y = phần chiều cao: nhân lại chiều cao instance để chùm màu không kéo dài dọc.
+                float3 q = IN.positionOS.xyz * float3(1.0, length(float3(UNITY_MATRIX_M[0][1], UNITY_MATRIX_M[1][1], UNITY_MATRIX_M[2][1])), 1.0) * 0.9 + OUT.variation * 41.0;
                 float crownN = 0.5 + 0.25 * sin(q.x * 2.1 + q.y * 1.3 + sin(q.z * 1.7)) + 0.25 * sin(q.z * 2.3 - q.y * 1.9 + q.x * 0.7);
                 float zoneN = 0.5 + 0.25 * sin(origin.x * 0.05 + sin(origin.z * 0.031) * 2.0) + 0.25 * sin(origin.z * 0.043 - origin.x * 0.021);
-                OUT.cluster = _LeafTiles > 1.5 ? crownN : zoneN;
+                OUT.cluster = (_LeafTiles > 1.5 || _CrownAO > 0.001) ? crownN : zoneN;
                 return OUT;
             }
 
@@ -304,10 +303,12 @@ Shader "TenTides/Vegetation/Instanced"
                 float2 uvS = TT_LeafWrapUV(IN.uv, IN.uvOrg);
                 half4 tex = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uvS, dUVx, dUVy);
                 if (_Cutoff > 0) clip(tex.a - _Cutoff);
+                // Atlas lá nền đen: mip xa và mép lá kéo rgb về 0, thành đốm đen.
+                if (_CrownAO > 0.001) tex.rgb = max(tex.rgb, 0.45);
 
                 // Thẻ tán nhìn cạnh (mặt thẻ song song tia nhìn trong ~7°, |n·v| < 0,12) hiện thành vệt phẳng dài: cắt hẳn (không dither).
                 // Không áp cho lá mục/cỏ/dừa (nhìn xiên là bình thường).
-                if (_Foliage > 0.5 && _Cutoff > 0 && _LeafTiles > 2.5)
+                if (_Foliage > 0.5 && _Cutoff > 0 && (_LeafTiles > 2.5 || _CrownAO > 0.001))
                 {
                     float3 fn = cross(ddy(IN.positionWS), ddx(IN.positionWS));
                     fn *= rsqrt(max(dot(fn, fn), 1e-12));
@@ -330,6 +331,8 @@ Shader "TenTides/Vegetation/Instanced"
                 float ndl = _Foliage > 0.5
                     ? saturate((dot(n, mainLight.direction) + 0.58) / 1.58)
                     : saturate(dot(n, mainLight.direction) * 0.5 + 0.5);
+                // Tán cây rừng ôm ít hơn: mặt nắng và mặt khuất chênh rõ lúc trưa.
+                if (_CrownAO > 0.001) ndl = saturate((dot(n, mainLight.direction) + 0.2) / 1.2);
                 float shadow = lerp(1.0 - _ShadowStrength, 1.0, mainLight.shadowAttenuation);
                 // Lá/cỏ mỏng nhận sáng trời từ mọi phía: trộn SH theo pháp tuyến với SH hướng lên (không đen kịt dưới bóng, không phát sáng).
                 float3 ambient = _Foliage > 0.5
@@ -344,9 +347,9 @@ Shader "TenTides/Vegetation/Instanced"
                 {
                     float d = IN.osData.x;
                     float open = smoothstep(0.25, 1.0, d);
-                    float top = saturate(IN.osData.y * 0.35 + 0.35);
-                    // Đáy tán (y vật < −0,6) tối dần: lá che nhau và ít nắng lọt lên.
-                    float belly = smoothstep(-2.4, -0.6, IN.osData.y);
+                    float top = saturate(IN.osData.y * 0.5 + 0.5);
+                    // Đáy mỗi cụm lá tối dần: lá che nhau và ít nắng lọt lên.
+                    float belly = smoothstep(-0.9, -0.1, IN.osData.y);
                     crown = lerp(1.0 - _CrownAO, 1.0, open) * lerp(0.92, 1.06, top) * lerp(0.62, 1.0, belly);
                     crownSun = lerp(1.0 - 0.8 * _CrownAO, 1.0, open) * lerp(0.55, 1.0, belly);
                     rim = smoothstep(0.55, 1.05, d);
@@ -364,6 +367,8 @@ Shader "TenTides/Vegetation/Instanced"
                     // Từng chùm/vùng: xanh lam sẫm (lá già, bóng) ↔ vàng chanh (lá non, nắng); cỏ cao theo vùng rộng nên có mảng khô/xanh.
                     hueShift *= lerp(float3(0.86, 0.98, 0.90), float3(1.14, 1.06, 0.70), smoothstep(0.2, 0.8, IN.cluster));
                 }
+                // Tán cây rừng: lệch sắc thêm giữa các cây (lục lam ↔ vàng ô liu).
+                if (_CrownAO > 0.001) hueShift *= lerp(float3(0.88, 0.96, 1.02), float3(1.16, 1.06, 0.80), frac(IN.variation * 9.17));
                 float3 albedo = _BaseColor.rgb * tex.rgb * IN.color.rgb * shade * hueShift;
                 if (_Foliage > 0.5)
                 {
@@ -394,7 +399,7 @@ Shader "TenTides/Vegetation/Instanced"
                 {
                     albedo *= lerp(0.86, 1.08, TT_VNoise(IN.uv * float2(3.0, 0.35) + float2(0.0, 7.3), 3.0));
                 }
-                float sunGain = _LeafTiles > 2.5 ? 1.12 : 1.0;
+                float sunGain = _CrownAO > 0.001 ? 1.5 : (_LeafTiles > 2.5 ? 1.12 : 1.0);
                 float3 sunDirect = sunGain * mainLight.color * (ndl * shadow * crownSun + 0.08 * _Foliage * lerp(0.5, 1.0, shadow));
                 float3 lit = albedo * (ambient * ao * crown + sunDirect);
 
@@ -408,6 +413,11 @@ Shader "TenTides/Vegetation/Instanced"
                 // Ánh xuyên qua lá: vàng lục ấm, đủ mạnh để thấy rõ trên nền ambient (≈ 2–3× màu lá ở mép tán), vẫn theo albedo nên không neon.
                 float3 transTint = albedo * float3(1.35, 1.20, 0.35);
                 lit += transTint * 5.0 * mainLight.color * (_Translucency * back * thin * lerp(0.5, 1.0, rim) * lerp(0.6, 1.0, mainLight.shadowAttenuation));
+
+                if (_CrownAO > 0.001) lit += transTint * mainLight.color * (2.0 * _Translucency * back * thin * rim);
+
+                // Không thẻ tán nào đen tuyệt đối, kể cả đáy tán dưới bóng.
+                if (_CrownAO > 0.001) lit = max(lit, albedo * mainLight.color * 0.16);
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);

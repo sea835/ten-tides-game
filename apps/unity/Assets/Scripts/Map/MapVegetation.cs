@@ -32,6 +32,10 @@ namespace TenTides.Map
         /// <summary>Mật độ cỏ cao theo m² (web Vegetation.tsx: fillPatches(world.tallGrass, 3.4, 16)).</summary>
         private const float GrassPerSquareMetre = 3.4f;
         private const float BoundsMargin = 8f;
+        /// <summary>Cây cao tới ~17 m nên khung bao lô cây phải rộng hơn đồ sát đất.</summary>
+        private const float TreeBoundsMargin = 20f;
+        /// <summary>Cây sau lưng camera quá ngần này thì không gửi (vẫn giữ cây gần để bóng không mất).</summary>
+        private const float BehindMargin = 40f;
         /// <summary>Gió tán cây rừng/dừa (m) và tốc độ; vỏ dùng cùng tốc độ để thân và tán lắc đồng pha.</summary>
         public const float TreeCrownWind = 0.30f;
         public const float TreeCrownSpeed = 1.2f;
@@ -51,7 +55,11 @@ namespace TenTides.Map
             public float Radius;
             public float MinDistance;
             public float CullDistance;
+            /// <summary>Lô cây: Min/Cull xét theo từng cây, nên mỗi cây chỉ vẽ đúng một tầng.</summary>
+            public bool PerTree;
         }
+
+        private static readonly Matrix4x4[] Visible = new Matrix4x4[MaxPerCall];
 
         private readonly List<Batch> _batches = new List<Batch>();
         private bool _subscribed;
@@ -149,23 +157,34 @@ namespace TenTides.Map
                 InstancesLastCamera = 0;
                 return;
             }
-            Submit(camera.transform.position);
+            Submit(camera.transform.position, camera.transform.forward);
         }
 
         /// <summary>Vẽ các lô trong tầm camera. Gọi từ RenderPipelineManager.beginCameraRendering (cũng chạy ở Edit mode).</summary>
-        public void Submit(Vector3 camera)
+        public void Submit(Vector3 camera, Vector3 forward = default)
         {
             int visible = 0;
             int instances = 0;
             for (int i = 0; i < _batches.Count; i++)
             {
                 Batch b = _batches[i];
-                float dist = Vector3.Distance(camera, b.Centre);
-                if (dist - b.Radius > b.CullDistance) continue;
-                if (b.MinDistance > 0f && dist + b.Radius <= b.MinDistance) continue;
-                Graphics.RenderMeshInstanced(b.Params, b.Mesh, 0, b.Matrices, b.Matrices.Length);
+                Matrix4x4[] data = b.Matrices;
+                int count = data.Length;
+                if (b.PerTree)
+                {
+                    count = SelectTrees(data, camera, forward, b.MinDistance, b.CullDistance, Visible);
+                    if (count == 0) continue;
+                    data = Visible;
+                }
+                else
+                {
+                    float dist = Vector3.Distance(camera, b.Centre);
+                    if (dist - b.Radius > b.CullDistance) continue;
+                    if (b.MinDistance > 0f && dist + b.Radius <= b.MinDistance) continue;
+                }
+                Graphics.RenderMeshInstanced(b.Params, b.Mesh, 0, data, count);
                 visible++;
-                instances += b.Matrices.Length;
+                instances += count;
             }
             VisibleBatchesLastCamera = visible;
             InstancesLastCamera = instances;
@@ -177,6 +196,44 @@ namespace TenTides.Map
                 _frameInstances = 0;
             }
             _frameInstances += instances;
+        }
+
+        /// <summary>Chép vào <paramref name="into"/> các cây trong [min, max) mét quanh camera; trả về số cây.</summary>
+        public static int SelectTrees(Matrix4x4[] all, Vector3 camera, Vector3 forward, float min, float max, Matrix4x4[] into)
+        {
+            int n = 0;
+            float min2 = min * min, max2 = max * max;
+            for (int i = 0; i < all.Length; i++)
+            {
+                var d = new Vector3(all[i].m03 - camera.x, all[i].m13 - camera.y, all[i].m23 - camera.z);
+                float d2 = d.sqrMagnitude;
+                if (d2 < min2 || d2 >= max2 || Vector3.Dot(d, forward) < -BehindMargin) continue;
+                into[n++] = all[i];
+            }
+            return n;
+        }
+
+        /// <summary>Dáng, xoay (độ), hệ số cao và độ nghiêng của một cây, chỉ phụ thuộc vị trí nên giống nhau trên mọi máy.</summary>
+        public static (int arch, float yaw, float height, Quaternion tilt) TreeLook(double x, double z)
+        {
+            unchecked
+            {
+                var rng = new Mulberry32((uint)(int)Math.Round(x * 10) * 73856093u ^ (uint)(int)Math.Round(z * 10) * 19349663u);
+                int arch = Math.Min(TreeCanopyMeshes.ArchCount - 1, (int)(rng.Next() * TreeCanopyMeshes.ArchCount));
+                float yaw = rng.Next() * 360f;
+                float height = 0.8f + 0.45f * rng.Next();
+                float dir = rng.Next() * TwoPi;
+                // ≤ 3°: ở tầm ngực lệch dưới 10 cm so với collider thẳng đứng.
+                Quaternion tilt = Quaternion.AngleAxis(rng.Next() * 3f, new Vector3(Mathf.Cos(dir), 0f, Mathf.Sin(dir)));
+                return (arch, yaw, height, tilt);
+            }
+        }
+
+        /// <summary>Hai tầng của một lưới cây: gần (có bóng) và xa.</summary>
+        private void AddTreeLod(Mesh near, Mesh far, Material material, List<Matrix4x4> list)
+        {
+            AddBatches(near, material, list, castShadows: true, cull: CanopyLodDistance, perTree: true);
+            AddBatches(far, material, list, castShadows: false, cull: float.MaxValue, minDist: CanopyLodDistance, perTree: true);
         }
 
         public void Dispose()
@@ -209,38 +266,28 @@ namespace TenTides.Map
             TreeCount = trees.Count;
             if (trees.Count == 0) return;
 
-            Mesh broadTrunk = VegetationMeshes.BroadTrunk();
-            // Tán mới (MapVegetation.Canopy.cs): thẻ lá nhỏ lặp ô atlas, không còn khối lõi đặc; cành chính lộ ra dưới tán.
-            Mesh canopy = TreeCanopyMeshes.Canopy();
-            Mesh canopyLod = TreeCanopyMeshes.CanopyLod();
-            Mesh branches = TreeCanopyMeshes.Branches();
-            Mesh palmTrunk = VegetationMeshes.PalmTrunk();
-            Mesh palmCrown = VegetationMeshes.PalmCrown();
-            c.Loaded.TrackAsset(broadTrunk);
-            c.Loaded.TrackAsset(canopy);
-            c.Loaded.TrackAsset(canopyLod);
-            c.Loaded.TrackAsset(branches);
-            c.Loaded.TrackAsset(palmTrunk);
-            c.Loaded.TrackAsset(palmCrown);
+            Mesh palmTrunk = Track(c, VegetationMeshes.PalmTrunk());
+            Mesh palmTrunkLod = Track(c, VegetationMeshes.PalmTrunk(far: true));
+            Mesh palmCrown = Track(c, VegetationMeshes.PalmCrown());
+            Mesh palmCrownLod = Track(c, VegetationMeshes.PalmCrown(far: true));
 
             // Thân và tán lắc cùng nhịp (cùng tốc độ/pha): tán dời đúng bằng ngọn thân (độ cao² của vỏ × TrunkSway = _WindStrength tán × TreeTrunkShare).
             Material barkMat = Mat(c, "VegBroadBark", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed);
             Bind(barkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
-            // Cành chính: cùng vân vỏ, lắc cứng theo đúng ngọn thân (_RigidSway) nên không tách khỏi tán.
-            Material branchMat = Mat(c, "VegBranch", Color.white, 0.10f, TreeCrownWind * TreeTrunkShare, TreeCrownSpeed);
-            Bind(branchMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false, rigidSway: 1f);
-            // Lá: xanh ô liu đã giảm bão hoà, _LeafTiles = 3 (lá ~12 cm thay vì 40 cm), tối ở lõi tán (_CrownAO), xuyên sáng mép, rung từng thẻ.
+            // Lá: xanh ô liu đã giảm bão hoà, mỗi thẻ một chùm lá nhỏ vẽ lúc nạp (LeafSprigAtlas, không lặp ô), tối ở lõi tán (_CrownAO), xuyên sáng mép, rung từng thẻ.
             Material leafMat = Mat(c, "VegBroadLeaf", CanopyColour(c.Biome), 0.22f, TreeCrownWind, TreeCrownSpeed);
-            Bind(leafMat, c.Art?.leafAtlas, c.Art?.leafNormal, null, cutoff: 0.42f, translucency: 0.6f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f,
-                trunkShare: TreeTrunkShare, leafFlutter: 0.22f, crownAo: 0.30f, leafTiles: 3f);
+            Texture2D sprigs = LeafSprigAtlas.Build();
+            c.Loaded.TrackAsset(sprigs);
+            Bind(leafMat, sprigs, null, null, cutoff: LeafSprigAtlas.Cutoff, translucency: 0.6f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f,
+                trunkShare: TreeTrunkShare, leafFlutter: 0.22f, crownAo: 0.30f, leafTiles: 1f);
             Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, PalmCrownWind * TreeTrunkShare, PalmCrownSpeed);
             Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
-            Material frondMat = Mat(c, "VegPalmFrond", Hsl(0.26f, 0.44f, 0.45f), 0.18f, PalmCrownWind, PalmCrownSpeed);
-            Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.7f, barkMapping: false, shadowStrength: 0.32f, foliage: true,
+            Material frondMat = Mat(c, "VegPalmFrond", Srgb("#6b7438"), 0.18f, PalmCrownWind, PalmCrownSpeed);
+            Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.3f, barkMapping: false, shadowStrength: 0.45f, foliage: true,
                 trunkShare: TreeTrunkShare, leafFlutter: 0.25f);
 
-            var broadTrunkCells = new Dictionary<long, List<Matrix4x4>>();
-            var canopyCells = new Dictionary<long, List<Matrix4x4>>();
+            var broad = new List<Matrix4x4>[TreeCanopyMeshes.ArchCount];
+            for (int a = 0; a < broad.Length; a++) broad[a] = new List<Matrix4x4>();
             var palmTrunkM = new List<Matrix4x4>();
             var palmCrownM = new List<Matrix4x4>();
 
@@ -264,30 +311,28 @@ namespace TenTides.Map
                 }
                 else
                 {
-                    float yaw = PoseOf(t.Id).Draw * TwoPi;
-                    Matrix4x4 trunk = Matrix4x4.TRS(basePos, Quaternion.Euler(0f, yaw * Deg, 0f), new Vector3(lean, (float)t.Height + 0.2f, lean));
-                    Matrix4x4 crown = Matrix4x4.TRS(new Vector3((float)t.X, gy + (float)t.Height * 0.95f, (float)t.Z), Quaternion.identity, Vector3.one * lean);
-                    long cellKey = CellKey((int)Math.Floor(-t.X / TreeCell), (int)Math.Floor(t.Z / TreeCell));
-                    AddCellMatrix(broadTrunkCells, cellKey, Mirror * trunk);
-                    AddCellMatrix(canopyCells, cellKey, Mirror * crown);
+                    var look = TreeLook(t.X, t.Z);
+                    var scale = new Vector3(lean, (float)t.Height * look.height + 0.2f, lean);
+                    broad[look.arch].Add(Mirror * Matrix4x4.TRS(basePos, look.tilt * Quaternion.Euler(0f, look.yaw, 0f), scale));
                 }
             }
 
-            foreach (List<Matrix4x4> list in broadTrunkCells.Values)
+            for (int a = 0; a < broad.Length; a++)
             {
-                AddBatches(broadTrunk, barkMat, list, castShadows: true, cull: float.MaxValue);
+                if (broad[a].Count == 0) continue;
+                AddTreeLod(Track(c, TreeCanopyMeshes.Bark(a)), Track(c, TreeCanopyMeshes.BarkLod(a)), barkMat, broad[a]);
+                AddTreeLod(Track(c, TreeCanopyMeshes.Canopy(a)), Track(c, TreeCanopyMeshes.CanopyLod(a)), leafMat, broad[a]);
             }
-            foreach (List<Matrix4x4> list in canopyCells.Values)
-            {
-                // > 115 m chuyển qua LOD tán nhẹ (cành chính chỉ vẽ trong tầm đó).
-                AddBatches(branches, branchMat, list, castShadows: true, cull: CanopyLodDistance);
-                AddBatches(canopy, leafMat, list, castShadows: true, cull: CanopyLodDistance, minDist: 0f);
-                AddBatches(canopyLod, leafMat, list, castShadows: false, cull: float.MaxValue, minDist: CanopyLodDistance);
-            }
-            AddBatches(palmTrunk, palmBarkMat, palmTrunkM, castShadows: true, cull: float.MaxValue);
-            AddBatches(palmCrown, frondMat, palmCrownM, castShadows: true, cull: float.MaxValue);
+            AddTreeLod(palmTrunk, palmTrunkLod, palmBarkMat, palmTrunkM);
+            AddTreeLod(palmCrown, palmCrownLod, frondMat, palmCrownM);
             AddTreeFoot(c, trees, barkMat);
             AddTreeColliders(c, trees, parent);
+        }
+
+        private static Mesh Track(Ctx c, Mesh mesh)
+        {
+            c.Loaded.TrackAsset(mesh);
+            return mesh;
         }
 
         private static void AddCellMatrix(Dictionary<long, List<Matrix4x4>> cells, long key, Matrix4x4 m)
@@ -432,7 +477,7 @@ namespace TenTides.Map
 
         // ---------- Tiện ích ----------
 
-        private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull, float minDist = 0f)
+        private void AddBatches(Mesh mesh, Material material, List<Matrix4x4> all, bool castShadows, float cull, float minDist = 0f, bool perTree = false)
         {
             var valid = new List<Matrix4x4>(all.Count);
             foreach (Matrix4x4 matrix in all)
@@ -455,7 +500,7 @@ namespace TenTides.Map
                     max = Vector3.Max(max, p);
                 }
 
-                var bounds = new Bounds((min + max) * 0.5f, (max - min) + Vector3.one * BoundsMargin * 2f);
+                var bounds = new Bounds((min + max) * 0.5f, (max - min) + Vector3.one * (perTree ? TreeBoundsMargin : BoundsMargin) * 2f);
                 var rp = new RenderParams(material)
                 {
                     worldBounds = bounds,
@@ -473,6 +518,7 @@ namespace TenTides.Map
                     Radius = bounds.extents.magnitude,
                     MinDistance = minDist,
                     CullDistance = cull,
+                    PerTree = perTree,
                 });
                 InstanceCount += n;
             }
@@ -549,6 +595,7 @@ namespace TenTides.Map
             Color leaf = LeafColour(biome);
             float g = leaf.grayscale;
             Color c = Color.Lerp(new Color(g, g, g, 1f), leaf, 0.7f) * 0.92f;
+            c = Color.Lerp(c, new Color(0.57f, 0.56f, 0.32f), 0.45f); // ngả ô-liu
             c.a = 1f;
             return c;
         }

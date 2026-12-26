@@ -1,93 +1,201 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TenTides.Map
 {
     /// <summary>
-    /// Tán và cành cây rừng (W23 veg, vòng 2). Không gian vật = không gian tán (gốc ở tâm khối tán, đơn vị mét, lean = 1).
-    /// Khác VegetationMeshes.BroadCanopy: không còn khối lõi đặc; nhiều thẻ lá hơn nhưng UV lặp ô atlas (_LeafTiles) nên lá nhỏ,
-    /// lớp trong thưa và tối để nhìn xuyên thấy cành và trời; mỗi thẻ có sắc riêng (vàng/xám/đậm) trong màu đỉnh.
+    /// Bốn dáng cây lá rộng nhiệt đới. Thiết kế theo mét cho cây cao <see cref="RefHeight"/> m, lean = 1, rồi chia y cho RefHeight:
+    /// thân, cành và tán cùng một không gian (y = phần chiều cao) nên dùng chung một ma trận instance và không bao giờ rời nhau.
+    /// Tán là 6–7 cụm lá tách nhau (hở trời, viền không đều); UV1 mỗi đỉnh = (khoảng cách tới tâm cụm, độ cao trong cụm) cho bóng trong tán.
+    /// Tầng xa dùng đúng các cụm và cành đó với ít thẻ/cạnh hơn nên không nhảy hình.
     /// </summary>
     public static class TreeCanopyMeshes
     {
-        /// <summary>Khối cầu tán (web Trees.tsx CANOPY_BLOBS): x, y, z, bán kính.</summary>
-        private static readonly Vector4[] Blobs =
-        {
-            new Vector4(0f, 0f, 0f, 2.2f),
-            new Vector4(1.5f, -0.4f, 0.4f, 1.6f),
-            new Vector4(-1.3f, -0.3f, -0.6f, 1.7f),
-            new Vector4(0.2f, 0.9f, -0.3f, 1.5f),
-            new Vector4(0.3f, -0.6f, -1.3f, 1.3f),
-        };
-
-        public const int CanopyCardCount = 250;
-        public const int LodCardCount = 56;
-        /// <summary>Số ô atlas lá (khớp VegetationMeshes.LeafCells).</summary>
-        private const int Cells = VegetationMeshes.LeafCells;
+        public const int ArchCount = 4;
+        public const float RefHeight = 10f;
+        public const int CanopyCardCount = 220;
+        public const int LodCardCount = 52;
         /// <summary>UV cách mép ô tối thiểu để shader floor() ra đúng ô.</summary>
         public const float UvInset = 0.004f;
+        private const int Cells = VegetationMeshes.LeafCells;
+        private const float ClumpSquash = 0.82f;
+        /// <summary>Kéo các cụm về tâm tán và nới rộng để chồng nhau thành một tán liền, không thành từng quả bông rời.</summary>
+        private const float ClumpPull = 0.85f;
+        private const float ClumpGrow = 1.15f;
 
-        public static Mesh Canopy() => BuildCards("VegCanopyCards", 41, new[] { 70, 44, 46, 50, 40 }, 1.45f, false);
-
-        public static Mesh CanopyLod() => BuildCards("VegCanopyCardsLod", 43, new[] { 16, 10, 10, 10, 10 }, 2.0f, true);
-
-        /// <summary>Cành chính từ thân (dưới tán) toả vào các khối lá, mỗi cành một nhánh nhỏ. Vật liệu vỏ + _RigidSway.</summary>
-        public static Mesh Branches()
+        private sealed class Arch
         {
-            var a = new TreeMeshAcc();
-            var rng = new System.Random(57);
-            Vector3[] ends =
+            /// <summary>Cụm lá: x, y, z (m), bán kính.</summary>
+            public Vector4[] Clumps;
+            /// <summary>Ngọn thân chính (m).</summary>
+            public float Top;
+            /// <summary>Độ lệch ngang của ngọn thân (m); đoạn dưới 2,5 m luôn thẳng để khớp va chạm.</summary>
+            public Vector2 Bend;
+            /// <summary>Chạc đôi: ngọn hai thân phụ tách ở <see cref="Top"/>; null = một thân.</summary>
+            public Vector3[] Leaders;
+        }
+
+        private static readonly Arch[] Archs =
+        {
+            // Thấp, xoè rộng.
+            new Arch { Top = 7.6f, Bend = new Vector2(0.15f, 0.1f), Clumps = new[] {
+                new Vector4(0f, 9f, 0f, 1.5f), new Vector4(2.7f, 7f, 0.3f, 1.35f), new Vector4(-2.5f, 6.8f, -0.8f, 1.4f), new Vector4(0.6f, 7.4f, 2.6f, 1.25f),
+                new Vector4(-0.5f, 7.1f, -2.7f, 1.2f), new Vector4(1.6f, 8.6f, -1.4f, 1.1f), new Vector4(-1.7f, 8.4f, 1.5f, 1.1f) } },
+            // Cao, nhiều tầng.
+            new Arch { Top = 10.4f, Bend = new Vector2(0.25f, -0.15f), Clumps = new[] {
+                new Vector4(0.2f, 11f, 0f, 1.15f), new Vector4(-0.7f, 9.5f, 0.6f, 1.3f), new Vector4(1.8f, 8.3f, -0.3f, 1.15f), new Vector4(-2f, 7.3f, -0.4f, 1.3f),
+                new Vector4(1.6f, 6.1f, 1.2f, 1.15f), new Vector4(-0.3f, 5.7f, -1.9f, 1.05f) } },
+            // Chạc đôi.
+            new Arch { Top = 4.3f, Bend = Vector2.zero, Leaders = new[] { new Vector3(-1.9f, 8.2f, 0f), new Vector3(1.9f, 9.3f, 0.4f) }, Clumps = new[] {
+                new Vector4(-2.2f, 8.7f, 0f, 1.45f), new Vector4(-3.1f, 7.1f, 1.2f, 1.05f), new Vector4(-0.9f, 9.6f, -1.3f, 1.05f),
+                new Vector4(2.2f, 9.9f, 0.4f, 1.45f), new Vector4(3.2f, 8.2f, -0.8f, 1.05f), new Vector4(1.2f, 8.6f, 1.8f, 1f) } },
+            // Thân nghiêng, tán lệch thưa.
+            new Arch { Top = 8.6f, Bend = new Vector2(1.3f, 0.2f), Clumps = new[] {
+                new Vector4(1.6f, 9.8f, 0f, 1.4f), new Vector4(3.3f, 8f, 0.8f, 1.2f), new Vector4(2.4f, 6.9f, -1.8f, 1.15f),
+                new Vector4(-0.9f, 8.8f, -0.6f, 1f), new Vector4(-1.9f, 6f, 0.7f, 0.85f), new Vector4(1f, 8.1f, 2.1f, 1f) } },
+        };
+
+        static TreeCanopyMeshes()
+        {
+            foreach (Arch arch in Archs)
             {
-                new Vector3(1.5f, -0.4f, 0.4f), new Vector3(-1.3f, -0.3f, -0.6f), new Vector3(0.3f, 0.2f, -1.3f),
-                new Vector3(0.2f, 0.9f, -0.3f), new Vector3(1.0f, 0.4f, -1.0f), new Vector3(-0.9f, 0.5f, 1.0f),
-            };
-            for (int k = 0; k < ends.Length; k++)
-            {
-                // Bắt đầu cao hơn và toả ngang trước rồi mới vút lên: không còn que dựng đứng song song thân.
-                Vector3 start = new Vector3(0f, -1.5f + 0.3f * k, 0f);
-                Vector3 end = ends[k] * 0.95f;
-                const int rings = 5;
-                var c = new Vector3[rings];
-                var r = new float[rings];
-                for (int i = 0; i < rings; i++)
+                Vector3 mid = Vector3.zero;
+                foreach (Vector4 c in arch.Clumps) mid += (Vector3)c;
+                mid /= arch.Clumps.Length;
+                for (int i = 0; i < arch.Clumps.Length; i++)
                 {
-                    float t = i / (rings - 1f);
-                    float h = Mathf.Pow(t, 1.5f);
-                    float w = Mathf.Pow(t, 0.75f);
-                    // Rời thân chếch ~45° rồi vươn ngang, ngọn cong lên.
-                    c[i] = new Vector3(Mathf.Lerp(start.x, end.x, w), Mathf.Lerp(start.y, end.y, h), Mathf.Lerp(start.z, end.z, w));
-                    r[i] = Mathf.Lerp(0.15f - 0.01f * k, 0.03f, t);
+                    Vector4 c = arch.Clumps[i];
+                    Vector3 p = mid + ((Vector3)c - mid) * ClumpPull;
+                    arch.Clumps[i] = new Vector4(p.x, p.y, p.z, c.w * ClumpGrow);
                 }
-                TreeFootMeshes.Tube(a, c, r, 5, 0.9f);
-
-                // Nhánh con ở giữa cành, chĩa ra ngoài và lên.
-                Vector3 from = c[2];
-                Vector3 outward = new Vector3(from.x, 0f, from.z).normalized;
-                if (outward.sqrMagnitude < 0.01f) outward = Vector3.right;
-                float spin = ((float)rng.NextDouble() - 0.5f) * 1.6f;
-                Vector3 dir = (Quaternion.AngleAxis(spin * Mathf.Rad2Deg, Vector3.up) * outward + Vector3.up * 0.35f).normalized;
-                float len = 0.8f + 0.5f * (float)rng.NextDouble();
-                TreeFootMeshes.Tube(a, new[] { from, from + dir * (len * 0.5f), from + dir * len }, new[] { 0.045f, 0.03f, 0.012f }, 4, 0.9f);
             }
-            return a.Build("VegCanopyBranches");
         }
 
-        private static Mesh BuildCards(string name, int seed, int[] counts, float leafLen, bool isLod)
+        public static Mesh Canopy(int arch) => BuildCards("VegCanopyCards" + arch, arch, 41 + arch, CanopyCardCount, 1.05f, false);
+
+        public static Mesh CanopyLod(int arch) => BuildCards("VegCanopyCardsLod" + arch, arch, 43 + arch, LodCardCount, 2.0f, true);
+
+        /// <summary>Thân thuôn hơi cong + cành chính lộ ra trong tán (một lưới, vật liệu vỏ).</summary>
+        public static Mesh Bark(int arch) => BuildBark("VegTreeBark" + arch, arch, false);
+
+        public static Mesh BarkLod(int arch) => BuildBark("VegTreeBarkLod" + arch, arch, true);
+
+        /// <summary>
+        /// Bạnh gốc chỉ cao ~0,8 m, tầm người giữ ~0,35 m (đúng collider), trên đó thuôn nhanh về ngọn. Đơn điệu giảm, không thắt.
+        /// </summary>
+        private static float TrunkRadiusAt(float y, float top)
         {
+            if (y <= 0.9f) return Mathf.Lerp(0.56f, 0.37f, Mathf.InverseLerp(0f, 0.9f, y));
+            if (y <= 2.2f) return Mathf.Lerp(0.37f, 0.33f, Mathf.InverseLerp(0.9f, 2.2f, y));
+            return Mathf.Lerp(0.33f, 0.07f, Mathf.Pow(Mathf.InverseLerp(2.2f, top, y), 0.6f));
+        }
+
+        private static Vector3 TrunkAt(Arch arch, float y)
+        {
+            float t = Mathf.Clamp01((y - 2.5f) / Mathf.Max(0.1f, arch.Top - 2.5f));
+            return new Vector3(arch.Bend.x * t * t, y, arch.Bend.y * t * t);
+        }
+
+        private static Mesh BuildBark(string name, int index, bool isLod)
+        {
+            Arch arch = Archs[index];
             var a = new TreeMeshAcc();
-            var rng = new System.Random(seed);
-            for (int i = 0; i < Blobs.Length; i++)
+            var rng = new System.Random(57 + index);
+
+            float[] ys = isLod
+                ? new[] { -1.5f, 0.9f, 3f, arch.Top }
+                : new[] { -1.5f, 0.2f, 0.9f, 2.2f, Mathf.Lerp(2.2f, arch.Top, 0.25f), Mathf.Lerp(2.2f, arch.Top, 0.5f), Mathf.Lerp(2.2f, arch.Top, 0.75f), arch.Top };
+            // Chạc đôi: thân chính còn to ở chỗ tách, không thuôn về 7 cm.
+            float taperTop = arch.Leaders != null ? 8f : arch.Top;
+            var c = new Vector3[ys.Length];
+            var r = new float[ys.Length];
+            for (int i = 0; i < ys.Length; i++)
             {
-                Vector4 b = Blobs[i];
-                Cards(a, new Vector3(b.x, b.y, b.z), b.w, counts[i], leafLen, rng, isLod);
+                c[i] = TrunkAt(arch, ys[i]);
+                r[i] = TrunkRadiusAt(ys[i], taperTop);
             }
-            return a.Build(name);
+            TreeFootMeshes.Tube(a, c, r, isLod ? 6 : 10, 1f);
+
+            if (arch.Leaders != null)
+            {
+                Vector3 fork = TrunkAt(arch, arch.Top - 0.3f);
+                foreach (Vector3 end in arch.Leaders)
+                {
+                    Vector3 mid = Vector3.Lerp(fork, end, 0.45f) + new Vector3((end.x - fork.x) * 0.2f, -0.3f, 0f);
+                    TreeFootMeshes.Tube(a, new[] { fork, mid, end }, new[] { 0.19f, 0.13f, 0.06f }, isLod ? 4 : 7, 0.95f);
+                }
+            }
+
+            foreach (Vector4 clump in arch.Clumps)
+            {
+                var centre = new Vector3(clump.x, clump.y, clump.z);
+                // Cành rời thân dưới cụm lá (chạc đôi: rời thân phụ gần nhất), không thấp hơn 4,2 m.
+                Vector3 start;
+                if (arch.Leaders != null)
+                {
+                    Vector3 end = arch.Leaders[clump.x < 0f ? 0 : 1];
+                    start = Vector3.Lerp(TrunkAt(arch, arch.Top - 0.3f), end, 0.55f);
+                }
+                else start = TrunkAt(arch, Mathf.Clamp(clump.y - 2.2f, 4.2f, arch.Top));
+                Vector3 tip = Vector3.Lerp(start, centre, 0.95f);
+                Vector3 elbow = Vector3.Lerp(start, tip, 0.55f);
+                elbow.y = Mathf.Lerp(start.y, tip.y, 0.38f);
+                float root = arch.Leaders != null ? 0.1f : TrunkRadiusAt(start.y, arch.Top + 1f) * 0.6f;
+                Vector3 near = Vector3.Lerp(elbow, tip, 0.5f) + Vector3.up * 0.15f;
+                if (isLod) TreeFootMeshes.Tube(a, new[] { start, elbow, tip }, new[] { root, root * 0.6f, 0.04f }, 3, 0.9f);
+                else TreeFootMeshes.Tube(a, new[] { start, elbow, near, tip }, new[] { root, root * 0.65f, root * 0.4f, 0.03f }, 5, 0.9f);
+
+                Vector3 dir = Quaternion.AngleAxis(((float)rng.NextDouble() - 0.5f) * 150f, Vector3.up) * new Vector3(tip.x - start.x, 0f, tip.z - start.z).normalized;
+                float len = clump.w * (0.7f + 0.3f * (float)rng.NextDouble());
+                if (!isLod) TreeFootMeshes.Tube(a, new[] { elbow, elbow + (dir + Vector3.up * 0.4f) * (len * 0.55f), elbow + (dir + Vector3.up * 0.8f) * len }, new[] { 0.05f, 0.03f, 0.012f }, 3, 0.9f);
+            }
+            return ToUnitHeight(a.Build(name));
         }
 
-        private static void Cards(TreeMeshAcc mb, Vector3 centre, float r, int count, float leafLen, System.Random rng, bool isLod)
+        /// <summary>y mét → phần chiều cao; pháp tuyến nhân ngược để sau ma trận (co y = chiều cao) vẫn đúng hướng.</summary>
+        private static Mesh ToUnitHeight(Mesh mesh)
         {
+            Vector3[] v = mesh.vertices;
+            Vector3[] n = mesh.normals;
+            for (int i = 0; i < v.Length; i++)
+            {
+                v[i].y /= RefHeight;
+                n[i] = new Vector3(n[i].x, n[i].y * RefHeight, n[i].z).normalized;
+            }
+            mesh.vertices = v;
+            mesh.normals = n;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildCards(string name, int index, int seed, int total, float leafLen, bool isLod)
+        {
+            Arch arch = Archs[index];
+            var a = new TreeMeshAcc();
+            var crown = new List<Vector2>(total * 4);
+            var rng = new System.Random(seed);
+            float area = 0f, done = 0f;
+            foreach (Vector4 b in arch.Clumps) area += b.w * b.w;
+            int used = 0;
+            foreach (Vector4 b in arch.Clumps)
+            {
+                done += b.w * b.w;
+                int upto = Mathf.RoundToInt(total * done / area);
+                Cards(a, crown, new Vector3(b.x, b.y, b.z), b.w, upto - used, leafLen, rng, isLod);
+                used = upto;
+            }
+            Mesh mesh = a.Build(name);
+            mesh.SetUVs(1, crown);
+            return ToUnitHeight(mesh);
+        }
+
+        private static void Cards(TreeMeshAcc mb, List<Vector2> crown, Vector3 centre, float r, int count, float leafLen, System.Random rng, bool isLod)
+        {
+            // Mỗi cụm méo một kiểu nên không thành hình cầu/đĩa đều.
+            var stretch = new Vector2(0.8f + 0.45f * (float)rng.NextDouble(), 0.8f + 0.45f * (float)rng.NextDouble());
             for (int k = 0; k < count; k++)
             {
-                // Đáy tán thưa: hướng chúc xuống bị bỏ bớt (bốc lại, tối đa 8 lần) nên số thẻ không đổi nhưng dồn lên sườn và đỉnh.
+                // Đáy cụm thưa: hướng chúc xuống bị bỏ bớt (bốc lại, tối đa 8 lần) nên số thẻ không đổi nhưng dồn lên sườn và đỉnh.
                 float z, ang;
                 int tries = 0;
                 do
@@ -99,7 +207,7 @@ namespace TenTides.Map
                 float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - z * z));
                 var d = new Vector3(rr * Mathf.Cos(ang), z, rr * Mathf.Sin(ang));
                 float under = Mathf.Clamp01((-z - 0.15f) / 0.6f);
-                // Khung thẻ: mặt hướng xuống thì dựng thẻ đứng (pháp tuyến nằm ngang) thay vì tấm ngang lòi ra đáy tán, nhìn ngược sáng thành vệt phẳng.
+                // Thẻ hướng xuống thì dựng đứng, không thành tấm ngang lòi ra đáy tán.
                 Vector3 f = d;
                 if (under > 0f)
                 {
@@ -108,10 +216,13 @@ namespace TenTides.Map
                     f = Vector3.Lerp(d, flat, Mathf.Min(1f, under * 1.4f) * 0.9f).normalized;
                 }
 
-                // 72 % thẻ ở vỏ ngoài (0,95..1,12 r) tạo bề mặt tán; 28 % lớp trong thưa (0,45..0,85 r) để thấy sâu vào tán.
+                // 72 % thẻ ở vỏ ngoài, 28 % lớp trong thưa và tối để thấy sâu vào cụm.
                 bool outer = isLod || k >= count * 28 / 100;
-                float shell = outer ? 0.90f + 0.10f * (float)rng.NextDouble() : 0.45f + 0.40f * (float)rng.NextDouble();
-                Vector3 c = centre + d * (r * shell);
+                float shell = outer ? 0.75f + 0.4f * (float)rng.NextDouble() : 0.25f + 0.45f * (float)rng.NextDouble();
+                // Một phần năm là chùm nhỏ chìa ra ngoài làm viền tơi (chỉ ở sườn và đỉnh: dưới đáy sẽ thành mảnh lơ lửng).
+                bool sprig = !isLod && k % 5 == 0 && z > -0.1f;
+                if (sprig) shell = 1.1f + 0.25f * (float)rng.NextDouble();
+                if (z < -0.15f) shell = Mathf.Min(shell, 0.85f);
 
                 Vector3 seedAxis = Mathf.Abs(f.y) < 0.9f ? Vector3.up : Vector3.right;
                 Vector3 t = Vector3.Cross(f, seedAxis).normalized;
@@ -119,37 +230,42 @@ namespace TenTides.Map
                 float spin = (float)(rng.NextDouble() * Mathf.PI * 2.0);
                 Vector3 e1 = (t * Mathf.Cos(spin) + b * Mathf.Sin(spin)).normalized;
                 Vector3 e2 = Vector3.Cross(f, e1).normalized;
-                // Nghiêng nhẹ khỏi tiếp tuyến (≤ 0,5 rad): nghiêng nhiều thì thẻ ở sườn tán nằm ngang, chĩa ra ngoài thành dải dẹt.
                 float tilt = (0.12f + 0.38f * (float)rng.NextDouble()) * (rng.NextDouble() < 0.5 ? 1f : -1f);
                 e2 = (e2 * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized;
 
-                float len = leafLen * (0.80f + 0.40f * (float)rng.NextDouble());
+                float len = leafLen * (sprig ? 0.5f + 0.25f * (float)rng.NextDouble() : 0.75f + 0.6f * (float)rng.NextDouble());
                 Vector3 ax = e1 * (len * 0.5f);
                 Vector3 ay = e2 * (len * 0.45f);
-                // Giữ thẻ trong vỏ tán: kéo tâm vào trong đúng bằng phần thẻ nhô ra theo phương xuyên tâm.
-                c -= d * ((Mathf.Abs(Vector3.Dot(ax, d)) + Mathf.Abs(Vector3.Dot(ay, d))) * 0.9f);
+                // Kéo vào một nửa phần thẻ nhô ra: viền lởm chởm nhưng không chĩa que.
+                Vector3 off = d * Mathf.Max(0f, r * shell - (Mathf.Abs(Vector3.Dot(ax, d)) + Mathf.Abs(Vector3.Dot(ay, d))) * 0.5f);
+                off = new Vector3(off.x * stretch.x, off.y * ClumpSquash, off.z * stretch.y);
+                Vector3 c = centre + off;
 
                 int cell = rng.Next(Cells);
                 float u0 = (cell % 4) / 4f + UvInset, u1 = (cell % 4 + 1) / 4f - UvInset;
                 float v1 = 1f - (cell / 4) / 3f - UvInset, v0 = 1f - (cell / 4 + 1) / 3f + UvInset;
                 float wind = (outer ? 0.75f : 0.45f) + 0.25f * (float)rng.NextDouble();
 
-                float heightBoost = Mathf.Clamp((c.y + 1.5f) * 0.05f, -0.06f, 0.12f);
-                float ao = (outer ? 0.92f : 0.72f) + 0.14f * (float)rng.NextDouble() + heightBoost;
+                // Cụm thấp trong tán tối hơn cụm ngọn.
+                float ao = (outer ? 0.92f : 0.70f) + 0.14f * (float)rng.NextDouble() + Mathf.Clamp((centre.y - 8f) * 0.05f, -0.12f, 0.12f);
                 // Sắc từng thẻ: ~18 % vàng úa, ~15 % xám lục, còn lại trung tính; độ đậm lệch ±12 %.
                 float pick = (float)rng.NextDouble();
                 Vector3 tint = pick < 0.18f ? new Vector3(1.00f, 0.96f, 0.72f) : pick < 0.33f ? new Vector3(0.90f, 0.96f, 0.92f) : Vector3.one;
                 ao *= (0.88f + 0.24f * (float)rng.NextDouble()) * (1f - 0.4f * under);
+                // Ngọn non vàng sáng hơn, lõi và đáy ngả lục sẫm.
+                tint = Vector3.Scale(tint, Vector3.Lerp(new Vector3(0.86f, 0.90f, 0.92f), new Vector3(1.14f, 1.10f, 0.86f), Mathf.Clamp01(off.y / r * 0.8f + 0.45f)));
+                ao = Mathf.Max(ao, 0.62f);
                 Color32 col = new Color32(Ch(ao * tint.x), Ch(ao * tint.y), Ch(ao * tint.z), Ch(wind));
 
-                Vector3 crownDir = (c + new Vector3(0f, 0.35f, 0f)).normalized;
-                Vector3 n = (Vector3.Lerp(d, crownDir, 0.5f) + new Vector3(0f, 0.32f, 0f)).normalized;
-
+                // Pháp tuyến không chúc hẳn xuống: nếu không, thẻ đáy chỉ nhận ánh đất và ra đen.
+                Vector3 n = new Vector3(d.x, Mathf.Max(d.y + 0.45f, 0.1f), d.z).normalized;
+                var shade = new Vector2(off.magnitude / r, Mathf.Clamp(off.y / (r * ClumpSquash), -1f, 1f));
                 int i0 = mb.Add(c - ax - ay, n, col, new Vector2(u0, v0));
                 mb.Add(c + ax - ay, n, col, new Vector2(u1, v0));
                 mb.Add(c + ax + ay, n, col, new Vector2(u1, v1));
                 mb.Add(c - ax + ay, n, col, new Vector2(u0, v1));
                 mb.Quad(i0, i0 + 1, i0 + 2, i0 + 3);
+                for (int q = 0; q < 4; q++) crown.Add(shade);
             }
         }
 

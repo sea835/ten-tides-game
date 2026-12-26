@@ -99,7 +99,8 @@ Nhiều game phát hành thật không có đủ những thứ này.
 | Máy Windows tầm trung (cỡ GTX 1660), 1080p Medium | Chưa đo | 60 fps, 1% thấp nhất trên 45 |
 | Nhịp server | 20/giây | 30/giây |
 | Dò trúng ở 150 ms/2% mất gói | 97% | Giữ từ 95% |
-| Thời gian từ lúc hồi sinh tới khi gặp địch | Chưa đo | Trung vị dưới 25 giây |
+| Thời gian từ lúc hồi sinh tới khi gặp địch | Điện Biên, 100 bot, 3 trận × 10 phút (26/12): trung vị 11,7 s, 25% chậm nhất trên 34 s, 10% trên 69 s | Trung vị dưới 25 giây, 90% dưới 45 giây |
+| Cờ đang giằng co cùng lúc (trung bình) | 0,04 | Từ 1 |
 | Người mới hạ được địch đầu tiên | Chưa đo | 80% trong 3 phút đầu |
 | Người chơi thử muốn chơi trận thứ hai | Chưa đo | Từ 60% |
 | Phiên chơi không crash | Chưa đo | Từ 99,5% |
@@ -142,7 +143,7 @@ Giữ luật của bạn: không LOD và không giảm hoạt ảnh lính ở b�
 
 | ID | Việc | Cỡ | Nghiệm thu |
 |---|---|---|---|
-| 1B.1 | Chọn 6 khẩu cho lát cắt theo quyết định Q1 | S | Danh sách chốt |
+| 1B.1 | Chọn 6 khẩu cho lát cắt theo quyết định Q1. **Chốt 26/12:** M416, AKM, UMP45, SKS, AWM, P92 (đều đã có mô hình thật) | S | Danh sách chốt |
 | 1B.2 | Mô hình có vật liệu thật; băng đạn và khoá nòng là bộ phận tách rời | L | Ảnh cận 6 khẩu, không khẩu nào là khối hộp |
 | 1B.3 | Tay mới có ngón, tay áo liền mạch, găng theo phe | M | Không thấy mép lưới ở mọi FOV 70–110 |
 | 1B.4 | Hoạt ảnh rút súng, nạp nhanh, nạp hết băng, kéo khoá nòng, xem súng | L | Khớp tiếng động, lệch dưới 50 ms |
@@ -163,6 +164,9 @@ Giữ luật của bạn: không LOD và không giảm hoạt ảnh lính ở b�
 Điện Biên là lịch sử thật. Địa danh, quân phục và lời dẫn cần đối chiếu tài liệu, và cách thể hiện cần trang trọng.
 
 **1D. Nhịp trận và bot**
+
+Số đo 26/12 (`pnpm --filter @tentides/server pace`, chỉ có bot): giao tranh dồn vào bãi trống giữa Đồi A1 và Hầm Đờ Cát, gần như không ở trong cờ; mỗi cờ đổi chủ 1–4 lần trong 10 phút.
+Một phần tư lượt hồi sinh đã thấy địch trong 2,2 s: cần kiểm chỗ hồi sinh có quá gần địch không. Vì vậy 1D.2 và 1D.4 phải kéo giao tranh vào cờ, không chỉ rút ngắn thời gian gặp địch.
 
 | ID | Việc | Vùng tệp | Cỡ | Nghiệm thu |
 |---|---|---|---|---|

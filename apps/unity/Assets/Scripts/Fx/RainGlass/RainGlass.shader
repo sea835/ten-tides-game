@@ -28,6 +28,8 @@ Shader "Hidden/TenTides/RainGlass"
             float4 _RG_Tail[RG_MAX];
             // (W, H, 1/W, 1/H) của khung mô phỏng.
             float4 _RG_Size;
+            // Độ đục chung: giọt không tự phát sáng nên đêm phải mờ.
+            float _RG_Fade;
             TEXTURE2D(_RG_Scene);
             SAMPLER(sampler_RG_Scene);
 
@@ -154,7 +156,7 @@ Shader "Hidden/TenTides/RainGlass"
                     float3 bg = SceneSrgb(i.px + float2(-l.x * 0.6, 0.0));
                     Over(acc, bg, cov * saturate(a / 0.55) * 0.35);
                     Over(acc, float3(210.0, 225.0, 235.0) / 255.0, a * 0.35 * cov);
-                    return Resolve(acc, i.px);
+                    return Resolve(acc * _RG_Fade, i.px);
                 }
 
                 float2 rad = float2(r * 0.9, r);
@@ -185,7 +187,7 @@ Shader "Hidden/TenTides/RainGlass"
                 float hd = length(l - float2(-0.3 * r, -0.4 * r));
                 float hl = saturate(hr + 0.5 - hd);
                 Over(acc, float3(1.0, 1.0, 1.0), a * 0.9 * hl);
-                return Resolve(acc, i.px);
+                return Resolve(acc * _RG_Fade, i.px);
             }
             ENDHLSL
         }

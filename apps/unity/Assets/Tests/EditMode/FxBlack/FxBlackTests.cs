@@ -376,7 +376,7 @@ namespace TenTides.Tests.EditMode.FxBlack
             emitParams.startLifetime = 61f;
             Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
             emitParams.startLifetime = 1f;
-            emitParams.startColor = new Color(float.NaN, 1f, 1f, 1f);
+            emitParams.startSize = float.NaN;
             Assert.IsFalse(FxRenderGuard.IsValidStretchEmission(ps, renderer, emitParams));
             Assert.AreEqual(4, FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle));
 
@@ -407,6 +407,16 @@ namespace TenTides.Tests.EditMode.FxBlack
             invalid.m30 = 1f;
             Assert.IsFalse(FxRenderGuard.IsValidVegetationMatrix(invalid, Vector3.one));
             Assert.AreEqual(4, FxRenderGuard.RejectedCount(FxGuardSource.VegetationInstance));
+        }
+
+        [Test]
+        public void FxRenderGuard_RejectsNonFiniteStretchColor_Direct()
+        {
+            FxRenderGuard.ResetCounters();
+            Assert.IsTrue(FxRenderGuard.IsValidStretchColor(Color.white));
+            Assert.IsFalse(FxRenderGuard.IsValidStretchColor(new Color(float.NaN, 1f, 1f, 1f)));
+            Assert.IsFalse(FxRenderGuard.IsValidStretchColor(new Color(1f, float.PositiveInfinity, 1f, 1f)));
+            Assert.AreEqual(2, FxRenderGuard.RejectedCount(FxGuardSource.StretchParticle));
         }
 
         [Test]

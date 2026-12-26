@@ -195,6 +195,7 @@ namespace TenTides.UI
         private int _lastTicketsRed = -1;
         private int _lastMaxTickets = -1;
         private int _lastTimeSecondsInt = -1;
+        private int _lastShowClockState = -1;
         private int _lastAliveCount = -1;
         private int _lastKills = -1;
         private bool _lastZoneShrinking;
@@ -826,6 +827,15 @@ namespace TenTides.UI
                 }
             }
 
+            int showClockState = m.HasTimeLimit ? 1 : 0;
+            if (showClockState != _lastShowClockState)
+            {
+                _lastShowClockState = showClockState;
+                DisplayStyle clockDisplay = m.HasTimeLimit ? DisplayStyle.Flex : DisplayStyle.None;
+                SetClockVisible(_matchClockWar, clockDisplay);
+                SetClockVisible(_matchClockBattle, clockDisplay);
+            }
+
             int timeInt = Mathf.Max(0, Mathf.FloorToInt(m.TimeLeftSeconds));
             if (timeInt != _lastTimeSecondsInt)
             {
@@ -1141,8 +1151,13 @@ namespace TenTides.UI
                 }
 
                 string baseWeapon = string.IsNullOrEmpty(entry.WeaponLabel) ? "—" : entry.WeaponLabel;
-                string weaponText = entry.IsHeadshot ? $"{baseWeapon} [HS]" : baseWeapon;
-                if (entry.IsTeamkill) weaponText += " [TK]";
+                string weaponText = entry.IsHeadshot
+                    ? $"{baseWeapon}{TrHud("hud.comms.headshotSuffix", " · vào đầu", " · headshot")}"
+                    : baseWeapon;
+                if (entry.IsTeamkill)
+                {
+                    weaponText += $" · {TrHud("hud.killfeed.teamkill", "nhầm đồng đội", "team kill")}";
+                }
                 if (entry.IsTeamkill != row.LastTeamkill)
                 {
                     row.LastTeamkill = entry.IsTeamkill;
@@ -1718,6 +1733,7 @@ namespace TenTides.UI
             _lastTicketsRed = -1;
             _lastMaxTickets = -1;
             _lastTimeSecondsInt = -1;
+            _lastShowClockState = -1;
             _lastAliveCount = -1;
             _lastKills = -1;
             _lastZoneShrinking = false;
@@ -1756,6 +1772,23 @@ namespace TenTides.UI
             }
 
             return arr;
+        }
+
+        private static void SetClockVisible(Label clock, DisplayStyle display)
+        {
+            if (clock == null) return;
+            clock.style.display = display;
+            if (clock.parent != null && clock.parent.ClassListContains("b-clock-pill"))
+            {
+                clock.parent.style.display = display;
+            }
+        }
+
+        private static string TrHud(string key, string vi, string en)
+        {
+            if (TenTides.Localization.Loc.TryGet(key, out string byKey)) return byKey;
+            string tr = TenTides.Localization.Loc.Tr(vi);
+            return TenTides.Localization.Loc.IsEnglish && string.Equals(tr, vi, StringComparison.Ordinal) ? en : tr;
         }
 
         private static string[] BuildCompassMarkStrings()

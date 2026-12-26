@@ -49,7 +49,7 @@ namespace TenTides.UI
         public string WeaponLabel;
         public bool IsHeadshot;
         public bool IsLocalInvolved;
-        /// <summary>Hạ nhầm đồng đội (killer và victim cùng đội): dòng tô đỏ, thêm "[TK]".</summary>
+        /// <summary>Hạ nhầm đồng đội (killer và victim cùng đội): dòng tô đỏ, ghi chú "nhầm đồng đội".</summary>
         public bool IsTeamkill;
         public int KillerRank;
         public int VictimRank;
@@ -180,6 +180,8 @@ namespace TenTides.UI
         public bool IsWarMode = true;
         /// <summary>Hải chiến: NavalHud có thẻ tàu + đồng hồ riêng ở trên, nên ẩn thanh trên của BattleHud (như web).</summary>
         public bool IsNavalMode;
+        /// <summary>Chế độ Chiến trường (War) không giới hạn thời gian nên ẩn đồng hồ trận.</summary>
+        public bool HasTimeLimit => !IsWarMode;
         public MatchPhase Phase = MatchPhase.Battle;
         public TeamSide MySide = TeamSide.Blue;
         public int TicketsBlue = 300;
@@ -343,6 +345,11 @@ namespace TenTides.UI
             int secs = totalSeconds % 60;
             return $"{minutes}:{secs:00}";
         }
+
+        /// <summary>
+        /// Trả về false cho chế độ không giới hạn thời gian (Chiến trường / War).
+        /// </summary>
+        public static bool ModeHasTimeLimit(string mode) => mode != "war";
 
         /// <summary>
         /// Converts camera yaw (rad) to compass heading degrees [0, 360) matching BattleHud.tsx.

@@ -263,6 +263,7 @@ static float3 TT_gGeoN = float3(0.0, 0.0, 0.0);       // pháp tuyến hình h�
 #define TT_KIND_STONE 5.0
 #define TT_KIND_ROOF 6.0
 #define TT_KIND_METAL 7.0
+#define TT_KIND_SANDBAG 8.0
 #define TT_PAINTED_METALLIC_MAX 0.15
 
 float2 TT_Hash22(float2 p)
@@ -432,6 +433,23 @@ void TT_ApplyBuildingWeathering(
         }
     }
 
+    if (abs(kind - TT_KIND_SANDBAG) < 0.5)
+    {
+        // Bao cát: mỗi bao một sắc (cũ/mới, ngả ô-liu hay đất), vân bố dệt, nếp vải, bụng bao tối.
+        float2 h = TT_Hash22(float2(seed * 97.0, 3.1));
+        albedo *= (half)(0.78 + 0.36 * h.x) * lerp(half3(0.90h, 0.98h, 0.92h), half3(1.08h, 0.99h, 0.90h), (half)h.y);
+        float2 cloth = TT_gMeta.zw + (float2(TT_WetNoise(TT_gMeta.zw * 14.0 + seed * 9.0), TT_WetNoise(TT_gMeta.zw * 14.0 + 5.0)) - 0.5) * 0.012;
+        float2 yarn = abs(frac(cloth / 0.016) - 0.5) * 2.0;
+        float weaveFade = 1.0 - smoothstep(5.0, 11.0, viewDist);
+        albedo *= 1.0h + (half)((yarn.x - yarn.y) * 0.22 * weaveFade);
+        float crease = TT_WetNoise(TT_gMeta.zw * float2(9.0, 26.0) + seed * 41.0);
+        albedo *= 1.0h + (half)((crease - 0.5) * 0.28 * nearFade);
+        half under = (half)smoothstep(-0.7, 0.35, geoN.y);
+        albedo *= 0.72h + 0.28h * under;
+        occlusion *= 0.75h + 0.25h * under;
+        smoothness *= 0.3h;
+    }
+
     // 3) Ố chân tường: ẩm sẫm (mép trên lượn sóng), bùn bắn lốm đốm cao dần thưa.
     if (dirtStrength > 0.001h && wallMask > 0.001)
     {
@@ -465,7 +483,8 @@ void TT_ApplyBuildingWeathering(
         drip = max(drip, lip * smoothstep(0.38, 0.72, TT_WetNoise(float2(wob * 1.9, 6.4))) * 0.7);
         float grain = 0.55 + 0.45 * smoothstep(0.25, 0.7, TT_WetNoise(float2(wob * 21.0, y * 2.4)) * 0.6 + TT_WetNoise(float2(wob * 6.0, y * 11.0)) * 0.4);
         half streak = (half)(drip * grain * wallMask) * saturate(streakStrength);
-        half3 wet = isMetal ? half3(0.21h, 0.075h, 0.022h) : albedo * half3(0.48h, 0.45h, 0.40h);
+        // Gỉ: nâu xám bẩn, nhân theo sơn nền (cam bão hoà pha với sơn sáng ra màu hồng).
+        half3 wet = isMetal ? albedo * half3(0.40h, 0.33h, 0.25h) + half3(0.028h, 0.018h, 0.008h) : albedo * half3(0.48h, 0.45h, 0.40h);
         albedo = lerp(albedo, wet, streak * 0.9h);
         smoothness *= 1.0h - 0.3h * streak;
     }
@@ -483,24 +502,32 @@ void TT_ApplyBuildingWeathering(
         smoothness *= 1.0h - 0.50h * moss;
     }
 
-    // 6) Sờn mép: dải sáng lởm chởm sát cạnh hộp, rộng hơn ở góc; vữa sứt lộ gạch, tôn tróc sơn lộ thép.
+    // 6) Sờn mép: các miếng mẻ rời nhau, sâu nông không đều (to hơn ở góc), lộ lõi vật liệu; viền trong tối như gờ vỡ,
+    // không có dải sáng liền.
     if (edgeWear > 0.001h && hasEdge)
     {
         float2 d = min(TT_gEdge.xy, TT_gEdge.zw - TT_gEdge.xy);
         float dEdge = min(d.x, d.y);
-        float cornerBoost = 1.0 - smoothstep(0.02, 0.40, length(d));
-        float ragged = TT_BldgNoise3D(positionWS * 6.0);
-        float width = 0.065 * (0.2 + 1.8 * ragged * ragged) * (1.0 + 1.2 * cornerBoost);
-        if (abs(kind - TT_KIND_STONE) < 0.5 || abs(kind - TT_KIND_PLASTER) < 0.5) width *= 1.5;
-        width = min(width, 0.18 * min(TT_gEdge.z, TT_gEdge.w));  // thanh mảnh không bị sờn kín mặt
-        // Không có nền tối thiểu: phần lớn cạnh giữ nguyên sơn, chỉ từng mảng sứt (thêm ở góc).
-        float chipN = TT_BldgNoise3D(positionWS * 2.3 + 12.0) * 0.65 + TT_BldgNoise3D(positionWS * 11.0) * 0.35;
-        float chip = smoothstep(0.50, 0.62, chipN + 0.08 * cornerBoost);
-        half wear = (half)((1.0 - smoothstep(width * 0.3, width, dEdge)) * chip * nearFade) * saturate(edgeWear * 1.3h);
-        half3 worn = min(albedo * 1.45h + half3(0.035h, 0.032h, 0.027h), half3(0.80h, 0.80h, 0.80h));
-        if (abs(kind - TT_KIND_PLASTER) < 0.5) worn = TT_ExposedBrick(planar);
-        albedo = lerp(albedo, worn, wear);
-        smoothness *= 1.0h - 0.25h * wear;
+        float cornerBoost = 1.0 - smoothstep(0.05, 0.55, length(d));
+        float bite = saturate((TT_BldgNoise3D(positionWS * 3.3 + seed * 23.0) - 0.54) * 4.5 + cornerBoost * 0.45);
+        float jag = (TT_BldgNoise3D(positionWS * 17.0) - 0.5) * 0.07;
+        float depth = bite * (0.11 + 0.12 * cornerBoost) * (abs(kind - TT_KIND_STONE) < 0.5 || abs(kind - TT_KIND_PLASTER) < 0.5 ? 1.3 : 1.0);
+        depth = min(depth + jag * step(0.01, bite), 0.22 * min(TT_gEdge.z, TT_gEdge.w));  // thanh mảnh không bị sờn kín mặt
+        float has = step(0.015, depth) * nearFade * saturate(edgeWear * 1.3h);
+        half wear = (half)((1.0 - smoothstep(depth - 0.006, depth + 0.006, dEdge)) * has);
+        half rim = (half)((1.0 - smoothstep(0.006, 0.026, abs(dEdge - depth))) * has);
+
+        float grit = TT_WetNoise(planar * 38.0) * 0.6 + TT_WetNoise(planar * 13.0 + 7.0) * 0.4;
+        half3 core = albedo * half3(0.72h, 0.66h, 0.58h);                              // bê tông/đá: ruột sẫm, cốt liệu
+        if (abs(kind - TT_KIND_PLASTER) < 0.5) core = TT_ExposedBrick(planar);
+        else if (abs(kind - TT_KIND_BRICK) < 0.5) core = half3(0.34h, 0.12h, 0.060h);  // ruột gạch mới vỡ
+        else if (abs(kind - TT_KIND_WOOD) < 0.5) core = half3(0.36h, 0.23h, 0.11h);    // dăm gỗ mới
+        else if (isMetal) core = half3(0.10h, 0.085h, 0.072h);                         // tróc sơn lộ thép gỉ xỉn
+        core *= (half)(0.55 + 0.9 * grit);
+        albedo = lerp(albedo, core, wear);
+        albedo *= 1.0h - 0.45h * rim;
+        occlusion *= 1.0h - 0.3h * max(wear * 0.5h, rim);
+        smoothness *= 1.0h - 0.5h * wear;
     }
 
     // 7) Mái bạc màu + ố, và gỗ xám bạc ở phần phơi nắng mưa (trên cao / mặt ngửa).

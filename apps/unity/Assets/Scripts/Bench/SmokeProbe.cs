@@ -39,6 +39,7 @@ namespace TenTides.Bench
         private double[] _audioValues;
         private long _lastTotal;
         private bool _disposed;
+        private bool _markedStart;
 
         public IReadOnlyList<string> AudioNames => _audioNames;
 
@@ -71,6 +72,12 @@ namespace TenTides.Bench
         public SmokeSample Sample()
         {
             var s = new SmokeSample { CpuMain = -1f, CpuRender = -1f, Gpu = -1f, Draw = -1, Batches = -1, SetPass = -1, Tris = -1, Audio = _audioValues };
+            if (!_markedStart)
+            {
+                // Mẫu đầu = lúc smoke bắt đầu tính giờ: HitchReport lấy làm t = 0.
+                _markedStart = true;
+                using (new ProfilerMarker("TT.SmokeT0").Auto()) { }
+            }
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, _timings) > 0)
             {

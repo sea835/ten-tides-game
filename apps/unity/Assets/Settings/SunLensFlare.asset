@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareDataSRP
   elements:
   - lensFlareDataSRP: {fileID: 0}
-    visible: 1
+    visible: 0
     position: 0
     positionOffset: {x: 0, y: 0}
     angularOffset: 0
@@ -218,7 +218,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   - lensFlareDataSRP: {fileID: 0}
-    visible: 1
+    visible: 0
     position: 0
     positionOffset: {x: 0, y: 0}
     angularOffset: 0
@@ -422,7 +422,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   - lensFlareDataSRP: {fileID: 0}
-    visible: 1
+    visible: 0
     position: 0.55
     positionOffset: {x: 0, y: 0}
     angularOffset: 0
@@ -626,7 +626,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   - lensFlareDataSRP: {fileID: 0}
-    visible: 1
+    visible: 0
     position: 0.85
     positionOffset: {x: 0, y: 0}
     angularOffset: 0

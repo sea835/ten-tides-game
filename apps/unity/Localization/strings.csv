@@ -1161,3 +1161,4 @@ match.flow.musicOn,Nhạc: bật,Music: on,apps/unity/Assets/Scripts/Game/MatchF
 match.flow.musicOff,Nhạc: tắt,Music: off,apps/unity/Assets/Scripts/Game/MatchFlow.cs:266
 settings.access.bloodReduced,Giảm máu me,Reduce blood,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:561
 settings.access.bloodReducedDesc,"Ít hạt máu hơn; không còn vệt máu, vũng máu hay máu ở mép màn hình","Fewer blood particles; no blood stains, pools or screen-edge blood",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:562
+hud.killfeed.teamkill,nhầm đồng đội,team kill,apps/unity/Assets/Scripts/UI/HudView.cs:1158

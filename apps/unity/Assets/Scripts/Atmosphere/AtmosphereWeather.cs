@@ -32,6 +32,9 @@ namespace TenTides.AtmosphereView
         public const float RainNearFadeDistance = 1.5f;
         /// <summary>Hạt mưa xa camera hơn khoảng này (m) hiện đủ độ đục; giữa near và far mờ dần (smoothstep).</summary>
         public const float RainFarFadeDistance = 4f;
+        /// <summary>0–1 ban đêm: hạt mưa không chiếu sáng nên tự tối, mảnh và mờ theo đêm (ngày giữ nguyên).</summary>
+        public float Night { get; set; }
+        private const float RainWidth = 0.068f;
         private const float DustLifetime = 4f;
         private const float DustArea = 35f;
         private const float SnowLifetime = 5.0f;
@@ -197,6 +200,11 @@ namespace TenTides.AtmosphereView
 
             // Mưa: tốc độ phát tỉ lệ với mức mưa, bão thì mưa nghiêng và dày hơn; ngoài ra đứng ở chỗ camera.
             float rain = Mathf.Clamp01(w.Rain);
+            float night = Mathf.Clamp01(Night);
+            float glow = Mathf.Lerp(1f, 0.35f, night);
+            _rainMat.SetColor("_BaseColor", new Color(0.78f * glow, 0.84f * glow, 0.9f * glow, RainAlpha * Mathf.Lerp(1f, 0.6f, night)));
+            var rainMain = _rain.main;
+            rainMain.startSize = RainWidth * Mathf.Lerp(1f, 0.6f, night);
             var rainEm = _rain.emission;
             rainEm.rateOverTime = rain > 0.001f ? rainMax * rain / RainLifetime : 0f;
             var rainVel = _rain.velocityOverLifetime;
@@ -370,7 +378,7 @@ namespace TenTides.AtmosphereView
             main.maxParticles = rainMax;
             main.startLifetime = RainLifetime;
             main.startSpeed = 0f;
-            main.startSize = 0.068f;
+            main.startSize = RainWidth;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var shape = _rain.shape;
             shape.shapeType = ParticleSystemShapeType.Box;

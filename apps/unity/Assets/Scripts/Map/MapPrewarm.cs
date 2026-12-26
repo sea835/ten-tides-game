@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 using TenTides.Settings;
@@ -25,6 +26,10 @@ namespace TenTides.Map
         public const int TargetSize = 256;
         /// <summary>Số khung chờ thêm cuối cùng cho các hệ dựng trễ (Update sau MapLoaded) chạy xong.</summary>
         public const int SettleFrames = 3;
+
+        private static readonly ProfilerMarker SetupMarker = new ProfilerMarker("TT.Prewarm.Setup");
+        private static readonly ProfilerMarker RenderMarker = new ProfilerMarker("TT.Prewarm.Render");
+        private static readonly ProfilerMarker GcMarker = new ProfilerMarker("TT.Prewarm.GC");
 
         /// <summary>Số lần render đã làm ở lần chạy gần nhất (test/kiểm).</summary>
         public static int LastRenders { get; private set; }
@@ -96,6 +101,7 @@ namespace TenTides.Map
             try
             {
                 if (map == null) yield break;
+                SetupMarker.Begin();
                 camGo = new GameObject("MapPrewarmCamera");
                 Camera cam = camGo.AddComponent<Camera>();
                 if (main != null) cam.CopyFrom(main);
@@ -126,12 +132,13 @@ namespace TenTides.Map
                 all.AddRange(extra);
                 board = BuildGallery(camGo.transform, all, owned);
                 List<Vector3> points = SweepPoints(map);
+                SetupMarker.End();
                 foreach (Vector3 p in points)
                 {
                     for (int d = 0; d < Directions; d++)
                     {
                         camGo.transform.SetPositionAndRotation(p, Quaternion.Euler(4f, d * (360f / Directions), 0f));
-                        cam.Render();
+                        using (RenderMarker.Auto()) cam.Render();
                         LastRenders++;
                         yield return null;
                     }
@@ -140,7 +147,7 @@ namespace TenTides.Map
                 if (board != null) board.SetActive(false);
                 for (int i = 0; i < SettleFrames; i++) yield return null;
                 // Gom rác một lần sau khi dựng bản đồ (vẫn còn màn tải) để lần GC đầu không rơi vào giây đầu trận.
-                GC.Collect();
+                using (GcMarker.Auto()) GC.Collect();
                 yield return null;
             }
             finally

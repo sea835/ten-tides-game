@@ -202,11 +202,13 @@ namespace TenTides.Map
         {
             int first = a.Count;
             int prev = -1;
+            Vector3 u = Vector3.right;
             for (int i = 0; i < centres.Length; i++)
             {
                 Vector3 axis = (centres[Mathf.Min(i + 1, centres.Length - 1)] - centres[Mathf.Max(i - 1, 0)]).normalized;
-                Vector3 u = Vector3.Cross(axis, Vector3.up);
-                if (u.sqrMagnitude < 1e-4f) u = Vector3.right;
+                // Khung vành truyền từ vành trước: tính lại từ trục gần thẳng đứng làm hai vành lệch 90° và ống thắt như đồng hồ cát.
+                u -= axis * Vector3.Dot(u, axis);
+                if (u.sqrMagnitude < 1e-4f) u = Vector3.forward - axis * axis.z;
                 u.Normalize();
                 Vector3 v = Vector3.Cross(u, axis);
                 int cur = a.Count;

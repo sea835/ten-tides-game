@@ -4905,3 +4905,7 @@ MonoBehaviour:
       m\xE1u hay m\xE1u \u1EDF m\xE9p m\xE0n h\xECnh"
     en: Fewer blood particles; no blood stains, pools or screen-edge blood
     source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:562
+  - key: hud.killfeed.teamkill
+    vi: "nh\u1EA7m \u0111\u1ED3ng \u0111\u1ED9i"
+    en: team kill
+    source: apps/unity/Assets/Scripts/UI/HudView.cs:1158

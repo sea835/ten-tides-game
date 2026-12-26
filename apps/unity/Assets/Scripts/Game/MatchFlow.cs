@@ -15,6 +15,7 @@ using TenTides.Player;
 using TenTides.Settings;
 using TenTides.UI;
 using TenTides.Weapons;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -28,6 +29,7 @@ namespace TenTides.Game
     {
         private const float RefreshInterval = 0.1f;
         private const float ScoreRefreshInterval = 0.25f;
+        private static readonly ProfilerMarker StartMarker = new ProfilerMarker("TT.Flow.Start");
         private static readonly Key[] DigitKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
 
         [SerializeField] private HudView hudView;
@@ -129,6 +131,7 @@ namespace TenTides.Game
 
         private void Start()
         {
+            using var mark = StartMarker.Auto();
             hudView.EnsureInitialized();
             VisualElement doc = uiDocument.rootVisualElement;
             _root = doc.Q<VisualElement>("match-root");
@@ -270,6 +273,8 @@ namespace TenTides.Game
 
         private void OnScreenChanged(MatchScreen next, PlayerState me)
         {
+            using var mark = new ProfilerMarker("TT.Flow." + next).Auto();
+            Debug.Log($"[Game] t={Time.realtimeSinceStartup:F3}s frame={Time.frameCount} screen={next}");
             if (next == MatchScreen.Deploy && _screen != MatchScreen.Deploy)
             {
                 _role = MatchRules.RoleForClass(me != null && me.gear != null ? me.gear.cls : "");
@@ -741,8 +746,8 @@ namespace TenTides.Game
             ScoreboardView.Build(_scoreBody, _boardRows, teamMode, MatchRules.SideName);
             if (_scoreMeta != null)
             {
-                string clock = hudView != null ? HudModel.FormatTimeMmSs(hudView.Model.TimeLeftSeconds) : "";
-                _scoreMeta.text = (MatchRules.ModeName(s.battleMode) + "  ·  " + clock).ToUpperInvariant();
+                string clock = hudView != null && hudView.Model.HasTimeLimit && HudModel.ModeHasTimeLimit(s.battleMode) ? HudModel.FormatTimeMmSs(hudView.Model.TimeLeftSeconds) : "";
+                _scoreMeta.text = (string.IsNullOrEmpty(clock) ? MatchRules.ModeName(s.battleMode) : MatchRules.ModeName(s.battleMode) + "  ·  " + clock).ToUpperInvariant();
             }
         }
 
