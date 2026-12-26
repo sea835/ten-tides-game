@@ -1,0 +1,11 @@
+{
+    "name": "TenTides.Editor.Anim",
+    "rootNamespace": "TenTides.EditorTools.Anim",
+    "references": [
+        "TenTides.Character"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

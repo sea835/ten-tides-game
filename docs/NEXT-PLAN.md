@@ -298,6 +298,54 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 
 ## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
 
+### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
+Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Việc kế tiếp là W25 (cuối mục E-0001).
+
+### E-0002. Đợt W25 (26/12, xong, đã commit, push và gộp `feat/unity` 26/12)
+**Đã làm** (8 phần, theo `docs/A-GAME-PLAN.md`)
+- **Lính:** bộ xương 56 khúc có ngón tay, avatar Humanoid hợp lệ; hai tay nắm đúng súng khi đứng, ngồi, nằm, ngắm; nằm sát đất (trước đây lơ lửng 6–18 cm); đệm gối, bốt, dây đeo, cổ tay áo làm lại. Công cụ chụp `CharShots.Poses`.
+- **Clip động tác:** 26 clip CC0 (Mesh2Motion) trong `Assets/Animations/Soldier/`, nguồn ghi ở `CREDITS.md`. Chưa nối vào animator (W26).
+- **Trời:** trưa xanh trong, mây theo giờ và thời tiết, hoàng hôn cam đất, đêm mưa và bão không còn mảng nhợt hay sao xuyên mây; tuyết có gợn, cỏ khô nhô lên. Gốc lỗi: `Material.SetColor` tự đổi sRGB sang tuyến tính nên màu đã tuyến tính bị tối hai lần.
+- **Cây:** 4 dáng tán, dừa 15 tàu, đổi tầng theo từng cây ở 115 m, ảnh cành lá vẽ lúc nạp (`MapVegetation.LeafAtlas.cs`).
+- **Đồ vật:** tường bao cát dài thành từng bao, xác C-47 đúng dáng, mép tường sờn.
+- **HUD:** ẩn đồng hồ ở chế độ War, dòng hạ gục hết viết tắt [HS]/[TK], sửa test đỏ `FxRenderGuard`.
+- **Đo:** script `pace` của `apps/server` (nhịp trận), `BuildMac.BuildProfile` + `HitchReport` (khựng khung hình).
+
+**Kết quả kiểm (26/12):** EditMode 2086/2086, Core 676, pnpm 845 đạt / 1 bỏ qua, chuỗi 1163 khoá, build Mac 0 lỗi shader. Ảnh trời, cây, đồ vật, lính, tuyết đã duyệt từ bản build.
+**Chưa kiểm:** bản Windows; bò khi nằm, lao xuống nằm, nằm trên dốc; động tác thật khi chuyển động (mới xem ảnh tĩnh); các bản đồ ngoài Điện Biên và Frontier.
+
+**Phát hiện để làm ở W26**
+- Khựng giữa trận 200–460 ms do dựng shader lần đầu: vật vẽ không qua SRP Batcher (instancing) và decal DBuffer. Cần thêm vào bước chuẩn bị trước trận.
+- Điện Biên 100 bot: chạm trán đầu tiên trung vị 11,7 s, p25 2,2 s (có chỗ hồi sinh quá sát địch); trung bình chỉ 0,04 cờ được tranh cùng lúc, giao tranh nằm ở bãi trống giữa Đồi A1 và Hầm Đờ Cát.
+- Tốc độ (Điện Biên, mưa, 99 bot, góc cố định, đo xen kẽ 3 lượt, trung vị): bãi giao tranh W24 107 → W25 98 fps; sân bay 101 → 93 fps. Chậm khoảng 8%, thêm ~0,8 ms CPU mỗi khung, chưa tách nguyên nhân. Chỉ so bằng `-tt-view` cố định: chỗ hồi sinh ngẫu nhiên làm số lệch tới 2 lần.
+- La bàn tiếng Anh hiện "N" cho hướng nam và "T" cho hướng tây; nhiều chuỗi còn viết cứng; cây và nhà chưa bám tuyết; AKM và RPG-7 mượn hình M416; đêm mưa và đêm bão hơi tối hơn mục tiêu.
+
+### E-0001. Đợt W24 (25–26/12, đã commit và push 26/12 lên `test/code-with-openCode`, gộp `feat/unity` cùng W25)
+**Đã làm**
+- **Lính:** tay trái nắm ốp súng (`SoldierAnimator.Grip`), súng nhìn thật hơn (`SoldierGunLook`), đi khập khiễng 8 s sau khi trúng chân (`Core/Character/Limp`), da và đồ mòn.
+- **Nước, bùn:** nước nông/sâu ở chỗ lội, tiếng chân trên bùn tối đa 3 lớp.
+- **Cây, cỏ:** tán lá, lá rụng, cỏ sát đất.
+- **Nhà:** phong hoá (rêu, vệt gỉ, chân tường bẩn) cho tôn, container, vỏ tàu, hàng rào.
+- **Máu:** bắn máu, vệt trên tường và đất, chảy máu, giọt trên màn hình; công tắc "Giảm máu me" trong tab Trợ năng.
+- **Hiệu năng:** bao cát tầm giữa 32 tam giác, cỏ bị loại sớm; công cụ `-tt-perfsplit` và `-tt-view "x,y,z,tx,ty,tz"`.
+- **Lỗi lớn chỉ có trong bản build (cũ, trước W24 đã có):**
+  - Cây không hiện: biến thể `INSTANCING_ON` bị cắt. Giữ lại bằng `Settings/VegetationInstancing.mat`.
+  - Phong hoá nhà, tuyết và đất ướt không chạy: `UsePass` trỏ vào pass bị cắt (GBuffer, Meta) làm mất cả SubShader, rơi về URP Lit. Đã bỏ các `UsePass` đó ở `TenTidesPuddleLit` và `TenTidesTerrainSnow`; có test chặn quay lại.
+- **Màu:** ACES (kiểu D, 18/12) → Neutral, tương phản +24, bão hoà −2, bù sáng +0,1 EV ngày, thêm +0,25 EV đêm. ACES ép mặt khuất nắng thành đen trong bản build. Quay về: `AtmosphereGrade.asset` + `GradeExposureBias` + `AtmosphereTests`.
+
+**Kết quả kiểm (26/12):** Core 676; pnpm 841 đạt, 1 bỏ qua; chuỗi 1162 khoá; EditMode 2060/2061, đỏ duy nhất `FxRenderGuard_RejectsInvalidStretchEmissions_AndVegetationMatrices` (có từ trước, cần sửa). Build Mac không lỗi, các lượt đo và trận Frontier 60 bot không có Exception.
+**FPS** (M5 Pro, 1080p high, Điện Biên, mưa, yêu cầu 99 bot, đã có cây): đồi 217 và 229; góc người chơi 123 và 190 (điểm xuất phát khác nhau). Số đo trước 26/12 không có cây, đừng so.
+
+**Chưa kiểm:** bản Windows; số bot thật trong lượt đo; lửa, khói, chớp nòng, máu dưới màu mới; tàu và container ở đảo; khập khiễng và gợn nước khi chuyển động.
+
+**W25 (chủ dự án duyệt 26/12, đang làm)** (theo `docs/A-GAME-PLAN.md` mục 10: 0.4, 1A.1, 1A.2, 1B.1, 1D.1, 2.7), cộng:
+- xương ngón tay cho lính (hai bàn tay vẫn xoè);
+- hình cây (đang tròn như kẹo mút); trời ban ngày còn tối; tuyết trắng phẳng; đêm mưa quá sáng; sờn mép tường quá mờ;
+- tường bao cát lớn trên 320 bao vẫn là khối hộp; máy bay C-47 dựng bằng hộp;
+- sửa test đỏ `FxRenderGuard`.
+
+**Luật mới:** hình ảnh chỉ được duyệt bằng ảnh từ BẢN BUILD, không dùng ảnh Editor.
+
 ### E-0000. Bản chơi thử 23/12 (chưa commit — chờ "commit đi" và đồng ý push)
 - `Net/ServerAddress.cs` (+ gọi trong `NetClient.Awake`): địa chỉ server = tham số `-server <url>` > biến môi trường `TENTIDES_SERVER_URL` >
   dòng đầu `StreamingAssets/server.txt` > `ws://localhost:2567`. server.txt chỉ ghi vào BẢN BUILD, không ghi vào Assets.

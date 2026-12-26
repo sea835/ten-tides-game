@@ -17,6 +17,10 @@ Shader "TenTides/Sky"
         _SunGlow ("Golden Hour Glow", Range(0, 1)) = 0
         _GlowColor ("Golden Hour Glow Color", Color) = (1, 0.48, 0.24, 1)
         _AntiColor ("Anti-Solar Band Color", Color) = (0.72, 0.48, 0.63, 1)
+        _Evening ("Evening Look", Range(0, 1)) = 0
+        _EveningSun ("Evening Sun-side Color (linear)", Vector) = (0.69, 0.32, 0.1, 1)
+        _CloudLit ("Cloud Lit (linear)", Vector) = (0.95, 0.93, 0.9, 1)
+        _CloudShade ("Cloud Shade (linear)", Vector) = (0.42, 0.5, 0.62, 1)
     }
 
     SubShader
@@ -57,6 +61,10 @@ Shader "TenTides/Sky"
                 half _SunGlow;
                 half4 _GlowColor;
                 half4 _AntiColor;
+                half _Evening;
+                half4 _EveningSun;
+                half4 _CloudLit;
+                half4 _CloudShade;
             CBUFFER_END
 
             struct Attributes
@@ -136,7 +144,7 @@ Shader "TenTides/Sky"
                 half3 groundCol = _GroundColor.rgb;
 
                 // Bầu trời: đỉnh đậm, chân trời sáng mỏng; dưới chân trời chuyển êm về màu mặt biển/đất.
-                half horizonGlow = pow(1.0h - saturate((half)h), 5.0h);
+                half horizonGlow = pow(1.0h - saturate((half)h), 4.0h);
                 half3 col = lerp(topCol, horizonCol, horizonGlow);
                 col = lerp(col, topCol, saturate((half)h - 0.35h) * 0.4h);
 
@@ -153,19 +161,15 @@ Shader "TenTides/Sky"
 
                 // Quầng tán xạ Mie & đĩa mặt trời.
                 float s = max(dot(d, sunDir), 0.0);
-                half disk = (half)smoothstep(0.99945, 0.99978, s);
-                half mie = (half)(pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.65 + pow(s, 2.0) * 0.08 * horizonGlow);
+                // Đĩa đường kính ≈ 0,8°.
+                half disk = (half)smoothstep(0.999967, 0.999981, s);
+                half mie = (half)(pow(s, 8.0) * 0.16 + pow(s, 64.0) * 0.25 + pow(s, 1500.0) * 0.9 + pow(s, 2.0) * 0.08 * horizonGlow);
                 col += _SunColor.rgb * mie * day * (1.0h - _Cloud * 0.5h);
 
-                // Bình minh/hoàng hôn (B-VIS-6): quầng ấm rộng quanh mặt trời sát chân trời, và dải hồng tím phía đối diện.
-                half glowBand = pow(1.0h - saturate((half)h), 2.5h);
-                half lobe = (half)(pow(s, 3.0) * 0.9 + pow(s, 1.4) * 0.25);
-                col += _GlowColor.rgb * lobe * glowBand * _SunGlow * (1.0h - _Cloud * 0.4h);
-                float3 sunFlat = float3(sunDir.x, 0.0, sunDir.z);
-                float3 dFlat = float3(d.x, 0.0, d.z);
-                half anti = (half)max(dot(normalize(dFlat + float3(1e-5, 0, 0)), -normalize(sunFlat + float3(1e-5, 0, 0))), 0.0);
-                half antiBand = pow(1.0h - saturate((half)h * 2.5h), 2.0h);
-                col += _AntiColor.rgb * anti * anti * glowBand * antiBand * _SunGlow * 0.3h;
+                // Chiều/sớm: chân trời phía nắng ngả cam-vàng đất (trộn chứ không cộng, khỏi ra hồng/tím trên nền xanh).
+                half glowBand = pow(1.0h - saturate((half)h), 3.0h);
+                half lobe = (half)saturate(pow(s, 4.0) * 0.6 + pow(s, 1.5) * 0.4);
+                col = lerp(col, _EveningSun.rgb, lobe * glowBand * _Evening * (1.0h - _Cloud * 0.4h));
 
                 // Mặt trăng & sao ban đêm (chỉ trên đường chân trời).
                 half3 moonAndStars = 0.0h;
@@ -189,14 +193,16 @@ Shader "TenTides/Sky"
                 half3 cloudCol = 0.0h;
                 if (h > 0.001)
                 {
-                    float2 cloudUV = d.xz / (h + 0.14) * 1.35 + float2(_CloudDrift, _CloudDrift * 0.35);
+                    float2 cloudUV = d.xz / (h + 0.22) * 1.7 + float2(_CloudDrift, _CloudDrift * 0.35);
                     float2 qa;
                     float amp;
                     float nLow = Fbm3(cloudUV, qa, amp);
-                    float n = nLow + ValueNoise2D(qa) * amp + ValueNoise2D(NextOctave(qa)) * (amp * 0.5);
+                    float2 qb = NextOctave(qa);
+                    // Các quãng tám đã xoay; quãng mịn nhất yếu và không dùng abs (nếp abs thành sợi mạng nhện).
+                    float n = nLow + ValueNoise2D(qa) * amp + ValueNoise2D(qb) * (amp * 0.4);
 
-                    float cover = lerp(0.68, 0.26, (float)_Cloud);
-                    float edge = cover + 0.28 - (float)_Cloud * 0.10;
+                    float cover = lerp(0.66, 0.25, (float)_Cloud);
+                    float edge = cover + lerp(0.22, 0.26, (float)_Cloud);
                     density = (half)smoothstep(cover, edge, n);
 
                     float2 sunStep = normalize(sunDir.xz + float2(1e-4, 1e-4)) * 0.18;
@@ -205,19 +211,21 @@ Shader "TenTides/Sky"
                     float nSun = Fbm3(cloudUV + sunStep, dummyP, dummyA);
                     half lit = saturate((half)((nLow - nSun) * 4.0 + 0.55));
 
-                    half3 shadowCol = lerp(half3(0.52h, 0.58h, 0.66h), half3(0.28h, 0.31h, 0.36h), _Storm);
-                    half3 litCol = lerp(half3(1.0h, 1.0h, 1.0h), _SunColor.rgb, 0.35h) * (1.0h - _Storm * 0.45h);
-                    cloudCol = lerp(shadowCol, litCol, lit * (1.0h - density * 0.35h));
-                    cloudCol *= lerp(half3(1.0h, 1.0h, 1.0h), horizonCol * 1.2h + 0.2h, 0.35h);
-                    cloudCol += _SunColor.rgb * (half)pow(s, 6.0) * (1.0h - density) * 1.15h * day;
-                    // Đáy mây đỏ cam hắt từ mặt trời thấp.
-                    cloudCol += _GlowColor.rgb * _SunGlow * (half)(0.15 + pow(s, 2.5) * 0.9) * saturate(1.0h - (half)h * 1.8h);
-                    cloudCol *= 0.08h + day * 0.92h;
+                    // Giờ vàng: chỉ phía mặt trời bắt màu cam, phía đối diện gần màu đáy.
+                    half3 litCol = lerp(_CloudLit.rgb, lerp(_CloudShade.rgb * 1.5h, _CloudLit.rgb, (half)(s * s)), _SunGlow);
+                    // Lõi dày ra đáy xám, mép mỏng bắt sáng.
+                    half thick = (half)saturate((n - cover) * 3.5);
+                    cloudCol = lerp(_CloudShade.rgb, litCol, lit * (1.0h - thick * lerp(0.6h, 0.4h, _Cloud)));
+                    cloudCol += litCol * _SunColor.rgb * (half)pow(s, 6.0) * (1.0h - density) * day * (1.0h - _Storm);
+                    // Đáy mây cam hắt từ mặt trời thấp.
+                    cloudCol += _EveningSun.rgb * _Evening * (half)(pow(s, 2.5) * 0.25) * saturate(1.0h - (half)h * 1.8h);
                     cloudCol = lerp(cloudCol, half3(0.76h, 0.82h, 0.94h), _Flash * 0.52h);
 
                     density *= (half)smoothstep(0.0, 0.16, h) * 0.97h;
                 }
 
+                // Sao và trăng tắt theo mây phủ (mưa/bão kín trời), trời quang giữ nguyên.
+                moonAndStars *= 1.0h - (half)smoothstep(0.3, 0.8, (float)_Cloud);
                 col += (_SunColor.rgb * disk * _SunDiskIntensity * day + moonAndStars) * (1.0h - density);
                 col += half3(0.45h, 0.55h, 0.78h) * _Flash * 0.18h * saturate((half)h * 2.0h + 0.2h);
                 col = lerp(col, cloudCol, density);

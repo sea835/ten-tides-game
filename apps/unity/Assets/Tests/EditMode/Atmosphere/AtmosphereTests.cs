@@ -240,8 +240,8 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(cam.farClipPlane, Is.EqualTo(expectedFar).Within(0.01f));
             Assert.That(cam.farClipPlane, Is.GreaterThanOrEqualTo(AtmosphereMath.FarForFog(s.FogFar) - 0.01f));
             Assert.That(RenderSettings.skybox, Is.Not.Null, "vòm trời được dựng");
-            Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.b).Within(Tol), "đỉnh trời ăn theo giờ");
-            Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.r).Within(Tol), "chân trời ăn theo sương");
+            Assert.That(RenderSettings.skybox.GetColor("_TopColor").b, Is.EqualTo(s.Top.gamma.b).Within(Tol), "đỉnh trời ăn theo giờ");
+            Assert.That(RenderSettings.skybox.GetColor("_HorizonColor").r, Is.EqualTo(s.Horizon.gamma.r).Within(Tol), "chân trời ăn theo sương");
             Assert.That(RenderSettings.skybox.GetFloat("_Cloud"), Is.EqualTo(s.Weather.Cloud).Within(Tol), "mây ăn theo thời tiết");
             Assert.That(c.SkyProbe, Is.Not.Null, "probe phản chiếu bầu trời được tạo");
             Assert.That(c.SkyProbe.cullingMask, Is.EqualTo(0), "probe chỉ chụp skybox");
@@ -289,14 +289,14 @@ namespace TenTides.Tests.Atmosphere
             VolumeProfile p = volume.profile;
             Assert.That(p, Is.Not.Null, "Volume có profile war-drab");
             Assert.That(p.TryGet(out ColorAdjustments ca), Is.True);
-            // Kiểu D, chủ dự án chọn 18/12: ACES, tắt LUT AgX (làm hình "sữa"), bão hoà −10, tương phản +10.
-            Assert.That(ca.saturation.value, Is.EqualTo(-10f).Within(0.01f));
-            Assert.That(ca.contrast.value, Is.EqualTo(10f).Within(0.01f));
+            // 26/12 (chủ dự án giao quyền hình ảnh): Neutral thay ACES (ACES nén vùng tối), tắt LUT AgX, bão hoà −2, tương phản +24.
+            Assert.That(ca.saturation.value, Is.EqualTo(-2f).Within(0.01f));
+            Assert.That(ca.contrast.value, Is.EqualTo(24f).Within(0.01f));
             Assert.That(ca.postExposure.value, Is.EqualTo(Mathf.Log(c.Exposure, 2f) + AtmosphereController.GradeExposureBias(0f)).Within(1e-3f));
-            Assert.That(AtmosphereController.GradeExposureBias(0f), Is.EqualTo(0.5f).Within(1e-4f), "ngày: bù ACES +0,5 EV");
-            Assert.That(AtmosphereController.GradeExposureBias(1f), Is.EqualTo(1.3f).Within(1e-4f), "đêm: thêm +0,8 EV (ACES nén vùng tối)");
+            Assert.That(AtmosphereController.GradeExposureBias(0f), Is.EqualTo(0.1f).Within(1e-4f), "ngày: bù +0,1 EV");
+            Assert.That(AtmosphereController.GradeExposureBias(1f), Is.EqualTo(0.35f).Within(1e-4f), "đêm: thêm +0,25 EV (đêm vẫn tối)");
             Assert.That(p.TryGet(out Tonemapping tm), Is.True);
-            Assert.That(tm.mode.value, Is.EqualTo(TonemappingMode.ACES));
+            Assert.That(tm.mode.value, Is.EqualTo(TonemappingMode.Neutral));
             Assert.That(p.TryGet(out ColorLookup cl), Is.True);
             Assert.That(cl.contribution.value, Is.EqualTo(0f).Within(1e-3f), "LUT AgX giữ lại để quay về nhanh, nhưng tắt");
             Assert.That(cl.ValidateLUT(), Is.True, "LUT AgX phải hợp lệ với URP ColorLookup");

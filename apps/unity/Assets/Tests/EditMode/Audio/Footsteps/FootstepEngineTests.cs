@@ -88,9 +88,15 @@ namespace TenTides.Tests.EditMode.Audio.Footsteps
                 try
                 {
                     int played = _engine.PlayFootstep(1, new Vector3(0f, 0f, 12f), FootstepKind.Run, surface, FootstepRelation.Enemy, 0);
-                    Assert.AreEqual(2, played, surface.ToString());
+                    // Bùn thêm một lớp "bụp" ướt; mọi bề mặt khác chỉ bước + vải.
+                    int expected = surface == FootstepSurface.Mud ? 3 : 2;
+                    Assert.AreEqual(expected, played, surface.ToString());
                     List<AudioSource> active = Active();
-                    Assert.AreEqual(2, active.Count, "chạy thường: một tiếng bước + một lớp vải");
+                    Assert.AreEqual(expected, active.Count, "chạy thường: một tiếng bước + một lớp vải (bùn: thêm 1)");
+                    if (surface == FootstepSurface.Mud)
+                    {
+                        Assert.IsTrue(Has(active, "impact_mud"));
+                    }
                     Assert.IsTrue(Has(active, FootstepSurfaces.GroupOf(surface)), $"thiếu {FootstepSurfaces.GroupOf(surface)}");
                     Assert.IsTrue(Has(active, "foley_cloth"));
                     foreach (AudioSource s in active) Assert.AreEqual(1f, s.spatialBlend, 1e-4f, "người khác được định vị");
@@ -100,6 +106,16 @@ namespace TenTides.Tests.EditMode.Audio.Footsteps
                     TearDown();
                 }
             }
+        }
+
+        [Test]
+        public void Enemy_SprintOnMud_EveryLayerGetsAVoice()
+        {
+            // Bước lẻ (lúc đồ nghề thường lách cách): số lớp báo phát phải bằng số nguồn thật (nhóm Footstep trần 3 voice).
+            int played = _engine.PlayFootstep(1, new Vector3(0f, 0f, 12f), FootstepKind.Sprint, FootstepSurface.Mud, FootstepRelation.Enemy, 1);
+            Assert.AreEqual(3, played);
+            Assert.AreEqual(3, Active().Count);
+            Assert.IsTrue(Has(Active(), "impact_mud"));
         }
 
         [Test]

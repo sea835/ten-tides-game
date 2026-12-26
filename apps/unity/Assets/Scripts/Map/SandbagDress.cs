@@ -14,7 +14,11 @@ namespace TenTides.Map
         public const float BagLength = 0.50f;
         public const float BagWidth = 0.30f;
         public const float BagHeight = 0.13f;
-        public const int MaxBagsPerBox = 320;
+        /// <summary>Khối nhiều bao hơn ngưỡng này được chia đoạn dọc cạnh dài (≈ 3 m), dùng chung mesh giữa các đoạn.</summary>
+        public const int MaxBagsPerSegment = 320;
+        public const float SegmentMeters = 3f;
+        // Khớp TT_KIND_SANDBAG: uv4 = (loại, hạt giống từng bao) để shader đổi sắc từng bao.
+        private const float WeatherKindSandbag = 8f;
         public const float LodScreenHeight = 0.035f;
 
         private const float TiltEpsilon = 1e-3f;
@@ -40,8 +44,9 @@ namespace TenTides.Map
         }
 
         private static Mesh _pillowMesh;
+        private static Mesh _midPillowMesh;
 
-        /// <summary>Kiểm tra khối có đủ điều kiện xếp bao cát (cùng chất liệu, không nghiêng, đủ cỡ ≥ 1 bao, không quá giới hạn).</summary>
+        /// <summary>Kiểm tra khối có đủ điều kiện xếp bao cát (cùng chất liệu, không nghiêng, đủ cỡ ≥ 1 bao).</summary>
         public static bool ShouldDress(BoxPlacement b, out int bagCount)
         {
             bagCount = 0;
@@ -63,13 +68,14 @@ namespace TenTides.Map
                 if (c < courses - 1 && rows > 2 && cols > 2) total -= (long)(rows - 2) * (cols - 2);
             }
             bagCount = total > int.MaxValue ? int.MaxValue : (int)total;
-            return bagCount > 0 && bagCount <= MaxBagsPerBox;
+            return bagCount > 0;
         }
 
         /// <summary>
         /// Sinh danh sách bao cát xếp so le lấp đầy khối w×h×d theo seed xác định; mọi bao đều nằm gọn trong ±4% khung khối.
         /// </summary>
-        public static List<Bag> Layout(float w, float h, float d, int seed)
+        /// <remarks>joinStart / joinEnd: tường còn chạy tiếp ở đầu đó (đoạn của tường dài), gạch so le nối liền qua mối.</remarks>
+        public static List<Bag> Layout(float w, float h, float d, int seed, bool joinStart = false, bool joinEnd = false)
         {
             if (!(w > 0f && h > 0f && d > 0f)) return new List<Bag>();
 
@@ -100,14 +106,16 @@ namespace TenTides.Map
                 {
                     float vBase = -halfS + (r + 0.5f) * rowW;
 
-                    for (int k = 0; k < cols; k++)
+                    // Bao vắt qua mối nối do đoạn trước đặt.
+                    for (int k = odd && joinStart ? 1 : 0; k < cols; k++)
                     {
                         float uMin, uMax;
                         if (odd)
                         {
                             // Hàng lẻ dịch nửa bao và kẹp hai đầu để đầu tường phẳng, không thò khỏi khối.
                             uMin = Mathf.Max(-halfL, -halfL + (k - 0.5f) * cellL);
-                            uMax = Mathf.Min(halfL, -halfL + (k + 0.5f) * cellL);
+                            uMax = -halfL + (k + 0.5f) * cellL;
+                            if (!joinEnd) uMax = Mathf.Min(halfL, uMax);
                         }
                         else
                         {
@@ -121,9 +129,10 @@ namespace TenTides.Map
                         float yawJitter = NextRange(rng, -5f, 5f);
                         float du = NextRange(rng, -0.02f, 0.02f);
                         float dv = NextRange(rng, -0.02f, 0.02f);
-                        float sx = NextRange(rng, 0.92f, 1.06f);
-                        float sy = NextRange(rng, 0.92f, 1.06f);
-                        float sz = NextRange(rng, 0.92f, 1.06f);
+                        // Phình hơn ô để các bao đè lên nhau, không hở kẽ như gối xếp rời.
+                        float sx = NextRange(rng, 1.01f, 1.11f);
+                        float sy = NextRange(rng, 1.08f, 1.22f);
+                        float sz = NextRange(rng, 0.96f, 1.08f);
 
                         float scaleL = (bagLen / BagLength) * sx;
                         float scaleH = (courseH / BagHeight) * sy;
@@ -134,12 +143,14 @@ namespace TenTides.Map
                             maxU, maxV, maxY,
                             out float extU, out float extV, out float extY);
 
-                        float u = Mathf.Clamp(uBase + du, -(maxU - extU), maxU - extU);
+                        float u = Mathf.Clamp(uBase + du,
+                            joinStart ? float.MinValue : -(maxU - extU),
+                            joinEnd ? float.MaxValue : maxU - extU);
                         float v = Mathf.Clamp(vBase + dv, -(maxV - extV), maxV - extV);
                         float y = Mathf.Clamp(yBase, -(maxY - extY), maxY - extY);
 
                         // Chỉ xếp lớp vỏ: bao lõi (không ở mặt trước/sau, đầu tường hay lớp trên cùng) không bao giờ thấy được.
-                        if (r > 0 && r < rows - 1 && k > 0 && k < cols - 1 && c < courses - 1) continue;
+                        if (r > 0 && r < rows - 1 && (k > 0 || joinStart) && (k < cols - 1 || joinEnd) && c < courses - 1) continue;
 
                         Vector3 center = alongX ? new Vector3(u, y, v) : new Vector3(v, y, u);
                         float yaw = (alongX ? 0f : 90f) + yawJitter;
@@ -164,8 +175,9 @@ namespace TenTides.Map
 
             Transform sandbagsRoot = null;
             DressBatchBuilder builder = null;
-            var combinedCache = new Dictionary<(int w, int h, int d, int variant), Mesh>();
+            var combinedCache = new Dictionary<(int w, int h, int d, int variant), (Mesh full, Mesh mid)>();
             Mesh pillow = GetPillowMesh();
+            Mesh midPillow = GetMidPillowMesh();
 
             int count = Mathf.Min(boxes.Length, placed.Length);
             int dressed = 0;
@@ -174,7 +186,7 @@ namespace TenTides.Map
             {
                 if (placed[i]) continue;
                 BoxPlacement b = boxes[i];
-                if (!ShouldDress(b, out _)) continue;
+                if (!ShouldDress(b, out int bagCount)) continue;
 
                 if (sandbagsRoot == null)
                 {
@@ -186,20 +198,36 @@ namespace TenTides.Map
                     builder = new DressBatchBuilder(sandbagsRoot, loaded, "Sandbag");
                 }
 
-                int kw = Mathf.RoundToInt(b.w * 10f);
-                int kh = Mathf.RoundToInt(b.h * 10f);
-                int kd = Mathf.RoundToInt(b.d * 10f);
-                var meshKey = (kw, kh, kd, i % 4);
+                bool alongX = b.w >= b.d;
+                float longSize = alongX ? b.w : b.d;
+                int segments = bagCount > MaxBagsPerSegment ? Mathf.Max(1, Mathf.CeilToInt(longSize / SegmentMeters)) : 1;
+                float segLong = longSize / segments;
+                float sw = alongX && segments > 1 ? segLong : b.w;
+                float sd = !alongX && segments > 1 ? segLong : b.d;
 
-                if (!combinedCache.TryGetValue(meshKey, out Mesh stackMesh))
+                for (int s = 0; s < segments; s++)
                 {
-                    List<Bag> bags = Layout(b.w, b.h, b.d, i);
-                    stackMesh = BuildCombinedMesh($"SandbagStack_{kw}_{kh}_{kd}_{i % 4}", pillow, bags);
-                    loaded?.TrackAsset(stackMesh);
-                    combinedCache[meshKey] = stackMesh;
+                    bool joinStart = s > 0;
+                    bool joinEnd = s < segments - 1;
+                    // Khối nguyên: 4 biến thể theo chỉ số; đoạn: đầu / cuối / 2 loại giữa.
+                    int variant = segments == 1 ? i % 4 : 4 + (joinStart ? 1 : 0) + (joinEnd ? 2 : 0) + (joinStart && joinEnd ? 2 * (s & 1) : 0);
+                    var meshKey = (Mathf.RoundToInt(sw * 10f), Mathf.RoundToInt(b.h * 10f), Mathf.RoundToInt(sd * 10f), variant);
+
+                    if (!combinedCache.TryGetValue(meshKey, out var stack))
+                    {
+                        List<Bag> bags = Layout(sw, b.h, sd, segments == 1 ? i : variant, joinStart, joinEnd);
+                        string name = $"SandbagStack_{meshKey.Item1}_{meshKey.Item2}_{meshKey.Item3}_{variant}";
+                        stack = (BuildCombinedMesh(name, pillow, bags), BuildCombinedMesh(name + "_Mid", midPillow, bags));
+                        loaded?.TrackAsset(stack.full);
+                        loaded?.TrackAsset(stack.mid);
+                        combinedCache[meshKey] = stack;
+                    }
+
+                    float offset = segments > 1 ? -longSize * 0.5f + (s + 0.5f) * segLong : 0f;
+                    builder.Add(i, b, stack.full, Quaternion.identity, material, stack.mid,
+                        alongX ? new Vector3(offset, 0f, 0f) : new Vector3(0f, 0f, offset), new Vector3(sw, b.h, sd));
                 }
 
-                builder.Add(i, b, stackMesh, Quaternion.identity, material);
                 placed[i] = true;
                 dressed++;
             }
@@ -216,6 +244,80 @@ namespace TenTides.Map
                 _pillowMesh = BuildPillowMesh();
             }
             return _pillowMesh;
+        }
+
+        /// <summary>Bao mức giữa (32 tam giác): cùng mặt siêu ellipsoid, cùng phép chiếu UV với bao gần nên đổi mức không nhảy hình.</summary>
+        public static Mesh GetMidPillowMesh()
+        {
+            if (_midPillowMesh == null)
+            {
+                _midPillowMesh = BuildMidPillowMesh();
+            }
+            return _midPillowMesh;
+        }
+
+        private static Mesh BuildMidPillowMesh()
+        {
+            float hx = BagLength * 0.5f;
+            float hy = BagHeight * 0.5f;
+            float hz = BagWidth * 0.5f;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var index = new Dictionary<(Vector3 p, int axis), int>();
+
+            void Triangle(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 pa = ShapePillowPoint(a, hx, hy, hz);
+                Vector3 pb = ShapePillowPoint(b, hx, hy, hz);
+                Vector3 pc = ShapePillowPoint(c, hx, hy, hz);
+                Vector3 n = Vector3.Cross(pb - pa, pc - pa);
+                if (Vector3.Dot(n, pa + pb + pc) < 0f) (pb, pc) = (pc, pb);
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                int axis = ay >= ax && ay >= az ? 1 : (az >= ax ? 2 : 0);
+                foreach (Vector3 p in new[] { pa, pb, pc })
+                {
+                    if (!index.TryGetValue((p, axis), out int i))
+                    {
+                        i = index[(p, axis)] = verts.Count;
+                        verts.Add(p);
+                        uvs.Add(axis == 1 ? new Vector2(p.x + hx, p.z + hz)
+                            : axis == 2 ? new Vector2(p.x + hx, p.y + hy)
+                            : new Vector2(p.z + hz, p.y + hy));
+                    }
+                    tris.Add(i);
+                }
+            }
+
+            // Vòng xích đạo 8 điểm (giữ đúng dài/rộng), vòng trên/dưới 4 điểm + 1 tâm (giữ đúng cao).
+            Vector3[] ring =
+            {
+                new Vector3(1, 0, 0), new Vector3(1, 0, 1), new Vector3(0, 0, 1), new Vector3(-1, 0, 1),
+                new Vector3(-1, 0, 0), new Vector3(-1, 0, -1), new Vector3(0, 0, -1), new Vector3(1, 0, -1),
+            };
+            foreach (float y in new[] { 1f, -1f })
+            {
+                const float t = 0.6f;
+                Vector3[] cap = { new Vector3(t, y, t), new Vector3(-t, y, t), new Vector3(-t, y, -t), new Vector3(t, y, -t) };
+                for (int q = 0; q < 4; q++)
+                {
+                    Vector3 next = cap[(q + 1) % 4];
+                    Triangle(ring[2 * q], ring[2 * q + 1], cap[q]);
+                    Triangle(ring[2 * q + 1], ring[(2 * q + 2) % 8], cap[q]);
+                    Triangle(ring[(2 * q + 2) % 8], next, cap[q]);
+                    Triangle(new Vector3(0, y, 0), cap[q], next);
+                }
+            }
+
+            var mesh = new Mesh { name = "SandbagPillowMid" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            SmoothSharedVertexNormals(mesh, verts);
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void ComputeGrid(float w, float h, float d, out bool alongX, out int courses, out int rows, out int bagsPerRow)
@@ -313,6 +415,12 @@ namespace TenTides.Map
                 mesh.indexFormat = IndexFormat.UInt32;
             }
             mesh.CombineMeshes(instances, true, true);
+            var kinds = new Vector2[bags.Count * pillow.vertexCount];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                kinds[i] = new Vector2(WeatherKindSandbag, (i / pillow.vertexCount * 0.618034f) % 1f);
+            }
+            mesh.SetUVs(4, kinds);
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -394,9 +502,9 @@ namespace TenTides.Map
 
         private static Vector3 ShapePillowPoint(Vector3 c, float hx, float hy, float hz)
         {
-            // Bậc pXZ=2.6, pY=3.2 làm bo góc mềm nhưng vẫn dẹt mặt trên/dưới và phình hông như bao cát thật.
-            const float pXZ = 2.6f;
-            const float pY = 3.2f;
+            // Bậc cao: mặt trên/dưới bẹt như bao đất bị đè, không phồng như gối.
+            const float pXZ = 3.4f;
+            const float pY = 4.5f;
             float ax = Mathf.Pow(Mathf.Abs(c.x), pXZ);
             float az = Mathf.Pow(Mathf.Abs(c.z), pXZ);
             float ay = Mathf.Pow(Mathf.Abs(c.y), pY);
@@ -406,8 +514,13 @@ namespace TenTides.Map
             float ny = c.y * k;
             float nz = c.z * k;
 
-            // Thắt nhẹ hai đầu mép may để nhìn giống bao buộc miệng.
-            float seamPinch = 1f - 0.08f * nx * nx;
+            // Hai đầu bẹp thành mép may; bốn góc túi chìa ra thành "tai".
+            float seamPinch = 1f - 0.45f * Mathf.Pow(Mathf.Abs(nx), 6f);
+            if (Mathf.Abs(c.x) > 0.99f && Mathf.Abs(c.z) > 0.99f && Mathf.Abs(c.y) < 0.01f)
+            {
+                nx *= 1.21f;
+                nz *= 1.12f;
+            }
             return new Vector3(nx * hx, ny * hy * seamPinch, nz * hz);
         }
 

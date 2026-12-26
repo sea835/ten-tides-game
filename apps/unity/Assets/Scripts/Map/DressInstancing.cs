@@ -16,11 +16,17 @@ namespace TenTides.Map
     public sealed class DressBatch : MonoBehaviour
     {
         public const float Lod0Distance = 70f;
+        /// <summary>Trong tầm này (ở FOV 60°) khối vẽ lưới đầy đủ; xa hơn dùng lưới giữa nếu có.</summary>
+        public const float NearDistance = 22f;
         private const int MaxInstancesPerCall = 1023;
 
         private sealed class Lod0Group
         {
             public Mesh Mesh;
+            public Mesh MidMesh;
+            public readonly List<Matrix4x4> NearMatrices = new List<Matrix4x4>();
+            public readonly List<Matrix4x4> MidMatrices = new List<Matrix4x4>();
+            public readonly List<int> VisibleSlots = new List<int>();
             public readonly List<Matrix4x4> AllMatrices = new List<Matrix4x4>();
             public readonly List<int> OwnerSlots = new List<int>();
             public readonly List<Matrix4x4> VisibleMatrices = new List<Matrix4x4>();
@@ -29,6 +35,7 @@ namespace TenTides.Map
         internal struct SlotEntry
         {
             public Mesh Lod0Mesh;
+            public Mesh MidMesh;
             public Matrix4x4 Lod0WorldMatrix;
             public Matrix4x4 BoxWorldMatrix;
             public Vector3 ChunkLocalPos;
@@ -39,6 +46,7 @@ namespace TenTides.Map
         private readonly List<Lod0Group> _lod0Groups = new List<Lod0Group>();
         private readonly List<SlotEntry> _slots = new List<SlotEntry>();
         private readonly List<bool> _hidden = new List<bool>();
+        private readonly List<Bounds> _slotBounds = new List<Bounds>();
 
         private readonly List<Vector3> _lod1Verts = new List<Vector3>();
         private readonly List<Vector3> _lod1Norms = new List<Vector3>();
@@ -50,6 +58,8 @@ namespace TenTides.Map
         private MeshRenderer _lod1Renderer;
         private Bounds _chunkBounds;
         private RenderParams _renderParams;
+        private RenderParams _noShadowParams;
+        private RenderParams _shadowOnlyParams;
         private int _visibleInstanceCount;
         private bool _dirty;
 
@@ -59,6 +69,10 @@ namespace TenTides.Map
 
         public Mesh GetLod0Mesh(int groupIndex) => _lod0Groups[groupIndex].Mesh;
         public Mesh GetSlotLod0Mesh(int slot) => _slots[slot].Lod0Mesh;
+        public Mesh GetMidMesh(int groupIndex) => _lod0Groups[groupIndex].MidMesh;
+        /// <summary>Số khối vẽ lưới đầy đủ / lưới giữa ở lần Tick gần nhất.</summary>
+        public int LastNearCount { get; private set; }
+        public int LastMidCount { get; private set; }
 
         internal void Initialize(
             string batchName,
@@ -70,6 +84,7 @@ namespace TenTides.Map
             _lod0Groups.Clear();
             _slots.Clear();
             _hidden.Clear();
+            _slotBounds.Clear();
 
             var groupByMesh = new Dictionary<Mesh, Lod0Group>();
             var bounds = default(Bounds);
@@ -83,7 +98,7 @@ namespace TenTides.Map
 
                 if (!groupByMesh.TryGetValue(entry.Lod0Mesh, out Lod0Group group))
                 {
-                    group = new Lod0Group { Mesh = entry.Lod0Mesh };
+                    group = new Lod0Group { Mesh = entry.Lod0Mesh, MidMesh = entry.MidMesh };
                     groupByMesh[entry.Lod0Mesh] = group;
                     _lod0Groups.Add(group);
                 }
@@ -95,6 +110,11 @@ namespace TenTides.Map
                     EncapsulateTransformedBounds(ref bounds, ref hasBounds, entry.Lod0Mesh.bounds, entry.Lod0WorldMatrix);
                 }
                 EncapsulateTransformedBounds(ref bounds, ref hasBounds, new Bounds(Vector3.zero, entry.BoxSize), entry.BoxWorldMatrix);
+
+                Bounds slotBounds = default;
+                bool hasSlot = false;
+                EncapsulateTransformedBounds(ref slotBounds, ref hasSlot, new Bounds(Vector3.zero, entry.BoxSize), entry.BoxWorldMatrix);
+                _slotBounds.Add(slotBounds);
             }
 
             _chunkBounds = hasBounds ? bounds : new Bounds(transform.position, Vector3.zero);
@@ -109,6 +129,10 @@ namespace TenTides.Map
                 worldBounds = worldBounds,
                 lightProbeUsage = LightProbeUsage.Off,
             };
+            _noShadowParams = _renderParams;
+            _noShadowParams.shadowCastingMode = ShadowCastingMode.Off;
+            _shadowOnlyParams = _renderParams;
+            _shadowOnlyParams.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
 
             _lod1Mesh = new Mesh { name = batchName + "_LOD1" };
             loaded?.TrackAsset(_lod1Mesh);
@@ -147,6 +171,8 @@ namespace TenTides.Map
                 RebuildVisible();
             }
 
+            LastNearCount = 0;
+            LastMidCount = 0;
             if (_visibleInstanceCount == 0)
             {
                 if (_lod1Renderer != null) _lod1Renderer.enabled = false;
@@ -160,18 +186,34 @@ namespace TenTides.Map
             if (drawLod0)
             {
                 if (_lod1Renderer != null) _lod1Renderer.enabled = false;
+                Vector3 eye = cam.transform.position;
+                // Ống ngắm thu hẹp FOV thì vật to ra trên màn hình: nới tầm lưới đầy đủ tương ứng.
+                float near = NearDistance * Mathf.Tan(30f * Mathf.Deg2Rad) / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                 for (int g = 0; g < _lod0Groups.Count; g++)
                 {
                     Lod0Group group = _lod0Groups[g];
-                    List<Matrix4x4> matrices = group.VisibleMatrices;
-                    int total = matrices.Count;
-                    if (group.Mesh == null || total == 0) continue;
+                    if (group.Mesh == null || group.VisibleMatrices.Count == 0) continue;
 
-                    for (int start = 0; start < total; start += MaxInstancesPerCall)
+                    if (group.MidMesh == null)
                     {
-                        int count = Mathf.Min(MaxInstancesPerCall, total - start);
-                        Graphics.RenderMeshInstanced(_renderParams, group.Mesh, 0, matrices, count, start);
+                        Draw(_renderParams, group.Mesh, group.VisibleMatrices);
+                        LastNearCount += group.VisibleMatrices.Count;
+                        continue;
                     }
+
+                    group.NearMatrices.Clear();
+                    group.MidMatrices.Clear();
+                    for (int i = 0; i < group.VisibleMatrices.Count; i++)
+                    {
+                        bool close = _slotBounds[group.VisibleSlots[i]].SqrDistance(eye) < near * near;
+                        (close ? group.NearMatrices : group.MidMatrices).Add(group.VisibleMatrices[i]);
+                    }
+                    // Khối gần: hình đầy đủ không đổ bóng, bóng lấy từ lưới giữa.
+                    Draw(_noShadowParams, group.Mesh, group.NearMatrices);
+                    Draw(_shadowOnlyParams, group.MidMesh, group.NearMatrices);
+                    Draw(_renderParams, group.MidMesh, group.MidMatrices);
+                    LastNearCount += group.NearMatrices.Count;
+                    LastMidCount += group.MidMatrices.Count;
                 }
                 LastFrameDrawnLod0 = true;
             }
@@ -179,6 +221,15 @@ namespace TenTides.Map
             {
                 if (_lod1Renderer != null) _lod1Renderer.enabled = true;
                 LastFrameDrawnLod0 = false;
+            }
+        }
+
+        private static void Draw(in RenderParams rp, Mesh mesh, List<Matrix4x4> matrices)
+        {
+            for (int start = 0; start < matrices.Count; start += MaxInstancesPerCall)
+            {
+                int count = Mathf.Min(MaxInstancesPerCall, matrices.Count - start);
+                Graphics.RenderMeshInstanced(rp, mesh, 0, matrices, count, start);
             }
         }
 
@@ -191,11 +242,13 @@ namespace TenTides.Map
             {
                 Lod0Group group = _lod0Groups[g];
                 group.VisibleMatrices.Clear();
+                group.VisibleSlots.Clear();
                 for (int i = 0; i < group.AllMatrices.Count; i++)
                 {
                     if (!_hidden[group.OwnerSlots[i]])
                     {
                         group.VisibleMatrices.Add(group.AllMatrices[i]);
+                        group.VisibleSlots.Add(group.OwnerSlots[i]);
                     }
                 }
                 visibleCount += group.VisibleMatrices.Count;
@@ -304,6 +357,8 @@ namespace TenTides.Map
 
         public DressBatch Batch => batch;
         public int Slot => slot;
+        // Tường dài chia đoạn: một khối giữ nhiều slot liên tiếp.
+        [SerializeField] private int count = 1;
 
         internal void Initialize(DressBatch ownerBatch, int ownerSlot)
         {
@@ -311,10 +366,13 @@ namespace TenTides.Map
             slot = ownerSlot;
         }
 
+        internal void AddSlot() => count++;
+
         // Gọi trực tiếp từ LoadedMap.SetPropVisible vì OnDisable không chạy trong EditMode.
         internal void SetVisible(bool v)
         {
-            if (batch != null) batch.SetHidden(slot, !v);
+            if (batch == null) return;
+            for (int i = 0; i < count; i++) batch.SetHidden(slot + i, !v);
         }
     }
 
@@ -324,10 +382,12 @@ namespace TenTides.Map
         {
             public int BoxIndex;
             public Mesh Lod0Mesh;
+            public Mesh MidMesh;
             public Vector3 BoxLocalPos;
             public Quaternion BoxLocalRot;
             public Quaternion Lod0ExtraRot;
             public Vector3 BoxSize;
+            public Vector3 SlotPos;
         }
 
         private readonly Transform _root;
@@ -348,7 +408,8 @@ namespace TenTides.Map
             _proxyPrefix = proxyPrefix;
         }
 
-        public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial)
+        public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial, Mesh midMesh = null,
+            Vector3 segmentOffset = default, Vector3? segmentSize = null)
         {
             (int cx, int cz) = MapLoader.ChunkCoords(-b.x, b.z, _half);
             Material instancedMat = GetInstancedMaterial(sourceMaterial);
@@ -365,10 +426,12 @@ namespace TenTides.Map
             {
                 BoxIndex = boxIndex,
                 Lod0Mesh = lod0Mesh,
+                MidMesh = midMesh,
                 BoxLocalPos = new Vector3(-b.x, b.y, b.z),
                 BoxLocalRot = MapLoader.BoxRotation(b),
                 Lod0ExtraRot = lod0ExtraRot,
-                BoxSize = new Vector3(b.w, b.h, b.d),
+                BoxSize = segmentSize ?? new Vector3(b.w, b.h, b.d),
+                SlotPos = new Vector3(-b.x, b.y, b.z) + MapLoader.BoxRotation(b) * segmentOffset,
             });
         }
 
@@ -391,22 +454,30 @@ namespace TenTides.Map
 
                 var slotEntries = new List<DressBatch.SlotEntry>(pending.Count);
                 DressBatch batch = batchGo.AddComponent<DressBatch>();
+                DressProxy proxy = null;
 
                 for (int s = 0; s < pending.Count; s++)
                 {
                     PendingEntry p = pending[s];
-                    Matrix4x4 boxWorld = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot, Vector3.one);
-                    Matrix4x4 lod0World = rootWorld * Matrix4x4.TRS(p.BoxLocalPos, p.BoxLocalRot * p.Lod0ExtraRot, Vector3.one);
+                    Matrix4x4 boxWorld = rootWorld * Matrix4x4.TRS(p.SlotPos, p.BoxLocalRot, Vector3.one);
+                    Matrix4x4 lod0World = rootWorld * Matrix4x4.TRS(p.SlotPos, p.BoxLocalRot * p.Lod0ExtraRot, Vector3.one);
 
                     slotEntries.Add(new DressBatch.SlotEntry
                     {
                         Lod0Mesh = p.Lod0Mesh,
+                        MidMesh = p.MidMesh,
                         Lod0WorldMatrix = lod0World,
                         BoxWorldMatrix = boxWorld,
-                        ChunkLocalPos = p.BoxLocalPos - chunkOrigin,
+                        ChunkLocalPos = p.SlotPos - chunkOrigin,
                         LocalRot = p.BoxLocalRot,
                         BoxSize = p.BoxSize,
                     });
+
+                    if (s > 0 && pending[s - 1].BoxIndex == p.BoxIndex)
+                    {
+                        proxy.AddSlot();
+                        continue;
+                    }
 
                     var proxyGo = new GameObject($"{_proxyPrefix}_{p.BoxIndex}");
                     proxyGo.layer = rootLayer;
@@ -414,7 +485,7 @@ namespace TenTides.Map
                     proxyGo.transform.localPosition = p.BoxLocalPos;
                     proxyGo.transform.localRotation = p.BoxLocalRot;
 
-                    DressProxy proxy = proxyGo.AddComponent<DressProxy>();
+                    proxy = proxyGo.AddComponent<DressProxy>();
                     proxy.Initialize(batch, s);
                     _loaded?.SetPropGroup(p.BoxIndex, proxyGo);
                 }

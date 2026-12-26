@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using TenTides.Character;
 using TenTides.Net;
@@ -37,7 +38,7 @@ namespace TenTides.EditorTools.Shots
 
         public static void All()
         {
-            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups })
+            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups, Poses })
             {
                 try { a(); }
                 catch (Exception e) { Note("LỖI " + a.Method.Name + ": " + e); }
@@ -126,6 +127,8 @@ namespace TenTides.EditorTools.Shots
         private static void Shoot(SoldierAnimator a, string name, Vector3 localCam, Vector3 localLook, float fov)
         {
             Transform t = a.transform;
+            // Cả bộ ảnh chạy trong một khung Editor: không ép thì lưới da giữ tư thế của lần render trước (súng đổi, tay không đổi).
+            foreach (var smr in a.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.forceMatrixRecalculationPerRender = true;
             Camera cam = Cam(t.TransformPoint(localCam), t.TransformPoint(localLook), fov);
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;
@@ -282,13 +285,72 @@ namespace TenTides.EditorTools.Shots
             End(g);
         }
 
+        /// <summary>Ngồi xổm, nằm, ngắm (m416) và đứng với akm/awm/p92/rpg7: mỗi tư thế một ảnh 3/4 toàn thân + một ảnh cận hai tay.</summary>
+        [MenuItem("TenTides/Shots/Character Poses")]
+        public static void Poses()
+        {
+            var cases = new (string name, RemoteSoldierMotion m)[]
+            {
+                ("crouch_m416", new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Crouching = true }),
+                ("prone_m416", new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Prone = true }),
+                ("prone_awm", new RemoteSoldierMotion { Hp = 100f, Weapon = "awm", Reload = -1f, Prone = true }),
+                ("aim_m416", new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Aiming = true }),
+                ("stand_akm", new RemoteSoldierMotion { Hp = 100f, Weapon = "akm", Reload = -1f }),
+                ("stand_awm", new RemoteSoldierMotion { Hp = 100f, Weapon = "awm", Reload = -1f }),
+                ("stand_p92", new RemoteSoldierMotion { Hp = 100f, Weapon = "p92", Reload = -1f }),
+                ("stand_rpg7", new RemoteSoldierMotion { Hp = 100f, Weapon = "rpg7", Reload = -1f }),
+            };
+            foreach (var c in cases)
+            {
+                SoldierAnimator a = Begin(c.m.Weapon);
+                Set(a, c.m);
+                Frames(a, 120, 0f);
+                Vector3 body = a.transform.InverseTransformPoint(a.Rig.Torso.position);
+                Vector3 hands = a.transform.InverseTransformPoint((a.Rig.HandL.position + a.Rig.HandR.position) * 0.5f);
+                Shoot(a, c.name + "_34", body + new Vector3(2.4f, 0.5f, 2.6f), body, 28f);
+                Shoot(a, c.name + "_hands", hands + new Vector3(0.8f, 0.25f, 0.55f), hands, 28f);
+                Measure(a, c.name);
+                End(a);
+            }
+        }
+
+        /// <summary>Số đo cho ảnh tư thế: đỉnh thấp nhất theo xương (đất y = 0) và tay trái so với ốp lót.</summary>
+        private static void Measure(SoldierAnimator a, string name)
+        {
+            var low = new System.Collections.Generic.SortedDictionary<string, float>();
+            var mesh = new Mesh();
+            foreach (var smr in a.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                smr.BakeMesh(mesh, true);
+                Vector3[] v = mesh.vertices;
+                BoneWeight[] w = smr.sharedMesh.boneWeights;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    string bone = smr.bones[w[i].boneIndex0].name;
+                    float y = smr.transform.TransformPoint(v[i]).y;
+                    if (!low.TryGetValue(bone, out float m) || y < m) low[bone] = y;
+                }
+            }
+            Object.DestroyImmediate(mesh);
+            var sb = new StringBuilder(name + " đáy(m):");
+            foreach (var kv in low)
+                if (!char.IsDigit(kv.Key[kv.Key.Length - 3])) sb.Append($" {kv.Key}={kv.Value:F2}");
+            Note(sb.ToString());
+            Transform gun = a.Rig.Body.Find("Weapon_" + a.GetComponent<SoldierAnimator>().ActiveWeaponId);
+            if (gun == null) return;
+            Vector3 palm = gun.InverseTransformPoint(a.Rig.HandL.TransformPoint(SoldierAnimator.PalmL));
+            Vector3 tip = gun.InverseTransformPoint(a.GetComponentsInChildren<Transform>(true).First(t => t.name == "middle3_L").position);
+            Vector3 p = WeaponMetrics.GetSpec(a.ActiveWeaponId).Support;
+            Note($"{name} hệ súng: lòng trái={palm:F3} đầu ngón giữa={tip:F3} điểm đỡ=({-p.x:F3},{p.y:F3},{p.z:F3}) vai→đỡ={Vector3.Distance(a.Rig.UpperL.position, gun.TransformPoint(new Vector3(-p.x, p.y, p.z))):F3}");
+        }
+
         /// <summary>Cận mặt, cận tay, cận vải áo/giáp dưới nắng: kiểm da (đỏ má/mũi), vải nhám, bẩn từ giày, AO nách/khuỷu, giáp sờn.</summary>
         public static void Closeups()
         {
             SoldierAnimator a = Begin();
             Frames(a, 30, 0f);
             Shoot(a, "close_face", new Vector3(0.35f, 1.62f, 0.85f), a.transform.InverseTransformPoint(a.Rig.Head.position + new Vector3(0f, 0.1f, 0f)), 22f);
-            Shoot(a, "close_hand_r", new Vector3(-0.75f, 1.0f, 0.55f), a.transform.InverseTransformPoint(a.Rig.HandR.position), 24f);
+            Shoot(a, "close_hand_r", new Vector3(0.75f, 1.0f, 0.55f), a.transform.InverseTransformPoint(a.Rig.HandR.position), 24f);
             Shoot(a, "close_cloth_torso", new Vector3(0.9f, 1.3f, 0.9f), new Vector3(0f, 1.25f, 0.1f), 26f);
             Shoot(a, "close_armpit_back", new Vector3(-0.9f, 1.35f, -0.9f), new Vector3(0f, 1.25f, -0.1f), 26f);
             Shoot(a, "close_legs_boots", new Vector3(1.4f, 0.5f, 1.2f), new Vector3(0f, 0.4f, 0f), 30f);

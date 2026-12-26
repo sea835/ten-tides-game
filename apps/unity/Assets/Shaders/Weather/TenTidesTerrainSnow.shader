@@ -159,13 +159,25 @@ Shader "TenTides/Terrain/SnowLit"
                     smoothness = min(smoothness, 0.12h);
                 }
 
+                half snow = 0.0h;
                 if (_SnowCover > 0.001)
                 {
+                    float2 wxz = inputData.positionWS.xz;
                     half slope = smoothstep(0.42h, 0.78h, inputData.normalWS.y);
-                    half grain = frac(sin(dot(floor(inputData.positionWS.xz * 2.5), float2(12.9898, 78.233))) * 43758.5453) * 0.05h;
-                    half snow = saturate(_SnowCover * (0.78h + 0.22h * slope) * slope + grain * _SnowCover * slope);
-                    albedo = lerp(albedo, half3(0.86h, 0.90h, 0.95h), snow);
-                    smoothness = lerp(smoothness, 0.22h, snow);
+                    float broad = TT_WetNoise(wxz * 0.07);
+                    float2 driftUV = wxz * 0.31 + float2(7.3, -2.9);
+                    float drift = TT_WetNoise(driftUV);
+                    float fine = TT_WetNoise(wxz * 1.7);
+                    // Dày ở chỗ trũng nhiễu và mặt phẳng, mỏng trên sườn.
+                    half thick = smoothstep(0.35h, 0.65h, (half)(broad * 0.5 + drift * 0.4 + fine * 0.1) + (inputData.normalWS.y - 0.92h) * 1.5h);
+                    // Vài mảng đất lộ nơi cả ba tầng nhiễu cùng thấp.
+                    half bare = 1.0h - smoothstep(0.24h, 0.36h, (half)(broad * 0.35 + drift * 0.45 + fine * 0.2));
+                    snow = saturate(_SnowCover * slope * (0.82h + 0.18h * thick + ((half)fine - 0.5h) * 0.2h)) * (1.0h - 0.85h * bare);
+                    albedo = lerp(albedo, lerp(half3(0.30h, 0.39h, 0.55h), half3(0.60h, 0.66h, 0.76h), thick), snow);
+                    // Gợn tuyết: nghiêng pháp tuyến theo độ dốc của nhiễu để ánh sáng chia mặt sáng/tối.
+                    half2 ripple = half2((half)(TT_WetNoise(driftUV + float2(0.25, 0.0)) - drift), (half)(TT_WetNoise(driftUV + float2(0.0, 0.25)) - drift));
+                    inputData.normalWS = normalize(inputData.normalWS - half3(ripple.x, 0.0h, ripple.y) * 1.2h * snow);
+                    smoothness = lerp(smoothness, 0.18h, snow);
                     metallic = lerp(metallic, 0.0h, snow);
                 }
                 if (_TT_Wetness > 0.001)
@@ -178,7 +190,28 @@ Shader "TenTides/Terrain/SnowLit"
                     occlusion *= 1.0h - wet * (half)TT_WET_OCCLUSION;
                 }
                 // Không vẽ vũng nước trên địa hình (chủ dự án 18/12: mặt đất không bóng khi mưa).
-                return UniversalFragmentPBR(inputData, albedo, metallic, specular, smoothness, occlusion, emission, alpha);
+                half4 color = UniversalFragmentPBR(inputData, albedo, metallic, specular, smoothness, occlusion, emission, alpha);
+                if (snow > 0.001h)
+                {
+                    const half3 lumW = half3(0.2126h, 0.7152h, 0.0722h);
+                    // Bóng trên tuyết ngả xanh lạnh: suy từ độ sáng ra so với nắng, khỏi lấy thêm mẫu shadow map.
+                    half sun = dot(_MainLightColor.rgb, lumW);
+                    half ratio = dot(color.rgb, lumW) / max(dot(albedo, lumW) * sun * 0.8h, 0.001h);
+                    half lit = smoothstep(0.35h, 0.9h, ratio);
+                    // Khử ám vàng (nắng ấm + đất hắt lên): kéo về trắng hơi xanh, trong bóng xanh hẳn.
+                    half3 cool = dot(color.rgb, lumW) * lerp(half3(0.80h, 0.98h, 1.35h), half3(0.95h, 1.0h, 1.07h), lit);
+                    color.rgb = lerp(color.rgb, cool, snow * 0.85h);
+
+                    // Lấp lánh thưa, chỉ ở gần; đổi theo hướng nhìn nên nhấp nháy khi di chuyển.
+                    float dist = distance(inputData.positionWS, _WorldSpaceCameraPos);
+                    float h = TT_WetHash21(floor(inputData.positionWS.xz * 35.0));
+                    half glint = (half)(step(0.975, h) * step(0.93, frac(h * 53.0 + dot(inputData.viewDirectionWS, float3(7.0, 3.0, 5.0)))));
+                    color.rgb += _MainLightColor.rgb * glint * lit * snow * (half)saturate(1.0 - dist / 14.0) * 0.3h;
+
+                    // Trần độ sáng: tuyết nắng ra màn hình ≤ sRGB 240 (không cháy trắng).
+                    color.rgb = lerp(color.rgb, min(color.rgb, half3(1.22h, 1.25h, 1.3h)), snow);
+                }
+                return color;
             }
 
             #define UniversalFragmentPBR TenTidesTerrainSnowPBR
@@ -187,13 +220,11 @@ Shader "TenTides/Terrain/SnowLit"
             ENDHLSL
         }
 
+        // Chỉ UsePass pass còn trong bản build: trỏ vào pass đã bị cắt (GBuffer, Meta, pass của Editor) làm cả SubShader
+        // bị loại, bản build rơi xuống FallBack và mất tuyết + đất sẫm khi mưa.
         UsePass "Universal Render Pipeline/Terrain/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Terrain/Lit/GBuffer"
         UsePass "Universal Render Pipeline/Terrain/Lit/DepthOnly"
         UsePass "Universal Render Pipeline/Terrain/Lit/DepthNormals"
-        UsePass "Universal Render Pipeline/Terrain/Lit/SceneSelectionPass"
-        UsePass "Universal Render Pipeline/Terrain/Lit/Meta"
-        UsePass "Hidden/Nature/Terrain/Utilities/PICKING"
     }
 
     Dependency "AddPassShader" = "Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)"

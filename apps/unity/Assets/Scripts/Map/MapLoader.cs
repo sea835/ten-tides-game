@@ -301,6 +301,8 @@ namespace TenTides.Map
                 var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
                 loaded.PlankBoxCount = PlankDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     woodMats.Get("wood", null), tint => woodMats.Get("wood", tint));
+                // Xác máy bay thay khối trơn (chỉ phần vẽ).
+                AircraftDress.Place(root.transform, placements.boxes, propPlaced, loaded, woodMats.Get("metal", null));
                 loaded.BoxRendererCount = CreateMergedBoxes(boxesRoot, meta, placements.boxes, propPlaced, options, loaded);
                 loaded.BuildingDetailRendererCount = BuildingDetails.Build(root.transform, meta, placements.boxes, options, loaded);
 
@@ -757,6 +759,27 @@ namespace TenTides.Map
         internal static readonly Vector3[] FaceAxisU = { Vector3.right, Vector3.right, Vector3.right, Vector3.right, Vector3.forward, Vector3.forward };
         internal static readonly Vector3[] FaceAxisV = { Vector3.forward, Vector3.forward, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
 
+        /// <summary>Loại phong hoá riêng của shader (TT_KIND_* trong TenTidesWet.hlsl); 0 = chỉ phong hoá chung.</summary>
+        internal static int WeatherKind(string matKey)
+        {
+            switch (matKey)
+            {
+                case "brick": return 1;
+                case "concrete": return 2;
+                case "plaster": return 3;
+                case "wood": return 4;
+                case "stone": return 5;
+                case "roof": return 6;
+                case "metal":
+                case "container":
+                case "hull":
+                case "rust":
+                case "fence": return 7;
+                case "sandbag": return 8;
+                default: return 0;
+            }
+        }
+
         private static string BoxMatKey(BoxPlacement b) => string.IsNullOrEmpty(b.mat) ? "concrete" : b.mat;
 
         internal static float MapHalf(MapMeta meta) => meta != null && meta.half > 0f ? meta.half : 240f;
@@ -845,6 +868,8 @@ namespace TenTides.Map
         /// <summary>
         /// Mesh chunk: 24 đỉnh mỗi khối theo thứ tự khối trong chunk (DestructionWorld tính khối = đỉnh / 24), mỗi mặt
         /// có UV theo mét trên mặt hộp (xoay theo khối, nối liền giữa các khối cùng hướng) và tiếp tuyến cho normal map.
+        /// Kênh uv4 = (u, v mét từ góc mặt hộp, rộng, cao mặt) và uv5 = (WeatherKind, hạt giống theo khối) cho phong hoá
+        /// theo cạnh/đỉnh hộp (TenTidesBoxPass.hlsl).
         /// Mỗi (vân, tint) một submesh; `subs` nhận danh sách đó theo đúng thứ tự submesh.
         /// </summary>
         internal static Mesh BuildBoxChunkMesh(
@@ -861,6 +886,8 @@ namespace TenTides.Map
             var norms = new Vector3[vertCount];
             var tans = new Vector4[vertCount];
             var uvs = new Vector2[vertCount];
+            var edges = new Vector4[vertCount];
+            var kinds = new Vector2[vertCount];
             var subTris = new List<List<int>>();
             var subIndex = new Dictionary<(string, string), int>();
 
@@ -893,8 +920,16 @@ namespace TenTides.Map
                     var tangent = new Vector4(uDir.x, uDir.y, uDir.z, handed);
 
                     int q = vBase + f * 4;
+                    float faceW = Mathf.Abs(Vector3.Dot(size, FaceAxisU[f]));
+                    float faceH = Mathf.Abs(Vector3.Dot(size, FaceAxisV[f]));
+                    var kind = new Vector2(WeatherKind(matKey), (gi * 0.618034f) % 1f);
                     for (int c = 0; c < 4; c++)
                     {
+                        edges[q + c] = new Vector4(
+                            (Vector3.Dot(CubeFaceCorners[f, c], FaceAxisU[f]) + 0.5f) * faceW,
+                            (Vector3.Dot(CubeFaceCorners[f, c], FaceAxisV[f]) + 0.5f) * faceH,
+                            faceW, faceH);
+                        kinds[q + c] = kind;
                         Vector3 p = center + rot * Vector3.Scale(CubeFaceCorners[f, c], size);
                         verts[q + c] = p - chunkOrigin;
                         norms[q + c] = worldNorm;
@@ -937,6 +972,8 @@ namespace TenTides.Map
             mesh.normals = norms;
             mesh.tangents = tans;
             mesh.uv = uvs;
+            mesh.SetUVs(3, edges);
+            mesh.SetUVs(4, kinds);
             mesh.subMeshCount = subTris.Count;
             for (int s = 0; s < subTris.Count; s++)
             {
@@ -995,6 +1032,10 @@ namespace TenTides.Map
             }
         }
 
+        // Hệ số sRGB theo kênh ≈ màu trung tính / màu trung bình của vân (metal_plate_02 nâu, corrugated_iron_02 gần xám).
+        private static Color PaintedGain(string matKey) =>
+            matKey == "metal" ? new Color(1.35f, 1.55f, 1.75f, 1f) : new Color(1.5f, 1.5f, 1.62f, 1f);
+
         internal const string PuddleLitShaderName = "TenTides/Surfaces/PuddleLit";
 
         // Mức phong hoá riêng theo từng loại vật liệu công trình (gạch/bê tông/gỗ/đá/vữa/mái) để không đồng đều giả tạo.
@@ -1009,6 +1050,14 @@ namespace TenTides.Map
                 { "stone",        new WeatheringProfile(0.86f, 1.25f, 0.68f, 0.78f, 1.00f, 0.68f, 0.15f, 0.0f) },
                 { "stone_top",    new WeatheringProfile(0.45f, 0.75f, 0.25f, 0.68f, 1.00f, 0.55f, 0.35f, 1.0f) },
                 { "roof",         new WeatheringProfile(0.25f, 0.60f, 0.55f, 0.72f, 1.00f, 0.48f, 1.00f, 0.0f) },
+                // Tôn/thép sơn + rào: .mat gốc là URP Lit (metallic ~0,9 từ mặt nạ → đen khi khuất nắng); vào PuddleLit
+                // thì shader chặn metallic (TT_KIND_METAL).
+                { "metal",        new WeatheringProfile(0.60f, 0.80f, 0.60f, 0.20f, 0.80f, 0.70f, 0.00f, 0.0f) },
+                { "container",    new WeatheringProfile(0.55f, 0.80f, 0.60f, 0.20f, 0.70f, 0.70f, 0.00f, 0.0f) },
+                { "hull",         new WeatheringProfile(0.40f, 0.80f, 0.55f, 0.20f, 0.60f, 0.50f, 0.00f, 0.0f) },
+                { "fence",        new WeatheringProfile(0.50f, 0.60f, 0.30f, 0.20f, 0.60f, 0.40f, 0.00f, 0.0f) },
+                // Bao cát: chỉ bám đất hàng dưới và loang mảng; không vệt nước, rêu, sờn cạnh hộp, vũng.
+                { "sandbag",      new WeatheringProfile(0.95f, 0.60f, 0.00f, 0.00f, 0.55f, 0.00f, 0.00f, 0.0f) },
             };
 
         internal static bool TryGetWeatheringProfile(string matKey, out WeatheringProfile profile)
@@ -1080,6 +1129,11 @@ namespace TenTides.Map
                 copy.renderQueue = queue;
             }
             ApplyWeatheringProfile(copy, matKey);
+            // Vân tôn là vân kim loại trần, tối và ngả nâu gỉ; sơn lên thì phải trung tính, sáng gần màu web.
+            if (matKey == "metal" || matKey == "container")
+            {
+                copy.SetColor("_BaseColor", copy.GetColor("_BaseColor") * PaintedGain(matKey));
+            }
             loaded?.TrackAsset(copy);
             return copy;
         }

@@ -130,6 +130,7 @@ namespace TenTides.Weapons
             Vector3 listener = ImpactListener();
             float size = def != null && def.Class == "sniper" ? 0.16f : 0.12f;
             _impactPlanner.PlanPenetrations(_shotWorld.Boxes, o, d, v, boost, maxRange, s, cal, nowSec, listener, size, sound: true, _acceptHole);
+            GoreDirector.WorldMask = _shotWorld.WorldMask; // W24 gore: vệt máu raycast cùng mặt nạ với đạn
             _impactPlanner.PlanBlood(nowSec, v, boost, s, endUnity, dir, head);
         }
 

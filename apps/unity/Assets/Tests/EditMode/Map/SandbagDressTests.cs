@@ -142,7 +142,7 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
-        public void Layout_TinyOrHugeBox_IsSkipped()
+        public void Layout_TinyBoxSkipped_HugeBoxSegmented()
         {
             var root = new GameObject("TestSandbagSkip");
             var loaded = new LoadedMap();
@@ -158,14 +158,20 @@ namespace TenTides.Tests.EditMode
                 var placed = new bool[boxes.Length];
 
                 Assert.IsFalse(SandbagDress.ShouldDress(boxes[0], out _));
-                Assert.IsFalse(SandbagDress.ShouldDress(boxes[1], out int hugeCount));
-                Assert.Greater(hugeCount, SandbagDress.MaxBagsPerBox);
+                Assert.IsTrue(SandbagDress.ShouldDress(boxes[1], out int hugeCount));
+                Assert.Greater(hugeCount, SandbagDress.MaxBagsPerSegment);
 
                 int dressed = SandbagDress.Place(root.transform, boxes, placed, loaded, mat);
-                Assert.AreEqual(0, dressed);
+                Assert.AreEqual(1, dressed);
                 Assert.IsFalse(placed[0]);
-                Assert.IsFalse(placed[1]);
-                Assert.IsNull(root.transform.Find("Sandbags"));
+                Assert.IsTrue(placed[1]);
+
+                // 40 m → 14 đoạn dùng chung mesh, với hệ phá huỷ vẫn là một khối.
+                DressBatch batch = root.GetComponentInChildren<DressBatch>(true);
+                Assert.AreEqual(14, batch.VisibleInstanceCount);
+                Assert.LessOrEqual(batch.Lod0MeshCount, 4);
+                loaded.SetPropVisible(1, false);
+                Assert.AreEqual(0, batch.VisibleInstanceCount);
             }
             finally
             {
@@ -235,6 +241,70 @@ namespace TenTides.Tests.EditMode
             }
             finally
             {
+                Object.DestroyImmediate(mat);
+                Object.DestroyImmediate(root);
+                loaded.Dispose();
+            }
+        }
+
+        [Test]
+        public void MidStack_SameBagsAndBounds_AtLeast65PercentFewerTriangles()
+        {
+            var root = new GameObject("TestSandbagMid");
+            var loaded = new LoadedMap();
+            Material mat = CreateTestMaterial();
+            var camGo = new GameObject("TestMidCamera") { tag = "MainCamera" };
+            var others = new List<Camera>();
+            foreach (Camera c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            {
+                if (c.enabled && c.CompareTag("MainCamera")) { c.enabled = false; others.Add(c); }
+            }
+
+            try
+            {
+                var boxes = new[] { new BoxPlacement { x = 0f, y = 0.45f, z = 0f, w = 2.6f, h = 0.9f, d = 0.8f, mat = "sandbag", solid = true } };
+                SandbagDress.Place(root.transform, boxes, new bool[1], loaded, mat);
+                DressBatch batch = root.GetComponentInChildren<DressBatch>(true);
+                Mesh full = batch.GetLod0Mesh(0);
+                Mesh mid = batch.GetMidMesh(0);
+
+                int bags = SandbagDress.Layout(2.6f, 0.9f, 0.8f, 0).Count;
+                Assert.AreEqual(bags * SandbagDress.GetPillowMesh().triangles.Length, full.triangles.Length);
+                Assert.AreEqual(bags * SandbagDress.GetMidPillowMesh().triangles.Length, mid.triangles.Length);
+                Assert.LessOrEqual(mid.triangles.Length, full.triangles.Length * 0.35f);
+                Assert.That(Vector3.Distance(mid.bounds.min, full.bounds.min), Is.LessThan(0.03f));
+                Assert.That(Vector3.Distance(mid.bounds.max, full.bounds.max), Is.LessThan(0.03f));
+
+                // Mặt hướng ra ngoài (bao lồi quanh gốc).
+                Vector3[] v = SandbagDress.GetMidPillowMesh().vertices;
+                int[] t = SandbagDress.GetMidPillowMesh().triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                    Assert.Greater(Vector3.Dot(n, v[t[i]] + v[t[i + 1]] + v[t[i + 2]]), 0f);
+                }
+
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.fieldOfView = 60f;
+                camGo.transform.position = new Vector3(0f, 1f, -10f);
+                batch.Tick();
+                Assert.AreEqual(1, batch.LastNearCount);
+                Assert.AreEqual(0, batch.LastMidCount);
+
+                camGo.transform.position = new Vector3(0f, 1f, -40f);
+                batch.Tick();
+                Assert.AreEqual(0, batch.LastNearCount);
+                Assert.AreEqual(1, batch.LastMidCount);
+
+                // Ống ngắm: FOV hẹp kéo lại lưới đầy đủ.
+                cam.fieldOfView = 20f;
+                batch.Tick();
+                Assert.AreEqual(1, batch.LastNearCount);
+            }
+            finally
+            {
+                foreach (Camera c in others) c.enabled = true;
+                Object.DestroyImmediate(camGo);
                 Object.DestroyImmediate(mat);
                 Object.DestroyImmediate(root);
                 loaded.Dispose();

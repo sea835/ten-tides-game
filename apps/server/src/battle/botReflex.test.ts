@@ -42,7 +42,10 @@ describe("máy nghe tiếng súng", () => {
     const { priv, bots, at } = setup(2);
     at("bot1", 0, 0);
     at("bot2", 90, 0);
+    // Sai số nghe là ngẫu nhiên (đuôi hiếm khi lệch quá 80 m): cố định ở mức +0,7σ; phân bố đã kiểm ở botSenses.test.ts.
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.6);
     bots.onShot("bot2", 90, 0, 140);
+    rand.mockRestore();
     const b = priv.brains.get("bot1")!;
     expect(b.wx === 90 && b.wz === 0).toBe(false);
     expect(Math.hypot(b.wx - 90, b.wz)).toBeLessThan(80);

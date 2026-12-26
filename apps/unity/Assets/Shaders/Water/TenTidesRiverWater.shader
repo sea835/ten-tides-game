@@ -156,10 +156,19 @@ Shader "TenTides/Water/River"
                     }
                 }
 
+                // Độ sâu thật dưới mặt nước (từ depth texture), rồi khúc xạ đáy nhẹ theo pháp tuyến.
+                float2 uv = IN.screenPos.xy / IN.screenPos.w;
+                bool sky;
+                float3 bed = SceneWorld(uv, sky);
+                if (sky) bed = posWS - V * 400.0;
+                float depthV = max(0.0, posWS.y - bed.y);
+                // Chỗ nông (cửa cạn, lội được): 1 ở sát đáy → 0 từ ~1,4 m. Nước nông trong, ít sóng lớn, nhiều gợn nhỏ.
+                float shallowK = 1.0 - smoothstep(0.25, 1.4, depthV);
+
                 // Sóng lớn (Gerstner, chỉ độ dốc) theo gió + gợn chi tiết 3 tầng trôi theo dòng (không lặp ô rõ).
                 float3 tangent = float3(1.0, 0.0, 0.0);
                 float3 binormal = float3(0.0, 0.0, 1.0);
-                float s = chop * (0.25 + 0.75 * near);
+                float s = chop * (0.25 + 0.75 * near) * lerp(1.0, 0.4, shallowK);
                 GerstnerSlope(posWS.xz, t, wdir, 0.050 * s, 6.5, tangent, binormal);
                 GerstnerSlope(posWS.xz, t, Rotate(wdir, 0.7), 0.040 * s, 3.7, tangent, binormal);
                 GerstnerSlope(posWS.xz, t, Rotate(wdir, -1.1), 0.032 * s * near, 2.1, tangent, binormal);
@@ -167,15 +176,10 @@ Shader "TenTides/Water/River"
                 float detailFade = 1.0 - smoothstep(30.0, 160.0, dist);
                 float2 slope = TT_WaterFlowSlope(posWS.xz, flow, t, 1.9, 0.07 * chop) * (0.3 + 0.7 * detailFade);
                 slope += TT_WaterDetailSlope(posWS.xz * 1.0, -wdir * t * 0.35, 0.55, 0.022 * chop) * detailFade;
+                // Gợn li ti kiểu nước chảy qua cuội (bước sóng ~0,3 m), chỉ ở chỗ nông.
+                slope += TT_WaterDetailSlope(posWS.xz, -wdir * t * 0.2, 0.30, 0.02 * chop) * shallowK * (1.0 - smoothstep(10.0, 60.0, dist));
                 slope += TT_RainRipples(posWS.xz, t, _TT_RippleRain) * (1.0 - smoothstep(8.0, 45.0, dist)) * 1.6;
                 n = normalize(float3(n.x - slope.x, n.y, n.z - slope.y));
-
-                // Độ sâu thật dưới mặt nước (từ depth texture), rồi khúc xạ đáy nhẹ theo pháp tuyến.
-                float2 uv = IN.screenPos.xy / IN.screenPos.w;
-                bool sky;
-                float3 bed = SceneWorld(uv, sky);
-                if (sky) bed = posWS - V * 400.0;
-                float depthV = max(0.0, posWS.y - bed.y);
 
                 float2 offset = n.xz * (_Refraction * 0.035 * saturate(depthV / 1.5)) / (1.0 + dist * 0.03);
                 float2 uvR = uv + offset;
@@ -185,8 +189,8 @@ Shader "TenTides/Water/River"
                 // Vật nổi trên mặt nước (bờ, người) không bị kéo vào khúc xạ.
                 if (bedR.y > posWS.y + 0.02) { uvR = uv; bedR = bed; }
                 float3 refr = SampleSceneColor(uvR);
-                float pathLen = min(length(bedR - posWS), 300.0);
                 float depthR = max(0.0, posWS.y - bedR.y);
+                float pathLen = min(length(bedR - posWS), 300.0);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(posWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -199,6 +203,12 @@ Shader "TenTides/Water/River"
                 // cộng tán xạ trong nước (màu theo độ sâu thẳng đứng). Không phát sáng: mọi số hạng nhân ánh sáng tới.
                 // (Wave M: hệ số hấp thụ/tán xạ nay là hằng số trong TenTidesWaterCommon.hlsl, không đọc từ vật liệu.)
                 float3 body = TT_RiverBody(refr, pathLen, depthR, lightIn, _Clarity);
+                // Chỗ nông: đáy là nền đất thật nhưng ướt (tối đi ngay từ vài cm), hấp thụ theo độ sâu thẳng đứng nên nhìn xiên
+                // vẫn thấy đáy; chuyển mềm sang nước sâu trong 0,5–2 m.
+                float clearK = 1.0 - smoothstep(0.5, 2.0, depthR);
+                float3 wetBed = refr * lerp(1.0, 0.66, saturate(depthR / 0.05)) * exp(-float3(0.75, 0.38, 0.45) * depthR)
+                    + float3(0.008, 0.020, 0.015) * lightIn * depthR;
+                body = lerp(body, wetBed, clearK);
 
                 // Phản chiếu trời (probe, chặn theo SH của giờ hiện tại) + Fresnel Schlick F0 = 0,02: nhìn xiên thấy
                 // trời, nhìn thẳng thấy đáy. Xa thì nhám hơn (gợn nhỏ hơn pixel).
@@ -206,21 +216,25 @@ Shader "TenTides/Water/River"
                 R.y = max(R.y, 0.015);
                 half rough = (half)(_Roughness + 0.12 * (1.0 - detailFade));
                 half3 refl = TT_SkyReflection(R, rough);
+                // Đêm (đèn chính là trăng, yếu): trần theo SH của probe vẫn sáng hơn cát bờ, hạ phản chiếu để nước tối hơn đất.
+                float dayK = smoothstep(0.15, 0.8, dot(mainLight.color, half3(0.2126, 0.7152, 0.0722)));
+                refl *= lerp(0.12, 1.0, dayK);
                 float NdotV = saturate(dot(n, V));
                 float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
-                float3 col = lerp(body, refl, fres);
+                float3 col = lerp(body, refl, fres * lerp(1.0, 0.85, clearK));
 
                 // Mặt trời/trăng trên nước: GGX có trần (không cháy trắng), tắt trong bóng nhà/đồi.
                 float spec = TT_WaterSpecular(n, V, L, 0.07 + 0.10 * (1.0 - detailFade));
-                col += mainLight.color * spec * sunShadow;
+                col += mainLight.color * spec * sunShadow * lerp(0.25, 1.0, dayK);
 
                 // Bọt bờ theo độ sâu: vệt đứt quãng, trôi theo dòng, mảnh dần ra chỗ sâu; vạch tiếp xúc mỏng sát bờ.
                 float2 drift = flow * t * 0.8;
                 float fn = TT_WaterNoiseD((posWS.xz - drift) * 1.3).x * 0.6 + TT_WaterNoiseD((posWS.xz - drift * 1.4) * 3.7 + 9.1).x * 0.4;
-                float shore = 1.0 - saturate(depthV / max(_FoamWidth, 0.05));
+                float shore = 1.0 - saturate(depthV / max(_FoamWidth * lerp(1.0, 0.25, clearK), 0.05));
                 float foam = saturate((shore * shore * shore * 1.2 - (1.0 - fn) * 1.25) * 3.0) * (1.0 - smoothstep(50.0, 180.0, dist));
-                foam = max(foam, smoothstep(0.06, 0.0, depthV) * 0.35 * near * fn);
-                col = lerp(col, _FoamColor.rgb * lightIn * 0.8, foam * 0.7);
+                // Vạch tiếp xúc chỉ vài cm và đứt quãng: bờ thoải (khúc cạn) không thành mảng trắng.
+                foam = max(foam, smoothstep(0.03, 0.0, depthV) * 0.3 * near * smoothstep(0.55, 0.8, fn));
+                col = lerp(col, _FoamColor.rgb * lightIn * 0.8, foam * lerp(0.7, 0.18, clearK));
 
                 // Mép rất nông: hoà dần vào bờ (không lộ đường cắt cứng giữa nước và đất).
                 col = lerp(SampleSceneColor(uv), col, saturate(depthV / 0.06));

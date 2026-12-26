@@ -39,6 +39,17 @@ namespace TenTides.EditorTools
             Build();
         }
 
+        /// <summary>Bản Development để ghi Profiler (chẩn đoán khung khựng), ra thư mục riêng.</summary>
+        public const string ProfileOutputRelative = "Builds/MacDev/TenTides.app";
+
+        /// <summary>Gọi được bằng -executeMethod. TT_DEEP=1: thêm deep profiling (lấy tên hàm; số ms bị phóng to, đừng dùng để đo).</summary>
+        [MenuItem("TenTides/Build Mac Development (Profiler)")]
+        public static void BuildProfile()
+        {
+            string result = Build(true, ProfileOutputRelative);
+            if (Application.isBatchMode && !result.StartsWith("Succeeded", StringComparison.Ordinal)) EditorApplication.Exit(1);
+        }
+
         /// <summary>
         /// Hẹn build ở tick Editor kế tiếp rồi trả về ngay (build IL2CPP chặn luồng chính hàng chục phút).
         /// Dùng EditorApplication.update chứ không dùng delayCall: khi Editor chạy nền, delayCall không được gọi.
@@ -57,9 +68,9 @@ namespace TenTides.EditorTools
         }
 
         /// <summary>Build và trả về một dòng kết quả. Chặn đến khi xong.</summary>
-        public static string Build(bool development = false)
+        public static string Build(bool development = false, string outputRelative = OutputRelative)
         {
-            string output = OutputPath;
+            string output = Path.GetFullPath(Path.Combine(ProjectRoot, outputRelative));
             Directory.CreateDirectory(Path.GetDirectoryName(output));
 
             NamedBuildTarget target = NamedBuildTarget.Standalone;
@@ -89,6 +100,8 @@ namespace TenTides.EditorTools
                     targetGroup = BuildTargetGroup.Standalone,
                     options = development ? BuildOptions.Development : BuildOptions.None
                 };
+
+                if (development && Environment.GetEnvironmentVariable("TT_DEEP") == "1") options.options |= BuildOptions.EnableDeepProfilingSupport;
 
                 WriteStatus("running " + DateTime.Now.ToString("s"));
                 Debug.Log("[BuildMac] Bắt đầu build IL2CPP arm64 -> " + output);

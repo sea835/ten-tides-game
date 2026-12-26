@@ -52,6 +52,8 @@ Shader "TenTides/Grass/Blades"
             // và độ ướt toàn cục.
             float4 _GrassWind;
             float _SnowCover;
+            float _TT_GrassNight;
+            float _TT_GrassEvening;
             float _TT_Wetness;
             float4 _GrassTrample[64];
             int _GrassTrampleCount;
@@ -71,6 +73,7 @@ Shader "TenTides/Grass/Blades"
                 float t : TEXCOORD4;
                 float fogCoord : TEXCOORD5;
                 float edge : TEXCOORD6;
+                float4 snow : TEXCOORD7; // rgb = màu tuyết, a = lượng phủ
             };
 
             uint HashU(uint x)
@@ -120,6 +123,18 @@ Shader "TenTides/Grass/Blades"
             #define TT_GRASS_BARE_HI 0.34
             #define TT_GRASS_DENS_LO 0.62
             #define TT_GRASS_DENS_HI 1.35
+            // W24: vùng rộng ~67 m đẩy cả cánh đồng về xanh hoặc vàng khô (cộng vào độ khô); gần camera (3→12 m) nâng độ phủ lên tối thiểu 0,9
+            // để không thấy sọc đất trọc ngay dưới chân, xa vẫn loang lổ. Khớp GrassLook.Zone/NearCover.
+            #define TT_GRASS_ZONE 67.0
+            #define TT_GRASS_ZONE_DRY 0.28
+            #define TT_GRASS_NEAR_FILL_LO 3.0
+            #define TT_GRASS_NEAR_FILL_HI 12.0
+            #define TT_GRASS_NEAR_COVER 0.9
+            // Gần camera còn hạ ngưỡng giữ khóm (mảng 2,5 m không còn đục lỗ) và bớt gom bụi.
+            #define TT_GRASS_NEAR_THR 0.45
+
+            // Bán kính bao một khóm (m): kéo về bụi + tản lá + lá cao nhất ≈ 1,9 m.
+            #define TT_GRASS_CULL_RADIUS 2.0
 
             float TT_GrassHash21(float2 p)
             {
@@ -163,6 +178,22 @@ Shader "TenTides/Grass/Blades"
 
                 float2 uvT = (xz - _GrassOrigin.xy) / _GrassOrigin.zw;
                 bool inside = all(uvT >= 0.0) && all(uvT <= 1.0);
+
+                // W24 perf: bỏ sớm (trước nhiễu, ảnh và vòng giẫm) khóm ngoài vòng hoặc ngoài khung nhìn; GPU vốn cũng cắt chúng.
+                bool visible = inside && fade > 0.001;
+                if (visible)
+                {
+                    float rootY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvT, 0).r;
+                    float4 c = TransformWorldToHClip(float3(xz.x, rootY + 0.5, xz.y));
+                    float2 margin = TT_GRASS_CULL_RADIUS * (abs(float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11)) + 1.0);
+                    visible = c.w > -TT_GRASS_CULL_RADIUS && all(abs(c.xy) <= c.w + margin);
+                }
+                if (!visible)
+                {
+                    OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
+                    return OUT;
+                }
+
                 float4 mask = SAMPLE_TEXTURE2D_LOD(_GrassMask, sampler_GrassMask, uvT, 0);
 
                 // Mảng nhiễu theo thế giới: mảng lớn (xanh ↔ vàng/khô), mảng nhỏ (khóm cao/thấp, dày/thưa).
@@ -176,7 +207,10 @@ Shader "TenTides/Grass/Blades"
                 float bareN = TT_GrassNoise(xz / 11.0 + float2(31.7, 9.2));
                 float densN = TT_GrassNoise(xz / 4.7 + float2(-12.4, 21.9));
                 float cover = Smooth01(TT_GRASS_BARE_LO, TT_GRASS_BARE_HI, bareN) * lerp(TT_GRASS_DENS_LO, TT_GRASS_DENS_HI, densN);
-                bool keep = inside && fade > 0.001 && keepThr < mask.r * TT_GRASS_KEEP_GAIN * cover;
+                float nearFill = 1.0 - Smooth01(TT_GRASS_NEAR_FILL_LO, TT_GRASS_NEAR_FILL_HI, dist);
+                cover = lerp(cover, max(cover, TT_GRASS_NEAR_COVER), nearFill);
+                keepThr *= lerp(1.0, TT_GRASS_NEAR_THR, nearFill);
+                bool keep = keepThr < mask.r * TT_GRASS_KEEP_GAIN * cover;
                 if (!keep)
                 {
                     OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
@@ -193,7 +227,7 @@ Shader "TenTides/Grass/Blades"
                 float2 tuftCell = floor(xz / TT_GRASS_TUFT_CELL);
                 float2 tuftCentre = (tuftCell + 0.5 + (float2(TT_GrassHash21(tuftCell + 3.1), TT_GrassHash21(tuftCell + 9.7)) - 0.5) * 0.6) * TT_GRASS_TUFT_CELL;
                 float pull = lerp(0.30, 0.78, TT_GrassNoise(xz / 9.0 + float2(5.5, -8.1)));
-                float2 xzB = lerp(xz, tuftCentre, pull) + off;
+                float2 xzB = lerp(xz, tuftCentre, pull * (1.0 - 0.6 * nearFill)) + off;
                 float2 uvH = (xzB - _GrassOrigin.xy) / _GrassOrigin.zw;
                 float gY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvH, 0).r;
                 half3 groundCol = SAMPLE_TEXTURE2D_LOD(_GrassGroundColor, sampler_GrassGroundColor, uvH, 0).rgb;
@@ -202,7 +236,8 @@ Shader "TenTides/Grass/Blades"
                 float h2 = Hash01(bid * 7u + 13u);
                 float h3 = Hash01(bid * 11u + 17u);
                 float h4 = Hash01(id * 13u + 19u);
-                float dry = saturate(mask.g + TT_GRASS_DRY_BIAS + (patch - 0.5) * 2.0 * TT_GRASS_DRY_VAR);
+                float zone = TT_GrassNoise(xz / TT_GRASS_ZONE + float2(-8.3, 14.6));
+                float dry = saturate(mask.g + TT_GRASS_DRY_BIAS + (patch - 0.5) * 2.0 * TT_GRASS_DRY_VAR + (zone - 0.5) * 2.0 * TT_GRASS_ZONE_DRY);
 
                 // "Loài" theo mảng 7 m: cỏ bông cao (spN cao), lá rộng thấp (spN thấp), còn lại cỏ lá mảnh.
                 float spN = TT_GrassNoise(xz / 7.3 + float2(-4.2, 17.9));
@@ -218,6 +253,24 @@ Shader "TenTides/Grass/Blades"
                 float halfW = lerp(TT_GRASS_HALF_WIDTH + 0.008 * h3, TT_GRASS_WIDE_HALF_WIDTH, wide) * lerp(1.0, 1.25, broadLeaf);
                 // Mở rộng lá mảnh theo khoảng cách (tối đa 1,6×) để lá xa không co còn 1–2 px; lá rộng giữ nguyên, nhân thêm thì thành hình nón.
                 halfW *= lerp(1.0, lerp(1.6, 1.0, wide), smoothstep(12.0, 50.0, dist));
+
+                float snowThick = 0.0;
+                if (_SnowCover > 0.001)
+                {
+                    // Cùng nhiễu dày/mỏng với mặt đất (TenTidesTerrainSnow), coi đất phẳng (normal.y = 1).
+                    float broad = TT_GrassNoise(xzB * 0.07);
+                    float drift = TT_GrassNoise(xzB * 0.31 + float2(7.3, -2.9));
+                    float fine = TT_GrassNoise(xzB * 1.7);
+                    snowThick = smoothstep(0.35, 0.65, broad * 0.5 + drift * 0.4 + fine * 0.1 + 0.12);
+                    // Tuyết vùi: lá ngắn lại theo độ dày, chỗ dày thưa hẳn.
+                    float cov = saturate(_SnowCover);
+                    height *= 1.0 - cov * lerp(0.2, 0.6, snowThick);
+                    if (Hash01(bid * 41u + 7u) < cov * snowThick * 0.6)
+                    {
+                        OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
+                        return OUT;
+                    }
+                }
 
                 float t = IN.positionOS.y;
                 float width = IN.positionOS.x * 2.0 * halfW * (1.0 - TT_GRASS_TIP_TAPER * pow(t, lerp(2.4, 1.8, wide)));
@@ -293,8 +346,12 @@ Shader "TenTides/Grass/Blades"
                 bladeCol = lerp(bladeCol, lerp(bladeCol, groundCol, 0.55), smoothstep(26.0, 54.0, dist) * 0.45);
                 if (_SnowCover > 0.001)
                 {
-                    half frost = saturate(_SnowCover * (0.72h + 0.28h * t));
-                    bladeCol = lerp(bladeCol, half3(0.84h, 0.89h, 0.95h), frost);
+                    // Tuyết đọng ở ngọn và đoạn lá đã ngả ngang; chỗ dày thì xuống thấp hơn, gốc còn cỏ khô nâu.
+                    float hold = smoothstep(0.35, 0.95, t + 0.3 * sin(a) + (snowThick - 0.5) * 0.45);
+                    half3 withered = lerp(half3(0.09, 0.055, 0.028), half3(0.30, 0.21, 0.10), t) * shade;
+                    bladeCol = lerp(bladeCol, withered, 0.9 * saturate(_SnowCover));
+                    OUT.snow = float4(lerp(float3(0.30, 0.39, 0.55), float3(0.60, 0.66, 0.76), snowThick),
+                                      saturate(_SnowCover) * hold * lerp(0.6, 0.95, snowThick));
                 }
                 // Cỏ ướt sẫm màu hơn (nước bám lá).
                 bladeCol *= 1.0 - 0.2 * saturate(_TT_Wetness);
@@ -342,6 +399,9 @@ Shader "TenTides/Grass/Blades"
                 float3 nb = normalize(IN.normalWS) * (facing >= 0 ? 1.0 : -1.0);
                 // Lá mỏng nhiều hướng: trộn pháp tuyến lá với trục đứng để khóm không nhấp nháy theo mặt.
                 float3 n = normalize(lerp(nb, float3(0.0, 1.0, 0.0), 0.45));
+                // Mặt dưới của lá ít tuyết hơn mặt trên.
+                float frost = IN.snow.a * lerp(0.45, 1.0, smoothstep(-0.2, 0.2, nb.y));
+                IN.albedo = lerp(IN.albedo, IN.snow.rgb * (1.0 - 0.2 * saturate(_TT_Wetness)), frost);
                 float ndl = saturate((dot(n, mainLight.direction) + 0.5) / 1.5);
                 float shadow = lerp(0.30, 1.0, mainLight.shadowAttenuation);
                 // Tối gốc: lá che nhau ở gốc (GrassLook.RootOcclusion), ánh nắng trực tiếp tới gốc cũng ít hơn.
@@ -354,7 +414,7 @@ Shader "TenTides/Grass/Blades"
                 // Xuyên sáng khi nhìn ngược nắng (lá mỏng): sắc vàng-lục, mạnh ở ngọn, tắt trong bóng.
                 float back = pow(saturate(dot(V, -mainLight.direction)), 4.0);
                 half3 transCol = IN.albedo * half3(1.25, 1.30, 0.75);
-                lit += transCol * mainLight.color * (0.8 * back * IN.t * IN.t * mainLight.shadowAttenuation);
+                lit += transCol * mainLight.color * (0.8 * (1.0 - 0.8 * _TT_GrassEvening) * back * IN.t * IN.t * mainLight.shadowAttenuation);
 
                 // Lá ướt: ánh nắng phản chiếu bóng nhẹ trên ngọn cỏ.
                 if (_TT_Wetness > 0.01)
@@ -363,6 +423,14 @@ Shader "TenTides/Grass/Blades"
                     float spec = pow(saturate(dot(nb, H)), 48.0) * 0.5 * saturate(_TT_Wetness) * IN.t;
                     lit += mainLight.color * spec * mainLight.shadowAttenuation;
                 }
+
+                // Đêm và chiều nắng thấp: cỏ không được sáng chói hơn đất quanh nó (xanh neon / vàng chanh).
+                float dull = max(_TT_GrassNight, _TT_GrassEvening);
+                lit = lerp(lit, dot(lit, float3(0.2126, 0.7152, 0.0722)), 0.25 * dull);
+                lit *= 1.0 - max(0.3 * _TT_GrassNight, 0.25 * _TT_GrassEvening);
+
+                // Trần độ sáng như đất tuyết (≤ sRGB 240).
+                lit = lerp(lit, min(lit, float3(1.22, 1.25, 1.3)), frost);
 
                 lit = MixFog(lit, IN.fogCoord);
                 return half4(lit, 1);

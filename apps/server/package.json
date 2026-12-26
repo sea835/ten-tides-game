@@ -9,7 +9,8 @@
     "serve": "tsx src/index.ts",
     "typecheck": "tsc -p .",
     "sim": "tsx src/tools/simulate.ts",
-    "replay": "tsx src/tools/replay.ts"
+    "replay": "tsx src/tools/replay.ts",
+    "pace": "tsx src/tools/pace.ts"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.17",

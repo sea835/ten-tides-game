@@ -170,7 +170,7 @@ namespace TenTides.EditorTools.Shots
             WritePng(TexDir + "/gear_mask.png", GearMask(), Size);
             WritePng(TexDir + "/gloves_albedo.png", Tinted(glovesD, new Color(0.44f, 0.37f, 0.28f), 512), 512);
             WritePng(TexDir + "/gloves_normal.png", HeightNormal(glovesD, 512, 2.5f), 512);
-            WritePng(TexDir + "/boots_albedo.png", Tinted(bootsD, new Color(0.40f, 0.31f, 0.22f), 1024), 1024);
+            WritePng(TexDir + "/boots_albedo.png", BootsAlbedo(bootsD), 1024);
             WritePng(TexDir + "/boots_normal.png", Resample(bootsN, 1024), 1024);
             foreach (Texture2D t in new[] { suitD, suitN, glovesD, bootsD, bootsN }) Object.DestroyImmediate(t);
             AssetDatabase.Refresh();
@@ -280,6 +280,47 @@ namespace TenTides.EditorTools.Shots
                 else if (ch == ']' && depth == 0) break;
             }
             return list;
+        }
+
+        /// <summary>Chỉ nướng lại màu bốt (khi lưới giày đổi), không đụng texture khác.</summary>
+        public static void BakeBootSoles()
+        {
+            Texture2D bootsD = Load(GlbImages(GlbPath)["BootsAnkleM"]);
+            WritePng(TexDir + "/boots_albedo.png", BootsAlbedo(bootsD), 1024);
+            Object.DestroyImmediate(bootsD);
+            ImportAs(TexDir + "/boots_albedo.png", Kind.Albedo, true);
+        }
+
+        // Đế cao su sẫm tô thẳng lên các tam giác đáy của chính chiếc giày: không có tấm rời nên không bao giờ hở.
+        private static Color[] BootsAlbedo(Texture2D source)
+        {
+            const int size = 1024;
+            Color[] px = Tinted(source, new Color(0.40f, 0.31f, 0.22f), size);
+            SkinnedMeshRenderer smr = AssetDatabase.LoadAssetAtPath<GameObject>(GlbPath).GetComponentInChildren<SkinnedMeshRenderer>(true);
+            int sub = Array.FindIndex(smr.sharedMaterials, m => m.name.Contains("boots"));
+            Vector3[] v = smr.sharedMesh.vertices;
+            Vector2[] uv = smr.sharedMesh.uv;
+            int[] t = smr.sharedMesh.GetTriangles(sub);
+            var sole = new bool[px.Length];
+            bool Low(int i) => v[i].y < 0.022f + Mathf.Max(0f, v[i].z - 0.15f) * 0.25f; // mũi giày hếch lên
+            for (int k = 0; k < t.Length; k += 3)
+            {
+                if (!Low(t[k]) || !Low(t[k + 1]) || !Low(t[k + 2])) continue;
+                Vector2 a = uv[t[k]] * size, b = uv[t[k + 1]] * size, c = uv[t[k + 2]] * size;
+                float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                if (Mathf.Abs(area) < 1e-6f) continue;
+                for (int y = Mathf.Max(0, (int)Mathf.Min(a.y, b.y, c.y)); y <= Mathf.Min(size - 1, (int)Mathf.Max(a.y, b.y, c.y) + 1); y++)
+                    for (int x = Mathf.Max(0, (int)Mathf.Min(a.x, b.x, c.x)); x <= Mathf.Min(size - 1, (int)Mathf.Max(a.x, b.x, c.x) + 1); x++)
+                    {
+                        var p = new Vector2(x + 0.5f, y + 0.5f);
+                        float w0 = ((b.x - p.x) * (c.y - p.y) - (b.y - p.y) * (c.x - p.x)) / area;
+                        float w1 = ((c.x - p.x) * (a.y - p.y) - (c.y - p.y) * (a.x - p.x)) / area;
+                        if (w0 >= -0.05f && w1 >= -0.05f && w0 + w1 <= 1.05f) sole[y * size + x] = true;
+                    }
+            }
+            for (int i = 0; i < px.Length; i++)
+                if (sole[i]) px[i] = new Color(px[i].r * 0.35f, px[i].g * 0.35f, px[i].b * 0.35f, px[i].a);
+            return px;
         }
 
         private static Texture2D Load(byte[] png)

@@ -5,6 +5,7 @@ using TenTides.Core.MapGen;
 using UnityEngine;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TenTides.Tests.Surfaces")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TenTides.Tests.EditMode.Buildings")]
 
 namespace TenTides.Map
 {

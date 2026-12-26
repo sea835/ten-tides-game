@@ -297,6 +297,7 @@ namespace TenTides.Net
             {
                 pos = go.transform.position;
             }
+            TenTides.Core.Combat.GoreBus.Report(id, pos.x, pos.y, pos.z, alive, player.hp, player.maxHp, isSelf); // W24 gore
 
             if (entry.HasPrevPos && dt > 1e-5f)
             {
@@ -540,6 +541,7 @@ namespace TenTides.Net
         {
             if (m == null) return;
             if (m.kind != BoomMessage.KindValues.Frag && m.kind != BoomMessage.KindValues.Mine && m.kind != BoomMessage.KindValues.Shell) return;
+            TenTides.Core.Combat.GoreBus.RaiseBlast(m.x, m.y, m.z, m.kind); // W24 gore
             foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
             {
                 SoldierEntry entry = kv.Value;

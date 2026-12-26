@@ -17,6 +17,7 @@ namespace TenTides.Character
         [SerializeField] private Material blueSuit;
         [SerializeField] private Material redSuit;
         [SerializeField] private Material gloves;
+        [SerializeField] private Material[] gunGear; // gear_* của súng góc nhìn thứ nhất (Materials/Guns): súng trên lính dùng chung để không trắng bệch
 
         /// <summary>Vật liệu atlas trang bị (URP Lit, có normal + metallic/smoothness) của phe.</summary>
         public Material GearFor(bool red) => red ? redGear : blueGear;
@@ -25,6 +26,16 @@ namespace TenTides.Character
         public Material SuitFor(bool red) => red ? redSuit : blueSuit;
 
         public Material Gloves => gloves;
+
+        /// <summary>Vật liệu súng theo khoá ("metal", "poly", "tan"...); null nếu không có.</summary>
+        public Material GunGearFor(string key)
+        {
+            if (gunGear == null) return null;
+            string want = "gear_" + key;
+            for (int i = 0; i < gunGear.Length; i++)
+                if (gunGear[i] != null && string.Equals(gunGear[i].name, want, System.StringComparison.OrdinalIgnoreCase)) return gunGear[i];
+            return null;
+        }
 
         private static SoldierGearLibrary s_current;
         private static bool s_loaded;

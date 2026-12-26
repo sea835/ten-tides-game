@@ -11,6 +11,8 @@ namespace TenTides.Map
     {
         [Tooltip("Shader TenTides/Vegetation/Instanced (giữ trong bản build)")]
         public Shader vegetationShader;
+        [Tooltip("Vật liệu bật GPU instancing của shader trên: cây chỉ vẽ bằng vật liệu tạo lúc chạy nên nếu không có tệp này bản build cắt mất biến thể INSTANCING_ON")]
+        public Material instancingKeeper;
         public Texture2D barkAlbedo;
         public Texture2D barkNormal;
         public Texture2D barkArm;

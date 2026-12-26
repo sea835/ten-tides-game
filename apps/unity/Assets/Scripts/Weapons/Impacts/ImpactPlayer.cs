@@ -56,6 +56,7 @@ namespace TenTides.Weapons.Impacts
                     _fx.SpawnBlood(e.Point, e.Dir, e.Head);
                     // Máu vẽ lúc đạn tới, trước tin hit của server: chưa biết sát thương/đồng đội nên lấy mức điển hình (BloodEstimate).
                     _fx.SpawnBloodFeel(e.Point, e.Dir, e.Head, e.Head ? BloodEstimateHead : BloodEstimateBody, friendly: false);
+                    _fx.SpawnBloodGore(e.Point, e.Dir, e.Head, e.Head ? BloodEstimateHead : BloodEstimateBody); // W24 gore
                     break;
                 case ImpactKind.Water:
                     _fx.SpawnSurfaceImpact(e.Point, Vector3.up, WeaponImpactSurface.Water);

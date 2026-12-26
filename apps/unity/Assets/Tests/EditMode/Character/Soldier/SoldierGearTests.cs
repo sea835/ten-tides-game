@@ -89,11 +89,9 @@ namespace TenTides.Tests.EditMode
                 used.Add(bw[i].boneIndex0);
                 // Mọi đỉnh trên y 1,58 (mũ, kính, chụp tai) thuộc đầu, trừ ăng-ten bộ đàm (sau lưng, z < -0,2).
                 if (v[i].y > 1.58f && v[i].z > -0.2f) Assert.AreEqual(SoldierGearLayout.Head, bw[i].boneIndex0, $"đỉnh {i} {v[i]}");
-                // Đế bốt: dưới 0,03 m thuộc xương bàn chân.
-                if (v[i].y < 0.03f) Assert.IsTrue(bw[i].boneIndex0 == SoldierGearLayout.FootL || bw[i].boneIndex0 == SoldierGearLayout.FootR);
             }
             int[] expected = { SoldierGearLayout.Head, SoldierGearLayout.Torso, SoldierGearLayout.Hips, SoldierGearLayout.UpperL, SoldierGearLayout.UpperR,
-                SoldierGearLayout.ShinL, SoldierGearLayout.ShinR, SoldierGearLayout.FootL, SoldierGearLayout.FootR };
+                SoldierGearLayout.ShinL, SoldierGearLayout.ShinR }; // đế giày tô thẳng lên lưới giày, không còn đồ mang ở bàn chân
             foreach (int b in expected) Assert.IsTrue(used.Contains(b), "không có món trên " + SoldierRig.BoneNames[b]);
         }
 

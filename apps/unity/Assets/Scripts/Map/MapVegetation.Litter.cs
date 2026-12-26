@@ -128,14 +128,13 @@ namespace TenTides.Map
                 float len = 0.3f + 0.5f * (float)rng.NextDouble();
                 float yaw = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float r = 0.022f + 0.016f * (float)rng.NextDouble();
-                // Cành gãy 3 đoạn: mỗi đoạn lệch hướng ~0,5 rad và nâng/hạ nhẹ, đầu gãy hơi vênh lên.
+                // Cành gãy 3 đoạn, mỗi đoạn lệch hướng ~0,5 rad; nằm bẹp và hơi lún (lưới đã nghiêng theo dốc đất), không đầu nào vênh lên.
                 var pts = new Vector3[4];
-                pts[0] = new Vector3(Mathf.Cos(ang) * dist, g + r * 0.7f, Mathf.Sin(ang) * dist);
+                pts[0] = new Vector3(Mathf.Cos(ang) * dist, g - r * 0.35f, Mathf.Sin(ang) * dist);
                 for (int s = 1; s < 4; s++)
                 {
                     yaw += ((float)rng.NextDouble() - 0.5f) * 1.0f;
-                    pts[s] = pts[s - 1] + new Vector3(Mathf.Cos(yaw), ((float)rng.NextDouble() - 0.35f) * 0.12f * (s == 3 ? 1.6f : 1f), Mathf.Sin(yaw)) * (len / 3f);
-                    pts[s].y = Mathf.Max(pts[s].y, g + r * 0.5f);
+                    pts[s] = pts[s - 1] + new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * (len / 3f);
                 }
                 Tube(a, pts, new[] { r, r * 1.05f, r * 0.8f, r * 0.55f }, 5, 1f);
             }
@@ -203,11 +202,13 @@ namespace TenTides.Map
         {
             int first = a.Count;
             int prev = -1;
+            Vector3 u = Vector3.right;
             for (int i = 0; i < centres.Length; i++)
             {
                 Vector3 axis = (centres[Mathf.Min(i + 1, centres.Length - 1)] - centres[Mathf.Max(i - 1, 0)]).normalized;
-                Vector3 u = Vector3.Cross(axis, Vector3.up);
-                if (u.sqrMagnitude < 1e-4f) u = Vector3.right;
+                // Khung vành truyền từ vành trước: tính lại từ trục gần thẳng đứng làm hai vành lệch 90° và ống thắt như đồng hồ cát.
+                u -= axis * Vector3.Dot(u, axis);
+                if (u.sqrMagnitude < 1e-4f) u = Vector3.forward - axis * axis.z;
                 u.Normalize();
                 Vector3 v = Vector3.Cross(u, axis);
                 int cur = a.Count;

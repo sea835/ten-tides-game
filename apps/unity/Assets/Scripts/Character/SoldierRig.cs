@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TenTides.Character
 {
     /// <summary>
-    /// Tìm và giữ tham chiếu 16 xương theo quy ước scripts/assets/soldier_rig.py cùng tư thế nghỉ ban đầu.
+    /// Tìm và giữ tham chiếu 16 xương chính (cùng xương Humanoid thêm) theo quy ước scripts/assets/soldier_rig.py cùng tư thế nghỉ ban đầu.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SoldierRig : MonoBehaviour
@@ -29,6 +29,38 @@ namespace TenTides.Character
         };
 
         public const int BoneCount = 16;
+
+        /// <summary>Xương Humanoid thêm (soldier_rig.py). Tuỳ chọn: prefab cũ thiếu vẫn chạy. Ngón: [tay trái/phải][ngón cái→út][đốt 1–3].</summary>
+        public static readonly string[] ExtraBoneNames = BuildExtraNames();
+        public const int FirstFinger = 10, FingerBones = 30;
+
+        private static string[] BuildExtraNames()
+        {
+            var n = new System.Collections.Generic.List<string>
+                { "pelvis", "spine1", "spine2", "neck", "clavicle_L", "clavicle_R", "twist_L", "twist_R", "toe_L", "toe_R" };
+            foreach (string side in new[] { "L", "R" })
+                foreach (string f in new[] { "thumb", "index", "middle", "ring", "pinky" })
+                    for (int k = 1; k <= 3; k++) n.Add(f + k + "_" + side);
+            return n.ToArray();
+        }
+
+        private readonly Transform[] _extra = new Transform[ExtraBoneNames.Length];
+        private readonly Vector3[] _extraPos = new Vector3[ExtraBoneNames.Length];
+        private readonly Quaternion[] _extraRot = new Quaternion[ExtraBoneNames.Length];
+
+        /// <summary>Xương thêm theo chỉ số ExtraBoneNames; null nếu prefab không có.</summary>
+        public Transform Extra(int index)
+        {
+            EnsureBound();
+            return _extra[index];
+        }
+
+        public Quaternion ExtraRestRotation(int index) => _extraRot[index];
+        /// <summary>Vị trí nghỉ của cha thân (so với body) và cha đầu (so với torso): SoldierAnimator đặt hai xương này theo khung cũ.</summary>
+        public Vector3 TorsoParentOffset { get; private set; }
+        public Vector3 HeadParentOffset { get; private set; }
+        /// <summary>Tăng mỗi lần trả về tư thế nghỉ, để bộ nhớ đệm tư thế ngón tay biết mà ghi lại.</summary>
+        public int RestEpoch { get; private set; }
 
         [SerializeField] private Transform body;
         [SerializeField] private Transform hips;
@@ -151,6 +183,17 @@ namespace TenTides.Character
                 }
             }
 
+            for (int i = 0; i < ExtraBoneNames.Length; i++)
+            {
+                Transform b = ResolveBone(null, ExtraBoneNames[i], allTransforms);
+                _extra[i] = b;
+                if (b == null) continue;
+                _extraPos[i] = b.localPosition;
+                _extraRot[i] = b.localRotation;
+            }
+            if (body != null && torso != null) TorsoParentOffset = body.InverseTransformPoint(torso.parent.position);
+            if (torso != null && head != null) HeadParentOffset = torso.InverseTransformPoint(head.parent.position);
+
             _bound = true;
         }
 
@@ -166,6 +209,13 @@ namespace TenTides.Character
                     b.localRotation = _restRotations[i];
                 }
             }
+            for (int i = 0; i < ExtraBoneNames.Length; i++)
+            {
+                if (_extra[i] == null) continue;
+                _extra[i].localPosition = _extraPos[i];
+                _extra[i].localRotation = _extraRot[i];
+            }
+            RestEpoch++;
         }
 
         public Transform GetBone(int index)

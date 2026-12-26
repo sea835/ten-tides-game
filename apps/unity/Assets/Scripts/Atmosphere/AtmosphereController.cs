@@ -42,13 +42,20 @@ namespace TenTides.AtmosphereView
         public const float VignetteIntensity = 0.15f;
 
         /// <summary>
-        /// Bù phơi sáng cho tonemap ACES (kiểu D, 18/12): ACES ép vùng tối hơn Neutral nên +0,5 EV giữ ngày/hoàng hôn ngang
-        /// grade cũ; đêm thêm tới +0,5 EV nữa để đêm/đêm sương còn đọc được (đo: đêm sương 96 % → 9 % điểm ảnh gần đen).
+        /// Bù phơi sáng cho tonemap Neutral (26/12, thay ACES: ACES ép mặt khuất nắng thành đen và trời ngày thành xanh
+        /// navy trong bản build). Ngày gần như không bù; đêm thêm để còn đọc được mà vẫn tối.
         /// </summary>
-        public const float AcesExposureBias = 0.5f;
-        public const float NightExposureBias = 0.8f;
+        public const float DayExposureBias = 0.1f;
+        public const float NightExposureBias = 0.25f;
 
-        public static float GradeExposureBias(float night) => AcesExposureBias + NightExposureBias * Mathf.Clamp01(night);
+        /// <summary>Đêm mây kín/mưa không có trăng: hạ phơi sáng (EV) để ra đêm, vẫn thấy dáng người trên nền sương.</summary>
+        public const float WetNightDim = 0.72f;
+        /// <summary>Bão ban ngày: nâng phơi sáng (EV) cho đỡ xỉn.</summary>
+        public const float StormDayLift = 0.35f;
+
+        public static float GradeExposureBias(float night, float overcast = 0f, float storm = 0f) =>
+            DayExposureBias + Mathf.Clamp01(night) * (NightExposureBias - WetNightDim * Mathf.Clamp01(overcast))
+            + StormDayLift * Mathf.Clamp01(storm) * (1f - Mathf.Clamp01(night));
 
         private const float AmbientUpdateInterval = 0.25f;
         private const double AmbientClockThreshold = 0.0015;
@@ -58,6 +65,8 @@ namespace TenTides.AtmosphereView
         private const double ProbeClockThreshold = 0.006;
         private const float ProbeWeatherThreshold = 0.03f;
 
+        private static readonly int GrassNightId = Shader.PropertyToID("_TT_GrassNight");
+        private static readonly int GrassEveningId = Shader.PropertyToID("_TT_GrassEvening");
         private static readonly int SnowCoverId = Shader.PropertyToID("_SnowCover");
         private static readonly int GrassWindId = Shader.PropertyToID("_GrassWind");
         private static readonly int SkyFlashId = Shader.PropertyToID("_Flash");
@@ -465,7 +474,10 @@ namespace TenTides.AtmosphereView
             // theo độ cao (HeightFogHook tắt Linear cho chúng), nước sông tự tính cùng công thức.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = s.FogColor;
+            AtmosphereSnapshot p = SkyPaintMath.PaintSky(in s);
+            AtmosphereSnapshot sky = SkyPaintMath.SkyAndFog(in p);
+            float skyExact = SkyPaintMath.SkyExact(in s);
+            RenderSettings.fogColor = sky.FogColor;
             RenderSettings.fogStartDistance = s.FogNear;
             RenderSettings.fogEndDistance = s.FogFar;
 
@@ -477,8 +489,9 @@ namespace TenTides.AtmosphereView
             // Bờ sương trôi theo giờ server (cùng đồng hồ cho mọi người chơi); chưa có ước lượng thì dùng giờ máy.
             double clockSec = Time.realtimeSinceStartupAsDouble;
             if (netClient != null && netClient.TryEstimateServerTime(clockSec, out double serverSec)) clockSec = serverSec;
-            _fog = AtmosphereFog.Build(in s, in w, seaLevel, clockSec);
-            _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w);
+            _fog = AtmosphereFog.Build(in sky, in w, seaLevel, clockSec);
+            _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w)
+                + _paint.EveningSun * (0.2f * _paint.Evening);
             bool heightFog = HeightFogActive;
             AtmosphereFog.PushGlobals(in _fog, heightFog);
 
@@ -491,10 +504,14 @@ namespace TenTides.AtmosphereView
                     // Wave M: vòm trời đêm/bão bớt xanh lam (cũng là nội dung của reflection probe nên vũng/mặt ướt phản chiếu
                     // trời xám tối thay vì xanh).
                     float skyNeutral = NightTone.Amount(in s) * 0.7f;
-                    _sky.SetColor("_TopColor", NightTone.Neutralize(s.Top, skyNeutral));
-                    _sky.SetColor("_HorizonColor", NightTone.Neutralize(s.Horizon, skyNeutral));
+                    _sky.SetColor("_TopColor", SkyPaintMath.SkyInput(NightTone.Neutralize(sky.Top, skyNeutral), skyExact));
+                    _sky.SetColor("_HorizonColor", SkyPaintMath.SkyInput(NightTone.Neutralize(sky.Horizon, skyNeutral), skyExact));
                     _sky.SetColor("_GroundColor", NightTone.Neutralize(s.GroundColor, skyNeutral));
                     _sky.SetColor("_SunColor", s.SunColor);
+                    SkyPaintMath.CloudColors(in s, Mathf.Max(_paint.Golden, 0.4f * _paint.Evening), out Color cloudLit, out Color cloudShade);
+                    // SetVector: không bị đổi sRGB → tuyến tính như SetColor.
+                    _sky.SetVector("_CloudLit", cloudLit);
+                    _sky.SetVector("_CloudShade", cloudShade);
                     _sky.SetVector("_SunDir", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
                     _sky.SetVector("_MoonDir", new Vector4(AtmosphereMath.UnityMoonDir.x, AtmosphereMath.UnityMoonDir.y, AtmosphereMath.UnityMoonDir.z, 0f));
                     _sky.SetFloat("_Night", s.Night);
@@ -507,6 +524,8 @@ namespace TenTides.AtmosphereView
                         _sky.SetFloat("_SunGlow", _paint.Golden);
                         _sky.SetColor("_GlowColor", _paint.GlowColor);
                         _sky.SetColor("_AntiColor", _paint.AntiColor);
+                        _sky.SetFloat("_Evening", _paint.Evening);
+                        _sky.SetVector("_EveningSun", _paint.EveningSun);
                     }
                 }
                 else
@@ -518,6 +537,9 @@ namespace TenTides.AtmosphereView
             }
 
             Shader.SetGlobalFloat(SnowCoverId, _snowCover);
+            Shader.SetGlobalFloat(GrassNightId, s.Night);
+            Shader.SetGlobalFloat(GrassEveningId, _paint.Evening);
+            TenTides.RainGlass.RainGlassInputs.Opacity = SkyPaintMath.GlassOpacity(s.Night);
             if (terrainSnowShader != null && roomMapLoader != null && roomMapLoader.CurrentMap != null && roomMapLoader.CurrentMap.Terrain != null)
             {
                 Material tMat = roomMapLoader.CurrentMap.Terrain.materialTemplate;
@@ -531,7 +553,7 @@ namespace TenTides.AtmosphereView
             float now = Time.realtimeSinceStartup;
             if (_ambientGate.ShouldUpdate(now, _clock, in w, AmbientUpdateInterval, AmbientClockThreshold, AmbientWeatherThreshold, forceProbes))
             {
-                RenderSettings.ambientProbe = AtmosphereProbe.BuildAmbientProbe(in s, AtmosphereMath.AmbientGain);
+                RenderSettings.ambientProbe = AtmosphereProbe.BuildAmbientProbe(in p, AtmosphereMath.AmbientGain);
                 _ambientUpdateCount++;
             }
 
@@ -561,7 +583,7 @@ namespace TenTides.AtmosphereView
             if (_colorAdjust != null)
             {
                 float effectiveExposure = exposure * (1f + flash * 0.65f);
-                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f) + GradeExposureBias(s.Night);
+                _colorAdjust.postExposure.value = Mathf.Log(Mathf.Max(effectiveExposure, 0.01f), 2f) + GradeExposureBias(s.Night, s.Overcast, w.Storm);
                 // Đêm ngả xanh lạnh (như mắt thấy trong đêm), ngày giữ tông hơi lạnh của grade war-drab.
                 Color day = new Color(0.98f, 0.99f, 1.01f);
                 // Wave M: bộ lọc đêm bớt xanh (0,90/0,95/1,08 → 0,95/0,975/1,05) và còn rất nhẹ khi mây dày/bão.
@@ -576,6 +598,7 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalVector(GrassWindId, new Vector4(_wind.Dir.x, _wind.Dir.y, WindMath.GrassAmplitude(_wind.Speed), _wind.Gustiness));
             Shader.SetGlobalVector(WindId, new Vector4(windVel.x, windVel.y, _wind.Speed, _wind.Gust));
             _vegetationWind.Apply(WindMath.VegetationScale(_wind.Speed));
+            _vegetationWind.ApplyLight(s.Night, _paint.Evening);
 
             // Mặt ướt: địa hình/cỏ/nước đọc biến toàn cục, vật liệu Lit của bản đồ đổi qua bản sao.
             Shader.SetGlobalFloat(WetnessId, _wetness);
@@ -589,6 +612,7 @@ namespace TenTides.AtmosphereView
                 Vector3 focus = viewCamera != null ? viewCamera.transform.position : Vector3.zero;
                 Vector3? camFwd = viewCamera != null ? viewCamera.transform.forward : (Vector3?)null;
                 // Hạt nhận nửa vận tốc gió (mưa nghiêng ≈ 10° trời quang, ≈ 20° khi bão giật).
+                weather.Night = s.Night;
                 weather.SetLevels(w, windVel * 0.5f, focus, camFwd);
             }
         }

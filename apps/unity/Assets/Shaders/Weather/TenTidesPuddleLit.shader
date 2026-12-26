@@ -1,7 +1,7 @@
 // Bề mặt URP Lit cho khối thế giới và mặt đọng vũng khi mưa (B-VIS-4 + phong hoá nhà cửa):
-// - Giữ nguyên mọi thuộc tính/keyword/pass của URP Lit (ShadowCaster/GBuffer/DepthOnly/DepthNormals dùng UsePass).
+// - Giữ nguyên mọi thuộc tính/keyword/pass của URP Lit (ShadowCaster/DepthOnly/DepthNormals/MotionVectors dùng UsePass).
 // - Pass ForwardLit chèn phong hoá theo toạ độ thế giới (TT_ApplyBuildingWeathering) và vũng nước mưa (TT_ApplyPuddle)
-//   trước UniversalFragmentPBR. Các thuộc tính _TT_* đặt ngoài UnityPerMaterial để giữ nguyên LitInput.hlsl của URP 17.
+//   trước UniversalFragmentPBR (LitForwardPass chép thành TenTidesBoxPass.hlsl để nhận thêm dữ liệu cạnh hộp). Các thuộc tính _TT_* đặt ngoài UnityPerMaterial để giữ nguyên LitInput.hlsl của URP 17.
 Shader "TenTides/Surfaces/PuddleLit"
 {
     Properties
@@ -197,6 +197,9 @@ Shader "TenTides/Surfaces/PuddleLit"
                 half metallic = surfaceData.metallic;
                 half occlusion = surfaceData.occlusion;
 
+                // Tôn/thép sơn của công trình: mặt nạ PBR cho metallic ~0,9 nên mặt khuất nắng thành tường đen phẳng.
+                if (abs(TT_gMeta.x - TT_KIND_METAL) < 0.5) metallic = min(metallic, (half)TT_PAINTED_METALLIC_MAX);
+
                 TT_ApplyBuildingWeathering(
                     inputData.positionWS,
                     inputData.normalWS,
@@ -224,16 +227,16 @@ Shader "TenTides/Surfaces/PuddleLit"
             }
 
             #define UniversalFragmentPBR TenTidesPuddlePBR
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+            #include "TenTidesBoxPass.hlsl"
             #undef UniversalFragmentPBR
             ENDHLSL
         }
 
+        // Chỉ UsePass những pass còn trong bản build. URP Lit bị cắt GBuffer (không dùng Deferred) và Meta; UsePass trỏ vào
+        // pass đã cắt làm CẢ SubShader bị loại và bản build âm thầm rơi xuống FallBack (URP Lit): mất phong hoá, tôn đen.
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/GBuffer"
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
         UsePass "Universal Render Pipeline/Lit/DepthNormals"
-        UsePass "Universal Render Pipeline/Lit/Meta"
         UsePass "Universal Render Pipeline/Lit/MotionVectors"
     }
 

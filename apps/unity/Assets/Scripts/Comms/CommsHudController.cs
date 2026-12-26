@@ -620,7 +620,16 @@ namespace TenTides.CommsView
 
             if (_scoreboardMeta != null)
             {
-                _scoreboardMeta.text = $"{Loc.Tr(sb.ModeLabel)} · {HudModel.FormatTimeMmSs(sb.TimeLeftSeconds)}";
+                string modeText = Loc.Tr(sb.ModeLabel);
+                if (sb.HasTimeLimit)
+                {
+                    string clock = HudModel.FormatTimeMmSs(sb.TimeLeftSeconds);
+                    _scoreboardMeta.text = string.IsNullOrEmpty(modeText) ? clock : $"{modeText} · {clock}";
+                }
+                else
+                {
+                    _scoreboardMeta.text = modeText;
+                }
             }
 
             if (_sbRedCol != null)

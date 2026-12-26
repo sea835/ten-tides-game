@@ -19,6 +19,11 @@ namespace TenTides.AtmosphereView
 
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<float> _base = new List<float>();
+        // Khóm cỏ cao (vật liệu "…TallGrass"): đêm và chiều nắng thấp xanh/vàng chanh chói hơn cảnh quanh nên nhuộm trầm lại.
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private readonly List<Material> _grass = new List<Material>();
+        private readonly List<Color> _grassBase = new List<Color>();
+        private Color _grassTint = Color.white;
         private LoadedMap _map;
         private float _applied = -1f;
 
@@ -51,6 +56,12 @@ namespace TenTides.AtmosphereView
             _materials.Add(m);
             _base.Add(m.GetFloat(WindStrengthId));
             _applied = -1f;
+            if (m.name.Contains("TallGrass") && m.HasProperty(BaseColorId))
+            {
+                _grass.Add(m);
+                _grassBase.Add(m.GetColor(BaseColorId));
+                _grassTint = Color.white;
+            }
         }
 
         /// <summary>Nhân biên độ gốc với hệ số (bỏ qua nếu đổi &lt; 0,5 %).</summary>
@@ -64,12 +75,37 @@ namespace TenTides.AtmosphereView
             _applied = scale;
         }
 
+        /// <summary>Hệ số màu cỏ cao (giá trị sRGB, nhân vào _BaseColor).</summary>
+        public static Color GrassTint(float night, float evening)
+        {
+            Color c = Color.Lerp(Color.white, new Color(0.80f, 0.74f, 0.85f), Mathf.Clamp01(evening));
+            return Color.Lerp(c, new Color(0.68f, 0.68f, 0.78f), Mathf.Clamp01(night));
+        }
+
+        public void ApplyLight(float night, float evening)
+        {
+            Color tint = GrassTint(night, evening);
+            if (tint == _grassTint) return;
+            for (int i = 0; i < _grass.Count; i++)
+            {
+                if (_grass[i] != null) _grass[i].SetColor(BaseColorId, _grassBase[i] * tint);
+            }
+            _grassTint = tint;
+        }
+
         public void Restore()
         {
             for (int i = 0; i < _materials.Count; i++)
             {
                 if (_materials[i] != null) _materials[i].SetFloat(WindStrengthId, _base[i]);
             }
+            for (int i = 0; i < _grass.Count; i++)
+            {
+                if (_grass[i] != null) _grass[i].SetColor(BaseColorId, _grassBase[i]);
+            }
+            _grass.Clear();
+            _grassBase.Clear();
+            _grassTint = Color.white;
             _materials.Clear();
             _base.Clear();
             _map = null;
