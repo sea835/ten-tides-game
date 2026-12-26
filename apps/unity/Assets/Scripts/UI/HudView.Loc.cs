@@ -17,5 +17,12 @@ namespace TenTides.UI
             string s = CompassCardinals[stepIndex];
             return stepIndex % 6 == 0 && Loc.IsEnglish ? CompassCardinalsEn[stepIndex / 6] : s;
         }
+
+        /// <summary>Nhãn la bàn theo bước 15° (0..23) cho kiểm thử và UI ngoài vòng vẽ chính.</summary>
+        public static string CompassDirectionLabel(int stepIndex)
+        {
+            int idx = ((stepIndex % CompassCardinals.Length) + CompassCardinals.Length) % CompassCardinals.Length;
+            return CompassLabel(idx);
+        }
     }
 }

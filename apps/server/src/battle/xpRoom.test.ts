@@ -62,7 +62,7 @@ describe("XP trong trận", () => {
     const side = p.team as "blue" | "red";
     // Dọn hết người khác cho cứ điểm không bị giằng co.
     for (const [id, q] of room.state.players) if (id !== "u1") q.alive = false;
-    const flag = [...room.state.flags.values()][0]!;
+    const flag = [...room.state.flags.values()].find((f) => f.open)!;
     p.alive = true;
     p.x = flag.x;
     p.z = flag.z;

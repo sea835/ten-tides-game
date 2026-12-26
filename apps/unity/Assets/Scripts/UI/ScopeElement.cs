@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -96,7 +97,8 @@ namespace TenTides.UI
                 LayoutTickLabels(viewportW, viewportH);
             }
 
-            string zero = s.SightName + " · chỉnh " + Mathf.RoundToInt(s.ZeroMeters) + " m  [PgUp]/[PgDn]";
+            string sight = string.IsNullOrEmpty(s.SightName) ? string.Empty : Loc.Tr(s.SightName);
+            string zero = Loc.Tr("{0} · chỉnh {1} m  [PgUp]/[PgDn]", sight, Mathf.RoundToInt(s.ZeroMeters));
             if (zero != _lastZeroText)
             {
                 _lastZeroText = zero;

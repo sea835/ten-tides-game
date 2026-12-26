@@ -38,7 +38,7 @@ namespace TenTides.EditorTools.Shots
 
         public static void All()
         {
-            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups, Poses })
+            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups, Poses, GaitStrips })
             {
                 try { a(); }
                 catch (Exception e) { Note("LỖI " + a.Method.Name + ": " + e); }
@@ -285,6 +285,38 @@ namespace TenTides.EditorTools.Shots
             End(g);
         }
 
+        /// <summary>Dải 8 pha một chu kỳ bước, nhìn nghiêng (đi ngang nhìn từ trước): chạy, đi, ngang, lùi, ngồi đi.</summary>
+        public static void GaitStrips()
+        {
+            var cases = new (string name, float yawVel, float speed, bool crouch, bool front)[]
+            {
+                ("gait_walk", 0f, 1.4f, false, false), ("gait_run", 0f, 5f, false, false), ("gait_strafe", 90f, 2.5f, false, true),
+                ("gait_back", 180f, 1.8f, false, false), ("gait_crouch", 0f, 1.4f, true, false),
+            };
+            foreach (var c in cases)
+            {
+                SoldierAnimator a = Begin();
+                Set(a, new RemoteSoldierMotion { Moving = true, Crouching = c.crouch, Speed = c.speed, Hp = 100f, Weapon = "m416", Reload = -1f });
+                Vector3 v = Quaternion.Euler(0f, c.yawVel, 0f) * Vector3.forward * c.speed;
+                void One() { s_now += Dt; a.transform.position += v * Dt; a.Step(Dt, s_now); }
+                for (int i = 0; i < 90; i++) One();
+                for (int k = 0; k < 8; k++)
+                {
+                    // Chờ pha đi qua mốc k/8.
+                    for (int i = 0; i < 240; i++)
+                    {
+                        double before = a.GaitPhase01;
+                        One();
+                        double moved = (a.GaitPhase01 - before + 1.0) % 1.0;
+                        if ((k / 8.0 - before + 1.0) % 1.0 <= moved) break;
+                    }
+                    Shoot(a, c.name + "_" + k, (c.front ? FrontCam : SideCam) + Vector3.down * 0.35f, (c.front ? FrontLook : SideLook) + Vector3.down * 0.35f, 30f);
+                }
+                Note($"{c.name}: trọng số mocap {a.GaitClipWeight:F2}");
+                End(a);
+            }
+        }
+
         /// <summary>Ngồi xổm, nằm, ngắm (m416) và đứng với akm/awm/p92/rpg7: mỗi tư thế một ảnh 3/4 toàn thân + một ảnh cận hai tay.</summary>
         [MenuItem("TenTides/Shots/Character Poses")]
         public static void Poses()
@@ -297,6 +329,8 @@ namespace TenTides.EditorTools.Shots
                 ("aim_m416", new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Aiming = true }),
                 ("stand_akm", new RemoteSoldierMotion { Hp = 100f, Weapon = "akm", Reload = -1f }),
                 ("stand_awm", new RemoteSoldierMotion { Hp = 100f, Weapon = "awm", Reload = -1f }),
+                ("stand_ump45", new RemoteSoldierMotion { Hp = 100f, Weapon = "ump45", Reload = -1f }),
+                ("stand_sks", new RemoteSoldierMotion { Hp = 100f, Weapon = "sks", Reload = -1f }),
                 ("stand_p92", new RemoteSoldierMotion { Hp = 100f, Weapon = "p92", Reload = -1f }),
                 ("stand_rpg7", new RemoteSoldierMotion { Hp = 100f, Weapon = "rpg7", Reload = -1f }),
             };

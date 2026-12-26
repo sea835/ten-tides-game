@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using TenTides.Core.Combat;
 using TenTides.Map;
 using TenTides.Net;
 using UnityEngine;
@@ -20,6 +21,13 @@ namespace TenTides.Weapons.Impacts
         private LoadedMap _map;
         private float _mapCheckAt;
         private bool _mapPending;
+
+        // Dựng pool + atlas dưới màn tải và gắn vật liệu sẵn để MapPrewarm vẽ thử đủ 8 decal máu (Put() gán lại khi dùng).
+        private void PrewarmGore()
+        {
+            if (!Build()) return;
+            for (int i = 0; i < 8; i++) _proj[i].material = GoreAssets.Get((GoreShape)(i / 2), i % 2 == 1);
+        }
 
         private void MapUpdate()
         {

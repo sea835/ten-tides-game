@@ -610,6 +610,9 @@ export interface WarMapDef {
   harbors?: readonly { x: number; z: number }[];
   emplacements?: readonly WarEmplacement[];
   route?: WarInfo["route"];
+  ahead?: WarInfo["ahead"];
+  front?: WarInfo["front"];
+  fixedDecks?: boolean;
   /** Mìn chôn sẵn (bãi mìn). */
   mines?: (rand: () => number) => { x: number; z: number }[];
 }
@@ -707,6 +710,9 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
     harbors: def.harbors ?? [],
     emplacements: def.emplacements ?? [],
     route: def.route,
+    ahead: def.ahead,
+    front: def.front,
+    fixedDecks: def.fixedDecks,
   };
   const mines = def.mines ? def.mines(makeRand(subSeed(seed, `${def.id}:mines`))) : [];
   const map: BattleMap = { layout: "war", war, half: def.half, flags, world, sites: def.sites, boxes, loot, mines, supplies, index: treeIndex };

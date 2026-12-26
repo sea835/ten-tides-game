@@ -38,6 +38,8 @@ interface CliConfig {
   seed: number;
   runs: number;
   out: string | null;
+  /** Đối chứng: đổi căn cứ (kéo theo cờ cho sẵn) hai phe, để biết lệch theo phía bản đồ hay theo tên phe. */
+  swap: boolean;
 }
 
 function parseCli(): CliConfig {
@@ -50,6 +52,7 @@ function parseCli(): CliConfig {
       seed: { type: "string", default: "1" },
       runs: { type: "string", default: "3" },
       out: { type: "string" },
+      swap: { type: "boolean", default: false },
     },
   });
 
@@ -79,6 +82,7 @@ function parseCli(): CliConfig {
     seed,
     runs,
     out: values.out ? resolve(values.out) : null,
+    swap: values.swap,
   };
 }
 
@@ -123,6 +127,33 @@ interface RunResult {
   wallMs: number;
   livesSummary: LivesSummary;
   flags: FlagTrackerSummary;
+  /** Số lần gục, và số lần gục cách một cờ đang mở dưới 40 m. */
+  deaths: number;
+  deathsNearOpen: number;
+  /** Phe thắng; hết giờ thì phe còn nhiều vé hơn ("" là hoà). */
+  leader: string;
+  /** Theo cờ: giây được mở, tổng (người × giây) mỗi phe đứng trong vòng khi mở. */
+  open: Record<string, { sec: number; blue: number; red: number }>;
+  /** Theo phe: số mẫu (mỗi giây) máy còn sống ở từng trạng thái, và theo cự ly tới cờ được giao. */
+  states: Record<string, Record<string, number>>;
+}
+
+/** Máy đang làm gì (để thấy mắc ở đâu): trong vòng cờ mở, ngoài vòng thì đi / đứng bắn / nấp chờ / đứng không. */
+function botState(room: BattleRoom, id: string, p: PlayerState): string[] {
+  if (p.vehicle) return ["xe"];
+  const brain = (room.bots as unknown as { brains: Map<string, { goal: string; sees: boolean; target: string }> }).brains.get(id);
+  const f = brain?.goal ? room.state.flags.get(brain.goal) : undefined;
+  const out: string[] = [];
+  if (f) {
+    const d = Math.hypot(f.x - p.x, f.z - p.z);
+    out.push(d <= f.r ? "cự ly: trong vòng" : d < 40 ? "cự ly: r–40 m" : d < 100 ? "cự ly: 40–100 m" : "cự ly: >100 m");
+  } else out.push("cự ly: không có cờ");
+  if ([...room.state.flags.values()].some((o) => o.open && Math.hypot(o.x - p.x, o.z - p.z) <= o.r)) out.push("trong vòng");
+  else if (p.moving) out.push(brain?.sees ? "vừa đi vừa bắn" : "đang đi");
+  else if (brain?.sees) out.push("đứng bắn");
+  else if (p.crouching || p.prone) out.push("nấp/canh");
+  else out.push("đứng không");
+  return out;
 }
 
 function runSingleMatch(cfg: CliConfig, runIndex: number): {
@@ -148,6 +179,9 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     room.vehicles = new Vehicles(room);
     room.war = new War(room);
     (room as unknown as { setupMap: (seed: number) => void }).setupMap(runSeed);
+    const bases = room.map.war?.bases;
+    const [b0, r0] = [bases?.blue, bases?.red];
+    if (cfg.swap && bases && b0 && r0) Object.assign(bases, { blue: r0, red: b0 });
     room.state.bots = cfg.perSide;
     (room as unknown as { startMatch: () => void }).startMatch();
     (room as unknown as { beginBattle: () => void }).beginBattle();
@@ -224,6 +258,11 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
       }
     }) as typeof room.war.tick;
 
+    let deaths = 0;
+    let deathsNearOpen = 0;
+    const open: RunResult["open"] = {};
+    const states: RunResult["states"] = { blue: {}, red: {} };
+
     // Ghi nhận gục ngay trước khi BattleRoom.kill đặt alive=false và xoá xe.
     const origKill = room.kill.bind(room);
     room.kill = ((id, killer, weapon, headshot) => {
@@ -234,6 +273,8 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         const inContact = firedThisTick.has(id) || hurtThisTick.has(id) || hasEnemyInLos(room, id, p);
         tracker.onStep(id, simTime, TICK_DT, p.x, p.z, { onFoot: !p.vehicle, inContact });
         tracker.onDeath(id, simTime, p.x, p.z);
+        deaths++;
+        if ([...room.state.flags.values()].some((f) => f.open && Math.hypot(f.x - p.x, f.z - p.z) < 40)) deathsNearOpen++;
         steppedThisTick.add(id);
       }
       return origKill(id, killer, weapon, headshot);
@@ -259,7 +300,20 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
 
       if (room.state.phase !== "battle") break;
 
+      if (tickIdx % 20 === 0)
+        for (const [id, p] of room.state.players) {
+          const c = states[p.team];
+          if (p.alive && p.bot && c) for (const k of botState(room, id, p)) c[k] = (c[k] ?? 0) + 1;
+        }
+
       flagTracker.onTick(TICK_DT, room.state.flags.entries());
+      for (const [id, f] of room.state.flags) {
+        const o = (open[id] ??= { sec: 0, blue: 0, red: 0 });
+        if (!f.open) continue;
+        o.sec += TICK_DT;
+        o.blue += f.blue * TICK_DT;
+        o.red += f.red * TICK_DT;
+      }
 
       // Thu thập lính đang sống để kiểm tra tầm nhìn <= 60 m theo hai phe.
       const blues: [string, PlayerState][] = [];
@@ -310,11 +364,19 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         wallMs,
         livesSummary: summarizeLives(tracker.lives),
         flags: flagTracker.summary(),
+        deaths,
+        deathsNearOpen,
+        open,
+        states,
+        leader: room.state.winner || (room.state.ticketsBlue === room.state.ticketsRed ? "" : room.state.ticketsBlue > room.state.ticketsRed ? "blue" : "red"),
       },
       tracker,
       flags,
     };
   } finally {
+    // Bản đồ dùng chung giữa các trận: trả căn cứ về chỗ cũ.
+    const bases = room.map.war?.bases;
+    if (cfg.swap && bases) Object.assign(bases, { blue: bases.red, red: bases.blue });
     room.onDispose();
     Math.random = origRandom;
     Date.now = origNow;
@@ -403,6 +465,32 @@ async function main() {
     console.log(
       `  ${padR(f.id, 4)} ${padR(f.name, 24)} ${padL(fmt(f.capturesMeanPerRun, 2), 11)} ${padL(fmt(f.contestedMinutesMeanPerRun, 2), 21)} ${padL(String(f.capturesTotal), 11)} ${padL(fmt(f.contestedMinutesTotal, 2), 21)}`,
     );
+  }
+  console.log();
+
+  const deaths = runResults.reduce((n, r) => n + r.deaths, 0);
+  const near = runResults.reduce((n, r) => n + r.deathsNearOpen, 0);
+  const wins = (side: string) => runResults.filter((r) => r.leader === side).length;
+  console.log("=== 6. MẶT TRẬN ===");
+  console.log(`  Gục cách cờ đang mở dưới 40 m: ${fmt(deaths ? (near * 100) / deaths : 0, 1)}% (${near}/${deaths})`);
+  console.log(`  Bên thắng (hết giờ tính theo vé): Xanh ${wins("blue")} · Đỏ ${wins("red")} · hoà ${wins("")}`);
+  const mean = (get: (r: RunResult) => number) => runResults.reduce((n, r) => n + get(r), 0) / runResults.length;
+  console.log(`  Vé còn trung bình: Xanh ${fmt(mean((r) => r.ticketsBlue))} · Đỏ ${fmt(mean((r) => r.ticketsRed))}`);
+  console.log("  Cờ   Phút mở/trận   Xanh trong vòng   Đỏ trong vòng   (trung bình khi cờ mở)");
+  for (const { id } of flagsRef) {
+    const sum = (k: "sec" | "blue" | "red") => runResults.reduce((n, r) => n + (r.open[id]?.[k] ?? 0), 0);
+    const sec = sum("sec");
+    console.log(`  ${padR(id, 4)} ${padL(fmt(sec / 60 / runResults.length, 2), 12)} ${padL(fmt(sec ? sum("blue") / sec : 0, 2), 17)} ${padL(fmt(sec ? sum("red") / sec : 0, 2), 15)}`);
+  }
+  console.log("\n=== 7. MÁY ĐANG LÀM GÌ (% mẫu máy còn sống) ===");
+  for (const side of ["blue", "red"]) {
+    const total: Record<string, number> = {};
+    for (const r of runResults) for (const [k, n] of Object.entries(r.states[side]!)) total[k] = (total[k] ?? 0) + n;
+    for (const far of [true, false]) {
+      const rows = Object.entries(total).filter(([k]) => k.startsWith("cự ly") === far);
+      const sum = rows.reduce((n, [, v]) => n + v, 0);
+      console.log(`  ${side === "blue" ? "Xanh" : "Đỏ  "}: ${rows.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k.replace("cự ly: ", "")} ${fmt((v * 100) / sum, 1)}`).join(" · ")}`);
+    }
   }
   console.log();
 

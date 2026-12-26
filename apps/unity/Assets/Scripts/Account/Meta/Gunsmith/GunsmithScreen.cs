@@ -419,7 +419,7 @@ namespace TenTides.Account.Meta.Gunsmith
                 b.name = "gunsmith-weapon-" + w;
                 b.EnableInClassList("on", w == _weapon);
                 string skin = _drafts.TryGetValue(w, out Draft dd) ? dd.Skin : MetaActions.EquippedOf(p, w);
-                b.Add(MetaUi.SkinImage(skin, "mt-weapon-swatch"));
+                b.Add(MetaUi.SkinImageForWeapon(skin, w, "mt-weapon-swatch"));
                 b.Add(MetaUi.L(MetaWeapons.Name(w), "mt-weapon-name"));
                 if (IsDirty(w))
                 {
@@ -521,7 +521,7 @@ namespace TenTides.Account.Meta.Gunsmith
                 if (!on) b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new Color(rc.r, rc.g, rc.b, 0.7f);
             }
 
-            b.Add(MetaUi.SkinImage(skinId, "mt-gs-skin-img"));
+            b.Add(MetaUi.SkinImageForWeapon(skinId, _weapon, "mt-gs-skin-img"));
             return b;
         }
 

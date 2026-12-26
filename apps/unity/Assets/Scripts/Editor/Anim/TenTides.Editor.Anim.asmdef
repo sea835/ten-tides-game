@@ -2,7 +2,8 @@
     "name": "TenTides.Editor.Anim",
     "rootNamespace": "TenTides.EditorTools.Anim",
     "references": [
-        "TenTides.Character"
+        "TenTides.Character",
+        "TenTides.Core"
     ],
     "includePlatforms": [
         "Editor"

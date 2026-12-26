@@ -1162,3 +1162,6 @@ match.flow.musicOff,Nhạc: tắt,Music: off,apps/unity/Assets/Scripts/Game/Matc
 settings.access.bloodReduced,Giảm máu me,Reduce blood,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:561
 settings.access.bloodReducedDesc,"Ít hạt máu hơn; không còn vệt máu, vũng máu hay máu ở mép màn hình","Fewer blood particles; no blood stains, pools or screen-edge blood",apps/unity/Assets/UI/Settings/SettingsMenu.uxml:562
 hud.killfeed.teamkill,nhầm đồng đội,team kill,apps/unity/Assets/Scripts/UI/HudView.cs:1158
+hud.scope.zeroInfo,"{0} · chỉnh {1} m  [PgUp]/[PgDn]","{0} · zero {1} m  [PgUp]/[PgDn]",apps/unity/Assets/Scripts/UI/ScopeElement.cs:101
+match.front.opened,Cứ điểm {0} đã mở,Outpost {0} is now open,apps/unity/Assets/Scripts/Game/HudBinder.cs:181
+match.front.opening,Cứ điểm {0} sắp mở,Outpost {0} opening soon,apps/unity/Assets/Scripts/Game/HudBinder.cs:181

@@ -100,7 +100,7 @@ const SITES = [
   S({ id: "a", name: "Đồi Him Lam", x: 175, z: 120, rx: 20, rz: 18, rot: 0.4, flag: { u: 0, v: 0, r: 14, letter: "A" }, fort: "ring", build: hillFort }),
   S({ id: "b", name: "Đồi Độc Lập", x: -60, z: 150, rx: 20, rz: 18, rot: -0.3, flag: { u: 0, v: 0, r: 14, letter: "B" }, fort: "ring", build: hillFort }),
   S({ id: "c", name: "Đồi A1", ground: "dirt", x: 70, z: -15, rx: 22, rz: 20, rot: 0.15, flag: { u: 0, v: -4, r: 15, letter: "C" }, fort: "ring", build: buildA1 }),
-  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, flag: { u: 0, v: -11, r: 15, letter: "D" }, fort: "pole", build: buildCommand, supplies: [[14, 12]] }),
+  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, flag: { u: 22, v: -33, r: 15, letter: "D" }, fort: "pole", build: buildCommand, supplies: [[14, 12]] }),
   S({ id: "e", name: "Sân bay Mường Thanh", kind: "armory", ground: "concrete", x: RUNWAY.x, z: -30, rx: 18, rz: 34, rot: 0, flag: { u: 0, v: 0, r: 16, letter: "E" }, fort: "ring", build: buildAirfield }),
   S({ id: "f", name: "Cứ điểm Hồng Cúm", x: 60, z: -155, rx: 20, rz: 18, rot: 0.2, flag: { u: 0, v: 0, r: 14, letter: "F" }, build: hamletFort }),
   S({ id: "g", name: "Đồi Bản Kéo", x: -150, z: -120, rx: 20, rz: 18, rot: -0.5, flag: { u: 0, v: 0, r: 14, letter: "G" }, build: hamletFort }),
@@ -355,19 +355,21 @@ function riverSide(x: number, z: number): number {
 /**
  * Máy không tự bơi qua sông sâu: khác bờ thì vòng qua cầu hay khúc cạn gần nhất rồi mới sang bờ bên kia.
  */
-export function dienBienRoute(x: number, z: number, tx: number, tz: number): { x: number; z: number } {
+export function dienBienRoute(x: number, z: number, tx: number, tz: number, deck?: (x: number, z: number) => boolean): { x: number; z: number } {
+  // Cầu gãy thì chỉ còn hai khúc cạn.
+  const crossings = !deck || deck(riverX(BRIDGE_Z), BRIDGE_Z) ? CROSSINGS : FORDS.map((f) => f.z);
   const to = riverSide(tx, tz);
   const from = riverSide(x, z);
   if (to === 0 || from === to) return { x: tx, z: tz };
   const end = (cz: number, side: number) => ({ x: riverX(cz) + side * CROSS_REACH, z: cz });
   if (from === 0) {
-    let best = CROSSINGS[0]!;
-    for (const cz of CROSSINGS) if (Math.abs(cz - z) < Math.abs(best - z)) best = cz;
+    let best = crossings[0]!;
+    for (const cz of crossings) if (Math.abs(cz - z) < Math.abs(best - z)) best = cz;
     return Math.abs(best - z) < 14 ? end(best, to) : { x: riverX(z) + to * CROSS_REACH, z };
   }
-  let best = CROSSINGS[0]!;
+  let best = crossings[0]!;
   let bestD = Infinity;
-  for (const cz of CROSSINGS) {
+  for (const cz of crossings) {
     const a = end(cz, from);
     const c = end(cz, to);
     const d = Math.hypot(a.x - x, a.z - z) + Math.hypot(tx - c.x, tz - c.z);
@@ -377,7 +379,8 @@ export function dienBienRoute(x: number, z: number, tx: number, tz: number): { x
     }
   }
   const entry = end(best, from);
-  const onWay = Math.abs(z - best) < 8 && Math.abs(x - riverX(best)) < CROSS_REACH + 1;
+  // Cửa sổ 22 m: đường tìm lệch khỏi trục qua sông tới ~17 m (vòng qua chiến hào); hẹp hơn thì máy bị đổi đích qua lại, đứng lắc ở đầu khúc cạn.
+  const onWay = Math.abs(z - best) < 22 && Math.abs(x - riverX(best)) < CROSS_REACH + 1;
   return onWay || Math.hypot(entry.x - x, entry.z - z) < 8 ? end(best, to) : entry;
 }
 
@@ -412,7 +415,13 @@ export const DIENBIEN: WarMapDef = {
     return "Lòng chảo Mường Thanh";
   },
   harbors: HARBORS,
-  route: (x, z, tx, tz) => dienBienRoute(x, z, tx, tz),
+  route: dienBienRoute,
+  // Đầu trận mở D (Đờ Cát, bờ tây) và C (đồi A1, bờ đông): một cờ mỗi bờ sông. Ba cờ thì một phe luôn được hai cờ
+  // bên bờ mình và thắng áp đảo.
+  front: { order: ["G", "E", "B", "D", "C", "F", "A"], width: 2, start: 3 },
+  fixedDecks: true,
+  // Chỗ hồi sinh ở căn cứ: tây lùi, đông tiến cho hai phe tới D gần bằng nhau và thắng thua cân (đo bằng tools/pace --swap).
+  ahead: { blue: 19, red: 66 },
   emplacements: [
     { kind: "mortar", x: 160, z: 104, rotY: -2.2 },
     { kind: "mortar", x: -46, z: 136, rotY: 2.6 },

@@ -66,3 +66,9 @@ Sinh tự động bởi `pnpm assets` từ `assets/sources.json`. Chỉ dùng t�
 | Nhân vật | Bốt cổ ngắn (toigo_ankle_boots_male) | toigo | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/shoes01.html) | CC0 |
 | Nhân vật | Găng tay ngắn (toigo_gloves_short) | toigo | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/gloves01.html) | CC0 |
 | Nhân vật | Cánh tay góc nhìn thứ nhất: thân người proxy male1591, bộ male_casualsuit05 | MakeHuman Community | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | CC0 |
+
+## Vật liệu súng W26 (tự làm)
+
+Ảnh màu / normal / mặt nạ `gun_{m416,ump45,sks,awm}_*.png` và các chi tiết thêm (chốt, ốc, khoá nòng, tay kéo, khuyên dây, thân băng P92) sinh hoàn toàn bằng
+thủ tục từ `scripts/assets/guns.sh` (Blender), không dùng ảnh ngoài, không logo hay nhãn hiệu. Lưới gốc là các mô hình CC0 đã ghi ở trên.
+(Mục viết tay: `pnpm assets` sinh lại tệp này thì cần giữ lại.)

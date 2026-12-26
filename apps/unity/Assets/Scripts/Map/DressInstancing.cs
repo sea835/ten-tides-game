@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 [assembly: InternalsVisibleTo("TenTides.Tests.EditMode")]
 
@@ -18,12 +19,17 @@ namespace TenTides.Map
         public const float Lod0Distance = 70f;
         /// <summary>Trong tầm này (ở FOV 60°) khối vẽ lưới đầy đủ; xa hơn dùng lưới giữa nếu có.</summary>
         public const float NearDistance = 22f;
+        /// <summary>Ngoài tầm này (ở FOV 60°) dùng lưới xa (bao 12 tam giác).</summary>
+        public const float FarDistance = 42f;
         private const int MaxInstancesPerCall = 1023;
 
         private sealed class Lod0Group
         {
             public Mesh Mesh;
             public Mesh MidMesh;
+            public Mesh FarMesh;
+            public readonly List<Matrix4x4> FarMatrices = new List<Matrix4x4>();
+            public readonly List<Matrix4x4> ShadowMatrices = new List<Matrix4x4>();
             public readonly List<Matrix4x4> NearMatrices = new List<Matrix4x4>();
             public readonly List<Matrix4x4> MidMatrices = new List<Matrix4x4>();
             public readonly List<int> VisibleSlots = new List<int>();
@@ -36,6 +42,7 @@ namespace TenTides.Map
         {
             public Mesh Lod0Mesh;
             public Mesh MidMesh;
+            public Mesh FarMesh;
             public Matrix4x4 Lod0WorldMatrix;
             public Matrix4x4 BoxWorldMatrix;
             public Vector3 ChunkLocalPos;
@@ -73,6 +80,14 @@ namespace TenTides.Map
         /// <summary>Số khối vẽ lưới đầy đủ / lưới giữa ở lần Tick gần nhất.</summary>
         public int LastNearCount { get; private set; }
         public int LastMidCount { get; private set; }
+        public int LastFarCount { get; private set; }
+        public int LastShadowCount { get; private set; }
+        public Mesh GetFarMesh(int groupIndex) => _lod0Groups[groupIndex].FarMesh;
+
+        private static readonly Plane[] Frustum = new Plane[6];
+
+        /// <summary>Tầng của một khối theo bình phương khoảng cách: 0 gần, 1 giữa, 2 xa.</summary>
+        public static int TierOf(float sqrDistance, float near, float far) => sqrDistance < near * near ? 0 : sqrDistance < far * far ? 1 : 2;
 
         internal void Initialize(
             string batchName,
@@ -98,7 +113,7 @@ namespace TenTides.Map
 
                 if (!groupByMesh.TryGetValue(entry.Lod0Mesh, out Lod0Group group))
                 {
-                    group = new Lod0Group { Mesh = entry.Lod0Mesh, MidMesh = entry.MidMesh };
+                    group = new Lod0Group { Mesh = entry.Lod0Mesh, MidMesh = entry.MidMesh, FarMesh = entry.FarMesh };
                     groupByMesh[entry.Lod0Mesh] = group;
                     _lod0Groups.Add(group);
                 }
@@ -173,6 +188,8 @@ namespace TenTides.Map
 
             LastNearCount = 0;
             LastMidCount = 0;
+            LastFarCount = 0;
+            LastShadowCount = 0;
             if (_visibleInstanceCount == 0)
             {
                 if (_lod1Renderer != null) _lod1Renderer.enabled = false;
@@ -188,7 +205,12 @@ namespace TenTides.Map
                 if (_lod1Renderer != null) _lod1Renderer.enabled = false;
                 Vector3 eye = cam.transform.position;
                 // Ống ngắm thu hẹp FOV thì vật to ra trên màn hình: nới tầm lưới đầy đủ tương ứng.
-                float near = NearDistance * Mathf.Tan(30f * Mathf.Deg2Rad) / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float zoom = Mathf.Tan(30f * Mathf.Deg2Rad) / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float near = NearDistance * zoom;
+                float far = FarDistance * zoom;
+                GeometryUtility.CalculateFrustumPlanes(cam, Frustum);
+                UniversalRenderPipelineAsset urp = UniversalRenderPipeline.asset;
+                float shadow = urp != null ? urp.shadowDistance : float.MaxValue;
                 for (int g = 0; g < _lod0Groups.Count; g++)
                 {
                     Lod0Group group = _lod0Groups[g];
@@ -203,17 +225,27 @@ namespace TenTides.Map
 
                     group.NearMatrices.Clear();
                     group.MidMatrices.Clear();
+                    group.FarMatrices.Clear();
+                    group.ShadowMatrices.Clear();
+                    Mesh farMesh = group.FarMesh != null ? group.FarMesh : group.MidMesh;
                     for (int i = 0; i < group.VisibleMatrices.Count; i++)
                     {
-                        bool close = _slotBounds[group.VisibleSlots[i]].SqrDistance(eye) < near * near;
-                        (close ? group.NearMatrices : group.MidMatrices).Add(group.VisibleMatrices[i]);
+                        Bounds slot = _slotBounds[group.VisibleSlots[i]];
+                        float d2 = slot.SqrDistance(eye);
+                        // Bóng: mọi khối trong tầm bóng, kể cả ngoài khung hình; hình: chỉ khối camera thấy.
+                        if (d2 < shadow * shadow) group.ShadowMatrices.Add(group.VisibleMatrices[i]);
+                        if (!GeometryUtility.TestPlanesAABB(Frustum, slot)) continue;
+                        int tier = TierOf(d2, near, far);
+                        (tier == 0 ? group.NearMatrices : tier == 1 ? group.MidMatrices : group.FarMatrices).Add(group.VisibleMatrices[i]);
                     }
-                    // Khối gần: hình đầy đủ không đổ bóng, bóng lấy từ lưới giữa.
                     Draw(_noShadowParams, group.Mesh, group.NearMatrices);
-                    Draw(_shadowOnlyParams, group.MidMesh, group.NearMatrices);
-                    Draw(_renderParams, group.MidMesh, group.MidMatrices);
+                    Draw(_noShadowParams, group.MidMesh, group.MidMatrices);
+                    Draw(_noShadowParams, farMesh, group.FarMatrices);
+                    Draw(_shadowOnlyParams, farMesh, group.ShadowMatrices);
                     LastNearCount += group.NearMatrices.Count;
                     LastMidCount += group.MidMatrices.Count;
+                    LastFarCount += group.FarMatrices.Count;
+                    LastShadowCount += group.ShadowMatrices.Count;
                 }
                 LastFrameDrawnLod0 = true;
             }
@@ -383,6 +415,7 @@ namespace TenTides.Map
             public int BoxIndex;
             public Mesh Lod0Mesh;
             public Mesh MidMesh;
+            public Mesh FarMesh;
             public Vector3 BoxLocalPos;
             public Quaternion BoxLocalRot;
             public Quaternion Lod0ExtraRot;
@@ -409,7 +442,7 @@ namespace TenTides.Map
         }
 
         public void Add(int boxIndex, BoxPlacement b, Mesh lod0Mesh, Quaternion lod0ExtraRot, Material sourceMaterial, Mesh midMesh = null,
-            Vector3 segmentOffset = default, Vector3? segmentSize = null)
+            Vector3 segmentOffset = default, Vector3? segmentSize = null, Mesh farMesh = null)
         {
             (int cx, int cz) = MapLoader.ChunkCoords(-b.x, b.z, _half);
             Material instancedMat = GetInstancedMaterial(sourceMaterial);
@@ -427,6 +460,7 @@ namespace TenTides.Map
                 BoxIndex = boxIndex,
                 Lod0Mesh = lod0Mesh,
                 MidMesh = midMesh,
+                FarMesh = farMesh,
                 BoxLocalPos = new Vector3(-b.x, b.y, b.z),
                 BoxLocalRot = MapLoader.BoxRotation(b),
                 Lod0ExtraRot = lod0ExtraRot,
@@ -466,6 +500,7 @@ namespace TenTides.Map
                     {
                         Lod0Mesh = p.Lod0Mesh,
                         MidMesh = p.MidMesh,
+                        FarMesh = p.FarMesh,
                         Lod0WorldMatrix = lod0World,
                         BoxWorldMatrix = boxWorld,
                         ChunkLocalPos = p.SlotPos - chunkOrigin,

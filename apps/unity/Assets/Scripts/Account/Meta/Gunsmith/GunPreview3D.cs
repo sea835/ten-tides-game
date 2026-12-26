@@ -145,6 +145,7 @@ namespace TenTides.Account.Meta.Gunsmith
 
             // Skin phủ lên thân súng (không phủ ống ngắm, đầu nòng).
             SkinnedRenderers = ApplySkin(body, SkinId);
+            if (real) GunSpecs.ApplyBakedMaterial(body, WeaponId);
 
             GunManifestModel manifest = null;
             _tables.ManifestModels.TryGetValue("gun_" + WeaponId, out manifest);

@@ -1409,9 +1409,31 @@ namespace TenTides.Map
                 {
                     banner.GetComponent<MeshRenderer>().sharedMaterial = bannerMat;
                 }
+
+                // Khối thoi trên đỉnh cột: chỉ cờ đang mở có (nhận ra bằng hình, không chỉ bằng màu).
+                GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                marker.name = "OpenMarker";
+                marker.transform.SetParent(flagGo.transform, false);
+                marker.transform.localPosition = new Vector3(0f, 7.4f, 0f);
+                marker.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+                marker.transform.localScale = Vector3.one * 0.7f;
+                DestroyCollider(marker.GetComponent<Collider>());
+                if (bannerMat != null)
+                {
+                    marker.GetComponent<MeshRenderer>().sharedMaterial = bannerMat;
+                }
             }
 
             return flags.Length;
+        }
+
+        /// <summary>Cờ mặt trận trong thế giới: khoá thì treo rủ lưng chừng cột và mất khối thoi trên đỉnh.</summary>
+        public static void SetFlagOpen(Transform flag, bool open)
+        {
+            Transform banner = flag.Find("Banner");
+            if (banner != null) banner.localPosition = new Vector3(0.9f, open ? 5.2f : 2.2f, 0f);
+            Transform marker = flag.Find("OpenMarker");
+            if (marker != null && marker.gameObject.activeSelf != open) marker.gameObject.SetActive(open);
         }
 
         private static void DestroyCollider(Collider col)

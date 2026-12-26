@@ -50,6 +50,9 @@ namespace TenTides.UI
             public TeamSide LastOwner;
             public bool LastOurs;
             public string LastId;
+            public VisualElement Lock;
+            public bool LastLocked;
+            public int LastOpensIn;
             public float LastProgress = float.NaN;
         }
 
@@ -602,6 +605,17 @@ namespace TenTides.UI
                 barTrack.Add(barFill);
                 badge.Add(letter);
                 badge.Add(barTrack);
+                var lockIcon = new VisualElement();
+                lockIcon.pickingMode = PickingMode.Ignore;
+                lockIcon.AddToClassList("w-flag-lock");
+                lockIcon.style.position = Position.Absolute;
+                lockIcon.style.right = -3f;
+                lockIcon.style.top = -5f;
+                lockIcon.style.width = 12f;
+                lockIcon.style.height = 14f;
+                lockIcon.style.display = DisplayStyle.None;
+                lockIcon.generateVisualContent += c => MinimapElement.DrawLock(c.painter2D, 6f, 7f, 5f);
+                badge.Add(lockIcon);
                 _warFlagsContainer.Add(badge);
 
                 _flagPool.Add(new FlagBadgeRefs
@@ -609,6 +623,7 @@ namespace TenTides.UI
                     Root = badge,
                     Letter = letter,
                     ProgressFill = barFill,
+                    Lock = lockIcon,
                     LastVisible = false,
                     LastOwner = TeamSide.None,
                     LastOurs = false
@@ -967,10 +982,20 @@ namespace TenTides.UI
 
                 FlagState flag = m.Flags[i];
                 string id = flag.Id ?? string.Empty;
-                if (!string.Equals(badge.LastId, id, StringComparison.Ordinal))
+                if (!string.Equals(badge.LastId, id, StringComparison.Ordinal) || flag.OpensIn != badge.LastOpensIn)
                 {
                     badge.LastId = id;
-                    badge.Letter.text = id;
+                    badge.LastOpensIn = flag.OpensIn;
+                    badge.Letter.text = flag.OpensIn > 0 ? id + " " + flag.OpensIn : id;
+                }
+
+                if (flag.Locked != badge.LastLocked)
+                {
+                    badge.LastLocked = flag.Locked;
+                    badge.Lock.style.display = flag.Locked ? DisplayStyle.Flex : DisplayStyle.None;
+                    badge.Root.EnableInClassList("locked", flag.Locked);
+                    badge.Root.style.opacity = flag.Locked ? 0.5f : 1f;
+                    badge.Root.style.scale = new Scale(flag.Locked ? new Vector3(0.85f, 0.85f, 1f) : Vector3.one);
                 }
 
                 if (flag.Owner != badge.LastOwner)

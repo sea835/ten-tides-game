@@ -283,6 +283,8 @@ namespace TenTides.Weapons
             MuzzleLayersSetup(); // VIS-FX-COMBAT (WeaponFxPool.Muzzle.cs): lửa nòng nhiều lớp, góc 1 trên layer viewmodel
             CasingSetup(); // VIS-FX-COMBAT (WeaponFxPool.Casings.cs): vỏ đạn đúng cỡ, đồng thau PBR
             TracerSetup(); // VIS-FX-COMBAT (WeaponFxPool.Tracers.cs): vệt lõi trắng + quầng, rộng theo pixel
+            EnsureCrispDrops(); // dựng ngay (không đợi phát đầu) để MapPrewarm thấy vật liệu
+            EnsureMudDecalPool();
         }
 
         public static WeaponImpactSurface SurfaceForDecal(DecalKind kind)

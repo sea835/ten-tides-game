@@ -1,5 +1,5 @@
 import { Room, matchMaker, type Client } from "@colyseus/core";
-import { ADRENALINE, AT_MINE, TEAMKILL, breakDamage, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
+import { ADRENALINE, AT_MINE, JUGGERNAUT, TEAMKILL, breakDamage, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
 import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
@@ -112,7 +112,7 @@ import {
   VoiceMessages,
 } from "@tentides/protocol";
 import { applyProgress, applySkins, refreshSkins, resolveIdentity, type Identity } from "../account.ts";
-import { isPlausibleMove, sanitizeGait } from "../movement.ts";
+import { MoveBudget, isPlausibleMove, sanitizeGait } from "../movement.ts";
 import { randomRoomCode } from "../roomCode.ts";
 import { Airdrops } from "./airdrops.ts";
 import { Destruction } from "./destruction.ts";
@@ -211,6 +211,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   private kicked = new Set<string>();
   private lastMoveAt = new Map<string, number>();
   private lastShotAt = new Map<string, number>();
+  private budgets = new Map<string, MoveBudget>();
   /** Lịch sử tư thế ~1 s mỗi người + rtt: tua lại khi dò trúng (lagComp.ts). */
   lag = new LagComp();
   private lastMeleeAt = new Map<string, number>();
@@ -297,7 +298,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const naval = this.state.battleMode === "naval";
       if (naval) this.naval.deckMove(move);
       const carry = naval ? this.naval.carrySpeed(p) : 0;
-      if (!p.alive || !isPlausibleMove(p, move, elapsed, this.map.world.heightAt, this.map.half, p.gear.boost > 0 ? ADRENALINE.speed : 1, carry)) {
+      const boost = p.gear.boost > 0 ? ADRENALINE.speed : 1;
+      let budget = this.budgets.get(id);
+      if (!budget) this.budgets.set(id, (budget = new MoveBudget()));
+      const gun = isGunSlot(p.kit.active) ? (weaponIn(p.kit, p.kit.active)?.speed ?? 1) : 1;
+      const pace = { crouching: move.crouching ?? false, prone: move.prone ?? false, swimming: move.swimming ?? false, gait: move.gait ?? 0, gun, boost: boost * (p.gear.jugg ? JUGGERNAUT.speed : 1), carry };
+      // Luật cũ chặn nhảy vọt / ra ngoài / chui đất; ngân sách chặn chạy nhanh kéo dài.
+      if (!p.alive || !isPlausibleMove(p, move, elapsed, this.map.world.heightAt, this.map.half, boost, carry) || !budget.allows(p, move, now, pace)) {
         client.send(Messages.correct, naval ? this.naval.correctOf(p) : ({ x: p.x, y: p.y, z: p.z } satisfies CorrectMessage));
         return;
       }
@@ -1264,8 +1271,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // Đang thay đạn thì không bắn được, trừ súng nạp từng viên (S1897): bắn là dừng nạp, giữ các viên đã nhét.
     if (kit.reloading && !def.shell) return;
     const now = Date.now();
-    // Nhịp bắn tối thiểu 0,8 × 60000/rpm, nhưng cho tới sớm tối đa LAG_FIRE_BURST (phát bắn bị nghẽn mạng tới dồn cục); xem lastShotAt bên dưới.
-    const shotGap = (60000 / def.rpm) * 0.8;
+    // Nhịp bắn đúng 60000/rpm, nhưng cho tới sớm tối đa LAG_FIRE_BURST (phát bắn bị nghẽn mạng tới dồn cục); xem lastShotAt bên dưới.
+    const shotGap = 60000 / def.rpm;
     const lastShot = this.lastShotAt.get(id) ?? 0;
     if (now - lastShot < shotGap - LAG_FIRE_BURST * 1000) return;
     const mag = magOf(kit, slot);
@@ -1925,6 +1932,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const dealt = this.damage(id, maxDamage * k, "blast", owner, weapon, [x, z]);
       const knock: KnockMessage = { dx: dir[0], dz: dir[2], force: 14 * k };
       this.clientOf(id)?.send(Messages.knock, knock);
+      this.budgets.get(id)?.grant(knock.force * 0.5);
       if (dealt && owner && owner !== id) this.clientOf(owner)?.send(Messages.hit, { kind: dealt.killed ? "kill" : "body", armor: dealt.armor, amount: Math.round(dealt.amount), ...(this.friend(owner, id) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     }
   }

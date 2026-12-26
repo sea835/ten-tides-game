@@ -6,7 +6,7 @@ namespace TenTides.Character
 {
     public enum SoldierClipKind { Idle, Move, Sprint, CrouchIdle, CrouchMove, ProneIdle, ProneMove, GetUp, JumpStart, Fall, Land, Hit, Death, Fire, Reload, Throw }
 
-    /// <summary>Kho clip mocap Humanoid của lính; dựng bằng SoldierClipBuild từ Assets/Animations/Soldier. Chưa nối vào SoldierAnimator.</summary>
+    /// <summary>Kho clip mocap Humanoid của lính; dựng bằng SoldierClipBuild từ Assets/Animations/Soldier. SoldierGaitBake lấy mẫu clip di chuyển từ đây cho SoldierAnimator.</summary>
     public sealed class SoldierClipLibrary : ScriptableObject
     {
         [Serializable]

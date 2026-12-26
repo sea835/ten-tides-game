@@ -228,7 +228,7 @@ describe("nhịp bắn khi gói tới dồn cục sau nghẽn mạng", () => {
   it("phát bắn dồn cục tới cùng lúc: nhận thêm vài phát (nợ ghi lại), phát thừa bị bỏ", () => {
     const { me, shoot } = setup();
     for (let i = 0; i < 6; i++) shoot();
-    // M416: nhịp 68,6 ms, cho sớm 150 ms: 3 phát cùng lúc.
+    // M416: nhịp 85,7 ms, cho sớm 250 ms: 3 phát cùng lúc.
     expect(30 - magOf(me.kit, "primary1")).toBe(3);
     // Nợ đã trả sau chừng nửa giây: bắn lại được.
     vi.setSystemTime(1_000_500);
@@ -243,7 +243,7 @@ describe("nhịp bắn khi gói tới dồn cục sau nghẽn mạng", () => {
       shoot();
     }
     const fired = 30 - magOf(me.kit, "primary1");
-    const gap = (60000 / WEAPON.get("m416")!.rpm) * 0.8;
+    const gap = 60000 / WEAPON.get("m416")!.rpm;
     expect(fired).toBeLessThanOrEqual(Math.ceil(1000 / gap + (LAG_FIRE_BURST * 1000) / gap) + 1);
     expect(fired).toBeGreaterThanOrEqual(Math.floor(1000 / gap));
   });

@@ -4,13 +4,6 @@ using UnityEngine;
 
 namespace TenTides.Character
 {
-    [Serializable]
-    public struct WeaponPrefabEntry
-    {
-        public string id;
-        public GameObject prefab;
-    }
-
     /// <summary>
     /// Thông số hình học của súng (khớp apps/client/src/game/GunModel.tsx):
     /// gốc ở tay cầm phải, nòng theo +Z, trên là +Y, bên trái nhân vật là +X (toạ độ web).

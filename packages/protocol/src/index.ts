@@ -589,6 +589,10 @@ export const FlagState = schema(
     progress: t.float32().default(0),
     blue: t.uint8().default(0),
     red: t.uint8().default(0),
+    /** Mặt trận: cờ đang mở mới chiếm được. */
+    open: t.boolean().default(true),
+    /** Cờ khoá sắp mở: còn chừng này giây (0 = không). */
+    opensIn: t.uint8().default(0),
   },
   "FlagState",
 );

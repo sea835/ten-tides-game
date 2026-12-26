@@ -57,9 +57,13 @@ namespace TenTides.Map
             public float CullDistance;
             /// <summary>Lô cây: Min/Cull xét theo từng cây, nên mỗi cây chỉ vẽ đúng một tầng.</summary>
             public bool PerTree;
+            /// <summary>Lô khác cùng ma trận và tầng (vỏ cho lá) đã lọc cây: dùng lại kết quả.</summary>
+            public Batch Source;
+            public Matrix4x4[] Selected;
+            public int SelectedCount;
         }
 
-        private static readonly Matrix4x4[] Visible = new Matrix4x4[MaxPerCall];
+        private static readonly Plane[] Frustum = new Plane[6];
 
         private readonly List<Batch> _batches = new List<Batch>();
         private bool _subscribed;
@@ -157,11 +161,12 @@ namespace TenTides.Map
                 InstancesLastCamera = 0;
                 return;
             }
-            Submit(camera.transform.position, camera.transform.forward);
+            GeometryUtility.CalculateFrustumPlanes(camera, Frustum);
+            Submit(camera.transform.position, camera.transform.forward, Frustum);
         }
 
         /// <summary>Vẽ các lô trong tầm camera. Gọi từ RenderPipelineManager.beginCameraRendering (cũng chạy ở Edit mode).</summary>
-        public void Submit(Vector3 camera, Vector3 forward = default)
+        public void Submit(Vector3 camera, Vector3 forward = default, Plane[] frustum = null)
         {
             int visible = 0;
             int instances = 0;
@@ -172,9 +177,12 @@ namespace TenTides.Map
                 int count = data.Length;
                 if (b.PerTree)
                 {
-                    count = SelectTrees(data, camera, forward, b.MinDistance, b.CullDistance, Visible);
+                    Batch s = b.Source ?? b;
+                    // Tầng xa không đổ bóng nên cây ngoài khung hình bỏ được; tầng gần giữ lại vì bóng của nó vẫn vào khung.
+                    if (s == b) b.SelectedCount = SelectTrees(data, camera, forward, b.MinDistance, b.CullDistance, b.Selected, b.MinDistance > 0f ? frustum : null);
+                    count = s.SelectedCount;
                     if (count == 0) continue;
-                    data = Visible;
+                    data = s.Selected;
                 }
                 else
                 {
@@ -199,7 +207,7 @@ namespace TenTides.Map
         }
 
         /// <summary>Chép vào <paramref name="into"/> các cây trong [min, max) mét quanh camera; trả về số cây.</summary>
-        public static int SelectTrees(Matrix4x4[] all, Vector3 camera, Vector3 forward, float min, float max, Matrix4x4[] into)
+        public static int SelectTrees(Matrix4x4[] all, Vector3 camera, Vector3 forward, float min, float max, Matrix4x4[] into, Plane[] frustum = null)
         {
             int n = 0;
             float min2 = min * min, max2 = max * max;
@@ -208,9 +216,20 @@ namespace TenTides.Map
                 var d = new Vector3(all[i].m03 - camera.x, all[i].m13 - camera.y, all[i].m23 - camera.z);
                 float d2 = d.sqrMagnitude;
                 if (d2 < min2 || d2 >= max2 || Vector3.Dot(d, forward) < -BehindMargin) continue;
+                if (frustum != null && !InSidePlanes(frustum, new Vector3(all[i].m03, all[i].m13, all[i].m23))) continue;
                 into[n++] = all[i];
             }
             return n;
+        }
+
+        // Chỉ 4 mặt bên; quả cầu TreeBoundsMargin quanh gốc trùm cả cây cao nhất.
+        private static bool InSidePlanes(Plane[] planes, Vector3 p)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                if (planes[i].GetDistanceToPoint(p) < -TreeBoundsMargin) return false;
+            }
+            return true;
         }
 
         /// <summary>Dáng, xoay (độ), hệ số cao và độ nghiêng của một cây, chỉ phụ thuộc vị trí nên giống nhau trên mọi máy.</summary>
@@ -230,10 +249,19 @@ namespace TenTides.Map
         }
 
         /// <summary>Hai tầng của một lưới cây: gần (có bóng) và xa.</summary>
-        private void AddTreeLod(Mesh near, Mesh far, Material material, List<Matrix4x4> list)
+        private void AddTreeLod(Mesh near, Mesh far, Material material, List<Matrix4x4> list, int shareFrom = -1)
         {
+            int start = _batches.Count;
             AddBatches(near, material, list, castShadows: true, cull: CanopyLodDistance, perTree: true);
             AddBatches(far, material, list, castShadows: false, cull: float.MaxValue, minDist: CanopyLodDistance, perTree: true);
+            int n = _batches.Count - start;
+            if (shareFrom < 0 || start - shareFrom != n) return;
+            for (int k = 0; k < n; k++)
+            {
+                if (_batches[start + k].Matrices.Length != _batches[shareFrom + k].Matrices.Length) continue;
+                _batches[start + k].Source = _batches[shareFrom + k];
+                _batches[start + k].Selected = null;
+            }
         }
 
         public void Dispose()
@@ -320,8 +348,9 @@ namespace TenTides.Map
             for (int a = 0; a < broad.Length; a++)
             {
                 if (broad[a].Count == 0) continue;
+                int bark = _batches.Count;
                 AddTreeLod(Track(c, TreeCanopyMeshes.Bark(a)), Track(c, TreeCanopyMeshes.BarkLod(a)), barkMat, broad[a]);
-                AddTreeLod(Track(c, TreeCanopyMeshes.Canopy(a)), Track(c, TreeCanopyMeshes.CanopyLod(a)), leafMat, broad[a]);
+                AddTreeLod(Track(c, TreeCanopyMeshes.Canopy(a)), Track(c, TreeCanopyMeshes.CanopyLod(a)), leafMat, broad[a], bark);
             }
             AddTreeLod(palmTrunk, palmTrunkLod, palmBarkMat, palmTrunkM);
             AddTreeLod(palmCrown, palmCrownLod, frondMat, palmCrownM);
@@ -519,6 +548,7 @@ namespace TenTides.Map
                     MinDistance = minDist,
                     CullDistance = cull,
                     PerTree = perTree,
+                    Selected = perTree ? new Matrix4x4[n] : null,
                 });
                 InstanceCount += n;
             }

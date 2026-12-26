@@ -16,21 +16,38 @@ namespace TenTides.Account.Meta
         private const float PxPerCss = Width / 96f;
 
         private const string DefaultKey = "(default)";
+        private const string DefaultWeaponId = "m416";
         private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
-        private static float[] _mask;
+        private static readonly Dictionary<string, float[]> Masks = new Dictionary<string, float[]>();
 
         /// <summary>Số ô đã nướng (cho test).</summary>
         public static int CachedCount => Cache.Count;
 
-        /// <summary>Ô của skin; id rỗng hoặc lạ thì ô "Mặc định" (xám trơn).</summary>
-        public static Texture2D Get(string skinId)
+        /// <summary>Ô của skin; id rỗng hoặc lạ thì ô "Mặc định" (xám trơn). Skin riêng của súng tự dùng hình súng đó.</summary>
+        public static Texture2D Get(string skinId) => Get(skinId, null);
+
+        /// <summary>Ô của skin theo hình bóng khẩu <paramref name="weaponId"/> (mặc định M416 nếu trống).</summary>
+        public static Texture2D Get(string skinId, string weaponId)
         {
-            string key = !string.IsNullOrEmpty(skinId) && Skins.ById.ContainsKey(skinId) ? skinId : DefaultKey;
-            if (Cache.TryGetValue(key, out Texture2D t) && t != null) return t;
-            t = key == DefaultKey ? Bake(null) : Bake(Skins.ById[key].Finish);
-            t.name = "skin_" + key;
-            Cache[key] = t;
+            SkinDef def = !string.IsNullOrEmpty(skinId) && Skins.ById.TryGetValue(skinId, out SkinDef found) ? found : null;
+            string skinKey = def != null ? def.Id : DefaultKey;
+            string normWeapon = NormalizeWeaponId(weaponId);
+            string resolvedWeapon = normWeapon ?? NormalizeWeaponId(def?.Weapon) ?? DefaultWeaponId;
+            // Giữ khoá cache bare khi dùng hình mặc định để SkinArt.Get("") == SkinArt.Get("khong-co") và tương thích test cũ.
+            string cacheKey = resolvedWeapon == DefaultWeaponId ? skinKey : $"{skinKey}@{resolvedWeapon}";
+            if (Cache.TryGetValue(cacheKey, out Texture2D t) && t != null) return t;
+            t = Bake(def?.Finish, resolvedWeapon);
+            t.name = "skin_" + cacheKey;
+            Cache[cacheKey] = t;
             return t;
+        }
+
+        private static string NormalizeWeaponId(string weaponId)
+        {
+            if (string.IsNullOrWhiteSpace(weaponId)) return null;
+            string norm = weaponId.Trim().ToLowerInvariant();
+            if (norm == "akm" || norm == "rpg7" || norm == "m416") return norm;
+            return DefaultWeaponId;
         }
 
         /// <summary>
@@ -63,7 +80,7 @@ namespace TenTides.Account.Meta
 
         // ------------------------------------------------------------------ mặt nạ hình súng
 
-        // Đường bao trong khung 120 × 40 (như SVG --gun của web).
+        // Đường bao trong khung 120 × 40 (như SVG --gun của web): M416 mặc định.
         private static readonly Vector2[] GunPoly =
         {
             new Vector2(2, 14), new Vector2(22, 11), new Vector2(22, 10), new Vector2(78, 10), new Vector2(78, 13), new Vector2(118, 13),
@@ -72,23 +89,51 @@ namespace TenTides.Account.Meta
             new Vector2(4, 31),
         };
 
-        /// <summary>Độ phủ 0–1 của hình súng tại điểm (x, y) trong khung 120 × 40.</summary>
-        public static bool InsideGun(float x, float y)
+        // AKM trong khung 120 × 40: báng gỗ xuôi xuống, thân dập thép + đầu ruồi cao, ốp lót tay trước và băng đạn cong hình chuối.
+        private static readonly Vector2[] AkmPoly =
         {
-            if (x >= 40f && x <= 62f && y >= 4f && y <= 9f) return true;
+            new Vector2(2, 20), new Vector2(26, 13), new Vector2(26, 12), new Vector2(43, 12), new Vector2(45, 10), new Vector2(77, 10),
+            new Vector2(79, 13), new Vector2(93, 13), new Vector2(95, 7), new Vector2(98, 7), new Vector2(99, 14), new Vector2(115, 14),
+            new Vector2(115, 17), new Vector2(98, 17), new Vector2(96, 18), new Vector2(79, 18), new Vector2(79, 22), new Vector2(61, 22),
+            new Vector2(64, 27), new Vector2(69, 32), new Vector2(75, 36), new Vector2(68, 39), new Vector2(58, 34), new Vector2(54, 28),
+            new Vector2(52, 22), new Vector2(41, 22), new Vector2(38, 34), new Vector2(29, 34), new Vector2(32, 23), new Vector2(26, 23),
+            new Vector2(3, 33), new Vector2(2, 24),
+        };
+
+        // RPG-7 trong khung 120 × 40: loa phụt loe sau, ống phóng dài kèm vỏ bọc nhiệt giữa, hai tay nắm và đầu đạn chống tăng nhọn nhô ở mũi.
+        private static readonly Vector2[] Rpg7Poly =
+        {
+            new Vector2(4, 13), new Vector2(14, 15), new Vector2(30, 15), new Vector2(30, 12), new Vector2(34, 12), new Vector2(34, 14),
+            new Vector2(64, 14), new Vector2(64, 15), new Vector2(86, 15), new Vector2(86, 12), new Vector2(89, 12), new Vector2(89, 15),
+            new Vector2(94, 15), new Vector2(98, 16), new Vector2(105, 11), new Vector2(119, 18), new Vector2(105, 25), new Vector2(98, 20),
+            new Vector2(94, 21), new Vector2(70, 21), new Vector2(70, 31), new Vector2(65, 31), new Vector2(65, 21), new Vector2(64, 21),
+            new Vector2(64, 22), new Vector2(53, 22), new Vector2(51, 32), new Vector2(45, 32), new Vector2(47, 22), new Vector2(34, 22),
+            new Vector2(34, 21), new Vector2(14, 21), new Vector2(4, 23),
+        };
+
+        /// <summary>Độ phủ 0–1 của hình súng mặc định (M416) tại điểm (x, y) trong khung 120 × 40.</summary>
+        public static bool InsideGun(float x, float y) => InsideGun(DefaultWeaponId, x, y);
+
+        /// <summary>Độ phủ 0–1 của hình súng theo mã khẩu <paramref name="weaponId"/> tại điểm (x, y) trong khung 120 × 40.</summary>
+        public static bool InsideGun(string weaponId, float x, float y)
+        {
+            string id = NormalizeWeaponId(weaponId) ?? DefaultWeaponId;
+            if (id == DefaultWeaponId && x >= 40f && x <= 62f && y >= 4f && y <= 9f) return true;
+            Vector2[] poly = id == "akm" ? AkmPoly : id == "rpg7" ? Rpg7Poly : GunPoly;
             bool inside = false;
-            for (int i = 0, j = GunPoly.Length - 1; i < GunPoly.Length; j = i++)
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
             {
-                Vector2 a = GunPoly[i], b = GunPoly[j];
+                Vector2 a = poly[i], b = poly[j];
                 if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
             }
 
             return inside;
         }
 
-        private static float[] Mask()
+        private static float[] Mask(string weaponId)
         {
-            if (_mask != null) return _mask;
+            string id = NormalizeWeaponId(weaponId) ?? DefaultWeaponId;
+            if (Masks.TryGetValue(id, out float[] cached)) return cached;
             var m = new float[Width * Height];
             const int ss = 3;
             for (int y = 0; y < Height; y++)
@@ -101,21 +146,21 @@ namespace TenTides.Account.Meta
                     {
                         float vx = (x + (sx + 0.5f) / ss) / 3f;
                         float vy = (y + (sy + 0.5f) / ss) / 3f;
-                        if (InsideGun(vx, vy)) hit++;
+                        if (InsideGun(id, vx, vy)) hit++;
                     }
 
                     m[y * Width + x] = hit / (float)(ss * ss);
                 }
             }
 
-            _mask = m;
+            Masks[id] = m;
             return m;
         }
 
-        /// <summary>Nướng ô cho một kiểu hoàn thiện (null là ô "Mặc định").</summary>
-        public static Texture2D Bake(SkinFinish finish)
+        /// <summary>Nướng ô cho một kiểu hoàn thiện (null là ô "Mặc định") theo hình bóng khẩu súng.</summary>
+        public static Texture2D Bake(SkinFinish finish, string weaponId = null)
         {
-            float[] mask = Mask();
+            float[] mask = Mask(weaponId);
             var px = new Color32[Width * Height];
             for (int by = 0; by < Height; by++)
             {

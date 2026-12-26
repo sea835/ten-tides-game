@@ -12,6 +12,9 @@ namespace TenTides.Character
         public static void Apply(GameObject gun)
         {
             if (gun == null) return;
+            // Tên do SoldierAnimator đặt ("Weapon_{id}"); bản Instantiate thẳng từ GLB là "gun_{id}(Clone)".
+            string name = gun.name.Replace("(Clone)", "");
+            GunSpecs.ApplyBakedMaterial(gun.transform, name.Substring(name.LastIndexOf('_') + 1));
             SoldierGearLibrary lib = SoldierGearLibrary.Current;
             Renderer[] rends = gun.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rends.Length; i++)

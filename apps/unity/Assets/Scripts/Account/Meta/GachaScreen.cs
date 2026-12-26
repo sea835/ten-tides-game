@@ -291,7 +291,7 @@ namespace TenTides.Account.Meta
                 Button b = MetaUi.B("", () => SelectWeapon(w), "mt-weapon");
                 b.name = "gacha-weapon-" + w;
                 b.EnableInClassList("on", w == _weapon);
-                b.Add(MetaUi.SkinImage(MetaActions.EquippedOf(p, w), "mt-weapon-swatch"));
+                b.Add(MetaUi.SkinImageForWeapon(MetaActions.EquippedOf(p, w), w, "mt-weapon-swatch"));
                 b.Add(MetaUi.L(MetaWeapons.Name(w), "mt-weapon-name"));
                 weaponScroll.Add(b);
             }
@@ -335,7 +335,7 @@ namespace TenTides.Account.Meta
             t.name = "gacha-tile-default";
             t.EnableInClassList("equipped", equipped);
             t.style.borderTopColor = t.style.borderBottomColor = t.style.borderLeftColor = t.style.borderRightColor = new Color(1f, 0.93f, 0.8f, 0.2f);
-            t.Add(MetaUi.SkinImage("", "mt-tile-swatch"));
+            t.Add(MetaUi.SkinImageForWeapon("", _weapon, "mt-tile-swatch"));
             t.Add(MetaUi.L(MetaText.T("common.label.default"), "mt-tile-name"));
             if (equipped) t.Add(MetaUi.L(MetaText.T("meta.inv.inUse"), "mt-tile-state"));
             t.SetEnabled(!_busy && !equipped);
@@ -353,7 +353,7 @@ namespace TenTides.Account.Meta
             MetaUi.TintRarity(t, skin.Rarity);
             if (equipped) t.style.borderTopColor = t.style.borderBottomColor = t.style.borderLeftColor = t.style.borderRightColor = new Color(1f, 0.82f, 0.48f, 1f);
             t.tooltip = owned ? MetaText.T("meta.inv.equipTip") : MetaText.T("meta.inv.notOwned");
-            t.Add(MetaUi.SkinImage(skin.Id, "mt-tile-swatch"));
+            t.Add(MetaUi.SkinImageForWeapon(skin.Id, _weapon, "mt-tile-swatch"));
             t.Add(MetaUi.L(MetaText.SkinName(skin.Id), "mt-tile-name"));
             VisualElement meta = MetaUi.V("mt-tile-meta");
             Label rar = MetaUi.L(MetaText.RarityName(skin.Rarity), "mt-tile-rarity");

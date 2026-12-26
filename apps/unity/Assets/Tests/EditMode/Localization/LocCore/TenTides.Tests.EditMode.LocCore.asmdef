@@ -13,6 +13,7 @@
         "TenTides.Input",
         "TenTides.UI",
         "TenTides.UI.Battle",
+        "TenTides.AccountView",
         "TenTides.Game",
         "TenTides.Weapons",
         "TenTides.VehiclesView",

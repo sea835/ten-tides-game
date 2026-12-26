@@ -312,6 +312,76 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void LongWall_TriangleCountPerTier_AndEachSlotInExactlyOneTier()
+        {
+            var root = new GameObject("TestSandbagTiers");
+            var loaded = new LoadedMap();
+            Material mat = CreateTestMaterial();
+            var camGo = new GameObject("TestTierCamera") { tag = "MainCamera" };
+            var others = new List<Camera>();
+            foreach (Camera c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            {
+                if (c.enabled && c.CompareTag("MainCamera")) { c.enabled = false; others.Add(c); }
+            }
+
+            try
+            {
+                var boxes = new[] { new BoxPlacement { x = 0f, y = 0.65f, z = 0f, w = 60f, h = 1.3f, d = 0.6f, mat = "sandbag", solid = true } };
+                SandbagDress.Place(root.transform, boxes, new bool[1], loaded, mat);
+                DressBatch batch = root.GetComponentInChildren<DressBatch>(true);
+                for (int g = 0; g < batch.Lod0MeshCount; g++)
+                {
+                    int bags = batch.GetLod0Mesh(g).triangles.Length / 3 / 104;
+                    Assert.Greater(bags, 0);
+                    Assert.AreEqual(bags * 104, batch.GetLod0Mesh(g).triangles.Length / 3);
+                    Assert.AreEqual(bags * 32, batch.GetMidMesh(g).triangles.Length / 3);
+                    Assert.AreEqual(bags * 12, batch.GetFarMesh(g).triangles.Length / 3);
+                }
+
+                // Đứng ở đầu tường nhìn dọc theo nó: đủ cả ba tầng, không khối nào bị đếm hai lần hay bỏ sót.
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.fieldOfView = 60f;
+                camGo.transform.SetPositionAndRotation(new Vector3(-33f, 1.5f, 0f), Quaternion.Euler(0f, 90f, 0f));
+                batch.Tick();
+                Assert.Greater(batch.LastNearCount, 0);
+                Assert.Greater(batch.LastMidCount, 0);
+                Assert.Greater(batch.LastFarCount, 0);
+                Assert.AreEqual(batch.VisibleInstanceCount, batch.LastNearCount + batch.LastMidCount + batch.LastFarCount);
+
+                // Quay lưng lại: không vẽ hình, vẫn còn bóng.
+                camGo.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                batch.Tick();
+                Assert.AreEqual(0, batch.LastNearCount + batch.LastMidCount + batch.LastFarCount);
+                Assert.Greater(batch.LastShadowCount, 0);
+            }
+            finally
+            {
+                foreach (Camera c in others) c.enabled = true;
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(mat);
+                Object.DestroyImmediate(root);
+                loaded.Dispose();
+            }
+        }
+
+        [Test]
+        public void EveryBagTier_HasFacesLookingDown_SoTheUndersideIsNotSeeThrough()
+        {
+            foreach (Mesh m in new[] { SandbagDress.GetPillowMesh(), SandbagDress.GetMidPillowMesh(), SandbagDress.GetFarPillowMesh() })
+            {
+                Vector3[] v = m.vertices;
+                int[] t = m.triangles;
+                float down = 0f, up = 0f;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    float y = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y * 0.5f;
+                    if (y < 0f) down -= y; else up += y;
+                }
+                Assert.That(down, Is.EqualTo(up).Within(up * 0.02f), m.name); // lưới kín: diện tích chiếu xuống bằng chiếu lên
+            }
+        }
+
+        [Test]
         public void PillowMesh_IsRoundedAndSmall()
         {
             Mesh mesh = SandbagDress.GetPillowMesh();

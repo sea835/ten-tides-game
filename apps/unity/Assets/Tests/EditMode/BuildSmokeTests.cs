@@ -53,6 +53,18 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void CoSungVaTuTheSung()
+        {
+            SmokeOptions o = SmokeOptions.Parse(new[] { "-tt-smoke", "-tt-gun", "AWM", "-tt-gunpose", "reload" });
+            Assert.AreEqual("awm", o.Gun);
+            Assert.AreEqual("reload", o.GunPose);
+            o = SmokeOptions.Parse(new[] { "-tt-smoke", "-tt-gunpose", "xyz", "-tt-bots", "3" });
+            Assert.AreEqual("", o.Gun);
+            Assert.AreEqual("hip", o.GunPose);
+            Assert.AreEqual(3, o.Bots);
+        }
+
+        [Test]
         public void BotVaThoiGianDoBiKep()
         {
             SmokeOptions o = SmokeOptions.Parse(new[] { "-tt-smoke", "-tt-bots", "9999", "-tt-measure", "0" });

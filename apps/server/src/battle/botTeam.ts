@@ -74,6 +74,15 @@ interface Flag {
   owner: string;
   blue: number;
   red: number;
+  /** Mặt trận: cờ khoá (false) thì không giao việc. */
+  open?: boolean;
+}
+
+/** Việc của một phe ở mặt trận (war.ts `plan`): id cờ, rỗng là không có. */
+export interface TeamPlan {
+  attack: string;
+  guard: string;
+  rear: string;
 }
 
 /** Số trong id máy ("bot17" → 17) để xếp tổ ổn định qua các lần hồi sinh. */
@@ -113,9 +122,10 @@ export class BotTeam {
     return sq ? (this.members.get(sq) ?? []).filter((m) => m !== id) : [];
   }
 
-  tick(units: Iterable<Unit>, flags: Iterable<[string, Flag]>, sides: readonly string[], rand = Math.random) {
-    const flagList = [...flags];
-    for (const [fid, f] of flagList) {
+  tick(units: Iterable<Unit>, flags: Iterable<[string, Flag]>, sides: readonly string[], rand = Math.random, plan?: (side: string) => TeamPlan) {
+    const every = [...flags];
+    const flagList = every.filter(([, f]) => f.open !== false);
+    for (const [fid, f] of every) {
       const was = this.owners.get(fid);
       if (was !== undefined && was !== f.owner && f.owner) this.fresh.set(f.owner, fid);
       if (was && was !== f.owner && this.fresh.get(was) === fid) this.fresh.delete(was);
@@ -148,12 +158,22 @@ export class BotTeam {
       cx /= n;
       cz /= n;
       const enemyIn = (f: Flag) => (side === "blue" ? f.red : f.blue);
-      const attack = flagList.filter(([, f]) => f.owner !== side).sort((a, b) => Math.hypot(a[1].x - cx, a[1].z - cz) - Math.hypot(b[1].x - cx, b[1].z - cz));
+      const front = plan?.(side);
+      const byId = (id: string) => flagList.find(([fid]) => fid === id);
+      // Có kế hoạch mặt trận thì dồn cả đội vào một cờ; không thì chia ra các cờ gần nhất.
+      const main = front ? byId(front.attack) : undefined;
+      const attack = main ? [main] : flagList.filter(([, f]) => f.owner !== side).sort((a, b) => Math.hypot(a[1].x - cx, a[1].z - cz) - Math.hypot(b[1].x - cx, b[1].z - cz));
       const threatened = flagList.filter(([, f]) => f.owner === side && enemyIn(f) > 0);
       const want = threatened.reduce((s, [, f]) => s + Math.ceil(enemyIn(f) / SQUAD_SIZE), 0);
       const nDef = attack.length ? Math.min(want, Math.max(threatened.length ? 1 : 0, Math.round(live.length * 0.25))) : live.length;
       // Vu hồi chỉ một tổ và chỉ khi đủ đông, để không kéo người khỏi mục tiêu chính.
       const nFlank = live.length >= 6 && attack.length ? 1 : 0;
+      // Tổ giữ cờ giữa (đứng trong vòng) và tổ lấy cờ hậu, sau các tổ cứu cờ đang bị đánh.
+      const extra: [string, TeamOrder["task"]][] = [];
+      if (front?.guard && !threatened.some(([fid]) => fid === front.guard)) extra.push([front.guard, "defend"], [front.guard, "defend"]);
+      if (front?.rear) extra.push([front.rear, "attack"]);
+      // Luôn còn ít nhất nửa số tổ cho mũi chính.
+      extra.length = Math.min(extra.length, Math.max(0, Math.floor(live.length / 2) - nDef));
       live.forEach((q, i) => {
         const sq = `${side}:${q.n}`;
         let flag = "";
@@ -162,7 +182,9 @@ export class BotTeam {
         if (i < nDef && threatened.length) {
           flag = threatened[i % threatened.length]![0];
           task = "defend";
-        } else if (i < nDef + nFlank && attack[0]) {
+        } else if (i >= nDef && i < nDef + extra.length) {
+          [flag, task] = extra[i - nDef]!;
+        } else if (i < nDef + extra.length + nFlank && attack[0]) {
           const [fid, f] = attack[0];
           flag = fid;
           task = "flank";
@@ -173,7 +195,7 @@ export class BotTeam {
           const s = i % 2 ? 1 : -1;
           via = { x: f.x - ux * 50 - uz * 60 * s, z: f.z - uz * 50 + ux * 60 * s };
         } else {
-          // Chiếm cờ tối đa 4 người tính: chia các tổ đánh ra nhiều cờ gần nhất (~2 tổ một cờ) cho chiếm song song.
+          // Không có kế hoạch mặt trận: chia các tổ đánh ra nhiều cờ gần nhất (~2 tổ một cờ). Có thì attack chỉ một cờ.
           const spread = Math.min(attack.length, Math.max(2, Math.ceil((live.length - nDef - nFlank) / 2)));
           const keep = this.aim.get(sq);
           flag = keep && attack.slice(0, spread).some(([fid]) => fid === keep) ? keep : (attack[(i - nDef - nFlank) % Math.max(1, spread)]?.[0] ?? flagList[Math.floor(rand() * flagList.length)]?.[0] ?? "");
