@@ -177,7 +177,8 @@ namespace TenTides.Bench
     /// Camera cố định cho đo hiệu năng và chụp map: ghi đè vị trí camera chính ngay trước khi render (beginCameraRendering) và ở
     /// Update/LateUpdate để các hệ đọc vị trí camera (cỏ, sương, nước) thấy cùng một tầm nhìn. Tắt CinemachineBrain.
     /// </summary>
-    [DefaultExecutionOrder(-32000)]
+    // Sau mọi nơi ghi camera (CameraDirector 68) và trước DressInstancing (10000): cỏ, cây, bao cát đọc đúng tư thế này.
+    [DefaultExecutionOrder(100)]
     public sealed class SmokeCameraRig : MonoBehaviour
     {
         private Camera _cam;
@@ -218,8 +219,24 @@ namespace TenTides.Bench
     /// <summary>Chọn tầm nhìn cố định (đồi cao, bờ nước, sông) theo bản đồ đã nạp.</summary>
     public static class SmokeViews
     {
+        /// <summary>"x,y,z,tx,ty,tz" (toạ độ Unity, y tính từ mặt đất): soi một chỗ bất kỳ trong bản build.</summary>
+        public static bool TryParse(string name, out Vector3 pos, out Vector3 lookAt)
+        {
+            pos = lookAt = Vector3.zero;
+            string[] p = (name ?? "").Split(',');
+            if (p.Length != 6) return false;
+            var v = new float[6];
+            for (int i = 0; i < 6; i++)
+            {
+                if (!float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i])) return false;
+            }
+            pos = new Vector3(v[0], v[1], v[2]);
+            lookAt = new Vector3(v[3], v[4], v[5]);
+            return true;
+        }
+
         /// <summary>
-        /// name: hill | shore | river | auto. Điểm cố định từ EnvShotRunner (Normandy bờ biển/đồi, Frontier sông); map khác tính từ heightmap:
+        /// name: hill | shore | river | auto | "x,y,z,tx,ty,tz". Điểm cố định từ EnvShotRunner (Normandy bờ biển/đồi, Frontier sông); map khác tính từ heightmap:
         /// hill = điểm cao nhất nhìn về tâm map, shore = chỗ bờ gần mặt nước nhất nhìn ra nước.
         /// </summary>
         public static bool TryPick(string name, LoadedMap map, out Vector3 pos, out Vector3 lookAt, out string why)
@@ -227,6 +244,12 @@ namespace TenTides.Bench
             pos = lookAt = Vector3.zero;
             why = "";
             if (map == null || map.Terrain == null) { why = "chưa có map"; return false; }
+            if (TryParse(name, out pos, out lookAt))
+            {
+                pos.y += map.Terrain.SampleHeight(pos) + map.Terrain.GetPosition().y;
+                lookAt.y += map.Terrain.SampleHeight(lookAt) + map.Terrain.GetPosition().y;
+                return true;
+            }
             string id = map.MapId ?? "";
             if (id == "normandy" && name == "shore") { pos = new Vector3(100f, 3.2f, 139f); lookAt = new Vector3(40f, 0.2f, 168f); return true; }
             if (id == "normandy" && name == "hill") { pos = new Vector3(-50f, 44f, -10f); lookAt = new Vector3(10f, 0f, 130f); return true; }

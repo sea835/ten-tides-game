@@ -187,13 +187,11 @@ Shader "TenTides/Terrain/SnowLit"
             ENDHLSL
         }
 
+        // Chỉ UsePass pass còn trong bản build: trỏ vào pass đã bị cắt (GBuffer, Meta, pass của Editor) làm cả SubShader
+        // bị loại, bản build rơi xuống FallBack và mất tuyết + đất sẫm khi mưa.
         UsePass "Universal Render Pipeline/Terrain/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Terrain/Lit/GBuffer"
         UsePass "Universal Render Pipeline/Terrain/Lit/DepthOnly"
         UsePass "Universal Render Pipeline/Terrain/Lit/DepthNormals"
-        UsePass "Universal Render Pipeline/Terrain/Lit/SceneSelectionPass"
-        UsePass "Universal Render Pipeline/Terrain/Lit/Meta"
-        UsePass "Hidden/Nature/Terrain/Utilities/PICKING"
     }
 
     Dependency "AddPassShader" = "Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)"

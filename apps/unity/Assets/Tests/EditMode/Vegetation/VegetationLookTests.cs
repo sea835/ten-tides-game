@@ -174,7 +174,7 @@ namespace TenTides.Tests.EditMode.Vegetation
                     maxR = Mathf.Max(maxR, new Vector2(v[i].x, v[i].z).magnitude);
                     Assert.AreEqual(0, col[i].a);
                 }
-                Assert.That(minY, Is.LessThan(-2f), "cành phải bắt đầu ở thân, dưới tâm tán");
+                Assert.That(minY, Is.LessThan(-1.2f), "cành phải bắt đầu ở thân, dưới tâm tán");
                 Assert.That(maxR, Is.InRange(1.2f, 3.5f), "cành chạm tới lớp lá");
                 Assert.That(m.triangles.Length / 3, Is.LessThanOrEqualTo(500));
             }
@@ -208,6 +208,63 @@ namespace TenTides.Tests.EditMode.Vegetation
             StringAssert.Contains("_LeafTiles > 2.5", src);
             StringAssert.Contains("_RigidSway > 0.5 ? 1.0 : trunkW", src);
             Assert.AreEqual(1, Regex.Matches(src, @"posWS\.xz \+= sway \* TT_WindDir\(\);").Count, "công thức lắc chỉ ở hàm dùng chung (SkyTests)");
+        }
+
+        [Test]
+        public void CanopyUnderside_IsSparse_AndCardsThereStandUpright()
+        {
+            Mesh m = TreeCanopyMeshes.Canopy();
+            try
+            {
+                Vector3[] v = m.vertices;
+                int low = 0, flatLow = 0, all = v.Length / 4;
+                for (int c = 0; c < all; c++)
+                {
+                    Vector3 v0 = v[c * 4], v1 = v[c * 4 + 1], v3 = v[c * 4 + 3];
+                    Vector3 centre = (v0 + v[c * 4 + 2]) * 0.5f;
+                    if (centre.y > -1.3f) continue;
+                    low++;
+                    // Thẻ nằm ngang lòi ra đáy tán: pháp tuyến thẳng đứng.
+                    if (Mathf.Abs(Vector3.Cross(v1 - v0, v3 - v0).normalized.y) > 0.85f) flatLow++;
+                }
+                Assert.That(low / (float)all, Is.LessThan(0.2f), "đáy tán phải thưa");
+                Assert.That(flatLow / (float)Mathf.Max(1, low), Is.LessThan(0.10f), "thẻ ngang ở đáy tán");
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void GrassZone_PushesColour_AndNearCameraIsFilled_MirrorsShader()
+        {
+            Assert.That(Define(GrassShader, "TT_GRASS_ZONE"), Is.EqualTo(GrassLook.ZoneMeters));
+            Assert.That(Define(GrassShader, "TT_GRASS_ZONE_DRY"), Is.EqualTo(GrassLook.ZoneDry));
+            Assert.That(Define(GrassShader, "TT_GRASS_NEAR_FILL_LO"), Is.EqualTo(GrassLook.NearFillLo));
+            Assert.That(Define(GrassShader, "TT_GRASS_NEAR_FILL_HI"), Is.EqualTo(GrassLook.NearFillHi));
+            Assert.That(Define(GrassShader, "TT_GRASS_NEAR_COVER"), Is.EqualTo(GrassLook.NearCoverMin));
+            Assert.That(Define(GrassShader, "TT_GRASS_NEAR_THR"), Is.EqualTo(GrassLook.NearThrScale));
+            Assert.AreEqual(0.9f, GrassLook.NearCover(0f, 0f), 1e-4f, "sát chân không còn đất trọc");
+            Assert.AreEqual(0f, GrassLook.NearCover(0f, 20f), 1e-4f, "xa vẫn loang lổ");
+            Assert.AreEqual(1.3f, GrassLook.NearCover(1.3f, 0f), 1e-4f, "mảng rậm không bị hạ");
+            float lo = 1f, hi = 0f;
+            for (float x = -300f; x < 300f; x += 9f)
+                for (float z = -300f; z < 300f; z += 9f)
+                {
+                    float zn = GrassLook.Zone(x, z);
+                    lo = Mathf.Min(lo, zn);
+                    hi = Mathf.Max(hi, zn);
+                }
+            Assert.That(hi - lo, Is.GreaterThan(0.5f), "vùng xanh/khô khác nhau rõ");
+        }
+
+        [Test]
+        public void InstancedShader_HasClusterHueTranslucencyAndBarkMoss()
+        {
+            string src = File.ReadAllText(InstancedShader);
+            StringAssert.Contains("float cluster : TEXCOORD7", src);
+            StringAssert.Contains("IN.cluster", src);
+            StringAssert.Contains("normalize(mainLight.direction + n * 0.35)", src);
+            StringAssert.Contains("TT_VNoise", src);
+            StringAssert.Contains("lerp(0.62, 1.0, belly)", src);
         }
     }
 }

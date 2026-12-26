@@ -157,6 +157,8 @@ namespace TenTides.UI.Settings
         private Label _accFontPreview;
         private Toggle _noShakeToggle;
         private Label _noShakeVal;
+        private Toggle _bloodToggle;
+        private Label _bloodVal;
 
         // General tab (ngôn ngữ)
         private Button _langViBtn;
@@ -515,6 +517,7 @@ namespace TenTides.UI.Settings
                         cur.soundDirectionEnabled = d.soundDirectionEnabled;
                         cur.hudFontScale = d.hudFontScale;
                         cur.screenShakeDisabled = d.screenShakeDisabled;
+                        cur.bloodReduced = d.bloodReduced;
                     });
                     break;
                 case SettingsTab.General:
@@ -834,6 +837,8 @@ namespace TenTides.UI.Settings
             _accFontPreview = _overlay.Q<Label>("acc-font-preview");
             _noShakeToggle = _overlay.Q<Toggle>("acc-no-shake");
             _noShakeVal = _overlay.Q<Label>("acc-no-shake-val");
+            _bloodToggle = _overlay.Q<Toggle>("acc-blood-reduced");
+            _bloodVal = _overlay.Q<Label>("acc-blood-reduced-val");
 
             RegisterToggle(_colorblindToggle, (ref GameSettingsData d, bool v) => d.colorblindMode = v);
             RegisterToggle(_captionsToggle, (ref GameSettingsData d, bool v) => d.captionsEnabled = v);
@@ -844,6 +849,7 @@ namespace TenTides.UI.Settings
             if (_cbTritBtn != null) _cbTritBtn.clicked += () => UpdateColorblindKind(ColorblindKind.Tritanopia);
             RegisterFloatSlider(_hudFontScaleSlider, 0.05f, (ref GameSettingsData d, float v) => d.hudFontScale = v);
             RegisterToggle(_noShakeToggle, (ref GameSettingsData d, bool v) => d.screenShakeDisabled = v);
+            RegisterToggle(_bloodToggle, (ref GameSettingsData d, bool v) => d.bloodReduced = v);
         }
 
         private void BindGeneralTab()
@@ -999,6 +1005,7 @@ namespace TenTides.UI.Settings
                     _accFontPreview.style.fontSize = 14f * fontScale;
                 }
                 SetToggle(_noShakeToggle, _noShakeVal, data.screenShakeDisabled);
+                SetToggle(_bloodToggle, _bloodVal, data.bloodReduced);
             }
             finally
             {

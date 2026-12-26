@@ -4896,3 +4896,12 @@ MonoBehaviour:
     vi: "Nh\u1EA1c: t\u1EAFt"
     en: 'Music: off'
     source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:266
+  - key: settings.access.bloodReduced
+    vi: "Gi\u1EA3m m\xE1u me"
+    en: Reduce blood
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:561
+  - key: settings.access.bloodReducedDesc
+    vi: "\xCDt h\u1EA1t m\xE1u h\u01A1n; kh\xF4ng c\xF2n v\u1EC7t m\xE1u, v\u0169ng
+      m\xE1u hay m\xE1u \u1EDF m\xE9p m\xE0n h\xECnh"
+    en: Fewer blood particles; no blood stains, pools or screen-edge blood
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:562

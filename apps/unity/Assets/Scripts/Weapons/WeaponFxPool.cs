@@ -504,7 +504,7 @@ namespace TenTides.Weapons
         {
             if (!_prewarmed) Prewarm();
             Vector3 dir = bulletDir.sqrMagnitude > 1e-6f ? bulletDir.normalized : Vector3.forward;
-            _decalPool.Spawn(DecalKind.Blood, point, -dir, headshot ? 0.34f : 0.24f);
+            // W24 gore: decal máu trên người (in lên mặt lính) đã bỏ; vệt lên tường/đất do SpawnBloodGore.
 
             if (_bloodMistPs != null)
             {
@@ -516,7 +516,7 @@ namespace TenTides.Weapons
                     _emitParams.startSize = UnityEngine.Random.Range(0.16f, headshot ? 0.34f : 0.26f);
                     _emitParams.startLifetime = UnityEngine.Random.Range(0.22f, 0.38f);
                     _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                    _emitParams.startColor = new Color(0.58f, 0.03f, 0.03f, 0.88f);
+                    _emitParams.startColor = Lit(new Color(0.58f, 0.03f, 0.03f, 0.88f));
                     _bloodMistPs.Emit(_emitParams, 1);
                 }
             }

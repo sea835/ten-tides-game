@@ -24,6 +24,8 @@ namespace TenTides.EditorTools.Shots
             ("normandy", "bldg_normandy_corner", new Vector2(62.5f, -56.5f), new Vector3(68.6f, 20.5f, -66.1f)),
             ("stalingrad", "bldg_stalingrad_brick", new Vector2(-134f, 195.5f), new Vector3(-142f, 11.2f, 208f)),
             ("stalingrad", "bldg_stalingrad_plaster", new Vector2(31f, 12f), new Vector3(22f, 10f, 16f)),
+            ("dienbien", "bldg_dienbien_airfield", new Vector2(118f, -34f), new Vector3(132f, 4f, -56f)),
+            ("alamein", "bldg_alamein_station", new Vector2(40f, 150f), new Vector3(40f, 4f, 176f)),
             ("verdun", "bldg_verdun_bunker", new Vector2(174f, 124f), new Vector3(181.4f, 17.6f, 116.5f)),
             ("verdun", "bldg_verdun_hut", new Vector2(188f, 126f), new Vector3(181.7f, 19.2f, 132.5f)),
         };

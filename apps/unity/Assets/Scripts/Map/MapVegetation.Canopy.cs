@@ -42,7 +42,8 @@ namespace TenTides.Map
             };
             for (int k = 0; k < ends.Length; k++)
             {
-                Vector3 start = new Vector3(0f, -2.7f + 0.35f * k, 0f);
+                // Bắt đầu cao hơn và toả ngang trước rồi mới vút lên: không còn que dựng đứng song song thân.
+                Vector3 start = new Vector3(0f, -1.5f + 0.3f * k, 0f);
                 Vector3 end = ends[k] * 0.95f;
                 const int rings = 5;
                 var c = new Vector3[rings];
@@ -50,9 +51,9 @@ namespace TenTides.Map
                 for (int i = 0; i < rings; i++)
                 {
                     float t = i / (rings - 1f);
-                    float h = Mathf.Pow(t, 0.8f);
-                    float w = Mathf.Pow(t, 1.4f);
-                    // Rời thân gần như thẳng đứng rồi cong ra ngoài.
+                    float h = Mathf.Pow(t, 1.5f);
+                    float w = Mathf.Pow(t, 0.75f);
+                    // Rời thân chếch ~45° rồi vươn ngang, ngọn cong lên.
                     c[i] = new Vector3(Mathf.Lerp(start.x, end.x, w), Mathf.Lerp(start.y, end.y, h), Mathf.Lerp(start.z, end.z, w));
                     r[i] = Mathf.Lerp(0.15f - 0.01f * k, 0.03f, t);
                 }
@@ -86,25 +87,41 @@ namespace TenTides.Map
         {
             for (int k = 0; k < count; k++)
             {
-                float z = (float)(rng.NextDouble() * 2.0 - 1.0);
-                float ang = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+                // Đáy tán thưa: hướng chúc xuống bị bỏ bớt (bốc lại, tối đa 8 lần) nên số thẻ không đổi nhưng dồn lên sườn và đỉnh.
+                float z, ang;
+                int tries = 0;
+                do
+                {
+                    z = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    ang = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+                }
+                while (++tries < 8 && z < -0.15f && rng.NextDouble() > Mathf.Lerp(1f, 0.15f, Mathf.InverseLerp(-0.15f, -0.7f, z)));
                 float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - z * z));
                 var d = new Vector3(rr * Mathf.Cos(ang), z, rr * Mathf.Sin(ang));
+                float under = Mathf.Clamp01((-z - 0.15f) / 0.6f);
+                // Khung thẻ: mặt hướng xuống thì dựng thẻ đứng (pháp tuyến nằm ngang) thay vì tấm ngang lòi ra đáy tán, nhìn ngược sáng thành vệt phẳng.
+                Vector3 f = d;
+                if (under > 0f)
+                {
+                    var flat = new Vector3(d.x, 0f, d.z);
+                    flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.right;
+                    f = Vector3.Lerp(d, flat, Mathf.Min(1f, under * 1.4f) * 0.9f).normalized;
+                }
 
                 // 72 % thẻ ở vỏ ngoài (0,95..1,12 r) tạo bề mặt tán; 28 % lớp trong thưa (0,45..0,85 r) để thấy sâu vào tán.
                 bool outer = isLod || k >= count * 28 / 100;
                 float shell = outer ? 0.90f + 0.10f * (float)rng.NextDouble() : 0.45f + 0.40f * (float)rng.NextDouble();
                 Vector3 c = centre + d * (r * shell);
 
-                Vector3 seedAxis = Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right;
-                Vector3 t = Vector3.Cross(d, seedAxis).normalized;
-                Vector3 b = Vector3.Cross(d, t);
+                Vector3 seedAxis = Mathf.Abs(f.y) < 0.9f ? Vector3.up : Vector3.right;
+                Vector3 t = Vector3.Cross(f, seedAxis).normalized;
+                Vector3 b = Vector3.Cross(f, t);
                 float spin = (float)(rng.NextDouble() * Mathf.PI * 2.0);
                 Vector3 e1 = (t * Mathf.Cos(spin) + b * Mathf.Sin(spin)).normalized;
-                Vector3 e2 = Vector3.Cross(d, e1).normalized;
+                Vector3 e2 = Vector3.Cross(f, e1).normalized;
                 // Nghiêng nhẹ khỏi tiếp tuyến (≤ 0,5 rad): nghiêng nhiều thì thẻ ở sườn tán nằm ngang, chĩa ra ngoài thành dải dẹt.
                 float tilt = (0.12f + 0.38f * (float)rng.NextDouble()) * (rng.NextDouble() < 0.5 ? 1f : -1f);
-                e2 = (e2 * Mathf.Cos(tilt) + d * Mathf.Sin(tilt)).normalized;
+                e2 = (e2 * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized;
 
                 float len = leafLen * (0.80f + 0.40f * (float)rng.NextDouble());
                 Vector3 ax = e1 * (len * 0.5f);
@@ -122,7 +139,7 @@ namespace TenTides.Map
                 // Sắc từng thẻ: ~18 % vàng úa, ~15 % xám lục, còn lại trung tính; độ đậm lệch ±12 %.
                 float pick = (float)rng.NextDouble();
                 Vector3 tint = pick < 0.18f ? new Vector3(1.00f, 0.96f, 0.72f) : pick < 0.33f ? new Vector3(0.90f, 0.96f, 0.92f) : Vector3.one;
-                ao *= 0.88f + 0.24f * (float)rng.NextDouble();
+                ao *= (0.88f + 0.24f * (float)rng.NextDouble()) * (1f - 0.4f * under);
                 Color32 col = new Color32(Ch(ao * tint.x), Ch(ao * tint.y), Ch(ao * tint.z), Ch(wind));
 
                 Vector3 crownDir = (c + new Vector3(0f, 0.35f, 0f)).normalized;

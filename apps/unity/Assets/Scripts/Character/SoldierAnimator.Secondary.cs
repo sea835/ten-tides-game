@@ -23,6 +23,10 @@ namespace TenTides.Character
         private SecondaryIn _secIn;
         private uint _secSeed = 1u;
         private bool _pendLeg;
+        private readonly Limp _limp = new Limp();
+        private float _limpW; // mức chân đau đang chịu lực, đã làm mượt (0–1)
+
+        public Limp Limp => _limp;
 
         public SecondaryMotion Secondary => _sec;
         public bool LastHitWasLeg => _pendLeg;
@@ -36,7 +40,27 @@ namespace TenTides.Character
         private void SecondaryReset()
         {
             _pendLeg = false;
+            _limp.Reset();
+            _limpW = 0f;
             _sec.Reset(_secSeed);
+        }
+
+        /// <summary>Trúng chân (rollV &gt; 0: đạn từ bên trái → chân trái): khập khiễng ~8 s, trúng lần nữa thì làm mới.</summary>
+        private void LimpOnLegHit(double rollV, double power)
+        {
+            int side = rollV > 0.05 ? 1 : rollV < -0.05 ? -1 : (NextRand01() < 0.5f ? -1 : 1);
+            _limp.Hit(side, power);
+        }
+
+        /// <summary>Hệ số tốc độ pha (chân đau đứng nhanh, chân lành chậm); 1 khi không khập khiễng.</summary>
+        private double LimpPhaseRate(double duty) => _limp.Active ? _limp.PhaseRate(_phase, duty) : 1.0;
+
+        /// <summary>Cập nhật mức chịu lực của chân đau (theo trạng thái đứng của bàn chân khung trước); gọi sau ComputeFootTarget.</summary>
+        private void LimpStep(float dt, bool upright, float go)
+        {
+            _limp.Update(dt);
+            float target = _limp.Active && upright && go > 0.1f && (_limp.Side > 0 ? _ftL.stance : _ftR.stance) ? go : 0f;
+            _limpW += (target - _limpW) * (1f - Mathf.Exp(-14f * dt));
         }
 
         private void UpdateSecondary(float dt, float spd, float lx, float lz, float runK, float go, float stanceKPre, double phase)

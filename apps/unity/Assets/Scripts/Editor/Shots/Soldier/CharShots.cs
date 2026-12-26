@@ -126,6 +126,8 @@ namespace TenTides.EditorTools.Shots
         private static void Shoot(SoldierAnimator a, string name, Vector3 localCam, Vector3 localLook, float fov)
         {
             Transform t = a.transform;
+            // Cả bộ ảnh chạy trong một khung Editor: không ép thì lưới da giữ tư thế của lần render trước (súng đổi, tay không đổi).
+            foreach (var smr in a.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.forceMatrixRecalculationPerRender = true;
             Camera cam = Cam(t.TransformPoint(localCam), t.TransformPoint(localLook), fov);
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;

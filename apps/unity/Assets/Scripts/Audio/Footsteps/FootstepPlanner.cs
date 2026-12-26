@@ -110,12 +110,12 @@ namespace TenTides.Audio.Footsteps
                 case FootstepKind.Run:
                     buffer[n++] = Layer(stepGroup, 0.36f * sg * rel, hearing, 1f, 0.06f, prio);
                     buffer[n++] = Layer("foley_cloth", 0.14f * rel, hearing, 1f, 0.08f, prio);
-                    if (gear && odd) buffer[n++] = Layer("foley_gear", 0.12f * rel, hearing, 1f, 0.08f, prio);
+                    if (gear && odd && surface != FootstepSurface.Mud) buffer[n++] = Layer("foley_gear", 0.12f * rel, hearing, 1f, 0.08f, prio);
                     break;
                 case FootstepKind.Sprint:
                     buffer[n++] = Layer(stepGroup, 0.48f * sg * rel, hearing, 1.04f, 0.06f, prio);
                     buffer[n++] = Layer("foley_cloth", 0.18f * rel, hearing, 1.04f, 0.08f, prio);
-                    if (gear && odd) buffer[n++] = Layer("foley_gear", 0.2f * rel, hearing, 1.04f, 0.08f, prio);
+                    if (gear && odd && surface != FootstepSurface.Mud) buffer[n++] = Layer("foley_gear", 0.2f * rel, hearing, 1.04f, 0.08f, prio);
                     break;
                 case FootstepKind.Crouch:
                     buffer[n++] = Layer(stepGroup, 0.13f * sg * rel, hearing, 0.94f, 0.05f, prio);
@@ -131,6 +131,27 @@ namespace TenTides.Audio.Footsteps
                     buffer[n++] = Layer("land", (0.3f + 0.4f * h) * rel, hearing, 1f, 0.05f, prio);
                     buffer[n++] = Layer(stepGroup, (0.22f + 0.38f * h) * sg * rel, hearing, 0.8f, 0.05f, prio);
                     if (gear) buffer[n++] = Layer("foley_gear", (0.12f + 0.25f * h) * rel, hearing, 0.95f, 0.06f, prio);
+                    break;
+            }
+
+            if (surface == FootstepSurface.Mud) n = AddMudSlosh(kind, rel, hearing, prio, buffer, n);
+            return n;
+        }
+
+        // Bùn: thêm đúng MỘT lớp ngoài step_mud: đi là nước bùn sệt (step_water hạ cao độ), chạy/nước rút là "bụp" ướt
+        // (impact_mud). Nhóm Footstep chỉ có 3 voice (VoiceBudget) nên một bước không được quá 3 lớp, đồ nghề nhường chỗ cho bùn.
+        private static int AddMudSlosh(FootstepKind kind, float rel, float hearing, VoicePriority prio, FootstepLayer[] buffer, int n)
+        {
+            switch (kind)
+            {
+                case FootstepKind.Walk:
+                    buffer[n++] = Layer("step_water", 0.05f * rel, hearing, 0.68f, 0.07f, prio);
+                    break;
+                case FootstepKind.Run:
+                    buffer[n++] = Layer("impact_mud", 0.14f * rel, hearing, 0.9f, 0.08f, prio);
+                    break;
+                case FootstepKind.Sprint:
+                    buffer[n++] = Layer("impact_mud", 0.24f * rel, hearing, 0.8f, 0.08f, prio);
                     break;
             }
 

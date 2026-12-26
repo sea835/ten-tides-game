@@ -288,7 +288,7 @@ namespace TenTides.EditorTools.Shots
 
             CapImport(basePath);
             Color[] px = baseImg.GetPixels();
-            Color[] soft = BoxBlur(px, w, h, 4);
+            Color[] soft = BoxBlur(px, w, h, 2), low = BoxBlur(px, w, h, 9);
             Object.DestroyImmediate(baseImg);
 
             Color[] mask = null;
@@ -311,7 +311,7 @@ namespace TenTides.EditorTools.Shots
                     float shade = mask != null ? 1f - mask[i].g : 1f;
                     // Da gốc (MakeHuman) có hạt lốm đốm như râu ở má/cằm: làm mịn vùng đầu, thêm nhiễu cực nhẹ tần số thấp.
                     float face = mask != null ? mask[i].b : 0f;
-                    Color src = Color.Lerp(px[i], soft[i], 0.8f * face);
+                    Color src = Color.Lerp(px[i], DeSpeckle(soft[i], low[i]), 0.92f * face);
                     float pore = 0.99f + 0.02f * Fbm((x + 0.5f) / w, (y + 0.5f) / h, 32, 3303);
                     Color lin = src.linear;
                     lin = new Color(lin.r * (1f + 0.20f * red), lin.g * (1f - 0.20f * red), lin.b * (1f - 0.20f * red)) * (pore * shade);
@@ -342,6 +342,21 @@ namespace TenTides.EditorTools.Shots
             EditorUtility.SetDirty(mat);
             AssetDatabase.SaveAssets();
             Debug.Log($"[SoldierLookBake] BakeSkin xong {w}×{h}, mặt nạ vùng đỏ: {(mask != null ? "có" : "KHÔNG")}");
+        }
+
+        /// <summary>Biên độ dưới mức này quanh nền mịn bị coi là đốm/râu của texture gốc; mắt, môi, lỗ mũi (biên độ lớn) giữ nguyên.</summary>
+        private const float SpeckleCut = 0.045f;
+
+        /// <summary>Nền tần số thấp + phần chi tiết đã trừ ngưỡng (soft threshold): bỏ đốm li ti, giữ nét lớn và sắc da tự nhiên.</summary>
+        private static Color DeSpeckle(Color mid, Color low)
+        {
+            return new Color(Cut(low.r, mid.r), Cut(low.g, mid.g), Cut(low.b, mid.b), mid.a);
+        }
+
+        private static float Cut(float low, float mid)
+        {
+            float d = mid - low, a = Mathf.Abs(d) - SpeckleCut;
+            return a <= 0f ? low : low + Mathf.Sign(d) * a;
         }
 
         private static void CapImport(string path)
@@ -391,8 +406,8 @@ namespace TenTides.EditorTools.Shots
                 red += 0.55f * Blob(r, new Vector3(0f, -0.035f, 0.10f), 0.03f);
                 red += 0.45f * (Blob(r, new Vector3(0.085f, -0.01f, -0.01f), 0.035f) + Blob(r, new Vector3(-0.085f, -0.01f, -0.01f), 0.035f));
                 red += 0.40f * (Blob(p, hL, 0.07f) + Blob(p, hR, 0.07f));
-                float shade = p.y < hc.y - 0.10f && p.y > hc.y - 0.22f ? 0.08f : 0f; // dưới hàm
-                float face = Mathf.Clamp01(Blob(r, new Vector3(0f, 0f, 0.02f), 0.17f) * 1.6f); // vùng đầu (không tới vai)
+                float shade = 0.08f * Mathf.Clamp01((hc.y - 0.08f - p.y) / 0.03f) * Mathf.Clamp01((p.y - (hc.y - 0.24f)) / 0.03f); // dưới hàm, mép mềm (không hằn khối chữ nhật)
+                float face = Mathf.Clamp01(Blob(r, new Vector3(0f, 0f, 0.02f), 0.17f) * 1.6f + (Blob(p, hL, 0.09f) + Blob(p, hR, 0.09f)) * 1.6f); // đầu (không tới vai) + bàn tay
                 return new Color(Mathf.Clamp01(red), shade, face, 1f);
             };
         }

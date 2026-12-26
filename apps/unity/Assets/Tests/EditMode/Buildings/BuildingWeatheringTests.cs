@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TenTides.Map;
 using TenTides.Settings;
@@ -64,14 +66,34 @@ namespace TenTides.Tests.EditMode.Buildings
             Assert.AreEqual(1f, puddleLit.GetPropertyDefaultFloatValue(puddleLit.FindPropertyIndex("_TT_PuddleAccept")), 1e-4f);
         }
 
+        // UsePass trỏ vào pass bị cắt khỏi bản build (URP Lit: GBuffer, Meta; pass chỉ Editor dùng) làm bản build loại cả
+        // SubShader và âm thầm rơi xuống FallBack. Editor không thấy lỗi này.
+        [Test]
+        public void Shaders_DoNotUsePassStrippedFromPlayer()
+        {
+            var stripped = new Regex("^\\s*UsePass\\s+\"[^\"]*(/GBuffer|/Meta|/SceneSelectionPass|/PICKING)\"", RegexOptions.Multiline);
+            foreach (string path in Directory.GetFiles("Assets/Shaders", "*.shader", SearchOption.AllDirectories))
+                Assert.IsFalse(stripped.IsMatch(File.ReadAllText(path)), path);
+        }
+
+        // Cây/cỏ cao dùng vật liệu tạo lúc chạy: thiếu vật liệu bật instancing trong project thì bản build cắt INSTANCING_ON
+        // và RenderMeshInstanced không vẽ gì.
+        [Test]
+        public void VegetationInstancingVariants_AreKeptByAShippedMaterial()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<VegetationArt>("Assets/Settings/VegetationArt.asset");
+            Assert.IsNotNull(art);
+            Assert.IsNotNull(art.instancingKeeper, "VegetationArt.instancingKeeper");
+            Assert.AreSame(art.vegetationShader, art.instancingKeeper.shader);
+            Assert.IsTrue(art.instancingKeeper.enableInstancing);
+        }
+
         private static readonly string[] ExpectedPuddleLitPasses =
         {
             "ForwardLit",
             "ShadowCaster",
-            "GBuffer",
             "DepthOnly",
             "DepthNormals",
-            "Meta",
             "MotionVectors",
         };
 
@@ -88,7 +110,7 @@ namespace TenTides.Tests.EditMode.Buildings
             try
             {
                 Assert.AreEqual(ExpectedPuddleLitPasses.Length, puddleMat.passCount,
-                    "PuddleLit phải giữ nguyên 7 pass gốc (ForwardLit + 6 UsePass từ URP Lit)");
+                    "PuddleLit: ForwardLit + 4 UsePass từ URP Lit (chỉ pass còn trong bản build)");
 
                 var urpPassNames = new HashSet<string>(StringComparer.Ordinal);
                 for (int i = 0; i < urpMat.passCount; i++)
@@ -300,6 +322,81 @@ namespace TenTides.Tests.EditMode.Buildings
                     }
                 }
             }
+        }
+
+        [Test]
+        public void BoxChunkMesh_CarriesFaceMetresAndWeatherKindForEdgeWear()
+        {
+            var boxes = new[] { new BoxPlacement { y = 1f, w = 4f, h = 2f, d = 1f, mat = "metal", solid = true } };
+            var subs = new List<(string mat, string tint)>();
+            Mesh mesh = MapLoader.BuildBoxChunkMesh("test", Vector3.zero, boxes, new List<int> { 0 }, null, subs);
+            try
+            {
+                var edges = new List<Vector4>();
+                var kinds = new List<Vector2>();
+                mesh.GetUVs(3, edges);
+                mesh.GetUVs(4, kinds);
+                Assert.AreEqual(24, edges.Count);
+                // Mặt +Z (đỉnh 8..11): rộng 4 m, cao 2 m, toạ độ chạy từ 0 tới đúng cỡ mặt.
+                float maxU = 0f, maxV = 0f;
+                for (int i = 8; i < 12; i++)
+                {
+                    Assert.AreEqual(4f, edges[i].z, 1e-4f);
+                    Assert.AreEqual(2f, edges[i].w, 1e-4f);
+                    maxU = Mathf.Max(maxU, edges[i].x);
+                    maxV = Mathf.Max(maxV, edges[i].y);
+                }
+                Assert.AreEqual(4f, maxU, 1e-4f);
+                Assert.AreEqual(2f, maxV, 1e-4f);
+                Assert.AreEqual(MapLoader.WeatherKind("metal"), kinds[8].x, 1e-4f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+
+            string hlsl = File.ReadAllText(Path.Combine(Application.dataPath, "Shaders/Weather/TenTidesWet.hlsl"));
+            StringAssert.Contains($"#define TT_KIND_METAL {MapLoader.WeatherKind("metal")}.0", hlsl);
+            StringAssert.Contains($"#define TT_KIND_PLASTER {MapLoader.WeatherKind("plaster")}.0", hlsl);
+        }
+
+        // Tường đen ở sân bay: tôn dùng URP Lit với metallic ~0,9 từ mặt nạ và albedo vân ~0,07.
+        [TestCase("metal")]
+        [TestCase("container")]
+        [TestCase("hull")]
+        [TestCase("fence")]
+        public void PaintedMetalBoxMaterials_AreNotBareMetal(string key)
+        {
+            Material mat = MapLoader.GetSharedBoxMaterial(key, ShaderLibrary.ResolveLit(), null, null);
+            try
+            {
+                Assert.AreEqual(PuddleLitShaderName, mat.shader.name, "phải đi qua shader chặn metallic");
+                Assert.AreEqual(7, MapLoader.WeatherKind(key));
+                string hlsl = File.ReadAllText(Path.Combine(Application.dataPath, "Shaders/Weather/TenTidesWet.hlsl"));
+                Match max = Regex.Match(hlsl, @"#define TT_PAINTED_METALLIC_MAX ([0-9.]+)");
+                Assert.LessOrEqual(float.Parse(max.Groups[1].Value, CultureInfo.InvariantCulture), 0.2f);
+
+                var tex = mat.GetTexture("_BaseMap") as Texture2D;
+                if (key != "metal" && key != "container") return;
+                var img = new Texture2D(2, 2);
+                img.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(tex)));
+                double sum = 0;
+                Color32[] px = img.GetPixels32();
+                foreach (Color32 p in px) sum += ((Color)p).linear.g;
+                Object.DestroyImmediate(img);
+                float albedo = (float)(sum / px.Length) * mat.GetColor("_BaseColor").linear.g;
+                Assert.That(albedo, Is.InRange(0.15f, 0.5f), "albedo tôn sơn phải đủ sáng dưới nắng");
+            }
+            finally
+            {
+                if (mat != null && !AssetDatabase.Contains(mat)) Object.DestroyImmediate(mat);
+            }
+        }
+
+        [Test]
+        public void PuddleLitShader_CompilesWithBoxPass()
+        {
+            Assert.IsFalse(ShaderUtil.ShaderHasError(ShaderLibrary.Find(PuddleLitShaderName)));
         }
 
         [Test]

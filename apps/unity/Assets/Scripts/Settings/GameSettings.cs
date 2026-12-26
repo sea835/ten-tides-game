@@ -67,6 +67,8 @@ namespace TenTides.Settings
         // 0 = mặc định (1.0x), giá trị hợp lệ trong [MinHudFontScale, MaxHudFontScale].
         public float hudFontScale;
         public bool screenShakeDisabled;
+        // W24 gore: true = "Máu: Giảm" (ít hạt, không vệt/vũng/giọt trên bề mặt, không vệt máu mép màn hình); mặc định false = đầy đủ.
+        public bool bloodReduced;
 
         // --- Hiệu ứng cảm giác (gun-feel, B-GUN-4/5, B-VIS-7): mỗi hiệu ứng một công tắc (mặc định BẬT) + cường độ 0–1.5 ---
         // Nòng nóng (khí méo hình + khói), rung vai khi bắn, cảm giác bị thương (vignette máu + mất màu), chromatic aberration
@@ -121,6 +123,7 @@ namespace TenTides.Settings
                 soundDirectionEnabled = GameSettings.DefaultSoundDirectionEnabled,
                 hudFontScale = GameSettings.DefaultHudFontScale,
                 screenShakeDisabled = GameSettings.DefaultScreenShakeDisabled,
+                bloodReduced = GameSettings.DefaultBloodReduced,
 
                 feelBarrelHeat = GameSettings.DefaultFeelEnabled,
                 feelBarrelHeatAmount = GameSettings.DefaultFeelAmount,
@@ -223,6 +226,7 @@ namespace TenTides.Settings
                 && soundDirectionEnabled == other.soundDirectionEnabled
                 && Mathf.Approximately(hudFontScale, other.hudFontScale)
                 && screenShakeDisabled == other.screenShakeDisabled
+                && bloodReduced == other.bloodReduced
                 && feelBarrelHeat == other.feelBarrelHeat
                 && Mathf.Approximately(feelBarrelHeatAmount, other.feelBarrelHeatAmount)
                 && feelGunKick == other.feelGunKick
@@ -260,6 +264,7 @@ namespace TenTides.Settings
                 hash = (hash * 397) ^ soundDirectionEnabled.GetHashCode();
                 hash = (hash * 397) ^ hudFontScale.GetHashCode();
                 hash = (hash * 397) ^ screenShakeDisabled.GetHashCode();
+                hash = (hash * 397) ^ bloodReduced.GetHashCode();
                 hash = (hash * 397) ^ feelBarrelHeat.GetHashCode();
                 hash = (hash * 397) ^ feelGunKick.GetHashCode();
                 hash = (hash * 397) ^ feelHurt.GetHashCode();
@@ -344,6 +349,7 @@ namespace TenTides.Settings
         public const float MinHudFontScale = 0.85f;
         public const float MaxHudFontScale = 1.35f;
         public const bool DefaultScreenShakeDisabled = false;
+        public const bool DefaultBloodReduced = false;
 
         // Hiệu ứng cảm giác (gun-feel): mặc định BẬT theo quyết định chủ dự án số 9, cường độ 1 = chuẩn.
         public const bool DefaultFeelEnabled = true;
@@ -415,6 +421,7 @@ namespace TenTides.Settings
             public bool soundDirectionEnabled = DefaultSoundDirectionEnabled;
             public float hudFontScale = DefaultHudFontScale;
             public bool screenShakeDisabled = DefaultScreenShakeDisabled;
+            public bool bloodReduced = DefaultBloodReduced;
 
             public bool feelBarrelHeat = DefaultFeelEnabled;
             public float feelBarrelHeatAmount = DefaultFeelAmount;
@@ -461,6 +468,7 @@ namespace TenTides.Settings
                 soundDirectionEnabled = soundDirectionEnabled,
                 hudFontScale = hudFontScale,
                 screenShakeDisabled = screenShakeDisabled,
+                bloodReduced = bloodReduced,
                 feelBarrelHeat = feelBarrelHeat,
                 feelBarrelHeatAmount = feelBarrelHeatAmount,
                 feelGunKick = feelGunKick,

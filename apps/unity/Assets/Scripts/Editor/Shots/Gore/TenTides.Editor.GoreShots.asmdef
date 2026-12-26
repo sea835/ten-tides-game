@@ -1,0 +1,21 @@
+{
+    "name": "TenTides.Editor.GoreShots",
+    "rootNamespace": "TenTides.EditorTools.Shots",
+    "references": [
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Map",
+        "TenTides.Character",
+        "TenTides.Weapons",
+        "TenTides.Settings",
+        "TenTides.UI",
+        "TenTides.AtmosphereView",
+        "TenTides.AccountView",
+        "TenTides.Localization",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

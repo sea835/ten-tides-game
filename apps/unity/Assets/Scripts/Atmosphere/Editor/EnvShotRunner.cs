@@ -122,6 +122,14 @@ namespace TenTides.AtmosphereView.Editor
                     Shot(f, dir, "river_frontier_morning", 0.16, "sunny", log);
                     Shot(f, dir, "river_frontier_noon", 0.42, "sunny", log);
                     Shot(f, dir, "river_frontier_evening", 0.75, "sunny", log);
+
+                    // Khúc cạn thật: war.ts WAR_FORDS[0] = (riverX(90), 90) = web (−5, 90) → Unity (5, 90), đáy −0,45 m.
+                    var ford = new Vector3(5f, -0.45f, 90f);
+                    Pose(f, Above(f, 16f, 82f, 1.7f), ford);
+                    Shot(f, dir, "ford_frontier_eye", 0.42, "sunny", log);
+                    Shot(f, dir, "ford_frontier_eye_night", 0.92, "sunny", log);
+                    Pose(f, Above(f, 17f, 78f, 6f), ford);
+                    Shot(f, dir, "ford_frontier_high", 0.42, "sunny", log);
                 }
                 finally
                 {
@@ -185,6 +193,15 @@ namespace TenTides.AtmosphereView.Editor
             rig.Map?.Dispose();
             if (rig.Rt != null) { rig.Rt.Release(); Object.DestroyImmediate(rig.Rt); }
             if (rig.Readback != null) Object.DestroyImmediate(rig.Readback);
+        }
+
+        /// <summary>Điểm cao <paramref name="height"/> m trên mặt đất (hoặc mặt nước, y = 0) tại (x, z).</summary>
+        private static Vector3 Above(Rig rig, float x, float z, float height)
+        {
+            var p = new Vector3(x, 0f, z);
+            float ground = rig.Map.Terrain.SampleHeight(p) + rig.Map.Terrain.transform.position.y;
+            p.y = Mathf.Max(0f, ground) + height;
+            return p;
         }
 
         private static void Pose(Rig rig, Vector3 pos, Vector3 lookAt)

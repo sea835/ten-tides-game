@@ -91,11 +91,12 @@ namespace TenTides.UI
         private static VignetteElement NewLowHpGlow()
         {
             Color k = HudPalette.Kill;
+            // W24 gore: nhạt còn khoảng một nửa và dồn ra mép, giữa khung giữ nguyên màu để còn nhìn rõ địch.
             var v = new VignetteElement(
-                new VignetteElement.Stop { T = 0.40f, Color = new Color(k.r, k.g, k.b, 0f) },
-                new VignetteElement.Stop { T = 0.62f, Color = new Color(k.r * 0.85f, k.g * 0.5f, k.b * 0.5f, 0.30f) },
-                new VignetteElement.Stop { T = 0.80f, Color = new Color(k.r * 0.7f, k.g * 0.3f, k.b * 0.3f, 0.62f) },
-                new VignetteElement.Stop { T = 1.00f, Color = new Color(k.r * 0.55f, k.g * 0.15f, k.b * 0.15f, 0.90f) });
+                new VignetteElement.Stop { T = 0.60f, Color = new Color(k.r, k.g, k.b, 0f) },
+                new VignetteElement.Stop { T = 0.76f, Color = new Color(k.r * 0.8f, k.g * 0.45f, k.b * 0.45f, 0.10f) },
+                new VignetteElement.Stop { T = 0.90f, Color = new Color(k.r * 0.65f, k.g * 0.25f, k.b * 0.25f, 0.30f) },
+                new VignetteElement.Stop { T = 1.00f, Color = new Color(k.r * 0.5f, k.g * 0.12f, k.b * 0.12f, 0.52f) });
             v.name = "lowhp-glow";
             return v;
         }

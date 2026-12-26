@@ -7,6 +7,7 @@
         "TenTides.Map",
         "TenTides.Settings",
         "TenTides.Audio",
+        "TenTides.Weapons",
         "TenTides.AccountView",
         "ColyseusSDK"
     ],

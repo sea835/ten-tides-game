@@ -48,6 +48,9 @@ namespace TenTides.Game
         public bool HideUi;
         /// <summary>Thử nghiệm địa hình (chẩn đoán bản build): noinst | lit | none.</summary>
         public string TerrainTest = "";
+        /// <summary>Tách chi phí GPU/draw/tris theo nhóm (xem Bench/PerfSplit.cs). Tự kéo dài phiên đo và thoát khi xong.</summary>
+        public bool PerfSplit;
+        public float PerfSplitSeconds = 3f;
 
         private static readonly HashSet<string> Weathers = new HashSet<string> { "sunny", "cloudy", "fog", "rain", "snow", "storm" };
         private static readonly HashSet<string> Times = new HashSet<string> { "dawn", "day", "dusk", "night" };
@@ -102,6 +105,11 @@ namespace TenTides.Game
                     case "-tt-pink": o.Pink = true; break;
                     case "-tt-hideui": o.HideUi = true; break;
                     case "-tt-terrain": if (next != null) { o.TerrainTest = next; i++; } break;
+                    case "-tt-perfsplit": o.PerfSplit = true; break;
+                    case "-tt-perfsplit-seconds":
+                        if (next != null && float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float ps)) o.PerfSplitSeconds = Mathf.Clamp(ps, 1f, 30f);
+                        if (next != null) i++;
+                        break;
                 }
             }
             return o;
@@ -135,6 +143,7 @@ namespace TenTides.Game
         private SmokeWindow _entry;
         private SmokeWindow _steady;
         private SmokeWindow _abWin;
+        private PerfSplitRunner _split;
         private string _abLabel = "";
         private int _abIndex = -1;
         private float _endAt;
@@ -171,6 +180,7 @@ namespace TenTides.Game
             _steady = new SmokeWindow(_rec.AudioNames);
             _endAt = _opt.MeasureSeconds;
             if (_opt.Ab.Length > 0) _endAt = Mathf.Max(_endAt, AbStart + _opt.AbSeconds * (2 * _opt.Ab.Length + 1) + 1f);
+            if (_opt.PerfSplit) _endAt = Mathf.Max(_endAt, AbStart + (2 * PerfSplitMath.Groups.Length + 1) * (1f + _opt.PerfSplitSeconds) + 30f);
             _shotTimes.Add(EntrySeconds + (_opt.Pink || _opt.HideUi ? 6f : 5f));
             if (_opt.Ab.Length == 0) _shotTimes.Add(_endAt * 0.8f);
             Log($"start mode={_opt.Mode} map={_opt.Map} weather={_opt.Weather} time={_opt.Time} bots={_opt.Bots} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} " +
@@ -229,7 +239,7 @@ namespace TenTides.Game
                         Shot(_shotTimes[_shotIndex]);
                         _shotIndex++;
                     }
-                    if (t >= _endAt)
+                    if (t >= _endAt || (_split != null && _split.Done))
                     {
                         Report();
                         Go(Step.Done);
@@ -279,6 +289,7 @@ namespace TenTides.Game
             else
             {
                 _steady.Add(dt, sample);
+                _split?.Add(dt, sample);
                 // Cửa sổ A/B bỏ 1,5 s đầu (FindObjects, đổi trạng thái hệ gây một nhịp giật không thuộc chi phí cần đo).
                 if (_abWin != null && t >= AbStart + _abIndex * _opt.AbSeconds + 1.5f) _abWin.Add(dt, sample);
             }
@@ -375,6 +386,9 @@ namespace TenTides.Game
                 foreach (string smp in samples) Log("pink-sample: " + smp);
             }
 
+            if (_opt.PerfSplit && _split == null && t >= AbStart && _maps.CurrentMap != null) _split = new PerfSplitRunner(_opt.PerfSplitSeconds, _maps.CurrentMap, Log);
+            _split?.Tick();
+
             if (_opt.Ab.Length > 0 && t >= AbStart)
             {
                 if (_abIndex < 0) Log("census: " + SmokeToggles.Census());
@@ -462,6 +476,7 @@ namespace TenTides.Game
 
         private void Report()
         {
+            if (_split != null && !_split.Done) _split.Report();
             CloseAb();
             if (AbName(_abIndex) != null) SmokeToggles.Set(AbName(_abIndex), false);
             Log($"entry(0-{EntrySeconds:F0}s after settings): {_entry}");

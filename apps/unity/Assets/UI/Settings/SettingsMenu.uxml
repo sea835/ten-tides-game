@@ -555,6 +555,17 @@
                             <ui:Label name="acc-no-shake-val" text="Tắt" class="st-toggle-state" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Giảm máu me" class="st-row-title" />
+                            <ui:Label text="Ít hạt máu hơn; không còn vệt máu, vũng máu hay máu ở mép màn hình" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-blood-reduced" class="st-toggle" />
+                            <ui:Label name="acc-blood-reduced-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
             <ui:Instance template="GeneralTab" /></ui:ScrollView>
 

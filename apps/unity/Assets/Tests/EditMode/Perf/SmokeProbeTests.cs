@@ -123,5 +123,15 @@ namespace TenTides.Tests.EditMode.Perf
             Assert.IsFalse(SmokeViews.TryPick("hill", null, out _, out _, out string why));
             Assert.IsNotEmpty(why);
         }
+
+        [Test]
+        public void TamNhinTheoToaDoDocDungSauSo()
+        {
+            Assert.IsTrue(SmokeViews.TryParse("-170,6,10.5,-196,3,-20", out Vector3 pos, out Vector3 look));
+            Assert.AreEqual(new Vector3(-170f, 6f, 10.5f), pos);
+            Assert.AreEqual(new Vector3(-196f, 3f, -20f), look);
+            Assert.IsFalse(SmokeViews.TryParse("hill", out _, out _));
+            Assert.IsFalse(SmokeViews.TryParse("1,2,3,4,5,x", out _, out _));
+        }
     }
 }

@@ -42,13 +42,13 @@ namespace TenTides.AtmosphereView
         public const float VignetteIntensity = 0.15f;
 
         /// <summary>
-        /// Bù phơi sáng cho tonemap ACES (kiểu D, 18/12): ACES ép vùng tối hơn Neutral nên +0,5 EV giữ ngày/hoàng hôn ngang
-        /// grade cũ; đêm thêm tới +0,5 EV nữa để đêm/đêm sương còn đọc được (đo: đêm sương 96 % → 9 % điểm ảnh gần đen).
+        /// Bù phơi sáng cho tonemap Neutral (26/12, thay ACES: ACES ép mặt khuất nắng thành đen và trời ngày thành xanh
+        /// navy trong bản build). Ngày gần như không bù; đêm thêm để còn đọc được mà vẫn tối.
         /// </summary>
-        public const float AcesExposureBias = 0.5f;
-        public const float NightExposureBias = 0.8f;
+        public const float DayExposureBias = 0.1f;
+        public const float NightExposureBias = 0.25f;
 
-        public static float GradeExposureBias(float night) => AcesExposureBias + NightExposureBias * Mathf.Clamp01(night);
+        public static float GradeExposureBias(float night) => DayExposureBias + NightExposureBias * Mathf.Clamp01(night);
 
         private const float AmbientUpdateInterval = 0.25f;
         private const double AmbientClockThreshold = 0.0015;

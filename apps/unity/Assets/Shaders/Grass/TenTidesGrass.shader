@@ -120,6 +120,18 @@ Shader "TenTides/Grass/Blades"
             #define TT_GRASS_BARE_HI 0.34
             #define TT_GRASS_DENS_LO 0.62
             #define TT_GRASS_DENS_HI 1.35
+            // W24: vùng rộng ~67 m đẩy cả cánh đồng về xanh hoặc vàng khô (cộng vào độ khô); gần camera (3→12 m) nâng độ phủ lên tối thiểu 0,9
+            // để không thấy sọc đất trọc ngay dưới chân, xa vẫn loang lổ. Khớp GrassLook.Zone/NearCover.
+            #define TT_GRASS_ZONE 67.0
+            #define TT_GRASS_ZONE_DRY 0.28
+            #define TT_GRASS_NEAR_FILL_LO 3.0
+            #define TT_GRASS_NEAR_FILL_HI 12.0
+            #define TT_GRASS_NEAR_COVER 0.9
+            // Gần camera còn hạ ngưỡng giữ khóm (mảng 2,5 m không còn đục lỗ) và bớt gom bụi.
+            #define TT_GRASS_NEAR_THR 0.45
+
+            // Bán kính bao một khóm (m): kéo về bụi + tản lá + lá cao nhất ≈ 1,9 m.
+            #define TT_GRASS_CULL_RADIUS 2.0
 
             float TT_GrassHash21(float2 p)
             {
@@ -163,6 +175,22 @@ Shader "TenTides/Grass/Blades"
 
                 float2 uvT = (xz - _GrassOrigin.xy) / _GrassOrigin.zw;
                 bool inside = all(uvT >= 0.0) && all(uvT <= 1.0);
+
+                // W24 perf: bỏ sớm (trước nhiễu, ảnh và vòng giẫm) khóm ngoài vòng hoặc ngoài khung nhìn; GPU vốn cũng cắt chúng.
+                bool visible = inside && fade > 0.001;
+                if (visible)
+                {
+                    float rootY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvT, 0).r;
+                    float4 c = TransformWorldToHClip(float3(xz.x, rootY + 0.5, xz.y));
+                    float2 margin = TT_GRASS_CULL_RADIUS * (abs(float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11)) + 1.0);
+                    visible = c.w > -TT_GRASS_CULL_RADIUS && all(abs(c.xy) <= c.w + margin);
+                }
+                if (!visible)
+                {
+                    OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
+                    return OUT;
+                }
+
                 float4 mask = SAMPLE_TEXTURE2D_LOD(_GrassMask, sampler_GrassMask, uvT, 0);
 
                 // Mảng nhiễu theo thế giới: mảng lớn (xanh ↔ vàng/khô), mảng nhỏ (khóm cao/thấp, dày/thưa).
@@ -176,7 +204,10 @@ Shader "TenTides/Grass/Blades"
                 float bareN = TT_GrassNoise(xz / 11.0 + float2(31.7, 9.2));
                 float densN = TT_GrassNoise(xz / 4.7 + float2(-12.4, 21.9));
                 float cover = Smooth01(TT_GRASS_BARE_LO, TT_GRASS_BARE_HI, bareN) * lerp(TT_GRASS_DENS_LO, TT_GRASS_DENS_HI, densN);
-                bool keep = inside && fade > 0.001 && keepThr < mask.r * TT_GRASS_KEEP_GAIN * cover;
+                float nearFill = 1.0 - Smooth01(TT_GRASS_NEAR_FILL_LO, TT_GRASS_NEAR_FILL_HI, dist);
+                cover = lerp(cover, max(cover, TT_GRASS_NEAR_COVER), nearFill);
+                keepThr *= lerp(1.0, TT_GRASS_NEAR_THR, nearFill);
+                bool keep = keepThr < mask.r * TT_GRASS_KEEP_GAIN * cover;
                 if (!keep)
                 {
                     OUT.positionCS = float4(2.0, 2.0, 2.0, 1.0);
@@ -193,7 +224,7 @@ Shader "TenTides/Grass/Blades"
                 float2 tuftCell = floor(xz / TT_GRASS_TUFT_CELL);
                 float2 tuftCentre = (tuftCell + 0.5 + (float2(TT_GrassHash21(tuftCell + 3.1), TT_GrassHash21(tuftCell + 9.7)) - 0.5) * 0.6) * TT_GRASS_TUFT_CELL;
                 float pull = lerp(0.30, 0.78, TT_GrassNoise(xz / 9.0 + float2(5.5, -8.1)));
-                float2 xzB = lerp(xz, tuftCentre, pull) + off;
+                float2 xzB = lerp(xz, tuftCentre, pull * (1.0 - 0.6 * nearFill)) + off;
                 float2 uvH = (xzB - _GrassOrigin.xy) / _GrassOrigin.zw;
                 float gY = SAMPLE_TEXTURE2D_LOD(_GrassHeight, sampler_GrassHeight, uvH, 0).r;
                 half3 groundCol = SAMPLE_TEXTURE2D_LOD(_GrassGroundColor, sampler_GrassGroundColor, uvH, 0).rgb;
@@ -202,7 +233,8 @@ Shader "TenTides/Grass/Blades"
                 float h2 = Hash01(bid * 7u + 13u);
                 float h3 = Hash01(bid * 11u + 17u);
                 float h4 = Hash01(id * 13u + 19u);
-                float dry = saturate(mask.g + TT_GRASS_DRY_BIAS + (patch - 0.5) * 2.0 * TT_GRASS_DRY_VAR);
+                float zone = TT_GrassNoise(xz / TT_GRASS_ZONE + float2(-8.3, 14.6));
+                float dry = saturate(mask.g + TT_GRASS_DRY_BIAS + (patch - 0.5) * 2.0 * TT_GRASS_DRY_VAR + (zone - 0.5) * 2.0 * TT_GRASS_ZONE_DRY);
 
                 // "Loài" theo mảng 7 m: cỏ bông cao (spN cao), lá rộng thấp (spN thấp), còn lại cỏ lá mảnh.
                 float spN = TT_GrassNoise(xz / 7.3 + float2(-4.2, 17.9));

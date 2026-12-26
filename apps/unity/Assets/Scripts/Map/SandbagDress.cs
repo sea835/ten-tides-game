@@ -40,6 +40,7 @@ namespace TenTides.Map
         }
 
         private static Mesh _pillowMesh;
+        private static Mesh _midPillowMesh;
 
         /// <summary>Kiểm tra khối có đủ điều kiện xếp bao cát (cùng chất liệu, không nghiêng, đủ cỡ ≥ 1 bao, không quá giới hạn).</summary>
         public static bool ShouldDress(BoxPlacement b, out int bagCount)
@@ -164,8 +165,9 @@ namespace TenTides.Map
 
             Transform sandbagsRoot = null;
             DressBatchBuilder builder = null;
-            var combinedCache = new Dictionary<(int w, int h, int d, int variant), Mesh>();
+            var combinedCache = new Dictionary<(int w, int h, int d, int variant), (Mesh full, Mesh mid)>();
             Mesh pillow = GetPillowMesh();
+            Mesh midPillow = GetMidPillowMesh();
 
             int count = Mathf.Min(boxes.Length, placed.Length);
             int dressed = 0;
@@ -191,15 +193,17 @@ namespace TenTides.Map
                 int kd = Mathf.RoundToInt(b.d * 10f);
                 var meshKey = (kw, kh, kd, i % 4);
 
-                if (!combinedCache.TryGetValue(meshKey, out Mesh stackMesh))
+                if (!combinedCache.TryGetValue(meshKey, out var stack))
                 {
                     List<Bag> bags = Layout(b.w, b.h, b.d, i);
-                    stackMesh = BuildCombinedMesh($"SandbagStack_{kw}_{kh}_{kd}_{i % 4}", pillow, bags);
-                    loaded?.TrackAsset(stackMesh);
-                    combinedCache[meshKey] = stackMesh;
+                    string name = $"SandbagStack_{kw}_{kh}_{kd}_{i % 4}";
+                    stack = (BuildCombinedMesh(name, pillow, bags), BuildCombinedMesh(name + "_Mid", midPillow, bags));
+                    loaded?.TrackAsset(stack.full);
+                    loaded?.TrackAsset(stack.mid);
+                    combinedCache[meshKey] = stack;
                 }
 
-                builder.Add(i, b, stackMesh, Quaternion.identity, material);
+                builder.Add(i, b, stack.full, Quaternion.identity, material, stack.mid);
                 placed[i] = true;
                 dressed++;
             }
@@ -216,6 +220,80 @@ namespace TenTides.Map
                 _pillowMesh = BuildPillowMesh();
             }
             return _pillowMesh;
+        }
+
+        /// <summary>Bao mức giữa (32 tam giác): cùng mặt siêu ellipsoid, cùng phép chiếu UV với bao gần nên đổi mức không nhảy hình.</summary>
+        public static Mesh GetMidPillowMesh()
+        {
+            if (_midPillowMesh == null)
+            {
+                _midPillowMesh = BuildMidPillowMesh();
+            }
+            return _midPillowMesh;
+        }
+
+        private static Mesh BuildMidPillowMesh()
+        {
+            float hx = BagLength * 0.5f;
+            float hy = BagHeight * 0.5f;
+            float hz = BagWidth * 0.5f;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var index = new Dictionary<(Vector3 p, int axis), int>();
+
+            void Triangle(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 pa = ShapePillowPoint(a, hx, hy, hz);
+                Vector3 pb = ShapePillowPoint(b, hx, hy, hz);
+                Vector3 pc = ShapePillowPoint(c, hx, hy, hz);
+                Vector3 n = Vector3.Cross(pb - pa, pc - pa);
+                if (Vector3.Dot(n, pa + pb + pc) < 0f) (pb, pc) = (pc, pb);
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                int axis = ay >= ax && ay >= az ? 1 : (az >= ax ? 2 : 0);
+                foreach (Vector3 p in new[] { pa, pb, pc })
+                {
+                    if (!index.TryGetValue((p, axis), out int i))
+                    {
+                        i = index[(p, axis)] = verts.Count;
+                        verts.Add(p);
+                        uvs.Add(axis == 1 ? new Vector2(p.x + hx, p.z + hz)
+                            : axis == 2 ? new Vector2(p.x + hx, p.y + hy)
+                            : new Vector2(p.z + hz, p.y + hy));
+                    }
+                    tris.Add(i);
+                }
+            }
+
+            // Vòng xích đạo 8 điểm (giữ đúng dài/rộng), vòng trên/dưới 4 điểm + 1 tâm (giữ đúng cao).
+            Vector3[] ring =
+            {
+                new Vector3(1, 0, 0), new Vector3(1, 0, 1), new Vector3(0, 0, 1), new Vector3(-1, 0, 1),
+                new Vector3(-1, 0, 0), new Vector3(-1, 0, -1), new Vector3(0, 0, -1), new Vector3(1, 0, -1),
+            };
+            foreach (float y in new[] { 1f, -1f })
+            {
+                const float t = 0.6f;
+                Vector3[] cap = { new Vector3(t, y, t), new Vector3(-t, y, t), new Vector3(-t, y, -t), new Vector3(t, y, -t) };
+                for (int q = 0; q < 4; q++)
+                {
+                    Vector3 next = cap[(q + 1) % 4];
+                    Triangle(ring[2 * q], ring[2 * q + 1], cap[q]);
+                    Triangle(ring[2 * q + 1], ring[(2 * q + 2) % 8], cap[q]);
+                    Triangle(ring[(2 * q + 2) % 8], next, cap[q]);
+                    Triangle(new Vector3(0, y, 0), cap[q], next);
+                }
+            }
+
+            var mesh = new Mesh { name = "SandbagPillowMid" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            SmoothSharedVertexNormals(mesh, verts);
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void ComputeGrid(float w, float h, float d, out bool alongX, out int courses, out int rows, out int bagsPerRow)

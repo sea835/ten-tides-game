@@ -60,6 +60,16 @@ namespace TenTides.GrassView
         public const float DensLo = 0.62f;
         public const float DensHi = 1.35f;
 
+        /// <summary>W24: ô nhiễu vùng rộng (m) và biên độ (±) đẩy cả cánh đồng về xanh/khô (khớp TT_GRASS_ZONE*).</summary>
+        public const float ZoneMeters = 67f;
+        public const float ZoneDry = 0.28f;
+        /// <summary>W24: gần camera (NearFillLo→Hi m) độ phủ được nâng lên tối thiểu NearCoverMin (khớp TT_GRASS_NEAR_*).</summary>
+        public const float NearFillLo = 3f;
+        public const float NearFillHi = 12f;
+        public const float NearCoverMin = 0.9f;
+        /// <summary>Hệ số nhân ngưỡng giữ khóm sát camera (khớp TT_GRASS_NEAR_THR).</summary>
+        public const float NearThrScale = 0.45f;
+
         /// <summary>
         /// W23: hệ số phủ cỏ 0–1+ tại (x, z) nhân vào mask: mảng trơ đất lộ đất, mảng rậm gấp mật độ.
         /// Khớp `cover` trong vertex shader cỏ.
@@ -70,6 +80,12 @@ namespace TenTides.GrassView
             float dens = Mathf.Lerp(DensLo, DensHi, ValueNoise(x / 4.7f - 12.4f, z / 4.7f + 21.9f));
             return bare * dens;
         }
+
+        /// <summary>Nhiễu vùng rộng 0–1 (khớp `zone` trong shader).</summary>
+        public static float Zone(float x, float z) => ValueNoise(x / ZoneMeters - 8.3f, z / ZoneMeters + 14.6f);
+
+        /// <summary>Độ phủ sau khi lấp mảng trơ đất gần camera (dist = khoảng cách ngang tới camera).</summary>
+        public static float NearCover(float cover, float dist) => Mathf.Lerp(cover, Mathf.Max(cover, NearCoverMin), 1f - Smooth(NearFillLo, NearFillHi, dist));
 
         private static float Smooth(float a, float b, float x)
         {
@@ -163,7 +179,7 @@ namespace TenTides.GrassView
         /// <summary>Độ khô 0–1 của lá: độ khô nướng (mask G) lệch theo mảng lớn.</summary>
         public static float Dryness(float bakedDry, float x, float z)
         {
-            return Mathf.Clamp01(bakedDry + DryBias + (Patch(x, z) - 0.5f) * 2f * DryVariation);
+            return Mathf.Clamp01(bakedDry + DryBias + (Patch(x, z) - 0.5f) * 2f * DryVariation + (Zone(x, z) - 0.5f) * 2f * ZoneDry);
         }
 
         /// <summary>Hệ số chiều cao theo mảng nhỏ (khóm cao giữa đồng, thấp ở rìa).</summary>

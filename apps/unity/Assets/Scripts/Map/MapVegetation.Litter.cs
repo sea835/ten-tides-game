@@ -128,14 +128,13 @@ namespace TenTides.Map
                 float len = 0.3f + 0.5f * (float)rng.NextDouble();
                 float yaw = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float r = 0.022f + 0.016f * (float)rng.NextDouble();
-                // Cành gãy 3 đoạn: mỗi đoạn lệch hướng ~0,5 rad và nâng/hạ nhẹ, đầu gãy hơi vênh lên.
+                // Cành gãy 3 đoạn, mỗi đoạn lệch hướng ~0,5 rad; nằm bẹp và hơi lún (lưới đã nghiêng theo dốc đất), không đầu nào vênh lên.
                 var pts = new Vector3[4];
-                pts[0] = new Vector3(Mathf.Cos(ang) * dist, g + r * 0.7f, Mathf.Sin(ang) * dist);
+                pts[0] = new Vector3(Mathf.Cos(ang) * dist, g - r * 0.35f, Mathf.Sin(ang) * dist);
                 for (int s = 1; s < 4; s++)
                 {
                     yaw += ((float)rng.NextDouble() - 0.5f) * 1.0f;
-                    pts[s] = pts[s - 1] + new Vector3(Mathf.Cos(yaw), ((float)rng.NextDouble() - 0.35f) * 0.12f * (s == 3 ? 1.6f : 1f), Mathf.Sin(yaw)) * (len / 3f);
-                    pts[s].y = Mathf.Max(pts[s].y, g + r * 0.5f);
+                    pts[s] = pts[s - 1] + new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * (len / 3f);
                 }
                 Tube(a, pts, new[] { r, r * 1.05f, r * 0.8f, r * 0.55f }, 5, 1f);
             }

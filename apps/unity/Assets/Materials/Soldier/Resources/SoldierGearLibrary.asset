@@ -17,3 +17,17 @@ MonoBehaviour:
   blueSuit: {fileID: 2100000, guid: aaaedb170ccad4d748ecf7d7c9ed2724, type: 2}
   redSuit: {fileID: 2100000, guid: 900b94614490340ab8f1e1d90a122706, type: 2}
   gloves: {fileID: 2100000, guid: 1c43510419f6944e0a17698a6cc3627f, type: 2}
+  gunGear:
+  - {fileID: 2100000, guid: 46ea14f3482c04ae4a3268d711a198de, type: 2}
+  - {fileID: 2100000, guid: 217b4090b9ac34db3be630a9972a8a95, type: 2}
+  - {fileID: 2100000, guid: 999d9b12d305c4e00aa55d4c8699e6b0, type: 2}
+  - {fileID: 2100000, guid: 7f32f44face344997a058ed663f8f30d, type: 2}
+  - {fileID: 2100000, guid: f3f1dfcabd42d495c855b3b55ee63bbf, type: 2}
+  - {fileID: 2100000, guid: 6d91955faeeb740a8aec2be2cbe3cc98, type: 2}
+  - {fileID: 2100000, guid: 2c85d7727693541c7a909ab0ddeb6793, type: 2}
+  - {fileID: 2100000, guid: 3f269802bf79b442dbdaf7ba4ddb1809, type: 2}
+  - {fileID: 2100000, guid: 6248540583bd2431ca207872d067972f, type: 2}
+  - {fileID: 2100000, guid: c544b6f8a91b14d07b833b1fad3d3447, type: 2}
+  - {fileID: 2100000, guid: 3794c49893ce5474f8fdc2b11ba18f60, type: 2}
+  - {fileID: 2100000, guid: faf4cfae374914c8989f10558f013170, type: 2}
+  - {fileID: 2100000, guid: 2b758269b0a3f4edf8cf5d5dc7dfe866, type: 2}

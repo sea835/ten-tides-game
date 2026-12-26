@@ -500,7 +500,11 @@ namespace TenTides.Character
                         _hitZ.V += rollV;
                         _hitH.V += headPitchV;
                         _hitHZ.V += headRollV;
-                        if (_pendLeg) _sec.Stagger(rollV, k * 0.7);
+                        if (_pendLeg)
+                        {
+                            _sec.Stagger(rollV, k * 0.7);
+                            LimpOnLegHit(rollV, k);
+                        }
                         _pend = false;
                     }
                     else
@@ -663,7 +667,7 @@ namespace TenTides.Character
             double rate = _motion.Swimming ? 7.0 : Gait.PhaseRate(spd, gm) / strideK;
             if (moving && !(diving && _dive > 0.5f))
             {
-                _phase += dt * rate;
+                _phase += dt * rate * (upright ? LimpPhaseRate(Gait.Duty(spd, gm)) : 1.0);
             }
             if (!_motion.Self)
             {
@@ -702,10 +706,12 @@ namespace TenTides.Character
             double need = 0.0;
             double comp = 0.0;
 
-            ComputeFootTarget(1, len, dK, lift, runK, cosR, sinR, stanceK, shift, go, ref _ftL, ref need, ref comp);
-            ComputeFootTarget(-1, len, dK, lift, runK, cosR, sinR, stanceK, shift, go, ref _ftR, ref need, ref comp);
+            bool limp = _limp.Active && upright;
+            ComputeFootTarget(1, limp ? len * _limp.LenScale(1) : len, dK, limp ? lift * _limp.LiftScale(1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftL, ref need, ref comp);
+            ComputeFootTarget(-1, limp ? len * _limp.LenScale(-1) : len, dK, limp ? lift * _limp.LiftScale(-1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftR, ref need, ref comp);
+            LimpStep(dt, upright, go);
 
-            double targetHipY = (Math.Min(0.0, Math.Max(-0.12, need) + CROUCH_DROP * crouch) - comp * (1.0 - crouch) - 0.022 * stanceK - (_sec.StopDrop + _sec.StrikeDip * (1.0 - crouch) + _sec.StaggerDrop)) * (upright ? 1.0 : 0.0);
+            double targetHipY = (Math.Min(0.0, Math.Max(-0.12, need) + CROUCH_DROP * crouch) - comp * (1.0 - crouch) - 0.022 * stanceK - (_sec.StopDrop + _sec.StrikeDip * (1.0 - crouch) + _sec.StaggerDrop + _limp.Drop(_limpW))) * (upright ? 1.0 : 0.0);
             _hipY += ((float)targetHipY - _hipY) * Ease(18f);
             double hipH = HIP_Y + _hipY - CROUCH_DROP * crouch;
             double cpb = Math.Cos(pitchBody);
@@ -893,7 +899,7 @@ namespace TenTides.Character
 
             float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f + 0.55f * _vaultW + (float)_sec.ChestPitch;
             float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle + (float)_sec.ShoulderTwist * gaitW;
-            float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f;
+            float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f + (float)_limp.Roll(_limpW);
             _rig.Torso.localPosition = new Vector3(0f, WAIST_Y + (float)_sec.PouchY * (1f - 0.8f * aimW), (float)_sec.PouchZ * (1f - 0.8f * aimW));
             Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
             _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
@@ -1021,14 +1027,25 @@ namespace TenTides.Character
 
                 Vector3 poleR = new Vector3(-0.8f, Mathf.Lerp(-1f, -0.35f, aimW * (pistol ? 0f : 1f)), -0.2f);
                 Vector3 poleL = new Vector3(0.35f, -1f, -0.1f);
+                if (!pistol)
+                {
+                    poleL.x += sinP * 0.3f * runW; // khuỷu lắc theo nhịp chạy, bàn tay vẫn bám súng
+                }
 
                 if (!acting)
                 {
                     SolveArm(_rig.UpperR, _rig.ForeR, shR, grip, poleR);
                 }
-                SolveArm(_rig.UpperL, _rig.ForeL, shL, support, poleL);
                 _rig.HandR.localRotation = WebEulerXYZ(0.2f, 0f, -0.35f);
-                _rig.HandL.localRotation = WebEulerXYZ(0.1f, 0.4f, pistol ? 0.6f : 0.9f);
+                if (!pistol && _activeGunGo != null)
+                {
+                    SolveSupportArm(shL, poleL, reload);
+                }
+                else
+                {
+                    SolveArm(_rig.UpperL, _rig.ForeL, shL, support, poleL);
+                    _rig.HandL.localRotation = WebEulerXYZ(0.1f, 0.4f, pistol ? 0.6f : 0.9f);
+                }
 
                 if (slide > 0.5f)
                 {
@@ -1760,6 +1777,7 @@ namespace TenTides.Character
                 {
                     gunGo = Instantiate(prefab, _rig.Body, false);
                     gunGo.name = $"Weapon_{weaponId}";
+                    SoldierGunLook.Apply(gunGo); // UV hộp + vật liệu gear_* thật như súng góc nhìn thứ nhất
                     SoldierGunSkin.For(gameObject).Register(weaponId, gunGo); // skin súng của người chơi (SoldierGunSkin.cs)
                 }
                 _pooledGuns[weaponId] = gunGo;

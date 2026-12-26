@@ -88,6 +88,7 @@ namespace TenTides.UI
             _hfFlash = FillLayer("hf-flash", Color.white);
             _hudRoot.Insert(0, _hfVeil);
             _hudRoot.Insert(0, _hfFlash);
+            BuildGoreEdge(); // W24 (HudView.Gore.cs)
 
             _kbRoot = new VisualElement { name = "kill-banner", pickingMode = PickingMode.Ignore };
             IStyle s = _kbRoot.style;
@@ -191,6 +192,7 @@ namespace TenTides.UI
             UpdateKillBanner(m, dt);
             UpdateHurtShock(m, now, dt);
             UpdateLowHpBreath(m, dt);
+            UpdateGoreEdge(m, dt);
         }
 
         private static long NewestKillfeedSeq(HudModel m)
@@ -309,6 +311,7 @@ namespace TenTides.UI
                     {
                         _kfLastHurtBorn = born;
                         OnHurtShock(marks[youngest].Amount, now, marks[youngest].Head);
+                        OnGoreEdgeHit(marks[youngest], m);
                     }
                 }
             }
