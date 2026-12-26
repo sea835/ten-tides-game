@@ -158,6 +158,9 @@ namespace TenTides.AtmosphereView
         /// <summary>Phần vẽ thêm của trời bình minh/hoàng hôn đang áp (B-VIS-6).</summary>
         public SkyPaint Paint => _paint;
 
+        private SkyVisibilityHook _skyVis;
+        private bool _skyVisTried;
+
         private void OnEnable()
         {
             Wire();
@@ -183,6 +186,9 @@ namespace TenTides.AtmosphereView
                 _raysHooked = false;
             }
             _raysTried = false;
+            _skyVis?.Dispose();
+            _skyVis = null;
+            _skyVisTried = false;
             _wetSurfaces.Restore();
             _vegetationWind.Restore();
             _rainOcclusion.Release();
@@ -213,6 +219,11 @@ namespace TenTides.AtmosphereView
             {
                 _raysTried = true;
                 _raysHooked = GodRaysHook.Register(godRaysShader);
+            }
+            if (!_skyVisTried)
+            {
+                _skyVisTried = true;
+                _skyVis = SkyVisibilityHook.Create();
             }
             if (_wired) return;
             _wired = true;
@@ -326,6 +337,7 @@ namespace TenTides.AtmosphereView
             if (!_manual) ReadState();
             Step(Time.deltaTime);
             Apply(Current, _levels, _exposure);
+            _skyVis?.Tick(CurrentMap());
             TenTides.RainGlass.RainGlassHook.Tick(Mathf.Clamp01(_levels.Rain), viewCamera, Time.unscaledDeltaTime);
         }
 

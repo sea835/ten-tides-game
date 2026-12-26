@@ -36,6 +36,69 @@ export function isPlausibleMove(
   return horizontal <= (MAX_RUN_SPEED * MAX_SPEED_BOOST * SPEED_TOLERANCE * Math.max(1, boost) + carry * 1.5) * seconds + (carry > 0 ? 1.5 : 0);
 }
 
+/** Trần ngân sách (m): đủ cho gói bị nghẽn hơn 1 s rồi tới dồn cục. */
+export const BUDGET_CAP = 14;
+/** Dư trên tốc độ hợp lệ (lệch đồng hồ, làm tròn). Nhỏ hơn thì bắt chạy nhanh sớm hơn. */
+export const BUDGET_MARGIN = 1.08;
+/** Đà (trượt, lao người, nhảy thỏ) còn tính bao lâu sau gói cuối có cờ đó (ms). */
+const MOMENTUM_MS = 1000;
+// Số của client (Core/Movement/MoveProtocol.cs): chạy, khom, nằm, bơi nước rút, nhảy thỏ tối đa.
+const RUN = 8.6;
+const CROUCH = 3.2;
+const PRONE = 1.25;
+const SWIM = 6.3;
+const HOP = 1.3;
+
+export interface Pace {
+  crouching: boolean;
+  prone: boolean;
+  swimming: boolean;
+  gait: number;
+  /** Hệ số tốc độ của súng đang cầm. */
+  gun: number;
+  /** Adrenaline, giáp nặng. */
+  boost: number;
+  /** Tốc độ (m/s) của tàu đang chở. */
+  carry: number;
+}
+
+/**
+ * Ngân sách quãng đường ngang: tích theo đồng hồ server với tốc độ hợp lệ của tư thế / súng, có trần; mỗi gói trừ quãng
+ * đã đi. Chạy nhanh hơn thật thì cạn dần rồi bị kéo lại; mạng nghẽn thì quỹ bù. Server tự dời người (hồi sinh, lên
+ * xuống xe, dịch chuyển) thì `from` khác chỗ đã nhận: nạp đầy lại.
+ */
+export class MoveBudget {
+  private x = NaN;
+  private z = NaN;
+  private at = 0;
+  private left = BUDGET_CAP;
+  private momentumUntil = 0;
+
+  allows(from: { x: number; z: number }, to: { x: number; z: number }, now: number, s: Pace): boolean {
+    // shortcut: tin cờ dáng client báo (khai "trên không" liên tục thì được tốc độ nhảy thỏ); siết hơn cần server mô phỏng nhảy.
+    if (s.gait & (GAIT.kind | GAIT.air)) this.momentumUntil = now + MOMENTUM_MS;
+    const momentum = now < this.momentumUntil;
+    const stance = s.swimming ? SWIM : momentum ? RUN * s.gun * HOP : s.prone ? PRONE : s.crouching ? CROUCH * HOP * s.gun : RUN * s.gun;
+    const rate = stance * s.boost * BUDGET_MARGIN + s.carry * 1.5;
+    if (!(Math.hypot(from.x - this.x, from.z - this.z) <= 0.05)) this.left = BUDGET_CAP;
+    else if (this.left < BUDGET_CAP) this.left = Math.min(BUDGET_CAP, this.left + (rate * Math.max(0, now - this.at)) / 1000);
+    this.at = now;
+    this.x = from.x;
+    this.z = from.z;
+    const d = Math.hypot(to.x - from.x, to.z - from.z);
+    if (d > this.left) return false;
+    this.left -= d;
+    this.x = to.x;
+    this.z = to.z;
+    return true;
+  }
+
+  /** Bị nổ hất: cho thêm `m` mét. */
+  grant(m: number) {
+    this.left = Math.min(BUDGET_CAP * 2, this.left + m);
+  }
+}
+
 /**
  * Dáng di chuyển nhất thời client báo lên (trượt, lao người, trên không — chỉ để máy khác diễn lại): bỏ bit lạ, lao
  * người mà không nằm sấp thì không tính (lao người luôn kết thúc ở tư thế nằm, hộp trúng đạn là hộp nằm).

@@ -265,6 +265,7 @@ namespace TenTides.Weapons
         {
             if (_root == null) EnsureHierarchy();
             if (viewCamera == null || mainCamera == null) EnsureOverlayCamera();
+            ApplyShowcase(nowMs, ref def, ref sightId, ref atts, ref magCount, ref fireState, ref stance); // WeaponViewModel.Showcase.cs
 
             _flashless = flashless;
             float dt = Mathf.Min(rawDt, 0.05f);
@@ -678,6 +679,7 @@ namespace TenTides.Weapons
                 _actionTransform = FindChildByName(inst.transform, "action");
                 usedRealGun = true;
                 ApplyGunSkin(inst.transform, skinId);
+                GunSpecs.ApplyBakedMaterial(inst.transform, _weaponId); // sau skin: skin đọc tên "gear:*" để chọn bộ phận
             }
             else
             {

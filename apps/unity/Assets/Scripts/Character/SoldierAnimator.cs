@@ -56,7 +56,7 @@ namespace TenTides.Character
         [SerializeField] private bool enableGroundIK = true;
 
         [Header("Weapons (Assets/Models/Guns)")]
-        [SerializeField] private WeaponPrefabEntry[] weaponPrefabs = Array.Empty<WeaponPrefabEntry>();
+        [SerializeField] private TenTides.Weapons.WeaponDatabase weaponDatabase; // một nguồn súng chung với góc nhìn thứ nhất
 
         private struct FootState
         {
@@ -381,6 +381,7 @@ namespace TenTides.Character
             _ftR.stance = _ftR.strike = false;
             _turn.T = -1;
             SecondaryReset();
+            GaitReset();
             HideActiveGun();
         }
 
@@ -454,6 +455,7 @@ namespace TenTides.Character
                 }
 
                 PoseRagdoll(_rag);
+                GaitReset();
                 PoseHands(HandPose.Relaxed, HandPose.Relaxed);
                 HideActiveGun();
                 return;
@@ -666,6 +668,9 @@ namespace TenTides.Character
             float strideK = upright ? 1f - 0.35f * Mathf.Abs(sinR) : 1f;
             bool moving = _amount > 0.05f || _motion.Swimming;
             double rate = _motion.Swimming ? 7.0 : Gait.PhaseRate(spd, gm) / strideK;
+            GaitPrepare(dt, spd, crouch, upright && !airNow && !airborne ? (1f - prone) * (1f - _slide) * (1f - _swim) * (1f - _climb) * (1f - _sit) * (1f - air) * (1f - _dive) * (1f - Mathf.Clamp01(landSq * 3f)) : 0f);
+            // Chân theo mocap: pha đi theo quãng đường thật (một chu kỳ = _gaitCycle mét).
+            if (_gaitK > 0f) rate += (2.0 * Math.PI * spd / _gaitCycle - rate) * _gaitK;
             if (moving && !(diving && _dive > 0.5f))
             {
                 _phase += dt * rate * (upright ? LimpPhaseRate(Gait.Duty(spd, gm)) : 1.0);
@@ -710,6 +715,7 @@ namespace TenTides.Character
             bool limp = _limp.Active && upright;
             ComputeFootTarget(1, limp ? len * _limp.LenScale(1) : len, dK, limp ? lift * _limp.LiftScale(1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftL, ref need, ref comp);
             ComputeFootTarget(-1, limp ? len * _limp.LenScale(-1) : len, dK, limp ? lift * _limp.LiftScale(-1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftR, ref need, ref comp);
+            GaitTargets(dt, spd, _hipYaw + (float)_turnOut.Offset, limp, ref need, ref comp);
             LimpStep(dt, upright, go);
 
             double targetHipY = (Math.Min(0.0, Math.Max(-0.12, need) + CROUCH_DROP * crouch) - comp * (1.0 - crouch) - 0.022 * stanceK - (_sec.StopDrop + _sec.StrikeDip * (1.0 - crouch) + _sec.StaggerDrop + _limp.Drop(_limpW))) * (upright ? 1.0 : 0.0);
@@ -769,7 +775,7 @@ namespace TenTides.Character
             ApplyLeg(1, _rig.ThighL, _rig.ShinL, _rig.FootL, _ftL, crouch, amount, upright, air, ext, reachDown, wind, landSq, crawl, prone, mid, sit, slide, swim, climb, stanceK, ikW, _ikL, _pitchL, _rollL, drop);
             ApplyLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, _ftR, crouch, amount, upright, air, ext, reachDown, wind, landSq, crawl, prone, mid, sit, slide, swim, climb, stanceK, ikW, _ikR, _pitchR, _rollR, drop);
 
-            _rig.Hips.localRotation = WebEulerXYZ(0f, hipYawAll + sinP * 0.08f * gaitW * Mathf.Abs(cosR) + (float)_sec.HipTwist * gaitW, 0f);
+            _rig.Hips.localRotation = WebEulerXYZ(0f, hipYawAll + sinP * 0.08f * gaitW * Mathf.Abs(cosR) * (1f - _gaitK) + _gaitHipYaw + (float)_sec.HipTwist * gaitW, 0f);
 
             // Hạt dưới chân khi chạy: chỉ khi đứng thẳng, chạm đất thật, không bơi (B-MOV-4).
             if ((_ftL.strike || _ftR.strike) && upright && !airNow && !airborne && !_motion.Swimming && crouch < 0.3f && prone < 0.1f)
@@ -877,15 +883,16 @@ namespace TenTides.Character
             // Bơi: gốc lính ở mặt nước − 1,3 m (khớp chân người chơi). Đứng bơi thì chìm thêm để chỉ đầu và vai nhô (mắt ở EyeHeightSwim ≈ 1,45 m),
             // nằm bơi thì chìm nhẹ cho lưng sát mặt nước, không "đứng" trên mặt nước.
             float swimDrop = SwimDrop(swim, _lie);
-            float bodyY = low * (1f - swim) * (1f - prone) + 0.95f * Mathf.Sin(_lie) + Mathf.Sin((float)_phase * 0.5f) * 0.04f * swim + PRONE_LIFT * prone + drop - swimDrop;
+            float bodyY = low * (1f - swim) * (1f - prone) + 0.95f * Mathf.Sin(_lie) + Mathf.Sin((float)_phase * 0.5f) * 0.04f * swim + PRONE_LIFT * prone + drop - swimDrop + _gaitBob;
             float bodyRx = (pitchBody * (1f - slide) - SLIDE_BACK * slide) * (1f - swim) * (1f - climb) * (1f - prone) + _lie + 0.32f * climb + lunge * 0.4f + PRONE_TILT * prone;
             float bodyZ = lunge * 0.5f - 0.2f * climb - PRONE_BACK * prone - (float)_hit.X * 0.05f + 0.08f * _vaultW;
-            float bodyX = -_lean * (float)Locomotion.LEAN_HIP + cosP * 0.022f * gaitW + shift * 0.032f * idle - (float)_hitZ.X * 0.06f;
+            float bodyX = -_lean * (float)Locomotion.LEAN_HIP + cosP * 0.022f * gaitW + shift * 0.032f * idle - (float)_hitZ.X * 0.06f - _gaitSway;
             float dizzyOff = _motion.Dizzy > 0f ? Mathf.Sin((float)(nowSeconds * (1000.0 / 260.0))) * 0.12f : 0f;
-            float bodyRz = cosP * 0.045f * gaitW + shift * 0.035f * idle + _bank - sinP * 0.07f * crawl * prone * (1f - _dive) + dizzyOff;
+            float bodyRz = cosP * 0.045f * gaitW * (1f - _gaitK) + _gaitRoll + shift * 0.035f * idle + _bank - sinP * 0.07f * crawl * prone * (1f - _dive) + dizzyOff;
 
             _rig.Body.localPosition = new Vector3(-bodyX, bodyY, bodyZ);
             _rig.Body.localRotation = WebEulerXYZ(bodyRx, twist, bodyRz);
+            GaitLegs(dt, crouch, ikW);
 
             // Hông không để đế giày lún dưới đất: đo đế thấp nhất sau khi đặt tư thế chân, nâng thân đúng phần lún
             // (tư thế ngồi xổm cố định góc đùi/gối nên không tự theo IK).
@@ -899,8 +906,8 @@ namespace TenTides.Character
             float pitch = look + PRONE_TILT * prone;
 
             float torsoRx = crouch * (0.14f + 0.26f * walkC) * (1f - aimW * 0.5f) - 0.12f * sit - look * 0.25f * aimW - 0.3f * prone + 0.25f * landSq + 0.15f * wind + 0.2f * slide - breath * 0.02f * (1f - go) - (float)_hit.X * 0.4f + 0.55f * _vaultW + (float)_sec.ChestPitch;
-            float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle + (float)_sec.ShoulderTwist * gaitW;
-            float torsoRz = sinP * 0.03f * gaitW - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f + (float)_limp.Roll(_limpW);
+            float torsoRy = (withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f) + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) * (1f - _gaitK) + _gaitChestYaw * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle + (float)_sec.ShoulderTwist * gaitW;
+            float torsoRz = _gaitChestRoll + sinP * 0.03f * gaitW * (1f - _gaitK) - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f + (float)_limp.Roll(_limpW);
             _rig.Torso.localPosition = new Vector3(0f, WAIST_Y + (float)_sec.PouchY * (1f - 0.8f * aimW), (float)_sec.PouchZ * (1f - 0.8f * aimW)) - _rig.TorsoParentOffset;
             Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
             _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
@@ -1831,15 +1838,8 @@ namespace TenTides.Character
 
         private GameObject LookupPrefabInArray(string weaponId)
         {
-            if (weaponPrefabs == null) return null;
-            for (int i = 0; i < weaponPrefabs.Length; i++)
-            {
-                if (string.Equals(weaponPrefabs[i].id, weaponId, StringComparison.Ordinal) && weaponPrefabs[i].prefab != null)
-                {
-                    return weaponPrefabs[i].prefab;
-                }
-            }
-            return null;
+            GameObject prefab = weaponDatabase != null ? weaponDatabase.GetGunPrefab(weaponId) : null;
+            return prefab != null ? prefab : null;
         }
 
         private void ReleaseRagdoll()

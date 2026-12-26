@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CAMP, DIVE, heightAt } from "@tentides/content";
 import { GAIT, MAX_RUN_SPEED, MAX_SPEED_BOOST, MoveMessage } from "@tentides/protocol";
-import { isPlausibleMove, sanitizeGait } from "./movement.ts";
+import { MoveBudget, isPlausibleMove, sanitizeGait, type Pace } from "./movement.ts";
 
 const ground = heightAt(CAMP.x, CAMP.z) + 1;
 const from = { x: CAMP.x, y: ground, z: CAMP.z };
@@ -68,5 +68,51 @@ describe("lao người nằm sấp (dolphin dive)", () => {
     expect(MoveMessage.safeParse({ ...base, gait: GAIT.dive | GAIT.air }).success).toBe(true);
     expect(MoveMessage.safeParse({ ...base, gait: 9 }).success).toBe(false);
     expect(MoveMessage.safeParse({ ...base, gait: 1.5 }).success).toBe(false);
+  });
+});
+
+describe("ngân sách quãng đường", () => {
+  const pace: Pace = { crouching: false, prone: false, swimming: false, gait: 0, gun: 0.95, boost: 1, carry: 0 };
+  /**
+   * Chạy `seconds` giây ở `speed` m/s, gói 15 Hz đi trễ 200 ms; 3% "mất" (TCP gửi lại) làm gói đó và các gói sau dồn
+   * lại rồi tới cùng lúc. Trả số lần bị kéo lại.
+   */
+  function run(speed: number, seconds: number, s: Pace = pace) {
+    const budget = new MoveBudget();
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let x = 0;
+    let rejected = 0;
+    let arrive = 0;
+    for (let k = 1; k <= seconds * 15; k++) {
+      const sent = (k * 1000) / 15;
+      arrive = Math.max(arrive, sent + 200 + rand() * 30 + (rand() < 0.03 ? 600 : 0));
+      const to = x + speed / 15;
+      if (budget.allows({ x, z: 0 }, { x: to, z: 0 }, arrive, s)) x = to;
+      else {
+        rejected++;
+        // Client bị kéo về chỗ cũ rồi chạy tiếp.
+      }
+    }
+    return rejected;
+  }
+
+  it("chạy đúng tốc độ, mạng trễ và mất gói: không lần nào bị kéo lại", () => {
+    expect(run(8.6 * 0.95, 120)).toBe(0);
+    expect(run(8.6 * 0.95 * 1.25, 60, { ...pace, boost: 1.25 })).toBe(0);
+    expect(run(8.6 * 0.95 * 1.3, 60, { ...pace, gait: GAIT.air })).toBe(0);
+  });
+
+  it("chạy 1,3 lần tốc độ thì bị chặn trong ít giây", () => {
+    expect(run(8.6 * 0.95 * 1.3, 15)).toBeGreaterThan(0);
+  });
+
+  it("server tự dời người thì nạp đầy quỹ; bị nổ hất được cho thêm", () => {
+    const budget = new MoveBudget();
+    expect(budget.allows({ x: 0, z: 0 }, { x: 14, z: 0 }, 0, pace)).toBe(true);
+    expect(budget.allows({ x: 14, z: 0 }, { x: 16, z: 0 }, 1, pace)).toBe(false);
+    budget.grant(5);
+    expect(budget.allows({ x: 14, z: 0 }, { x: 16, z: 0 }, 2, pace)).toBe(true);
+    expect(budget.allows({ x: 100, z: 0 }, { x: 110, z: 0 }, 3, pace)).toBe(true);
   });
 });

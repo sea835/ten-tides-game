@@ -1,4 +1,5 @@
 using System;
+using TenTides.Localization;
 using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Input;
@@ -393,7 +394,7 @@ namespace TenTides.CommsView
             }
             if (_selectedLabel != null)
             {
-                string text = model.Selected.Count + " lính đã chọn";
+                string text = Loc.Tr("{0} lính đã chọn", model.Selected.Count);
                 if (_selectedLabel.text != text) _selectedLabel.text = text;
             }
             if (_toastLabel != null)

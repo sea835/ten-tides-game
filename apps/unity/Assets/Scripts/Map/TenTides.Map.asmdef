@@ -6,6 +6,7 @@
         "TenTides.Core",
         "TenTides.Settings",
         "TenTides.FxGuards",
+        "TenTides.WreckSmoke",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

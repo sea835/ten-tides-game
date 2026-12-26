@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Core.Protocol;
+using TenTides.Localization;
 using TenTides.Net.Schema;
 using UnityEngine;
 
@@ -368,7 +369,7 @@ namespace TenTides.CommsView
             }
             if (ids.Count == 0)
             {
-                SetToast(ToastPickFirst);
+                SetToast(Loc.Tr(ToastPickFirst));
                 return false;
             }
             ids.Sort(StringComparer.Ordinal);
@@ -398,8 +399,8 @@ namespace TenTides.CommsView
             }
             OnOrderSent?.Invoke();
             string text = kind == "free"
-                ? ids.Count + " lính: tự do tác chiến"
-                : kind == "hold" ? ids.Count + " lính: vào nấp giữ vùng" : ids.Count + " lính: đánh chiếm vùng";
+                ? Loc.Tr("{0} lính: tự do tác chiến", ids.Count)
+                : kind == "hold" ? Loc.Tr("{0} lính: vào nấp giữ vùng", ids.Count) : Loc.Tr("{0} lính: đánh chiếm vùng", ids.Count);
             SetToast(text);
             Version++;
             return true;

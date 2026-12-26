@@ -80,6 +80,7 @@ namespace TenTides.Weapons.Impacts
             GameSettings.Changed += OnSettings;
             SceneManager.activeSceneChanged += OnSceneChanged;
             BleedEnable();
+            TenTides.Map.RoomMapLoader.Prewarming += PrewarmGore;
         }
 
         private void OnDisable()
@@ -87,6 +88,7 @@ namespace TenTides.Weapons.Impacts
             GameSettings.Changed -= OnSettings;
             SceneManager.activeSceneChanged -= OnSceneChanged;
             BleedDisable();
+            TenTides.Map.RoomMapLoader.Prewarming -= PrewarmGore;
         }
 
         private void OnDestroy()

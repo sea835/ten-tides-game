@@ -299,7 +299,31 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ## E. Trạng thái bàn giao — cập nhật 2026-12-18 (Claude Code điều phối; agy/Gemini viết mã, haiku chạy Unity/đo, Claude duyệt)
 
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
-Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Việc kế tiếp là W25 (cuối mục E-0001).
+Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
+
+### E-0003. Đợt W26 (26/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+**Đã làm** (theo `docs/A-GAME-PLAN.md`)
+- **Dáng đi lính (1A.3):** 8 hướng theo clip mocap, chân trụ khoá xuống đất, IK chân vẫn bật ở mọi khoảng cách (`SoldierAnimator.Gait.cs`, `SoldierGaitSet`, `Core/Character/GaitCycle.cs`). Bò và đứng yên chưa có clip riêng.
+- **Súng (1B.2):** M416, UMP45, SKS, AWM có vật liệu nướng riêng (màu, normal, mặt nạ); cả 6 khẩu (thêm AKM, P92) có băng đạn và khoá nòng rời. Dựng lại bằng `scripts/assets/guns.sh`. Sửa lỗi cũ: lính cầm AKM hiện hình M416, P92 hiện Deagle; nay lính và góc nhìn thứ nhất dùng chung `WeaponDatabase`.
+- **Ánh sáng gián tiếp (1C.1):** bản đồ dựng lúc chạy nên không nướng APV được; thay bằng lưới 3D độ thoáng bầu trời (`Core/Lighting/SkyVisibility.cs`, `SkyVisibilityHook.cs`), dựng 0,23–0,33 s ở luồng phụ. Trong hầm hết đen kịt, hết rò sáng ở góc.
+- **Mặt trận (1D.2):** chế độ War chỉ mở 2–3 cờ ở giữa hai phe, chiếm được thì mặt trận dịch đi; cờ khoá hiện mờ; báo trước khi cờ sắp mở; hồi sinh xa địch. Bot vượt được bao cát thấp.
+- **Điện Biên cân lại:** đầu trận mở C và D; vòng cờ D dời về phía sông, chỗ hồi sinh hai căn cứ chỉnh lại. **Đổi luật:** cầu Mường Thanh không phá được nữa (`fixedDecks`, chỉ bản đồ này): cho phá thì chỉ 30% lượt hạ gục ở gần cờ, không cho phá là 73,5%.
+- **Chống chạy nhanh (3.5):** server tính ngân sách quãng đường theo thời gian (`MoveBudget`) và chặn bắn quá nhịp súng, vẫn chịu được trễ và mất gói.
+- **Tối ưu:** dựng shader và pool trong màn chờ, bao cát ba tầng, bỏ cây xa ngoài tầm nhìn.
+- **Công cụ:** `pace --swap` (đổi chỗ hai phe), cờ bản chạy khói `-tt-gun`, `-tt-gunpose`, `-tt-skyvis`.
+
+**Kết quả kiểm (26/12):** EditMode 2108/2108, Core 688, pnpm 857 đạt / 1 bỏ qua, chuỗi 1166 khoá, build Mac 0 lỗi shader. Ảnh súng, ánh sáng, bao cát, cờ, dáng đi (dải ảnh) đã duyệt.
+
+**Nhịp trận Điện Biên** (40 trận, 99 bot, seed 700 và 900, nửa số trận đổi chỗ hai phe): phía tây thắng 16, phía đông 23, hoà 1; vé 66 / 76; 58–80% lượt hạ gục cách cờ mở dưới 40 m (W25: giao tranh ở bãi trống); gặp địch trung vị khoảng 12 s, p25 khoảng 6 s (W25: 2,2 s). Số cờ bị tranh cùng lúc mới khoảng 0,2, mong muốn 0,5: để W27 bot theo tổ.
+
+**fps** (99 bot, trời mưa, 1080p, 3 cặp chạy xen kẽ W25/W26 trên cùng server W26, trung vị): góc nhìn 18: 72,5 → 70,7 fps, GPU 11,0 → 9,4 ms; góc nhìn 118: 60,5 → 63,2 fps, GPU 11,3 → 10,2 ms. fps hai bản coi như ngang nhau (từng cặp lúc hơn lúc kém), GPU nhẹ hơn 10–15%. Đang nghẽn CPU: luồng chính 12–16 ms, chưa đạt mốc 120 fps. Hai lượt W26 có một khung 100–111 ms, chưa rõ nguyên nhân (máy đang mở VS Code). Số buổi sáng cao hơn ở cả hai bản nên không so chéo lượt đo.
+
+**Chưa kiểm:** bản Windows; dáng đi trong trận thật; khoá nòng lùi lúc bắn; băng nối dài của P92.
+
+**Phát hiện để làm tiếp**
+- Khi ngắm, báng súng nằm giữa màn hình; găng tay vỡ mảng, tay áo nhoè; lính cầm P92 tay trái úp lên khoá nòng; báng súng dài xuyên giáp ngực (W27).
+- Mảnh đất văng gần camera là khối đa diện phẳng lì; bàn và thùng gỗ gần đen; xác M24 là khối hộp (W28).
+- `routes` của `war.ts` và Verdun còn dùng cửa sổ khúc cạn 8 m, chưa dò; màn hồi sinh chưa làm mờ cờ đang bị tranh; `Core/Fire/ServerGate.cs` còn nhịp bắn cũ.
 
 ### E-0002. Đợt W25 (26/12, xong, đã commit, push và gộp `feat/unity` 26/12)
 **Đã làm** (8 phần, theo `docs/A-GAME-PLAN.md`)

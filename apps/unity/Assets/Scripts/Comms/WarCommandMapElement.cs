@@ -224,7 +224,15 @@ namespace TenTides.CommsView
                     if (f == null) continue;
                     Color c = TeamColor(f.owner);
                     Vector2 m = t.ToMap(f.x, f.z);
-                    Circle(p, m, Mathf.Max(6f, t.ToPixels(f.r)), new Color(c.r, c.g, c.b, 0.3f), c, 2f);
+                    float r = Mathf.Max(6f, t.ToPixels(f.r));
+                    if (!f.open)
+                    {
+                        Circle(p, m, r, new Color(c.r, c.g, c.b, 0.08f), new Color(c.r, c.g, c.b, 0.5f), 1f);
+                        TenTides.UI.MinimapElement.DrawLock(p, m.x + r * 0.75f, m.y + r * 0.45f, 4.5f);
+                        continue;
+                    }
+                    Circle(p, m, r, new Color(c.r, c.g, c.b, 0.3f), c, 3f);
+                    Circle(p, m, r + 3f, new Color(0f, 0f, 0f, 0f), new Color(1f, 1f, 1f, 0.85f), 1.5f);
                 }
             }
 

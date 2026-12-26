@@ -275,9 +275,9 @@ Nên cho 3–5 người chưa từng thấy game chơi cùng câu hỏi này. Ng
 ## 10. Thứ tự các đợt
 
 1. **W24** (xong 26/12): lính, máu, cây, nhà, nước, đo hiệu năng.
-2. **W25** (mở 26/12): 0.4, 1A.1, 1A.2, 1B.1, 1D.1, 2.7. Chạy song song được, vùng tệp không chồng nhau.
-3. **W26**: 1A.3, 1B.2, 1C.1, 1D.2, 3.5. Trong đợt này 1D.2 và 3.5 cùng sửa server nên giao cho một agent.
-4. **W27**: 1A.4, 1A.5, 1B.3, 1C.2, 1C.3, 1D.4.
-5. **W28**: 1A.6, 1B.4, 1B.5, 1C.4, 1C.5, 1D.3, 1E.2.
+2. **W25** (xong 26/12): 0.4, 1A.1, 1A.2, 1B.1, 1D.1, 2.7. Chạy song song được, vùng tệp không chồng nhau.
+3. **W26** (xong 26/12): 1A.3, 1B.2, 1C.1, 1D.2, 3.5, cộng tối ưu Điện Biên và chuỗi vi/en.
+4. **W27** (mở 26/12): 1A.4, 1A.5, 1B.3, 1B.5, 1C.2, 1C.3, 1D.4, cộng **nước thật** (chủ dự án yêu cầu 26/12: mặt nước có khối, môi trường dưới nước, bom đạn làm văng nước) và giảm tải luồng chính CPU.
+5. **W28**: 1A.6, 1B.4, 1C.4, 1C.5, 1D.3, 1E.2.
 6. **W29**: 1C.6, 1B.6, 1D.5, 1E.3, 3.1, rồi chơi thử để quyết định lát cắt đạt hay chưa.
 7. **W30 trở đi**: giai đoạn 2 và 3, sau đó mới tới giai đoạn 4.

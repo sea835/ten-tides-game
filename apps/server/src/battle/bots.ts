@@ -224,6 +224,7 @@ class HeightGrid {
 
 export class Bots {
   private brains = new Map<string, Brain>();
+  private flip = false;
   /** Lệnh của từng đội (theo id đội). */
   orders = new Map<string, SquadOrder>();
   /** Máy đang chạy tới lên xe tăng theo lệnh đội trưởng: id máy → id xe. */
@@ -716,6 +717,8 @@ export class Bots {
         [...s.players].map(([id, p]) => ({ id, team: p.team, role: p.role, bot: p.bot, alive: p.alive, vehicle: p.vehicle, x: p.x, z: p.z })),
         s.flags.entries(),
         ["blue", "red"],
+        Math.random,
+        (side) => room.war.plan(side as "blue" | "red"),
       );
     }
     // Tường bị phá, nhà sập mở ra lối đi mới: dò lại vùng đó (vài giây một lần).
@@ -727,6 +730,8 @@ export class Bots {
     // Người trong tầm: danh sách ngắn gọn để các máy duyệt nhanh.
     const alive: [string, PlayerState][] = [];
     for (const e of s.players) if (e[1].alive) alive.push(e);
+    // Đảo thứ tự mỗi nhịp: hạn mức tìm đường / chọn chỗ và lượt bắn trước không luôn thuộc về phe Xanh.
+    if ((this.flip = !this.flip)) alive.reverse();
     for (const [id, p] of alive) {
       if (!p.bot) continue;
       let b = this.brains.get(id);
@@ -872,7 +877,7 @@ export class Bots {
     let bestD = Infinity;
     for (const f of s.flags.values()) {
       const d = Math.hypot(f.x - x, f.z - z);
-      if (f.owner === side || d < 5 || d > bestD) continue;
+      if (!f.open || f.owner === side || d < 5 || d > bestD) continue;
       bestD = d;
       best = f;
     }
@@ -901,7 +906,7 @@ export class Bots {
       // Chiến trường: theo việc tổ được giao (botTeam.ts); chưa có lệnh tổ thì tự chọn như cũ.
       const order = s.battleMode === "war" ? this.team.orders.get(id) : undefined;
       const of = order ? s.flags.get(order.flag) : undefined;
-      if (order && of) {
+      if (order && of?.open) {
         if (b.goal !== order.flag) {
           b.goal = order.flag;
           b.ga = Math.random() * Math.PI * 2;
@@ -916,8 +921,8 @@ export class Bots {
           if (!v || far < 8 || Math.hypot(f.x - p.x, f.z - p.z) < Math.hypot(f.x - v.x, f.z - v.z)) b.viaKey = key;
           else return { x: v.x, z: v.z, far, kind: "open", threat: NaN };
         }
-      } else if (!f || now > b.goalUntil || (secured && Math.random() < 0.75)) {
-        const flags = [...s.flags.entries()];
+      } else if (!f?.open || now > b.goalUntil || (secured && Math.random() < 0.75)) {
+        const flags = [...s.flags.entries()].filter(([, fl]) => fl.open);
         const dist = ([, fl]: (typeof flags)[number]) => Math.hypot(fl.x - p.x, fl.z - p.z);
         const attack = flags.filter(([, fl]) => fl.owner !== side).sort((a, c) => dist(a) - dist(c));
         const defend = flags.filter(([, fl]) => fl.owner === side && enemyIn(fl) > 0);
@@ -972,7 +977,7 @@ export class Bots {
           for (const [oid, ob] of this.brains) if (oid !== id && ob.tacKind === "overwatch" && s.players.get(oid)?.team === side) avoid.push({ x: ob.tacX, z: ob.tacZ });
           spot = overwatch(host, area.x, area.z, homeYaw, Math.random, avoid);
           kind = spot ? "overwatch" : "open";
-        } else if (p.role === "support" && s.battleMode === "war" && area.defend) {
+        } else if (p.role === "support" && s.battleMode === "war" && area.defend && area.key.startsWith("cmd:")) {
           // Giữ cờ phe mình: đặt súng máy ở chỗ bắn cố định ngoài cờ. Đi đánh thì vào vùng cờ cùng tổ (chiếm cờ cần người đứng trong).
           spot = mgSpot(host, area.x, area.z, homeYaw);
           kind = spot ? "mg" : "open";
@@ -1056,7 +1061,7 @@ export class Bots {
     // Chiến trường: cứ điểm bên kia sông thì đi qua cầu, khúc cạn gần nhất trước (đường tìm ngắn hơn hẳn).
     const route = this.room.map.war?.route;
     if (route) {
-      const via = route(p.x, p.z, gx, gz);
+      const via = route(p.x, p.z, gx, gz, (x, z) => deckTop(this.room.map.index, x, z) > -Infinity);
       gx = via.x;
       gz = via.z;
     }
@@ -1143,6 +1148,9 @@ export class Bots {
     }
     const base = Math.atan2(mx, mz);
     let stepped = false;
+    const solid = this.nav().index;
+    // Đang vượt bao cát thì chậm lại.
+    if (insideBox(room.map.index, p.x, this.height(p.x, p.z) + 0.9, p.z, 0.35)) speed *= 0.6;
     // Kẹt lâu (lọt xuống hố giữa bao cát, bờ đất): cho trèo bậc cao hơn (như người chơi nhảy lên).
     const climb = b.stuckN >= 3 ? 1.4 : 0.8;
     // Thử cả ±90°: trượt dọc tường/rào thay vì húc vào.
@@ -1152,10 +1160,12 @@ export class Bots {
       const nz = p.z + Math.cos(a) * speed * dt;
       const ny = this.height(nx, nz);
       // Lội được khúc cạn (nước tới gối), nước sâu thì không.
-      if (ny < WATER_LEVEL - 0.7 || ny - p.y > climb || insideBox(room.map.index, nx, ny + 0.9, nz, 0.35)) continue;
+      // Nước sâu thì không xuống; lỡ rơi xuống (cầu sập) thì vẫn đi ra được.
+      if ((ny < WATER_LEVEL - 0.7 && ny < p.y - 0.01) || ny - p.y > climb || insideBox(solid, nx, ny + 0.9, nz, 0.35)) continue;
       p.x = nx;
       p.z = nz;
-      p.y = ny;
+      // Trong chỗ bao cát thấp: nhấc người lên mặt bao (máy khác thấy trèo qua).
+      p.y = insideBox(room.map.index, nx, ny + 0.9, nz, 0.35) ? ny + 0.7 : ny;
       stepped = true;
       break;
     }
@@ -1266,7 +1276,11 @@ export class Bots {
     const board = this.boardStep(id, p);
     // Đang đứng trong vòng cờ đi chiếm: nấp trong vòng, không lùi ra, không bỏ chạy khi còn trên 25 máu.
     const cap = war ? this.capZone(p, b) : undefined;
-    if (war && battle && !board && !(cap && p.hp > 25)) this.morale(p, b, target, td);
+    const push = war && battle && !board ? this.pushSpot(id, p, b) : null;
+    // Đang xông cờ cùng tổ (≥2 đồng đội trong 25 m) và còn khoẻ: không rút, không nấp theo phản xạ, không thì cả tổ ghìm
+    // nhau ở đầu cầu mãi và cờ có người giữ không bao giờ bị tranh. Lẻ loi hay máu thấp vẫn nấp như cũ.
+    const backed = !!push && p.hp > 40 && this.team.mates(id).filter((m) => Math.hypot((s.players.get(m)?.x ?? 1e9) - p.x, (s.players.get(m)?.z ?? 1e9) - p.z) < 25).length >= 2;
+    if (war && battle && !board && !(cap && p.hp > 25) && !backed) this.morale(p, b, target, td);
     const dodge = war && battle && !board ? this.dodge(p) : null;
     if (board) {
       // Lệnh lên xe: chạy tới xe (theo đường đi được), không dừng lại đấu súng.
@@ -1311,15 +1325,21 @@ export class Bots {
         // Giữ chốt: không rời vị trí quá 12 m; tới điểm & tấn công: được truy địch xa hơn (45 m).
         const leash = spot && spot.far > (order?.kind === "hold" || spot.kind === "cover" ? 12 : order?.kind === "move" ? 45 : 30);
         const stay = cap && Math.hypot(b.lx - cap.x, b.lz - cap.z) > cap.r;
-        if (d > 2.5 && !leash && !stay) {
+        if (!push && d > 2.5 && !leash && !stay) {
           // Chiến trường: không đi thẳng vào chỗ vừa bị bắn, vòng qua chỗ nấp từng đoạn.
           goal = (war && d > 15 && this.coverToward(p, b, b.lx, b.lz, 10)) || { x: b.lx, z: b.lz };
           speed = 4;
-        } else if (spot && spot.far > 3) {
+        } else if (!push && spot && spot.far > 3) {
           goal = spot;
           speed = 6;
           faceMove = true;
         }
+      }
+      // Đang phải vào cờ thì cứ tiến (vừa xả áp chế, ném lựu cũng được), không đứng rình ngoài bãi.
+      if (push && !kit.reloading) {
+        goal = push;
+        speed = 4.8;
+        p.prone = p.crouching = false;
       }
     } else if (target && target.alive && battle) {
       const dx = target.x - p.x;
@@ -1357,6 +1377,13 @@ export class Bots {
           speed = p.crouching ? 2 : 3;
         }
       }
+      // Cờ quan trọng hơn đấu súng tầm xa: xông vào vòng, vừa đi vừa bắn (địch sát bên thì đánh cho xong).
+      if (push && d > 15 && !kit.reloading) {
+        goal = push;
+        mx = mz = 0;
+        speed = 4.5;
+        p.crouching = p.prone = false;
+      }
       // Máu thấp mà còn khói: ném khói chắn giữa hai bên rồi rút về phía sau.
       if (p.hp < 40 && kit.smoke > 0 && b.smokeCd <= 0 && d > 12 && !(cap && p.hp > 25)) {
         b.smokeCd = 20;
@@ -1383,7 +1410,7 @@ export class Bots {
         this.shoot(id, b, dt, def.id, eye, target, d);
         if (p.role === "sniper" && b.burst !== before) b.shots++;
         // Đủ 3 loạt từ một chỗ thì đổi chỗ (nấp khác hay vòng sang sườn).
-        if (b.bursts >= 3 && b.shiftT <= 0 && p.role !== "sniper" && b.tacKind !== "mg" && !(cap && p.hp > 25)) {
+        if (b.bursts >= 3 && b.shiftT <= 0 && p.role !== "sniper" && b.tacKind !== "mg" && !push && !(cap && p.hp > 25)) {
           const sp = this.shiftSpot(p, b, target, d);
           b.bursts = 0;
           if (sp) {
@@ -1458,7 +1485,7 @@ export class Bots {
       if (!b.target) p.aimPitch = 0;
     }
     if (!board && !dodge && b.retreat <= 0) {
-      if (!b.sees && phase === "hide") {
+      if (!b.sees && !backed && phase === "hide") {
         // Nấp: chạy vào chỗ nấp gần theo hướng ngược đường đạn, không có thì ngồi (bắn tỉa nằm) tại chỗ rồi nhìn về hướng đó.
         const c = this.coverToward(p, b, b.sense.ex, b.sense.ez, 0);
         p.aiming = false;
@@ -1468,7 +1495,7 @@ export class Bots {
         speed = 6.5;
         faceMove = !!goal;
         if (!goal) p.rotY = Math.atan2(b.sense.ex - p.x, b.sense.ez - p.z);
-      } else if (!b.sees && phase === "peek") {
+      } else if (!b.sees && !backed && phase === "peek") {
         // Ngó ra bắn trả: một hai loạt ngắn về phía ước lượng (lệch, không biết chỗ thật), rồi thôi.
         goal = null;
         faceMove = false;
@@ -1586,10 +1613,24 @@ export class Bots {
     return c && Math.hypot(c.x - cap.x, c.z - cap.z) < cap.r * 0.95 ? c : null;
   }
 
-  /** Cờ máy đang đi chiếm (chưa của phe mình) nếu máy đã đứng trong vòng cờ, không thì undefined. */
-  private capZone(p: PlayerState, b: Brain) {
+  /** Cờ mở máy được giao (đánh hay giữ): phải vào trong vòng. */
+  private objective(b: Brain) {
     const f = b.goal ? this.room.state.flags.get(b.goal) : undefined;
-    return f && f.owner !== p.team && Math.hypot(f.x - p.x, f.z - p.z) < f.r ? f : undefined;
+    return f?.open ? f : undefined;
+  }
+
+  /** Cờ đó, nếu máy đã đứng trong vòng. */
+  private capZone(p: PlayerState, b: Brain) {
+    const f = this.objective(b);
+    return f && Math.hypot(f.x - p.x, f.z - p.z) < f.r ? f : undefined;
+  }
+
+  /** Còn ở ngoài vòng cờ phải vào: điểm trong vòng để xông tới (vừa đi vừa bắn); bắn tỉa, máy có lệnh riêng thì không. */
+  private pushSpot(id: string, p: PlayerState, b: Brain): { x: number; z: number } | null {
+    if (p.role === "sniper" || this.commands.has(id)) return null;
+    const f = this.objective(b);
+    if (!f || Math.hypot(f.x - p.x, f.z - p.z) < f.r * 0.8) return null;
+    return Math.hypot(b.tacX - f.x, b.tacZ - f.z) < f.r * 0.9 ? { x: b.tacX, z: b.tacZ } : { x: f.x, z: f.z };
   }
 
   /**

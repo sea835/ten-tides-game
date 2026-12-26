@@ -214,7 +214,8 @@ namespace TenTides.UI
                 float r = Mathf.Clamp(flag.Radius * scale, 10f, 34f);
 
                 Color baseCol = pal.TeamColor(flag.Owner);
-                Color fillCol = new Color(baseCol.r, baseCol.g, baseCol.b, 0.30f);
+                if (flag.Locked) baseCol.a = 0.5f;
+                Color fillCol = new Color(baseCol.r, baseCol.g, baseCol.b, flag.Locked ? 0.08f : 0.30f);
 
                 painter.BeginPath();
                 painter.Arc(new Vector2(fx, fy), r, 0f, 360f);
@@ -222,8 +223,20 @@ namespace TenTides.UI
                 painter.fillColor = fillCol;
                 painter.Fill();
                 painter.strokeColor = baseCol;
-                painter.lineWidth = 2f;
+                painter.lineWidth = flag.Locked ? 1f : 3f;
                 painter.Stroke();
+
+                if (flag.Locked) DrawLock(painter, fx + r * 0.75f, fy + r * 0.45f, 4f);
+                else
+                {
+                    // Vòng ngoài trắng: cờ đang mở.
+                    painter.BeginPath();
+                    painter.Arc(new Vector2(fx, fy), r + 3f, 0f, 360f);
+                    painter.ClosePath();
+                    painter.strokeColor = new Color(1f, 1f, 1f, 0.85f);
+                    painter.lineWidth = 1.5f;
+                    painter.Stroke();
+                }
 
                 // Huy hiệu hình ở mép trên vòng cờ (tâm cờ đã có chữ cái).
                 DrawGlyph(painter, GlyphFor(flag.Owner, _model.MySide), fx, fy - r, 5.5f, baseCol);
@@ -357,6 +370,28 @@ namespace TenTides.UI
         private static float GetCenterZ(HudModel model, float span)
         {
             return span >= model.MapHalfSize * 1.98f ? 0f : model.PlayerZ;
+        }
+
+        /// <summary>Ổ khoá nhỏ (cờ khoá): thân vuông, quai tròn; `s` là nửa bề ngang.</summary>
+        public static void DrawLock(Painter2D painter, float x, float y, float s)
+        {
+            painter.BeginPath();
+            painter.Arc(new Vector2(x, y), s * 0.65f, 180f, 360f);
+            painter.strokeColor = Color.white;
+            painter.lineWidth = s * 0.35f;
+            painter.Stroke();
+
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(x - s, y));
+            painter.LineTo(new Vector2(x + s, y));
+            painter.LineTo(new Vector2(x + s, y + s * 1.3f));
+            painter.LineTo(new Vector2(x - s, y + s * 1.3f));
+            painter.ClosePath();
+            painter.fillColor = Color.white;
+            painter.Fill();
+            painter.strokeColor = new Color(0f, 0f, 0f, 0.8f);
+            painter.lineWidth = 1f;
+            painter.Stroke();
         }
 
         private static void DrawGlyph(Painter2D painter, MinimapGlyph glyph, float x, float y, float size, Color fill)

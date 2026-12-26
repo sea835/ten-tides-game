@@ -15,6 +15,8 @@ namespace TenTides.AtmosphereView
         private const float HorizonWeight = 0.36f;
         private const float GroundWeight = 0.405f;
         private const float SunScatterWeight = 0.16f;
+        /// <summary>Nắng hắt từ đất lên mặt đứng (mặt khuất nắng ngoài trời ấm nhẹ, không đen).</summary>
+        public const float BounceWeight = 0.09f;
         /// <summary>Mức trung hoà màu chân trời hoàng hôn trong ánh trời môi trường (0 = giữ nguyên màu web).</summary>
         public const float DuskAmbientNeutral = 0.5f;
 
@@ -27,7 +29,7 @@ namespace TenTides.AtmosphereView
         };
 
         /// <summary>Dựng SH L2 cho RenderSettings.ambientProbe từ snapshot hiện tại và hệ số AmbientGain.</summary>
-        public static SphericalHarmonicsL2 BuildAmbientProbe(in AtmosphereSnapshot s, float ambientGain)
+        public static SphericalHarmonicsL2 BuildAmbientProbe(in AtmosphereSnapshot s, float ambientGain, float bounceWeight = BounceWeight)
         {
             var sh = new SphericalHarmonicsL2();
             sh.Clear();
@@ -63,6 +65,17 @@ namespace TenTides.AtmosphereView
                 sh.AddDirectionalLight(HorizonDirs[i], horizonFill, HorizonWeight);
             }
             sh.AddDirectionalLight(Vector3.down, groundFill, GroundWeight);
+
+            // Đèn chếch từ dưới lên theo bốn hướng ngang: tường nhận, mặt ngửa gần như không.
+            float bounce = bounceWeight * s.Day * (1f - s.Overcast * 0.7f);
+            if (bounce > 0.001f)
+            {
+                Color bounced = AtmosphereMath.Scale(s.GroundColor * s.SunColor, hemi);
+                for (int i = 0; i < HorizonDirs.Length; i++)
+                {
+                    sh.AddDirectionalLight(new Vector3(HorizonDirs[i].x, -0.6f, HorizonDirs[i].z).normalized, bounced, bounce);
+                }
+            }
 
             // Tán xạ bầu trời phía mặt trời (ban ngày, giảm khi mây dày): mặt khuất nắng nhìn về phía trời sáng đỡ xỉn.
             float scatter = hemi * SunScatterWeight * s.Day * (1f - s.Overcast * 0.7f);

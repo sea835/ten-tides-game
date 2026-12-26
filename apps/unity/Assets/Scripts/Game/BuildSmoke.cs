@@ -5,9 +5,11 @@ using System.IO;
 using System.Text;
 using TenTides.Bench;
 using TenTides.Core.Protocol;
+using TenTides.Core.Weapons;
 using TenTides.Map;
 using TenTides.Net;
 using TenTides.Settings;
+using TenTides.Weapons;
 using UnityEngine;
 
 namespace TenTides.Game
@@ -33,6 +35,10 @@ namespace TenTides.Game
         /// <summary>Độ phân giải cửa sổ (0 = giữ). Áp dạng cửa sổ để không phụ thuộc màn hình.</summary>
         public int ResW;
         public int ResH;
+        /// <summary>Id súng ép lên góc nhìn thứ nhất, chỉ đổi hình (rỗng = khẩu trong kit).</summary>
+        public string Gun = "";
+        /// <summary>Tư thế khi có -tt-gun: hip | ads | reload.</summary>
+        public string GunPose = "hip";
         /// <summary>Địa chỉ server Colyseus (vd. ws://localhost:2677). Rỗng = mặc định trong cảnh (ws://localhost:2567).</summary>
         public string Server = "";
         /// <summary>Camera cố định sau khi map nạp: hill | shore | river | auto (rỗng = camera người chơi).</summary>
@@ -54,6 +60,7 @@ namespace TenTides.Game
 
         private static readonly HashSet<string> Weathers = new HashSet<string> { "sunny", "cloudy", "fog", "rain", "snow", "storm" };
         private static readonly HashSet<string> Times = new HashSet<string> { "dawn", "day", "dusk", "night" };
+        private static readonly HashSet<string> GunPoses = new HashSet<string> { "hip", "ads", "reload" };
 
         public static SmokeOptions Parse(string[] args)
         {
@@ -89,6 +96,8 @@ namespace TenTides.Game
                             i++;
                         }
                         break;
+                    case "-tt-gun": if (next != null) { o.Gun = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-gunpose": if (next != null && GunPoses.Contains(next)) o.GunPose = next; if (next != null) i++; break;
                     case "-tt-server": if (next != null) { o.Server = next; i++; } break;
                     case "-tt-view": if (next != null) { o.View = next.ToLowerInvariant(); i++; } break;
                     case "-tt-ab":
@@ -151,6 +160,7 @@ namespace TenTides.Game
         private bool _terrainLogged;
         private bool _stressDone;
         private bool _pinkDone;
+        private bool _gunDone;
         private float _nextHideUi;
         private Vector3 _viewPos;
         private Vector3 _viewLook;
@@ -232,6 +242,7 @@ namespace TenTides.Game
 
                 case Step.Measure:
                     TryRespawn();
+                    TryShowGun();
                     float t = Time.realtimeSinceStartup - _t0;
                     TickExtras(t);
                     if (_shotIndex < _shotTimes.Count && t >= _shotTimes[_shotIndex])
@@ -276,6 +287,18 @@ namespace TenTides.Game
             _ = _net.Room.Send(MessageNames.Respawn, m.ToWire());
             _respawned = true;
             Log("respawn sent");
+        }
+
+        private void TryShowGun()
+        {
+            if (_gunDone || _opt.Gun.Length == 0) return;
+            var weapon = FindFirstObjectByType<WeaponController>();
+            var view = FindFirstObjectByType<WeaponViewModel>();
+            if (weapon == null || weapon.Tables == null || view == null) return;
+            _gunDone = true;
+            if (!weapon.Tables.Catalog.Weapons.TryGetValue(_opt.Gun, out WeaponDef def)) { Log($"gun: id lạ '{_opt.Gun}', bỏ qua"); return; }
+            view.SetShowcase(def, _opt.GunPose);
+            Log($"gun: hiện {_opt.Gun} tư thế {_opt.GunPose} (chỉ đổi hình)");
         }
 
         private void RecordFrame(float dt)

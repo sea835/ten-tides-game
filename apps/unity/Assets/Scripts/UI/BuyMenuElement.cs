@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -71,7 +72,7 @@ namespace TenTides.UI
             var header = new VisualElement();
             header.AddToClassList("b-buy-header");
             header.pickingMode = PickingMode.Ignore;
-            var title = new Label("Cửa hàng");
+            var title = new Label(Loc.Tr("Cửa hàng"));
             title.AddToClassList("b-buy-title");
             title.pickingMode = PickingMode.Ignore;
             _moneyLabel = new Label("0$");
@@ -292,8 +293,8 @@ namespace TenTides.UI
 
             string sub = item.Sub;
             bool owned = (item.EquipKind == "armor" && _kit.Armor == item.Level) || (item.EquipKind == "helmet" && _kit.Helmet == item.Level);
-            if (item.EquipKind == "armor" && _kit.Armor == item.Level) sub += " · đang mặc";
-            else if (item.EquipKind == "helmet" && _kit.Helmet == item.Level) sub += " · đang đội";
+            if (item.EquipKind == "armor" && _kit.Armor == item.Level) sub += " · " + Loc.Tr("đang mặc");
+            else if (item.EquipKind == "helmet" && _kit.Helmet == item.Level) sub += " · " + Loc.Tr("đang đội");
             if (!string.IsNullOrEmpty(sub))
             {
                 var s = new Label(sub);

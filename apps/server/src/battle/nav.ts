@@ -1,4 +1,4 @@
-import { WATER_LEVEL, insideBox, raycastBoxes, type BattleMap } from "@tentides/content";
+import { WATER_LEVEL, insideBox, raycastBoxes, type BattleMap, type BoxIndex } from "@tentides/content";
 
 // Lưới dẫn đường cho máy (bot): chia bản đồ thành ô CELL mét, mỗi ô đi được hay không (nước sâu, trong tường, trong
 // khối nhà), mỗi cạnh giữa hai ô kề có đi qua được không (tường mỏng chắn giữa, dốc quá đứng). Tính lười: chỉ dò ô,
@@ -17,6 +17,10 @@ const BODY = 0.35;
 const MAX_STEP = 1.2;
 /** Nước sâu hơn mức này dưới mặt biển thì không lội qua (khớp bước đi của máy). */
 const DEEP = WATER_LEVEL - 0.7;
+/** Bao cát cao không quá chừng này (m) thì vượt được, như người chơi (VAULT_MAX của client). */
+const VAULT_MAX = 1.35;
+/** Ô phải vượt bao cát đắt gấp chừng này: có lối hở thì đi lối hở. */
+const VAULT_COST = 2;
 
 const DIRS: readonly [number, number, number][] = [
   [1, 0, 1],
@@ -103,6 +107,8 @@ export class NavGrid {
   private deadSeen: Uint8Array | null = null;
   /** Số ô đã duyệt (thống kê, kiểm thử). */
   expanded = 0;
+  /** Khối chặn đường đi: như `map.index` nhưng bỏ bao cát thấp (vượt qua được). */
+  readonly index: BoxIndex;
 
   constructor(
     private readonly map: BattleMap,
@@ -121,6 +127,15 @@ export class NavGrid {
     this.closed = new Uint32Array(size);
     this.cost = cost ?? (() => 1);
     if (map.index.dead) this.deadSeen = map.index.dead.slice();
+    const n = map.index.boxes.length;
+    // `seen`/`stamp` riêng: dùng chung với map.index thì tia bên này bỏ sót khối.
+    this.index = { ...map.index, dead: new Uint8Array(n), seen: new Uint32Array(n), stamp: 0 };
+    for (let i = 0; i < n; i++) this.index.dead![i] = map.index.dead?.[i] || this.vaultable(i) ? 1 : 0;
+  }
+
+  private vaultable(i: number): boolean {
+    const b = this.map.index.boxes[i];
+    return !!b && b.mat === "sandbag" && b.y + b.h / 2 - this.heightAt(b.x, b.z) <= VAULT_MAX;
   }
 
   private idx(x: number, z: number): number {
@@ -140,7 +155,7 @@ export class NavGrid {
 
   /** Ô lưới khối (16 m) chứa điểm này không có khối nào: khỏi dò tường (phần lớn bản đồ là đồng trống). */
   private bare(x: number, z: number): boolean {
-    const index = this.map.index;
+    const index = this.index;
     const list = index.grid.get((Math.floor(x / index.cell) + 32768) * 65536 + (Math.floor(z / index.cell) + 32768));
     return !list || list.length === 0;
   }
@@ -160,10 +175,12 @@ export class NavGrid {
       const x = this.cx(id);
       const z = this.cz(id);
       const y = this.h(id);
-      c = y < DEEP || (!this.bare(x, z) && insideBox(this.map.index, x, y + PROBE_Y, z, BODY)) ? 2 : 1;
+      // 1 trống, 2 chặn, 3 đi qua được nhưng phải vượt bao cát (không đứng ở đó).
+      const bare = this.bare(x, z);
+      c = y < DEEP || (!bare && insideBox(this.index, x, y + PROBE_Y, z, BODY)) ? 2 : !bare && insideBox(this.map.index, x, y + PROBE_Y, z, BODY) ? 3 : 1;
       this.cell[id] = c;
     }
-    return c === 1;
+    return c !== 2;
   }
 
   /** Đi thẳng từ tâm ô `a` sang ô kề `b` (hướng d) được không. */
@@ -185,8 +202,8 @@ export class NavGrid {
         const dir: [number, number, number] = [dx / l, dy / l, dz / l];
         ok =
           len > 0 &&
-          raycastBoxes(this.map.index, [this.cx(a), ha + PROBE_Y, this.cz(a)], dir, l) >= l - 0.01 &&
-          raycastBoxes(this.map.index, [this.cx(a), ha + LOW_Y, this.cz(a)], dir, l) >= l - 0.01;
+          raycastBoxes(this.index, [this.cx(a), ha + PROBE_Y, this.cz(a)], dir, l) >= l - 0.01 &&
+          raycastBoxes(this.index, [this.cx(a), ha + LOW_Y, this.cz(a)], dir, l) >= l - 0.01;
       }
     }
     this.edge[a] = (this.edge[a]! & ~(3 << (d * 2))) | ((ok ? 1 : 2) << (d * 2));
@@ -205,20 +222,25 @@ export class NavGrid {
   /** Điểm này đứng được không. */
   walkable(x: number, z: number): boolean {
     const id = this.idx(x, z);
-    return id >= 0 && this.open(id);
+    return id >= 0 && this.stand(id);
+  }
+
+  /** Ô đứng được (không nằm trong bao cát). */
+  private stand(id: number): boolean {
+    return this.open(id) && this.cell[id] === 1;
   }
 
   /** Ô đi được gần (x, z) nhất trong bán kính `r` mét (tìm theo vòng xoắn), hay null. */
   nearestWalkable(x: number, z: number, r = 6): NavPoint | null {
     const id = this.idx(x, z);
-    if (id >= 0 && this.open(id)) return { x, z };
+    if (id >= 0 && this.stand(id)) return { x, z };
     const steps = Math.ceil(r / CELL);
     let best: NavPoint | null = null;
     let bestD = Infinity;
     for (let dj = -steps; dj <= steps; dj++)
       for (let di = -steps; di <= steps; di++) {
         const k = this.idx(x + di * CELL, z + dj * CELL);
-        if (k < 0 || !this.open(k)) continue;
+        if (k < 0 || !this.stand(k)) continue;
         const d = di * di + dj * dj;
         if (d < bestD) {
           bestD = d;
@@ -245,7 +267,7 @@ export class NavGrid {
       for (let k = 1; k <= steps && ok; k++) {
         const px = x + ((ex - x) * k) / steps;
         const pz = z + ((ez - z) * k) / steps;
-        ok = !insideBox(this.map.index, px, this.heightAt(px, pz) + PROBE_Y, pz, BODY);
+        ok = !insideBox(this.index, px, this.heightAt(px, pz) + PROBE_Y, pz, BODY);
       }
       if (ok) return { x: ex, z: ez };
     }
@@ -274,10 +296,10 @@ export class NavGrid {
       const l = Math.hypot(dx, dy, dz) || 1;
       const dir: [number, number, number] = [dx / l, dy / l, dz / l];
       // Tường thấp: dò ngang gối mỗi bước (khối thấp nằm gọn trong một ô vẫn chặn được).
-      if (raycastBoxes(this.map.index, [ox, py + LOW_Y, oz], dir, l) < l) return false;
+      if (raycastBoxes(this.index, [ox, py + LOW_Y, oz], dir, l) < l) return false;
       if (id !== prev) {
         // Đổi ô: dò tường giữa điểm trước và điểm này.
-        if (raycastBoxes(this.map.index, [ox, py + PROBE_Y, oz], dir, l) < l) return false;
+        if (raycastBoxes(this.index, [ox, py + PROBE_Y, oz], dir, l) < l) return false;
         prev = id;
       }
       py = y;
@@ -361,7 +383,7 @@ export class NavGrid {
         if (!this.pass(cur, nb, d)) continue;
         const nx = this.cx(nb);
         const nz = this.cz(nb);
-        const ng = this.g[cur]! + DIRS[d]![2] * CELL * this.cost(nx, nz) * (extra ? extra(nx, nz) : 1);
+        const ng = this.g[cur]! + DIRS[d]![2] * CELL * this.cost(nx, nz) * (this.cell[nb] === 3 ? VAULT_COST : 1) * (extra ? extra(nx, nz) : 1);
         if (this.stamp[nb] === gen && ng >= this.g[nb]!) continue;
         this.stamp[nb] = gen;
         this.g[nb] = ng;
@@ -433,6 +455,7 @@ export class NavGrid {
     for (let i = 0; i < dead.length; i++) {
       if (dead[i] === this.deadSeen[i]) continue;
       this.deadSeen[i] = dead[i]!;
+      this.index.dead![i] = dead[i] || this.vaultable(i) ? 1 : 0;
       const b = this.map.index.boxes[i]!;
       const r = Math.hypot(b.w, b.d) / 2 + CELL * 2;
       for (let z = b.z - r; z <= b.z + r; z += CELL)
@@ -440,6 +463,8 @@ export class NavGrid {
           const id = this.idx(x, z);
           if (id < 0) continue;
           this.cell[id] = 0;
+          // Mặt cầu sập thì độ cao đi được đổi.
+          this.heightCache[id] = NaN;
           this.edge[id] = 0;
         }
     }

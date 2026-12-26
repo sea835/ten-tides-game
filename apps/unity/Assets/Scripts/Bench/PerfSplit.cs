@@ -399,6 +399,10 @@ namespace TenTides.Bench
                     r.TrisVis += mid == null ? tris
                         : (long)PerfSplitMath.Tris(mesh) * ((List<Matrix4x4>)gt.GetField("NearMatrices").GetValue(grp)).Count
                           + (long)PerfSplitMath.Tris(mid) * ((List<Matrix4x4>)gt.GetField("MidMatrices").GetValue(grp)).Count;
+                    var far = (Mesh)gt.GetField("FarMesh").GetValue(grp);
+                    if (mid == null || far == null) continue;
+                    r.TrisVis += (long)PerfSplitMath.Tris(far) * ((List<Matrix4x4>)gt.GetField("FarMatrices").GetValue(grp)).Count;
+                    r.ShadowTris += (long)PerfSplitMath.Tris(far) * ((List<Matrix4x4>)gt.GetField("ShadowMatrices").GetValue(grp)).Count;
                 }
             }
 

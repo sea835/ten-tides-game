@@ -4909,3 +4909,15 @@ MonoBehaviour:
     vi: "nh\u1EA7m \u0111\u1ED3ng \u0111\u1ED9i"
     en: team kill
     source: apps/unity/Assets/Scripts/UI/HudView.cs:1158
+  - key: hud.scope.zeroInfo
+    vi: "{0} \xB7 ch\u1EC9nh {1} m  [PgUp]/[PgDn]"
+    en: "{0} \xB7 zero {1} m  [PgUp]/[PgDn]"
+    source: apps/unity/Assets/Scripts/UI/ScopeElement.cs:101
+  - key: match.front.opened
+    vi: "C\u1EE9 \u0111i\u1EC3m {0} \u0111\xE3 m\u1EDF"
+    en: Outpost {0} is now open
+    source: apps/unity/Assets/Scripts/Game/HudBinder.cs:181
+  - key: match.front.opening
+    vi: "C\u1EE9 \u0111i\u1EC3m {0} s\u1EAFp m\u1EDF"
+    en: Outpost {0} opening soon
+    source: apps/unity/Assets/Scripts/Game/HudBinder.cs:181

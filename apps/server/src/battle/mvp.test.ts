@@ -155,7 +155,7 @@ describe("vinh danh MVP trong phòng chiến trường", () => {
     // h1 đứng một mình trong cứ điểm sắp chiếm xong.
     for (const [id, q] of ps) if (id !== "h1") q.alive = false;
     const p = ps.get("h1")!;
-    const flag = [...room.state.flags.values()][0]!;
+    const flag = [...room.state.flags.values()].find((f) => f.open)!;
     p.x = flag.x;
     p.z = flag.z;
     p.y = flag.y;

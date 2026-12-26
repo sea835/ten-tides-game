@@ -122,7 +122,13 @@ export interface WarInfo {
   /** Ổ đại liên, cối đặt thêm (chiến hào, pháo đài). */
   emplacements: readonly WarEmplacement[];
   /** Điểm cần đi qua trước trên đường từ (x, z) tới (tx, tz) (cầu qua sông...); không có thì đi thẳng. */
-  route?: (x: number, z: number, tx: number, tz: number) => { x: number; z: number };
+  route?: (x: number, z: number, tx: number, tz: number, deck?: (x: number, z: number) => boolean) => { x: number; z: number };
+  /** Chỗ hồi sinh ở căn cứ cách tâm căn cứ bao xa về phía mặt trận (m); mặc định 38. Cân quãng đường hai phe. */
+  ahead?: { blue?: number; red?: number };
+  /** Cửa sổ mặt trận riêng: cờ xếp từ căn cứ Xanh sang Đỏ, số cờ mở, vị trí đầu trận; mặc định 3 cờ ở giữa. */
+  front?: { order: readonly string[]; width: number; start: number };
+  /** Mặt cầu không phá được (cầu gãy làm hỏng trận trên bản đồ này). */
+  fixedDecks?: boolean;
 }
 
 /** Một điểm trước căn cứ, cách tâm `d` mét theo hướng ra mặt trận (lệch ngang `side` mét). */

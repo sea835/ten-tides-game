@@ -6,6 +6,7 @@ using TenTides.Core.Movement;
 using TenTides.Core.Protocol;
 using TenTides.Core.Weapons;
 using TenTides.Input;
+using TenTides.Localization;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
@@ -14,6 +15,7 @@ using TenTides.UI;
 using TenTides.Map;
 using TenTides.Weapons;
 using UnityEngine;
+using TenTides.Localization;
 
 namespace TenTides.Game
 {
@@ -130,6 +132,7 @@ namespace TenTides.Game
             m.Kills = me.kills;
             FillZone(m, s);
             FillFlags(m, s, me);
+            ShowFront(m, s.phase == LobbyPhase);
             FillTeam(m, s, myId, me);
             m.MarkMinimapDirty();
             m.MapHalfSize = mapLoader != null && mapLoader.CurrentMap != null && mapLoader.CurrentMap.Meta != null && mapLoader.CurrentMap.Meta.half > 0f
@@ -154,6 +157,31 @@ namespace TenTides.Game
                     RankName = "",
                 };
                 _bannerUntil = Time.unscaledTime + KillerBannerSeconds;
+            }
+        }
+
+        // 0 = mở, 1 = khoá sắp mở, 2 = khoá.
+        private readonly Dictionary<string, int> _front = new Dictionary<string, int>();
+
+        /// <summary>Báo cờ sắp mở / đã mở, và hạ / kéo cờ trong thế giới theo mặt trận.</summary>
+        private void ShowFront(HudModel m, bool lobby)
+        {
+            if (lobby) _front.Clear();
+            Transform root = mapLoader != null && mapLoader.CurrentMap != null ? mapLoader.CurrentMap.FlagsRoot : null;
+            foreach (TenTides.UI.FlagState f in m.Flags)
+            {
+                if (root != null)
+                {
+                    Transform flag = root.Find(f.Id);
+                    if (flag != null) MapLoader.SetFlagOpen(flag, !f.Locked);
+                }
+
+                int now = !f.Locked ? 0 : f.OpensIn > 0 ? 1 : 2;
+                if (!lobby && _front.TryGetValue(f.Id, out int was) && was != now && now != 2)
+                {
+                    m.ShowToast(Loc.Tr(now == 0 ? "Cứ điểm {0} đã mở" : "Cứ điểm {0} sắp mở", $"{f.Id} · {f.Name}"), 3f);
+                }
+                _front[f.Id] = now;
             }
         }
 
@@ -299,7 +327,7 @@ namespace TenTides.Game
             m.MedkitCount = k.medkit;
             m.Money = (int)Math.Min(int.MaxValue, k.money);
             m.ActiveItemSlot = ActiveItemSlot(k.active);
-            m.ActionProgressText = string.IsNullOrEmpty(k.healing) ? string.Empty : "Đang hồi máu…";
+            m.ActionProgressText = string.IsNullOrEmpty(k.healing) ? string.Empty : Loc.Tr("Đang hồi máu…");
         }
 
         public static float DurabilityRatio(int current, int[] table, int level)
@@ -330,12 +358,12 @@ namespace TenTides.Game
             m.ActiveWeaponIndex = kit.active == "primary2" ? 1 : kit.active == "pistol" ? 2 : 0;
 
             WeaponDef def = FindWeapon(tables, activeWeaponId);
-            m.WeaponName = def != null ? def.Name : string.Empty;
+            m.WeaponName = def != null ? Loc.Tr(def.Name) : string.Empty;
             m.FireMode = def == null ? FireMode.Semi
                 : def.Class == "launcher" ? FireMode.SingleShot
                 : def.Auto ? FireMode.Auto
                 : FireMode.Semi;
-            m.AmmoTypeName = def != null && tables != null && tables.Ammo.TryGetValue(def.Ammo ?? "", out AmmoDef ammo) ? ammo.Name : (def?.Ammo ?? string.Empty);
+            m.AmmoTypeName = def != null && tables != null && tables.Ammo.TryGetValue(def.Ammo ?? "", out AmmoDef ammo) ? Loc.Tr(ammo.Name) : (def?.Ammo ?? string.Empty);
             m.MagAmmo = def != null ? activeMag : 0;
             m.ReserveAmmo = def != null && kit.ammo != null && kit.ammo.TryGetValue(def.Ammo ?? "", out ushort reserve) ? reserve : 0;
             m.IsReloading = kit.reloading; // wave K ui-game-hud: nhãn "ĐANG NẠP ĐẠN"
@@ -347,7 +375,7 @@ namespace TenTides.Game
             WeaponDef def = FindWeapon(tables, weaponId);
             return new WeaponSlotData
             {
-                Label = def != null ? def.Name : string.Empty,
+                Label = def != null ? Loc.Tr(def.Name) : string.Empty,
                 Mag = def != null ? mag : 0,
                 IsActive = active,
             };
@@ -362,7 +390,8 @@ namespace TenTides.Game
         public static string WeaponLabel(string weaponId, WeaponTables tables)
         {
             if (string.IsNullOrEmpty(weaponId)) return string.Empty;
-            return MatchRules.SpecialWeaponLabel(weaponId) ?? (FindWeapon(tables, weaponId)?.Name ?? weaponId);
+            string raw = MatchRules.SpecialWeaponLabel(weaponId) ?? (FindWeapon(tables, weaponId)?.Name ?? weaponId);
+            return Loc.Tr(raw);
         }
 
         public static void FillZone(HudModel m, IslandState s)
@@ -413,9 +442,11 @@ namespace TenTides.Game
                     WorldX = (float)f.x,
                     WorldZ = (float)f.z,
                     Radius = (float)f.r,
+                    Locked = !f.open,
+                    OpensIn = f.opensIn,
                 });
 
-                if (me != null && me.alive && Hypot(me.x - f.x, me.z - f.z) <= f.r)
+                if (me != null && me.alive && f.open && Hypot(me.x - f.x, me.z - f.z) <= f.r)
                 {
                     m.Capture = new CaptureState
                     {
@@ -440,7 +471,7 @@ namespace TenTides.Game
             if (s.players == null || me == null || string.IsNullOrEmpty(me.team)) return;
 
             bool squadVisible = s.battleMode == MatchRules.ModeWar || s.battleMode == "squad";
-            m.SquadTitle = squadVisible ? "Đội của bạn" : string.Empty;
+            m.SquadTitle = squadVisible ? Loc.Tr("Đội của bạn") : string.Empty;
             foreach (KeyValuePair<string, PlayerState> kv in s.players)
             {
                 PlayerState p = kv.Value;

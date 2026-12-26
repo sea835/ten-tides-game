@@ -239,6 +239,23 @@ namespace TenTides.Weapons
         }
 
         /// <summary>
+        /// Phủ vật liệu nướng riêng của khẩu (Materials/Guns/Resources/GunMats, atlas màu / normal / mặt nạ) lên các vật liệu giữ chỗ
+        /// "gear:*" của GLB. Khẩu không có (AKM, P92 mang ảnh trong GLB; khẩu chưa làm) giữ nguyên để đường gear_* cũ xử lý.
+        /// </summary>
+        public static void ApplyBakedMaterial(Transform gun, string weaponId)
+        {
+            Material baked = Resources.Load<Material>("GunMats/gun_" + weaponId);
+            if (baked == null) return;
+            foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] shared = r.sharedMaterials;
+                for (int i = 0; i < shared.Length; i++)
+                    if (shared[i] != null && shared[i].name.StartsWith("gear:", StringComparison.OrdinalIgnoreCase)) shared[i] = baked;
+                r.sharedMaterials = shared;
+            }
+        }
+
+        /// <summary>
         /// Tạo mô hình thủ tục tối giản (body / mag / action) cho khẩu chưa có GLB hoặc GLB chưa nạp được.
         /// </summary>
         public static void BuildProceduralGun(Transform parent, string weaponId, string weaponClass, Material baseMat, out Transform magTransform, out Transform actionTransform, Func<string, Material> resolveMat = null)

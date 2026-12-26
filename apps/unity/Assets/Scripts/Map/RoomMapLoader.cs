@@ -209,6 +209,7 @@ namespace TenTides.Map
             AttachProgress01 = 1f;
             // Gọi làm nóng tài nguyên xe/máy bay trước MapPrewarm (để GC.Collect dọn luôn) và trước khi tắt màn tải, tránh khung ~19 MB đầu trận.
             InvokePrewarming();
+            _ = TenTides.WreckSmoke.CombatFx.Instance; // dựng pool nổ/khói trước MapPrewarm, không đợi vụ nổ đầu
             // Làm nóng shader/PSO và chờ các hệ dựng trễ xong khi màn tải còn che (Phase vẫn Attaching), wave-l perf-gfx.
             if (prewarmOnLoad)
             {

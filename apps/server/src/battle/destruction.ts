@@ -48,7 +48,7 @@ export class Destruction {
     this.full = new Float32Array(boxes.length);
     this.buildings.clear();
     boxes.forEach((b, i) => {
-      const hp = boxDurability(b);
+      const hp = b.deck && map.war?.fixedDecks ? 0 : boxDurability(b);
       this.hp[i] = hp;
       this.full[i] = hp;
       if (b.building === undefined) return;

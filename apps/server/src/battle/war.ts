@@ -3,7 +3,7 @@ import { FlagState, Messages, WAR_TICKETS_DEFAULT, type CorrectMessage, type Pla
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, receive, resetKit, weaponIn } from "./kit.ts";
 import { awardXp } from "./xp.ts";
-import { pickRole, quotaRoles } from "./botTeam.ts";
+import { pickRole, quotaRoles, type TeamPlan } from "./botTeam.ts";
 
 // Chiến trường 50 vs 50: phe Xanh (căn cứ phía tây) đấu phe Đỏ (phía đông). Mỗi phe có số vé quân; mỗi người gục
 // mất một vé; phe giữ quá 4/7 cứ điểm thì cứ 3 giây đối phương mất thêm một vé. Đứng trong vùng một cứ điểm mà không
@@ -11,6 +11,8 @@ import { pickRole, quotaRoles } from "./botTeam.ts";
 // lính và chỗ hồi sinh (căn cứ, cứ điểm phe mình giữ, hay cạnh đội trưởng tổ mình). Đứng cạnh hòm đạn dã chiến (Kho
 // Quân Nhu, căn cứ) thì được tiếp đạn. Mỗi phe ba xe tăng ở căn cứ, xe nổ thì một lúc sau có xe mới.
 // Hết vé là thua.
+// Mặt trận: chỉ ba cờ liền nhau (xếp theo trục căn cứ Xanh → Đỏ) mở; phe nắm hai cờ phía mình và cờ thứ ba không còn
+// của địch thì cửa sổ dịch một cờ về phía địch sau vài giây, địch lấy lại thì lùi.
 
 export type Side = "blue" | "red";
 export const SIDES: readonly Side[] = ["blue", "red"];
@@ -32,12 +34,41 @@ const TANK_RESPAWN = 45;
 /** Màu băng tay mỗi phe. */
 export const SIDE_COLOR: Record<Side, string> = { blue: "#2f6bff", red: "#e0332b" };
 
+/** Điều kiện dịch mặt trận phải giữ liên tục chừng này giây (cũng là thời gian báo trước cờ sắp mở). */
+export const FRONT_DELAY = 8;
+/** Không hồi sinh cách địch dưới chừng này mét, hay trong tầm nhìn thẳng của địch gần hơn SPAWN_SIGHT. */
+export const SPAWN_CLEAR = 40;
+const SPAWN_SIGHT = 100;
+
+/** Số cờ mở cùng lúc. */
+export const frontWidth = (n: number) => Math.min(3, n);
+/** Vị trí cửa sổ lúc đầu (chính giữa). */
+export const frontStart = (n: number) => Math.floor((n - frontWidth(n)) / 2);
+
+/**
+ * Mặt trận nên dịch không: `owners` xếp từ căn cứ Xanh sang Đỏ, cửa sổ mở bắt đầu ở `start`. +1 (về phía Đỏ) khi Xanh
+ * giữ hết trừ cờ xa nhất và cờ đó không còn của Đỏ; -1 ngược lại. Đòi cờ xa nhất không thuộc địch để dịch xong không
+ * thoả ngay điều kiện lùi (nhấp nháy).
+ */
+export function frontShift(owners: readonly string[], start: number, width: number): -1 | 0 | 1 {
+  const end = start + width - 1;
+  const held = (side: Side, from: number, to: number) => owners.slice(from, to + 1).every((o) => o === side);
+  if (end + 1 < owners.length && held("blue", start, end - 1) && owners[end] !== "red") return 1;
+  if (start > 0 && held("red", start + 1, end) && owners[start] !== "blue") return -1;
+  return 0;
+}
+
 /** Máy hồi sinh theo đợt: hết giờ chờ thì đợi tới đợt kế (mỗi chừng này giây) để cả nhóm ra cùng chỗ, đi cùng nhau. */
 const WAVE_EVERY = 4;
 
 /** Người đứng trong vùng cứ điểm (tính chiếm cứ điểm). */
 export function inFlag(f: FlagState, p: PlayerState): boolean {
   return Math.hypot(p.x - f.x, p.z - f.z) <= f.r && Math.abs(p.y - f.y) <= 12;
+}
+
+/** Có địch của `side` đứng trong vùng cờ. */
+function contested(f: FlagState, side: Side): boolean {
+  return (side === "blue" ? f.red : f.blue) > 0;
 }
 
 /** Máy chống tăng nào mang IGLA: chia đôi theo tên (ổn định qua các lần hồi sinh). */
@@ -60,6 +91,12 @@ export class War {
   private left = new Map<string, number>();
   /** Đồng hồ đợt hồi sinh máy của mỗi phe. */
   private wave: Record<Side, number> = { blue: 0, red: 0 };
+  /** Id cờ xếp từ căn cứ Xanh sang Đỏ; vị trí cửa sổ mở; hướng đang đếm ngược và giây còn lại. */
+  private order: string[] = [];
+  private width = 0;
+  private front = 0;
+  private shiftDir = 0;
+  private shiftIn = 0;
 
   constructor(private readonly room: BattleRoom) {}
 
@@ -111,6 +148,23 @@ export class War {
       fs.r = f.r;
       s.flags.set(f.id, fs);
     }
+    const from = this.base("blue");
+    const to = this.base("red");
+    const along = (id: string) => (s.flags.get(id)!.x - from.x) * (to.x - from.x) + (s.flags.get(id)!.z - from.z) * (to.z - from.z);
+    const cfg = this.room.map.war?.front;
+    if (cfg) {
+      // `order` ghi theo chiều Xanh → Đỏ; căn cứ bị đổi chỗ (công cụ đo đối chứng) thì lật lại.
+      const flip = from.x > to.x;
+      this.order = flip ? [...cfg.order].reverse() : [...cfg.order];
+      this.width = cfg.width;
+      this.front = flip ? cfg.order.length - cfg.width - cfg.start : cfg.start;
+    } else {
+      this.order = [...s.flags.keys()].sort((a, b) => along(a) - along(b));
+      this.width = frontWidth(this.order.length);
+      this.front = frontStart(this.order.length);
+    }
+    this.shiftDir = 0;
+    this.applyFront();
     s.ticketsBlue = s.settings.warTickets || WAR_TICKETS;
     s.ticketsRed = s.settings.warTickets || WAR_TICKETS;
     this.bleed = 0;
@@ -138,38 +192,105 @@ export class War {
     this.seatTankers();
   }
 
-  /** Chỗ hồi sinh: quanh căn cứ (phía trận địa) hay quanh một cứ điểm phe mình giữ. */
-  private spawnPoint(side: Side, at: string): { x: number; z: number } {
-    const map = this.room.map;
-    const rand = Math.random;
-    let cx: number;
-    let cz: number;
-    let r0: number;
-    let r1: number;
-    const flag = at !== "hq" ? this.room.state.flags.get(at) : undefined;
-    if (flag && flag.owner === side) {
-      cx = flag.x;
-      cz = flag.z;
-      r0 = flag.r * 0.4;
-      r1 = flag.r + 6;
-    } else {
-      // Trước cổng căn cứ, hướng ra mặt trận.
-      const front = baseAhead(this.base(side), 38);
-      cx = front.x;
-      cz = front.z;
-      r0 = 2;
-      r1 = 16;
+  /** Khoá / mở cờ theo cửa sổ mặt trận; cờ ngoài cửa sổ thuộc phe ở phía đó. */
+  private applyFront() {
+    const width = this.width;
+    this.order.forEach((id, i) => {
+      const f = this.room.state.flags.get(id)!;
+      f.opensIn = 0;
+      f.open = i >= this.front && i < this.front + width;
+      if (f.open) return;
+      f.owner = i < this.front ? "blue" : "red";
+      f.progress = i < this.front ? 1 : -1;
+      f.blue = f.red = 0;
+    });
+  }
+
+  /** Đếm ngược rồi dịch mặt trận (điều kiện mất giữa chừng thì huỷ). */
+  private tickFront(dt: number) {
+    const flags = this.order.map((id) => this.room.state.flags.get(id)!);
+    const width = this.width;
+    const dir = frontShift(flags.map((f) => f.owner), this.front, width);
+    if (dir !== this.shiftDir) {
+      this.shiftDir = dir;
+      this.shiftIn = FRONT_DELAY;
+      for (const f of flags) f.opensIn = 0;
     }
+    if (!dir) return;
+    this.shiftIn -= dt;
+    if (this.shiftIn <= 0) {
+      this.front += dir;
+      this.shiftDir = 0;
+      this.applyFront();
+      return;
+    }
+    const next = flags[dir > 0 ? this.front + width : this.front - 1]!;
+    const left = Math.ceil(this.shiftIn);
+    if (next.opensIn !== left) next.opensIn = left;
+  }
+
+  /**
+   * Việc của phe trên cửa sổ mặt trận: `attack` = cờ giữa khi chưa giữ (cả hai phe cùng dồn vào đó mà giằng co), giữ rồi
+   * thì cờ còn thiếu kể từ phía nhà; `guard` = cờ giữa đang giữ; `rear` = cờ phía nhà chưa giữ (cần nó mới dịch được).
+   */
+  plan(side: Side): TeamPlan {
+    const ids = this.order.slice(this.front, this.front + this.width);
+    if (side === "red") ids.reverse();
+    if (!ids.length) return { attack: "", guard: "", rear: "" };
+    const owns = (id: string) => this.room.state.flags.get(id)?.owner === side;
+    const mid = ids[Math.floor(ids.length / 2)]!;
+    const attack = !owns(mid) ? mid : (ids.find((id) => !owns(id)) ?? ids[ids.length - 1]!);
+    return { attack, guard: owns(mid) ? mid : "", rear: !owns(ids[0]!) && ids[0] !== attack ? ids[0]! : "" };
+  }
+
+  /**
+   * Chỗ hồi sinh: quanh một cứ điểm phe mình giữ và không bị tranh, hay trước căn cứ (phía trận địa); tránh chỗ gần
+   * hay trong tầm nhìn của địch. Cứ điểm không còn chỗ an toàn thì về căn cứ.
+   */
+  private spawnPoint(side: Side, at: string): { x: number; z: number } {
+    const flag = at !== "hq" ? this.room.state.flags.get(at) : undefined;
+    if (flag && flag.owner === side && !contested(flag, side)) {
+      const pt = this.pickSpot(side, flag.x, flag.z, flag.r * 0.4, flag.r + 6, false);
+      if (pt) return pt;
+    }
+    const front = baseAhead(this.base(side), this.room.map.war?.ahead?.[side] ?? 38);
+    return this.pickSpot(side, front.x, front.z, 2, 16, true) ?? { x: front.x, z: front.z };
+  }
+
+  /** Điểm đứng được trong vành (r0, r1) quanh (cx, cz) và an toàn; `fallback`: không có thì lấy điểm đỡ lộ nhất. */
+  private pickSpot(side: Side, cx: number, cz: number, r0: number, r1: number, fallback: boolean): { x: number; z: number } | null {
+    const map = this.room.map;
+    let best: { x: number; z: number } | null = null;
+    let bestScore = -1;
     for (let tries = 0; tries < 30; tries++) {
-      const a = rand() * Math.PI * 2;
-      const r = r0 + rand() * (r1 - r0);
+      const a = Math.random() * Math.PI * 2;
+      const r = r0 + Math.random() * (r1 - r0);
       const x = cx + Math.cos(a) * r;
       const z = cz + Math.sin(a) * r;
       const h = map.world.heightAt(x, z);
       if (h < WATER_LEVEL + 0.8 || insideBox(map.index, x, h + 1, z, 0.5)) continue;
-      return { x, z };
+      const score = this.clearance(side, x, h, z);
+      if (score === Infinity) return { x, z };
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x, z };
+      }
     }
-    return { x: cx, z: cz };
+    return fallback ? best : null;
+  }
+
+  /** Infinity nếu chỗ này an toàn để hồi sinh; không thì càng lớn càng đỡ (khoảng cách tới địch gần, hay bị nhìn thấy). */
+  private clearance(side: Side, x: number, y: number, z: number): number {
+    const sight: PlayerState[] = [];
+    let near = Infinity;
+    for (const q of this.room.state.players.values()) {
+      if (!q.alive || q.team === side) continue;
+      const d = Math.hypot(q.x - x, q.z - z);
+      if (d < SPAWN_CLEAR) near = Math.min(near, d);
+      else if (d < SPAWN_SIGHT) sight.push(q);
+    }
+    if (near < SPAWN_CLEAR) return near;
+    return sight.some((q) => this.room.bots.visible([q.x, q.y + 1.5, q.z], x, y + 1.2, z)) ? SPAWN_CLEAR : Infinity;
   }
 
   /** Đội trưởng tổ của người này (cùng phe, còn sống, không phải chính mình), hay undefined. */
@@ -275,22 +396,20 @@ export class War {
     this.room.updateAliveCount();
   }
 
-  /** Chỗ hồi sinh tốt nhất cho máy: cứ điểm phe mình gần cứ điểm chưa chiếm nhất (tiền tuyến), không thì căn cứ. */
+  /** Chỗ hồi sinh cho đợt máy: cứ điểm phe mình yên ổn gần cờ đang mở cần đánh / cứu nhất, không thì căn cứ. */
   private frontSpawn(side: Side): string {
-    const s = this.room.state;
-    const owned = [...s.flags.entries()].filter(([, f]) => f.owner === side && (side === "blue" ? f.red : f.blue) === 0);
-    const targets = [...s.flags.values()].filter((f) => f.owner !== side);
-    if (!owned.length || Math.random() < 0.3) return "hq";
-    let best = "hq";
-    let bestD = Infinity;
-    for (const [id, f] of owned) {
-      const d = targets.length ? Math.min(...targets.map((t) => Math.hypot(t.x - f.x, t.z - f.z))) : Math.random() * 100;
-      if (d < bestD) {
-        bestD = d;
-        best = id;
-      }
-    }
-    return best;
+    const flags = [...this.room.state.flags.entries()];
+    const enemies = [...this.room.state.players.values()].filter((q) => q.alive && q.team !== side);
+    const owned = flags.filter(([, f]) => f.owner === side && !contested(f, side) && !enemies.some((q) => Math.hypot(q.x - f.x, q.z - f.z) < SPAWN_CLEAR + f.r));
+    if (!owned.length || Math.random() < 0.1) return "hq";
+    const open = flags.filter(([, f]) => f.open);
+    const attack = this.plan(side).attack;
+    const need = open.filter(([id, f]) => id === attack || contested(f, side));
+    const targets = need.length ? need : open;
+    const far = ([, f]: (typeof flags)[number]) => Math.min(...targets.map(([, t]) => Math.hypot(t.x - f.x, t.z - f.z)));
+    owned.sort((a, b) => far(a) - far(b));
+    // Thỉnh thoảng dùng cờ gần nhì để không dồn cả phe vào một cửa.
+    return owned[Math.random() < 0.7 ? 0 : Math.min(1, owned.length - 1)]![0];
   }
 
   /** Vai trò cho máy phe `side` sắp hồi sinh: theo hạn mức trên số đang sống (lái tăng giữ nguyên vai). */
@@ -403,6 +522,7 @@ export class War {
     if (s.phase !== "battle") return;
     // Chiếm cứ điểm.
     for (const f of s.flags.values()) {
+      if (!f.open) continue;
       let blue = 0;
       let red = 0;
       for (const p of s.players.values()) {
@@ -432,6 +552,7 @@ export class War {
         this.creditCapture(f, "red");
       }
     }
+    this.tickFront(dt);
     // Phe giữ quá 4/7 cứ điểm: cứ 3 giây đối phương mất một vé.
     this.bleed += dt;
     if (this.bleed >= BLEED_EVERY) {

@@ -18,7 +18,7 @@ namespace TenTides.Map
     /// Update kế tiếp sau MapLoaded (cỏ dựng lưới, probe…) chạy xong khi còn màn tải, rồi GC.Collect một lần — để không khung nào
     /// &gt; 50 ms sau khi màn tải tắt. Pass toàn màn hình (sương độ cao, tia nắng) chạy theo camera Game nên cũng được làm nóng.
     /// </summary>
-    public static class MapPrewarm
+    public static partial class MapPrewarm
     {
         /// <summary>Số hướng nhìn mỗi điểm (90° một hướng, FOV 90°).</summary>
         public const int Directions = 4;
@@ -98,6 +98,8 @@ namespace TenTides.Map
             GameObject board = null;
             RenderTexture rt = null;
             var owned = new List<Object>();
+            DrawStage draws = null;
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 if (map == null) yield break;
@@ -132,12 +134,14 @@ namespace TenTides.Map
                 all.AddRange(extra);
                 board = BuildGallery(camGo.transform, all, owned);
                 List<Vector3> points = SweepPoints(map);
+                draws = DrawStage.Build(camGo.transform);
                 SetupMarker.End();
                 foreach (Vector3 p in points)
                 {
                     for (int d = 0; d < Directions; d++)
                     {
                         camGo.transform.SetPositionAndRotation(p, Quaternion.Euler(4f, d * (360f / Directions), 0f));
+                        draws.Submit(cam);
                         using (RenderMarker.Auto()) cam.Render();
                         LastRenders++;
                         yield return null;
@@ -145,6 +149,8 @@ namespace TenTides.Map
                 }
 
                 if (board != null) board.SetActive(false);
+                draws.Root.SetActive(false);
+                Debug.Log($"[Prewarm] làm nóng {LastGallery + draws.Total} loại (bàn mẫu {LastGallery}, hạt {draws.Particles}, vệt {draws.Lines}, lưới ẩn {draws.Meshes}, instancing {draws.Instanced}, decal {draws.Decals}) trong {timer.ElapsedMilliseconds} ms");
                 for (int i = 0; i < SettleFrames; i++) yield return null;
                 // Gom rác một lần sau khi dựng bản đồ (vẫn còn màn tải) để lần GC đầu không rơi vào giây đầu trận.
                 using (GcMarker.Auto()) GC.Collect();
@@ -152,6 +158,7 @@ namespace TenTides.Map
             }
             finally
             {
+                if (draws != null && draws.Root != null) Kill(draws.Root);
                 if (camGo != null) Kill(camGo);
                 if (board != null) Kill(board);
                 foreach (Object o in owned) Kill(o);

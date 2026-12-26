@@ -80,9 +80,12 @@ namespace TenTides.Account.Meta
         }
 
         /// <summary>Ảnh skin (hình súng phủ màu skin). skinId rỗng là ô "Mặc định".</summary>
-        public static Image SkinImage(string skinId, params string[] classes)
+        public static Image SkinImage(string skinId, params string[] classes) => SkinImageForWeapon(skinId, null, classes);
+
+        /// <summary>Ảnh skin theo hình bóng riêng của từng khẩu súng.</summary>
+        public static Image SkinImageForWeapon(string skinId, string weaponId, params string[] classes)
         {
-            var img = new Image { image = SkinArt.Get(skinId), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            var img = new Image { image = SkinArt.Get(skinId, weaponId), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             AddClasses(img, classes);
             return img;
         }

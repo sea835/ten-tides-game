@@ -29,7 +29,7 @@ const SPEED_WINDOW = 0.1;
  * Sau một quãng nghẽn mạng các phát bắn tới dồn cục. Giới hạn tốc độ bắn tính kiểu "xô token" (GCRA): một phát được tới sớm hơn
  * nhịp tối đa chừng này giây, nhưng nợ được ghi lại nên tốc độ trung bình vẫn không vượt rpm (chỉ cho thêm ~2 phát bắn dồn cục).
  */
-export const LAG_FIRE_BURST = 0.15;
+export const LAG_FIRE_BURST = 0.25;
 /**
  * Dung sai (giây) cộng vào rtt ước lượng khi kiểm giờ bắn `t` client khai (xem `rewindTime`): giờ khai chỉ được lệch khỏi cách cũ
  * (`giờ nhận − rtt − LAG_INTERP`) tối đa `rtt + LAG_FIRE_T_TOLERANCE`. 0,2 s đủ cho phát bắn bị nghẽn chiều đi 150–250 ms

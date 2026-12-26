@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Core.Protocol;
+using TenTides.Localization;
 using TenTides.Net.Schema;
 using TenTides.UI;
 
@@ -235,10 +236,10 @@ namespace TenTides.CommsView
         {
             switch (mode)
             {
-                case "war": return "Chiến trường 50 vs 50";
-                case "squad": return "Đồng đội";
-                case "naval": return "Hải chiến";
-                default: return "Đấu đơn (Solo)";
+                case "war": return Loc.Tr("Chiến trường 50 vs 50");
+                case "squad": return Loc.Tr("Đồng đội");
+                case "naval": return Loc.Tr("Hải chiến");
+                default: return Loc.Tr("Đấu đơn (Solo)");
             }
         }
 

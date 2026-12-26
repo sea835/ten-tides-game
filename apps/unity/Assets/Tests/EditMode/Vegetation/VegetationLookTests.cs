@@ -197,6 +197,21 @@ namespace TenTides.Tests.EditMode.Vegetation
             Assert.AreEqual(10f, into[0].m23);
             Assert.AreEqual(1, MapVegetation.SelectTrees(all, Vector3.zero, Vector3.forward, 115f, float.MaxValue, into));
             Assert.AreEqual(200f, into[0].m23);
+
+            var go = new GameObject("cam");
+            try
+            {
+                var cam = go.AddComponent<Camera>();
+                cam.farClipPlane = 1000f;
+                var side = new[] { Matrix4x4.Translate(new Vector3(0, 0, 200)), Matrix4x4.Translate(new Vector3(200, 0, 0)) };
+                var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+                Assert.AreEqual(1, MapVegetation.SelectTrees(side, Vector3.zero, Vector3.forward, 115f, float.MaxValue, into, planes), "cây xa ngoài khung bị bỏ");
+                Assert.AreEqual(200f, into[0].m23);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

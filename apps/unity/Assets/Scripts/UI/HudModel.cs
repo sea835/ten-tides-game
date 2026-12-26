@@ -65,6 +65,10 @@ namespace TenTides.UI
         public float WorldX;
         public float WorldZ;
         public float Radius;
+        /// <summary>Mặt trận: cờ khoá, chưa chiếm được.</summary>
+        public bool Locked;
+        /// <summary>Cờ khoá sắp mở: số giây còn lại (0 = không).</summary>
+        public int OpensIn;
     }
 
     public struct CaptureState
