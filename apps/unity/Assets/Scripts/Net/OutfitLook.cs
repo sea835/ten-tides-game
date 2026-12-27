@@ -7,7 +7,7 @@ namespace TenTides.Net
     /// <summary>
     /// Ánh xạ (phe, trang phục đã mua) → khoá vật liệu bộ đồ &amp; tay áo góc 1, nạp từ Resources và nhớ cache.
     /// Trang phục mặc định ("woodland", rỗng, lạ) giữ nguyên bộ theo phe ("blue" / "red");
-    /// 5 bộ còn lại dùng khoá riêng nên màu đội vẫn nhận diện qua băng mũ / băng tay / trang bị SoldierGear.
+    /// 5 bộ còn lại giữ hoạ tiết nhưng độ sáng kéo về đúng phe (Xanh tối, Đỏ sáng).
     /// </summary>
     public static class OutfitLook
     {
@@ -32,6 +32,24 @@ namespace TenTides.Net
             return string.Equals(team, "red", StringComparison.Ordinal) ? "red" : "blue";
         }
 
+        // Độ sáng tuyến tính trung bình của PNG đã bake, theo thứ tự BakedOutfits (texture không đọc được lúc chạy).
+        // Đổi bảng màu rồi bake lại thì đo lại; OutfitLookTests bắt số lệch.
+        private static readonly float[] SuitLum = { 0.373f, 0.247f, 0.115f, 0.613f, 0.071f };
+        private static readonly float[] SleeveLum = { 0.402f, 0.242f, 0.130f, 0.654f, 0.076f };
+
+        /// <summary>Độ sáng đích = bộ mặc định của phe: trang phục mua giữ hoạ tiết và màu, không giữ độ sáng.</summary>
+        public const float BlueSuitLum = 0.032f, RedSuitLum = 0.313f, BlueSleeveLum = 0.037f, RedSleeveLum = 0.335f;
+
+        /// <summary>Khoá có kèm phe: "blue" / "red" (mặc định) hoặc "snow@blue" / "snow@red".</summary>
+        public static string TeamKey(string team, string outfit)
+        {
+            string key = SuitKey(team, outfit);
+            if (key == "blue" || key == "red") return key;
+            return key + (string.Equals(team, "red", StringComparison.Ordinal) ? "@red" : "@blue");
+        }
+
+        public static bool IsRedKey(string key) => key == "red" || (key != null && key.EndsWith("@red", StringComparison.Ordinal));
+
         public static Material SuitMaterial(string key)
         {
             if (string.IsNullOrEmpty(key)
@@ -41,30 +59,33 @@ namespace TenTides.Net
                 return null;
             }
 
-            if (s_suitMats.TryGetValue(key, out Material cached) && ((object)cached == null || cached != null))
-            {
-                return cached;
-            }
-
-            Material mat = Resources.Load<Material>("Soldier_Suit_" + key);
-            s_suitMats[key] = mat;
-            return mat;
+            return Load(s_suitMats, "Soldier_Suit_", key, SuitLum, BlueSuitLum, RedSuitLum);
         }
 
-        public static Material SleeveMaterial(string key)
-        {
-            if (string.IsNullOrEmpty(key))
-            {
-                return null;
-            }
+        public static Material SleeveMaterial(string key) =>
+            string.IsNullOrEmpty(key) ? null : Load(s_sleeveMats, "Soldier_Sleeve_", key, SleeveLum, BlueSleeveLum, RedSleeveLum);
 
-            if (s_sleeveMats.TryGetValue(key, out Material cached) && ((object)cached == null || cached != null))
+        // Một bản sao cho mỗi (trang phục, phe), dùng chung mọi lính (giữ SRP batching). Khoá không có "@": vật liệu gốc.
+        private static Material Load(Dictionary<string, Material> cache, string prefix, string key, float[] lum, float blue, float red)
+        {
+            if (cache.TryGetValue(key, out Material cached) && ((object)cached == null || cached != null))
             {
                 return cached;
             }
 
-            Material mat = Resources.Load<Material>("Soldier_Sleeve_" + key);
-            s_sleeveMats[key] = mat;
+            int at = key.IndexOf('@');
+            string outfit = at < 0 ? key : key.Substring(0, at);
+            Material mat = Resources.Load<Material>(prefix + outfit);
+            int i = Array.IndexOf(BakedOutfits, outfit);
+            if (mat != null && at >= 0 && i >= 0)
+            {
+                // _BaseColor là thuộc tính Color: Unity đổi sRGB → tuyến tính, nên đặt .gamma của hệ số (hệ số > 1 vẫn ăn, URP Lit không kẹp).
+                float g = Mathf.LinearToGammaSpace((IsRedKey(key) ? red : blue) / lum[i]);
+                mat = new Material(mat) { name = mat.name + key.Substring(at), hideFlags = HideFlags.DontSave };
+                mat.SetColor("_BaseColor", new Color(g, g, g, 1f));
+            }
+
+            cache[key] = mat;
             return mat;
         }
     }

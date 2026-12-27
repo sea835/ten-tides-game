@@ -318,6 +318,7 @@ namespace TenTides.Weapons
         {
             ArmPose p = spec.Pose;
             if (_class != "pistol") p = new ArmPose(p.Wrist, p.Elbow + AdsElbowR * _aim, p.Axis, p.Palm);
+            p = new ArmPose(p.Wrist, Elbow(p, _elbowR), p.Axis, p.Palm);
             Grip g = spec.Grip;
             if (_safe > 0f)
             {
@@ -343,8 +344,48 @@ namespace TenTides.Weapons
             ArmSpec spec = LeftArm(_class, _atts, _weapon);
             ArmPose p = spec.Pose;
             if (_class != "pistol") p = new ArmPose(p.Wrist, p.Elbow + AdsElbowL * _aim, p.Axis, p.Palm);
-            PlaceArm("L", new ArmSpec(p, spec.Grip));
+            Grip grip = spec.Grip;
+            if (_hold > 0f)
+            {
+                // Cầm băng / núm khoá: hoà sang thế nắm trụ đứng (tay cầm dọc).
+                ArmPose h = SpecLeftVgrip.Pose;
+                p = new ArmPose(Vector3.Lerp(p.Wrist, h.Wrist, _hold), p.Elbow, Vector3.Lerp(p.Axis, h.Axis, _hold), Vector3.Lerp(p.Palm, h.Palm, _hold));
+                LerpGrip(_holdGrip, grip, SpecLeftVgrip.Grip, _hold);
+                grip = _holdGrip;
+            }
+
+            p = new ArmPose(p.Wrist, Elbow(p, _elbowL), p.Axis, p.Palm);
+            PlaceArm("L", new ArmSpec(p, grip));
         }
+
+        /// <summary>0 = đỡ súng, 1 = bàn tay trái nắm quanh băng đạn / khoá.</summary>
+        public void SetLeftHold(float hold)
+        {
+            if (_smr == null || _class == null) return;
+            if (Mathf.Abs(hold - _hold) < 0.005f && !(hold == 0f && _hold != 0f)) return;
+            _hold = hold;
+            PlaceLeft();
+        }
+
+        /// <summary>
+        /// Hướng cẳng tay (cổ tay → khuỷu, toạ độ Unity của nhóm súng) thay cho khuỷu mặc định, trọng số 0..1. Cổ tay không đổi.
+        /// </summary>
+        public void SetElbows(Vector3 left, Vector3 right, float weight)
+        {
+            if (_smr == null || _class == null || (weight <= 0f && _elbowW <= 0f)) return;
+            _elbowL = new Vector3(-left.x, left.y, left.z); // Unity → glTF: đảo X
+            _elbowR = new Vector3(-right.x, right.y, right.z);
+            _elbowW = weight;
+            PlaceRight(RightArm(_class, _weapon));
+            PlaceLeft();
+        }
+
+        private Vector3 Elbow(ArmPose p, Vector3 dir) => Vector3.Lerp(p.Elbow, p.Wrist + dir, _elbowW);
+
+        private Vector3 _elbowL, _elbowR;
+        private float _elbowW;
+        private float _hold;
+        private readonly Grip _holdGrip = new Grip();
 
         /// <summary>Xoay và kéo đoạn bắp tay từ khuỷu về vai (toạ độ của <paramref name="viewRoot"/> đi theo camera). Gọi sau khi súng đã đặt xong.</summary>
         public void AimShoulders(Transform viewRoot)

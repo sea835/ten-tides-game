@@ -84,6 +84,9 @@ namespace TenTides.Core.Protocol
         /// <summary>Kiểm ClimbMessage (message "climb").</summary>
         public static string Validate(ClimbMessage m) => Check_ClimbMessage(m, "climb");
 
+        /// <summary>Kiểm CookMessage (message "cook").</summary>
+        public static string Validate(CookMessage m) => Check_CookMessage(m, "cook");
+
         /// <summary>Kiểm CraftMessage (message "craft").</summary>
         public static string Validate(CraftMessage m) => Check_CraftMessage(m, "craft");
 
@@ -380,6 +383,14 @@ namespace TenTides.Core.Protocol
             if (m == null) return WireUtil.Err(p, "payload missing");
             if (!(m.treeId != null)) return WireUtil.Err(p + ".treeId", "required");
             if (WireUtil.CpLength(m.treeId) > 64) return WireUtil.Err(p + ".treeId", "length must be <= 64");
+            return null;
+        }
+
+        private static string Check_CookMessage(CookMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            if (!(m.kind != null)) return WireUtil.Err(p + ".kind", "required");
+            if (System.Array.IndexOf(CookMessage.KindValues.All, m.kind) < 0) return WireUtil.Err(p + ".kind", "not one of the allowed values");
             return null;
         }
 

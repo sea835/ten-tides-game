@@ -25,6 +25,7 @@
   "Rejected": "rejected",
   "Rtt": "rtt",
   "Shot": "shot",
+  "SpawnOptions": "spawnOptions",
   "Starred": "starred",
   "StreakFx": "streakFx",
   "VehicleFx": "vehicleFx",
@@ -500,11 +501,11 @@
       "craft",
       "build",
       "hit",
+      "cook",
       "repair",
       "chop",
       "eat",
       "plant",
-      "cook",
       "fell",
       "miss",
       "poof",
@@ -1895,6 +1896,72 @@
      ]
     ],
     "s": 1
+   }
+  },
+  "spawnOptions": {
+   "class": "SpawnOptionsMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "pick",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "options",
+     "kind": "array",
+     "item": {
+      "kind": "object",
+      "csharp": "SpawnOptionsMessage.OptionsItem",
+      "fields": [
+       {
+        "name": "at",
+        "kind": "string",
+        "csharp": "string",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "why",
+        "kind": "enum",
+        "csharp": "string",
+        "values": [
+         "",
+         "owner",
+         "fire",
+         "enemy",
+         "contested",
+         "none",
+         "blocked"
+        ],
+        "valuesClass": "WhyValues",
+        "optional": false,
+        "nullable": false
+       },
+       {
+        "name": "name",
+        "kind": "string",
+        "csharp": "string",
+        "optional": true,
+        "nullable": false
+       }
+      ]
+     },
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "pick": "mẫu",
+    "options": [
+     {
+      "at": "mẫu",
+      "why": "",
+      "name": "An"
+     }
+    ]
    }
   },
   "starred": {

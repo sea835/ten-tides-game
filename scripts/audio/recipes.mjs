@@ -557,6 +557,7 @@ export const RECIPES = [
   { group: "gun_tail_forest", code: 303, count: 3, dur: 2.8, render: tail([2.5, 1300, 0.5, 4], { cut: 2600, slapKeep: 0.6 }), need: "B-AUD-3c", desc: "Đuôi trong rừng: lá nuốt cao tần, khuếch tán" },
   { group: "gun_tail_urban", code: 304, count: 3, dur: 2.4, render: tail([2.0, 1800, 0.3, 10], { slapKeep: 0.8, slapGap: 0.6 }), need: "B-AUD-3c,e", desc: "Đuôi phố: nhiều tiếng dội vách rời" },
   { group: "gun_tail_hilltop", code: 305, count: 3, dur: 1.0, render: tail([2.1, 1500, 0.35, 3], { cut: 6000, hold: 0.3, fade: 0.45 }), need: "B-AUD-3c", desc: "Đuôi đỉnh đồi: khô, tan nhanh (hold 0,3 + fade 0,45)" },
+  { group: "gun_tail_valley", code: 307, count: 1, dur: 4.2, render: tail([3.6, 1200, 0.6, 4], { slapKeep: 1, slapGap: 1.8 }), need: "W28 1E.2", desc: "Đuôi thung lũng: dài, sườn núi dội lại từng nhịp thưa" },
   { group: "gun_tail_indoor", code: 306, count: 3, dur: 0.7, render: tail([0.9, 1100, 0.1, 6], { cut: 2200, hold: 0.22, fade: 0.3, slapGap: 0.3 }), need: "B-AUD-3c,d", desc: "Đuôi trong nhà: ùng, ngắn (hold 0,22 + fade 0,3)" },
   // Đạn bay, nảy.
   { group: "bullet_whiz", code: 401, count: 6, dur: 0.4, render: whiz, need: "B-AUD-7", desc: "Đạn cận âm sượt trong 4 m" },

@@ -103,12 +103,14 @@ namespace TenTides.Map
         public static bool[] Place(Transform mapRoot, BoxPlacement[] boxes, LoadedMap loaded, IReadOnlyDictionary<string, GameObject> library = null)
         {
             var placed = new bool[boxes.Length];
+            WarRelics.Dress(mapRoot, boxes, placed, loaded); // xác M24, bàn, dấu vết chiến tranh (Điện Biên)
             if (boxes.All(b => string.IsNullOrEmpty(b.prop))) return placed;
 
             // Đặt cạnh "Boxes" (không nằm trong đó) để renderer Boxes chỉ gồm chunk hộp.
             var root = new GameObject("Props").transform;
             root.SetParent(mapRoot, false);
 
+            var crateMaterials = new Dictionary<Material, Material>();
             var prefabs = new Dictionary<string, GameObject>(StringComparer.Ordinal);
             var bounds = new Dictionary<string, (Vector3 lo, Vector3 hi)>(StringComparer.Ordinal);
 
@@ -146,6 +148,7 @@ namespace TenTides.Map
                     inst.transform.localPosition = c.Offset + Vector3.Scale(c.Scale, turn * t0);
                     inst.transform.localRotation = turn;
                     inst.transform.localScale = scale;
+                    if (b.prop.StartsWith("crate", StringComparison.Ordinal)) WarRelics.BrightenCrate(inst, crateMaterials, loaded);
                 }
 
                 loaded.SetPropGroup(i, group.gameObject);

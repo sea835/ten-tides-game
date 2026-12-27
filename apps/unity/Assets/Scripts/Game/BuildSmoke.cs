@@ -50,6 +50,10 @@ namespace TenTides.Game
         public float AbSeconds = 8f;
         /// <summary>Số xác xe cháy đặt trước camera (tải nặng giả).</summary>
         public int Stress;
+        /// <summary>Chụp màn chọn chỗ hồi sinh ("..._deploy.png") rồi mới vào trận.</summary>
+        public bool ShotDeploy;
+        /// <summary>Hàng lính hai phe trước camera -tt-view: "khoảng cách[:trang phục],..." (vd "5,60,100" hoặc "8:snow").</summary>
+        public string Soldiers = "";
         /// <summary>Quét vật liệu hồng và đếm điểm ảnh magenta của ảnh chụp.</summary>
         public bool Pink;
         /// <summary>blast | shell | bullets | walk: tự kích hiệu ứng nước ở điểm nhìn rồi chụp lúc 0,15 / 0,5 / 1,2 / 3 s.</summary>
@@ -103,7 +107,7 @@ namespace TenTides.Game
                         }
                         break;
                     case "-tt-gun": if (next != null) { o.Gun = next.ToLowerInvariant(); i++; } break;
-                    case "-tt-gunpose": if (next != null && GunPoses.Contains(next)) o.GunPose = next; if (next != null) i++; break;
+                    case "-tt-gunpose": if (next != null && GunPoses.Contains(next.Split(':')[0])) o.GunPose = next; if (next != null) i++; break;
                     case "-tt-server": if (next != null) { o.Server = next; i++; } break;
                     case "-tt-view": if (next != null) { o.View = next.ToLowerInvariant(); i++; } break;
                     case "-tt-ab":
@@ -117,6 +121,8 @@ namespace TenTides.Game
                         if (next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int st)) o.Stress = Mathf.Clamp(st, 0, 40);
                         if (next != null) i++;
                         break;
+                    case "-tt-soldiers": if (next != null) { o.Soldiers = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-shot-deploy": o.ShotDeploy = true; break;
                     case "-tt-pink": o.Pink = true; break;
                     case "-tt-waterfx": if (next != null) { o.WaterFx = next.ToLowerInvariant(); i++; } break;
                     case "-tt-hideui": o.HideUi = true; break;
@@ -153,6 +159,9 @@ namespace TenTides.Game
         private float _stepAt;
         private float _t0;
         private bool _respawned;
+        private float _deployAt;
+        private bool _deployShot;
+        private bool _killSent;
         /// <summary>Cửa sổ A/B bắt đầu muộn hơn cửa sổ vào trận 8 s để bot đã vào chỗ và hạt/decal đã ổn định.</summary>
         private const float AbStart = EntrySeconds + 8f;
 
@@ -168,6 +177,7 @@ namespace TenTides.Game
         private bool _viewDone;
         private bool _terrainLogged;
         private bool _stressDone;
+        private bool _soldiersDone;
         private bool _pinkDone;
         private bool _gunDone;
         private float _nextHideUi;
@@ -298,7 +308,24 @@ namespace TenTides.Game
 
         private void TryRespawn()
         {
-            if (_respawned || _flow == null || _flow.Screen != MatchScreen.Deploy) return;
+            if (_respawned || _flow == null) return;
+            if (_opt.ShotDeploy && !_killSent && _flow.Screen == MatchScreen.Playing && Time.realtimeSinceStartup - _t0 > 8f)
+            {
+                _killSent = true; // màn chọn chỗ chỉ hiện sau khi chết; server chỉ nhận khi BATTLE_DEV=1
+                _ = _net.Room.Send("devKill", new System.Collections.Generic.Dictionary<string, object>());
+            }
+            if (_flow.Screen != MatchScreen.Deploy) return;
+            if (_opt.ShotDeploy)
+            {
+                float now = Time.realtimeSinceStartup;
+                if (_deployAt == 0f) _deployAt = now;
+                if (!_deployShot && now - _deployAt > 3f)
+                {
+                    _deployShot = true;
+                    ScreenCapture.CaptureScreenshot(_opt.ShotPrefix + "_deploy.png");
+                }
+                if (now - _deployAt < 4f) return;
+            }
             var m = new RespawnMessage { at = "hq", role = "rifle" };
             string err = MessageValidator.Validate(m);
             if (err != null) { Fail("respawn sai: " + err); return; }
@@ -413,6 +440,11 @@ namespace TenTides.Game
                 switch (_opt.WaterFx)
                 {
                     case "blast": WaterImpact.TryBlast(p.x, p.y - 1f, p.z, WaterImpact.BlastRadius("frag")); break;
+                    case "land": // nổ trên cạn, 20 m trước camera
+                        Vector3 at = cam.transform.position + cam.transform.forward * 20f;
+                        at.y = map.Terrain.SampleHeight(at) + map.Terrain.GetPosition().y;
+                        TenTides.WreckSmoke.CombatFx.Instance.Explode(TenTides.WreckSmoke.ExplosionKind.Shell, at);
+                        break;
                     case "shell": WaterImpact.TryBlast(p.x, p.y - 1.5f, p.z, WaterImpact.BlastRadius("shell")); break;
                     case "bullets":
                         for (int i = 0; i < 9; i++)
@@ -436,6 +468,29 @@ namespace TenTides.Game
                 Vector3 p = _waterPoint + cam.transform.right * ((t - _waterStart) * 1.5f - 2f);
                 WaterEvents.Raise(new WaterHit(p.x, p.y, p.z, 0.5f, first ? 0.6f : 0.12f, first ? WaterHitKind.Body : WaterHitKind.Wake));
             }
+        }
+
+        /// <summary>Mỗi hàng 4 lính Xanh bên trái, 4 lính Đỏ bên phải, quay chéo về camera; tên khác nhau nên ra đủ biến thể.</summary>
+        private void SpawnSoldiers()
+        {
+            RemotePlayers players = FindFirstObjectByType<RemotePlayers>();
+            Terrain ground = _maps.CurrentMap.Terrain;
+            Vector3 fwd = Vector3.ProjectOnPlane(_viewLook - _viewPos, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            foreach (string row in _opt.Soldiers.Split(','))
+            {
+                string[] part = row.Split(':');
+                if (players == null || !float.TryParse(part[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float dist)) continue;
+                for (int i = 0; i < 8; i++)
+                {
+                    bool red = i >= 4;
+                    Vector3 at = _viewPos + fwd * dist + right * ((i - 3.5f) * 1.1f);
+                    at.y = ground.SampleHeight(at) + ground.GetPosition().y;
+                    players.SpawnPreview($"Smoke_{row}_{i}", at, Quaternion.LookRotation(-fwd) * Quaternion.Euler(0f, i % 2 == 0 ? 30f : -30f, 0f),
+                        red ? "red" : "blue", part.Length > 1 ? part[1] : "", i % 4 == 3 ? "m249" : "m416");
+                }
+            }
+            Log($"soldiers: {_opt.Soldiers}");
         }
 
         /// <summary>Camera cố định, xác xe cháy, ẩn UI, cửa sổ A/B và quét vật liệu hồng. Chỉ bật khi có cờ tương ứng.</summary>
@@ -479,6 +534,12 @@ namespace TenTides.Game
                 Vector3 fwd = _viewSet ? _viewLook - _viewPos : (cam != null ? cam.transform.forward : Vector3.forward);
                 SmokeStress.SpawnWrecks(_opt.Stress, center, fwd, _maps.CurrentMap.Terrain);
                 Log($"stress: {SmokeStress.Count} xác xe cháy quanh {center}");
+            }
+
+            if (!_soldiersDone && _viewSet && !string.IsNullOrEmpty(_opt.Soldiers))
+            {
+                _soldiersDone = true;
+                SpawnSoldiers();
             }
 
             if (_opt.HideUi && Time.realtimeSinceStartup >= _nextHideUi)

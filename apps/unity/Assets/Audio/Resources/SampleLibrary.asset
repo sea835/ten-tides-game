@@ -245,20 +245,28 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 522ea1fd4431c4b9fa9b197485ca2b3d, type: 3}
   - file: gun_45_740897_v1.wav
     clip: {fileID: 8300000, guid: abb170ffd83cd414dbd248063e9870c4, type: 3}
+  - file: gun_45_740897_v2.wav
+    clip: {fileID: 8300000, guid: e19396f1cf1340188b84a175aa8a5cd5, type: 3}
   - file: gun_556_427596.mp3
     clip: {fileID: 8300000, guid: 32217d5e060d145eeb06cd2582d36f36, type: 3}
+  - file: gun_556_427596_v1.wav
+    clip: {fileID: 8300000, guid: 96aba1f174db428faceffe878b2ee707, type: 3}
   - file: gun_556_427598.mp3
     clip: {fileID: 8300000, guid: 8ad8744b0309f4f6f87535f48ace6080, type: 3}
   - file: gun_556_702225.mp3
     clip: {fileID: 8300000, guid: f2f4884f4733b427ba494a43637b384f, type: 3}
   - file: gun_762_156073.mp3
     clip: {fileID: 8300000, guid: 9cd24f19202f04f16a6ba886b1bc84a6, type: 3}
+  - file: gun_762_156073_v1.wav
+    clip: {fileID: 8300000, guid: d2b0eb5e811f45f0a0ecd5b3dbcc5aff, type: 3}
   - file: gun_762_696023.mp3
     clip: {fileID: 8300000, guid: 1faefe67bc76c4488acf60f705990b5b, type: 3}
   - file: gun_762_812210.mp3
     clip: {fileID: 8300000, guid: 6f7c39a28792041b1afaff4614de73cb, type: 3}
   - file: gun_762_812211.mp3
     clip: {fileID: 8300000, guid: cf4b8fb3d0d25480da2fe98fcca53a4d, type: 3}
+  - file: gun_762_812211_v1.wav
+    clip: {fileID: 8300000, guid: 8ec99fbdff484aa781b6bd3eb164d43a, type: 3}
   - file: gun_9mm_427592.mp3
     clip: {fileID: 8300000, guid: 38b3435cee1054458a0b87b387b35eb1, type: 3}
   - file: gun_9mm_427592_v1.wav
@@ -269,12 +277,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 54fac68e988044915b63a0d0a0617f29, type: 3}
   - file: gun_9mm_828786_v1.wav
     clip: {fileID: 8300000, guid: b52b71a128cdb40f69bbdddc39263b67, type: 3}
+  - file: gun_9mm_828786_v2.wav
+    clip: {fileID: 8300000, guid: 83e469795ec1444a8f929fd243d3fb19, type: 3}
   - file: gun_bolt_431838.mp3
     clip: {fileID: 8300000, guid: ede2534ce43bf463c961d3a2d124c358, type: 3}
   - file: gun_bolt_696023.mp3
     clip: {fileID: 8300000, guid: a39240bd7da334200a91348c1db24411, type: 3}
   - file: gun_bolt_737570.mp3
     clip: {fileID: 8300000, guid: dd0b07a1fcc5940ae9e069b3c1572e31, type: 3}
+  - file: gun_bolt_737570_v1.wav
+    clip: {fileID: 8300000, guid: 03f783138a82469ca093a96d12958daa, type: 3}
   - file: gun_bolt_802675.mp3
     clip: {fileID: 8300000, guid: 9ac47d76aef234b6098403755441bde8, type: 3}
   - file: gun_cannon_161970.mp3
@@ -287,14 +299,26 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 0f2993d77caf54af7af24c88cdd4717f, type: 3}
   - file: gun_distant_201669_v1.wav
     clip: {fileID: 8300000, guid: 3ddb6a549946047d7ac02c91c597f8b7, type: 3}
+  - file: gun_distant_201669_v2.wav
+    clip: {fileID: 8300000, guid: 7abc664eaf0a4c4eb8ce1e33d695331b, type: 3}
+  - file: gun_distant_201669_v3.wav
+    clip: {fileID: 8300000, guid: 52e12082f98c496d8a10abe03e7096c2, type: 3}
   - file: gun_distant_201671.mp3
     clip: {fileID: 8300000, guid: 10b6b9baa245e4dbba4fe1208a0ade2b, type: 3}
+  - file: gun_distant_201671_v1.wav
+    clip: {fileID: 8300000, guid: 7f85d4e6d6664b70a16392ba237b319d, type: 3}
+  - file: gun_distant_201671_v2.wav
+    clip: {fileID: 8300000, guid: 563bea639c384adc869a863ac35c89b3, type: 3}
   - file: gun_distant_541164.mp3
     clip: {fileID: 8300000, guid: cf8ef27656965463386a9a5a002eac20, type: 3}
   - file: gun_distant_815476.mp3
     clip: {fileID: 8300000, guid: 876ded03679cd4432a70999fb70a6fa9, type: 3}
   - file: gun_distant_815476_v1.wav
     clip: {fileID: 8300000, guid: 11611b2f5c35d4add82fbbb3e2a9158d, type: 3}
+  - file: gun_distant_815476_v2.wav
+    clip: {fileID: 8300000, guid: 18e0ba45a5d24e779520a20f559f4c2b, type: 3}
+  - file: gun_distant_815476_v3.wav
+    clip: {fileID: 8300000, guid: 997945a71b704656a3f3110c819d72f6, type: 3}
   - file: gun_lmg_339976.mp3
     clip: {fileID: 8300000, guid: 2f06a5ca3e55a4ee095046e2db66bd9f, type: 3}
   - file: gun_lmg_520935.mp3
@@ -357,6 +381,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: bc0034002c04f4e48884a3df24581f39, type: 3}
   - file: gun_tail_urban_900000304_3.wav
     clip: {fileID: 8300000, guid: fbff867e12f7248c38827a3da03202f7, type: 3}
+  - file: gun_tail_valley_900000307_1.wav
+    clip: {fileID: 8300000, guid: 21a6222d96b64bcba01c48b1923aed4d, type: 3}
   - file: gun_thump_heavy_900000203_1.wav
     clip: {fileID: 8300000, guid: 574657f2ed0eb4706b691efd6ffffb0c, type: 3}
   - file: gun_thump_heavy_900000203_2.wav

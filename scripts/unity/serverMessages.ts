@@ -49,6 +49,7 @@ const NAMED: Record<string, string> = {
   "Messages.mortarFx": "MortarFxMessage",
   "Messages.airFx": "AirFxMessage",
   "Messages.points": "PointsMessage",
+  "Messages.spawnOptions": "SpawnOptionsMessage",
   "Messages.streakFx": "StreakFxMessage",
 };
 

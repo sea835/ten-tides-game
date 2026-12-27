@@ -33,6 +33,8 @@ namespace TenTides.VFX.Editor
         public const float BigSmokeCameraFar = 3.0f;
         public const string ViewmodelFlashTex = "Assets/Materials/Fx/Fx_MuzzleFlash.png";
         private const string FireTex = "Assets/Textures/Fx/fx_fire_flipbook.png";
+        // Ít đỏ: tint đỏ đậm đẩy hạt cuối đời thành đỏ thuần.
+        public static readonly Color FireTint = new Color(2.2f, 1.95f, 1.4f, 1f);
         private const string RingTex = "Assets/Textures/Fx/fx_shockwave_ring.png";
 
         private const string LitP = "Universal Render Pipeline/Particles/Lit";
@@ -74,7 +76,8 @@ namespace TenTides.VFX.Editor
             // Khói lit: alpha thường (không premultiply), soft particles, mờ khi sát camera, nhận nắng + bóng.
             ParticleMat("Mat_Cfx_SmokeLit", LitP, smoke, Color.white, additive: false, soft: 1.2f, camFade: new Vector2(BigSmokeCameraNear, BigSmokeCameraFar), normal: smokeN);
             ParticleMat("Mat_Cfx_SmokeNear", LitP, smoke, Color.white, additive: false, soft: 0.35f, camFade: new Vector2(0.12f, 0.45f), normal: smokeN);
-            ParticleMat("Mat_Cfx_Fire", UnlitP, fire, new Color(2.6f, 1.75f, 1.05f, 1f), additive: true, soft: 0.6f, camFade: Vector2.zero, flipbook: true);
+            // Trộn alpha, không cộng sáng: lửa cộng lên trời xanh thành hồng tím.
+            ParticleMat("Mat_Cfx_Fire", UnlitP, fire, FireTint, additive: false, soft: 0.6f, camFade: Vector2.zero, flipbook: true);
             ParticleMat("Mat_Cfx_FlashWorld", UnlitP, flash, new Color(3.2f, 2.3f, 1.4f, 1f), additive: true, soft: 0.08f, camFade: Vector2.zero);
             // Lớp viewmodel: camera overlay không có depth riêng → tắt soft particles.
             ParticleMat("Mat_Cfx_FlashView", UnlitP, flash, new Color(2.6f, 1.9f, 1.15f, 1f), additive: true, soft: 0f, camFade: Vector2.zero);

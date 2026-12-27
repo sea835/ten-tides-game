@@ -113,7 +113,7 @@ namespace TenTides.Tests.EditMode.Weapons
 
                     if (!BoundsIn(space, sightRoot, r => true, out Bounds s)) { bad.Add($"{gun}+{sight}: ống ngắm không có renderer"); continue; }
                     // Băng đạn bị loại: DP-28 có đĩa đạn đặt trên nắp thân, không phải ray.
-                    bool hasBody = BoundsIn(space, gunRoot, r => !Under(r.transform, sightRoot) && FindUpName(r.transform, "MuzzleAtt_") == null && FindUpName(r.transform, "mag") == null && r.name != "ReticleDot", out Bounds body);
+                    bool hasBody = BoundsIn(space, gunRoot, r => !Under(r.transform, sightRoot) && FindUpName(r.transform, "optic") == null && r.name != "dot" && FindUpName(r.transform, "MuzzleAtt_") == null && FindUpName(r.transform, "mag") == null && r.name != "ReticleDot", out Bounds body);
 
                     float gap = s.min.y - seat.Y;
                     if (gap > 0.01f) bad.Add($"{gun}+{sight}: lơ lửng {gap * 100f:F1} cm trên ray");
@@ -160,7 +160,7 @@ namespace TenTides.Tests.EditMode.Weapons
         [Test]
         public void ProceduralGuns_IronSightsAndRailSitOnTheReceiver()
         {
-            foreach (string gun in new[] { "kar98k", "m249", "dp28", "s686", "s1897", "rpg7", "igla", "tow" })
+            foreach (string gun in new[] { "rpg7", "igla", "tow" })
             {
                 GunSpecs.Spec spec = GunSpecs.Get(gun);
                 float recTop = spec.Muzzle.y + 0.011f;

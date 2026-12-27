@@ -477,7 +477,8 @@ namespace TenTides.Map
             int count = 0;
             Mesh tuft = VegetationMeshes.GrassTuft();
             c.Loaded.TrackAsset(tuft);
-            Material grassMat = Mat(c, "VegTallGrass", Hsl(0.21f, 0.38f, 0.48f), 0.20f, 0.35f, 1.6f);
+            Material grassMat = Mat(c, "VegTallGrass", TallGrassColour(c.Biome), 0.20f, 0.35f, 1.6f);
+            if (c.Biome == "snow") grassMat.SetFloat("_Snow", 0.85f);
             Bind(grassMat, c.Art?.tallGrassAtlas, null, null, cutoff: c.Art?.tallGrassAtlas != null ? 0.35f : 0f, translucency: 0.7f, barkMapping: false, shadowStrength: 0.32f, foliage: true, leafFlutter: 0.12f);
 
             foreach (GrassPatch p in patches)
@@ -670,6 +671,9 @@ namespace TenTides.Map
         }
 
         private static long CellKey(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+
+        /// <summary>Cỏ cao: tuyết phủ thì là cỏ khô màu rơm (giữ nguyên chỗ nấp, chỉ đổi màu).</summary>
+        public static Color TallGrassColour(string biome) => biome == "snow" ? new Color(0.68f, 0.58f, 0.42f) : Hsl(0.21f, 0.38f, 0.48f);
 
         public static Color LeafColour(string biome)
         {

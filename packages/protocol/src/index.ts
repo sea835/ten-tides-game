@@ -1038,6 +1038,7 @@ export type GadgetMessage = z.infer<typeof GadgetMessage>;
 export const PickClassMessage = z.object({ cls: z.enum(SOLDIER_CLASSES), aa: z.boolean().optional() });
 export const BattleBuyMessage = z.object({ item: z.string().max(40) });
 export const BattleThrowMessage = z.object({ kind: z.enum(["frag", "smoke", "flash"]), o: vec3, v: vec3 });
+export const CookMessage = z.object({ kind: z.enum(["frag", "smoke", "flash"]) });
 /** Đâm dao: người bị đâm (máy mình dò trước, server kiểm tra lại tầm với, hướng, tường). Không trúng ai thì để trống. */
 export const MeleeMessage = z.object({ target: z.string().max(64).optional(), yaw: z.number() });
 export const HealMessage = z.object({ kind: z.enum(["bandage", "medkit"]) });
@@ -1232,9 +1233,22 @@ export interface PointsMessage {
   amount: number;
   total: number;
 }
-/** Chiến trường: hồi sinh ở căn cứ ("hq") hay ở cứ điểm phe mình đang giữ (chữ cái), với lớp lính đã chọn. */
+/**
+ * Chiến trường: hồi sinh ở căn cứ ("hq"), cứ điểm phe mình giữ (chữ cái), cạnh tổ trưởng ("lead") hay cạnh một đồng đội
+ * cùng tổ do server chọn ("mate"), với lớp lính đã chọn. Client chỉ xin chỗ: vị trí luôn do server tính và có thể từ chối.
+ */
 export const RespawnMessage = z.object({ at: z.string().max(8), role: z.enum(["rifle", "sniper", "support", "antitank", "tanker"]) });
 export type RespawnMessage = z.infer<typeof RespawnMessage>;
+/**
+ * Lý do một chỗ hồi sinh đang đóng: chưa chiếm, đang tranh chấp, địch gần hay nhìn thấy, đồng đội đang bị bắn, không còn
+ * đồng đội, không có chỗ đứng.
+ */
+export type SpawnWhy = "owner" | "contested" | "enemy" | "fire" | "none" | "blocked";
+/** Server báo riêng người đang chờ hồi sinh: các chỗ (why rỗng là chọn được) và chỗ gần mặt trận nhất (`pick`). */
+export interface SpawnOptionsMessage {
+  pick: string;
+  options: { at: string; why: SpawnWhy | ""; name?: string }[];
+}
 /** Chiến trường (ở sảnh): chọn phe. */
 export const PickSideMessage = z.object({ side: z.enum(["blue", "red"]) });
 /** Đã gục: nhập vào một máy còn sống trong đội mình (theo id, hay theo ô 1–5 trong đội: xem `squadSlots`). */
@@ -1383,6 +1397,9 @@ export const Messages = {
   rtt: "rtt",
   radio: "radio",
   respawn: "respawn",
+  spawnOptions: "spawnOptions",
+  /** Rút chốt lựu đạn đang cầm: server cho người khác thấy động tác vung tay trước khi ném. */
+  cook: "cook",
   pickSide: "pickSide",
   /** Server báo mọi người: một phe vừa chiếm được cứ điểm. */
   flag: "flag",

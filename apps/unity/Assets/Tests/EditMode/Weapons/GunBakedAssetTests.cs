@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TenTides.Tests.EditMode.Weapons
 {
-    /// <summary>Sáu khẩu W26: có "mag"/"action", có normal + mặt nạ, dưới ngân sách tam giác và tệp, hộp bao khớp manifest.</summary>
+    /// <summary>Sáu khẩu W26 và SCAR (W28): có "mag"/"action", có normal + mặt nạ, dưới ngân sách tam giác và tệp, hộp bao khớp manifest.</summary>
     public sealed class GunBakedAssetTests
     {
         [TestCase("m416")]
@@ -17,6 +17,7 @@ namespace TenTides.Tests.EditMode.Weapons
         [TestCase("sks")]
         [TestCase("awm")]
         [TestCase("p92")]
+        [TestCase("scar")]
         public void Gun_HasParts_Maps_Budget_AndManifestBounds(string id)
         {
             string path = $"Assets/Models/Guns/gun_{id}.glb";
@@ -72,7 +73,7 @@ namespace TenTides.Tests.EditMode.Weapons
                 Assert.AreEqual(TextureImporterType.NormalMap, normal.textureType);
                 Assert.AreEqual(2048, baked.GetTexture("_BaseMap").width);
                 foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true))
-                    foreach (Material m in r.sharedMaterials) Assert.AreSame(baked, m, r.name);
+                    if (r.name != "dot") foreach (Material m in r.sharedMaterials) Assert.AreSame(baked, m, r.name);
             }
             finally { Object.DestroyImmediate(gun); }
         }

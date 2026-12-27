@@ -170,6 +170,8 @@ namespace TenTides.Tests.EditMode
 
                             float total = all.Count(x => x) / (float)all.Length, back = butt.Count(x => x) / (float)butt.Length;
                             string at_ = $"{id} aim={aim} fov={fov}";
+                            // Hàng 0 là đáy màn hình: nửa sau của mảng là nửa trên.
+                            if (aim == 1) Assert.LessOrEqual(all.Skip(W * H / 2).Count(x => x) / (W * H / 2f), 0.05f, at_ + ": súng che nửa trên khi ngắm");
                             Assert.LessOrEqual(back, aim == 1 ? 0.02f : 0.035f, at_ + ": phần báng chiếm khung");
                             if (aim == 0) Assert.LessOrEqual(total, 0.15f, at_ + ": súng + tay chiếm khung");
                         }

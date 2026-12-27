@@ -36,6 +36,7 @@ namespace TenTides.Weapons
         /// <summary>Hook đầu Update: gắn bản đồ âm, huỷ tiếng nạp khi lần nạp bị ngắt, dò người gần đang nạp.</summary>
         private void TickWeaponAudio(double nowMs)
         {
+            FollowLocalReload(nowMs);
             if (!Application.isPlaying) return;
             AudioEngine engine = AudioEngine.Instance;
             if (engine == null) return;
@@ -63,16 +64,61 @@ namespace TenTides.Weapons
             }
         }
 
-        /// <summary>Hook trong TryDoReload (thay tiếng một mẫu cũ): lên lịch cả lần nạp theo pha.</summary>
+        private readonly DualMagTurns _dualMag = new DualMagTurns();
+        private readonly GunFoleyEvent[] _reloadBuf = new GunFoleyEvent[GunSoundFoley.MaxEvents];
+        private bool _serverReloading;
+        private double _reloadStartMs;
+
+        /// <summary>Ghi lượt băng kép; server báo nạp xong sớm hơn hẳn máy đoán thì dừng hoạt ảnh theo server.</summary>
+        private void FollowLocalReload(double nowMs)
+        {
+            FireGun g = _fireState.Gun;
+            _dualMag.Sync(g);
+            bool server = netClient != null && netClient.IsConnected && netClient.TryGetMyServerPlayer(out PlayerState me) && me?.kit != null && me.kit.reloading;
+            // Nửa đầu lần nạp bỏ qua: cờ tắt của lần nạp trước còn đang trên đường về.
+            if (_serverReloading && !server && g.ReloadUntil - nowMs > 300 && nowMs - _reloadStartMs > g.ReloadDur * 400)
+            {
+                g.ReloadUntil = 0;
+                g.DualPending = "";
+                g.DualFlip = ""; // server vừa nạp nhanh: lượt kế là nạp thường
+                _dualMag.Sync(g);
+            }
+
+            _serverReloading = server;
+        }
+
+        /// <summary>Hook trong TryDoReload: chốt thời lượng thật rồi lên lịch tiếng theo cùng bảng mốc với hoạt ảnh.</summary>
         private void StartReloadAudio(WeaponDef def, AttachmentStats eff)
         {
-            if (!Application.isPlaying || def == null) return;
+            if (def == null) return;
+            FireGun g = _fireState.Gun;
+            _reloadStartMs = _rlNowMs;
+            if (eff != null) _dualMag.Begin(g, eff.Reload, _rlNowMs);
+            if (!Application.isPlaying) return;
             AudioEngine engine = AudioEngine.Instance;
             if (engine == null) return;
-            FireGun g = _fireState.Gun;
-            bool flip = eff != null && eff.DualMag && !string.IsNullOrEmpty(g.DualPending) && g.DualFlip == g.DualPending;
-            engine.ScheduleGunReload(AudioEngine.LocalFoleyOwner, def.Class, g.ReloadDur, g.Shells, flip, def.Reload, def.Shell, null);
+            bool flip = !string.IsNullOrEmpty(g.DualPending) && g.DualFlip == g.DualPending;
+            if (GunActTimeline.UsesMagazine(def.Id, def.Class, def.Shell))
+            {
+                engine.CancelGunFoley(AudioEngine.LocalFoleyOwner);
+                ScheduleMagReload(engine, AudioEngine.LocalFoleyOwner, def, g.ReloadDur, g.Mag <= 0, flip, null);
+            }
+            else
+            {
+                engine.ScheduleGunReload(AudioEngine.LocalFoleyOwner, def.Class, g.ReloadDur, g.Shells, flip, def.Reload, def.Shell, null);
+            }
+
             _reloadAudioUntil = g.ReloadUntil;
+        }
+
+        private void ScheduleMagReload(AudioEngine engine, int owner, WeaponDef def, double seconds, bool empty, bool flip, Vector3? pos)
+        {
+            ReloadMarks marks = GunActTimeline.Reload(def.Class, empty, flip);
+            int n = GunActTimeline.Sounds(in marks, seconds, _reloadBuf);
+            for (int i = 0; i < n; i++)
+            {
+                engine.ScheduleGunFoley(owner, (float)_reloadBuf[i].T, _reloadBuf[i].Kind, (float)_reloadBuf[i].Gain, pos);
+            }
         }
 
         /// <summary>Hook thay PlayGunshot của mình: tiếng nổ nhiều lớp không trễ, rồi bolt / bơm sau phát.</summary>
@@ -163,7 +209,15 @@ namespace TenTides.Weapons
                 if (string.IsNullOrEmpty(wId) || !_tables.Catalog.Weapons.TryGetValue(wId, out WeaponDef def)) continue;
                 int shells = def.Shell > 0 ? Mathf.Max(1, def.Mag - GetSlotMag(k, slot)) : 0;
                 double seconds = def.Shell > 0 ? def.Reload + shells * def.Shell : def.Reload;
-                engine.ScheduleGunReload(owner, def.Class, seconds, shells, false, def.Reload, def.Shell, pos);
+                if (GunActTimeline.UsesMagazine(def.Id, def.Class, def.Shell))
+                {
+                    engine.CancelGunFoley(owner);
+                    ScheduleMagReload(engine, owner, def, seconds, GetSlotMag(k, slot) <= 0, false, pos);
+                }
+                else
+                {
+                    engine.ScheduleGunReload(owner, def.Class, seconds, shells, false, def.Reload, def.Shell, pos);
+                }
             }
 
             // Người rời phòng: bỏ trạng thái.

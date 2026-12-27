@@ -3313,10 +3313,11 @@ MonoBehaviour:
     en: "Wait {0}s\u2026"
     source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
   - key: match.deploy.hint
-    vi: "Kh\xF4ng ch\u1ECDn th\xEC t\u1EF1 h\u1ED3i sinh \u1EDF c\u0103n c\u1EE9
-      sau \xEDt gi\xE2y."
-    en: If you do not choose, you respawn at the base in a few seconds.
-    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:514
+    vi: "Chu\u1ED9t ho\u1EB7c \u2190 \u2192 \u0111\u1EC3 \u0111\u1ED5i ch\u1ED7.
+      Kh\xF4ng ch\u1ECDn th\xEC ra ch\u1ED7 g\u1EA7n m\u1EB7t tr\u1EADn nh\u1EA5t."
+    en: "Click or use \u2190 \u2192 to switch. With no choice you spawn nearest the
+      front."
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:657
   - key: match.deploy.base
     vi: "C\u0103n c\u1EE9"
     en: Base
@@ -4921,3 +4922,35 @@ MonoBehaviour:
     vi: "C\u1EE9 \u0111i\u1EC3m {0} s\u1EAFp m\u1EDF"
     en: Outpost {0} opening soon
     source: apps/unity/Assets/Scripts/Game/HudBinder.cs:181
+  - key: match.spawn.notOwned
+    vi: "Ch\u01B0a chi\u1EBFm"
+    en: Not captured
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:105
+  - key: match.spawn.contested
+    vi: "\u0110ang tranh ch\u1EA5p"
+    en: Contested
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:106
+  - key: match.spawn.enemyNear
+    vi: "\u0110\u1ECBch \u1EDF g\u1EA7n"
+    en: Enemies nearby
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:107
+  - key: match.spawn.underFire
+    vi: "\u0110\u1ED3ng \u0111\u1ED9i \u0111ang b\u1ECB b\u1EAFn"
+    en: Squadmate under fire
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:108
+  - key: match.spawn.noMate
+    vi: "Kh\xF4ng c\xF2n \u0111\u1ED3ng \u0111\u1ED9i"
+    en: No squadmate alive
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:109
+  - key: match.spawn.blocked
+    vi: "Kh\xF4ng c\xF3 ch\u1ED7 \u0111\u1EE9ng"
+    en: No room to stand
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:110
+  - key: match.spawn.mate
+    vi: "C\u1EA1nh \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Beside squadmate
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:690
+  - key: match.spawn.beside
+    vi: "C\u1EA1nh {0}"
+    en: Beside {0}
+    source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:690

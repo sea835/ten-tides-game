@@ -15,6 +15,10 @@ namespace TenTides.Character
     {
         public const float THROW_SECONDS = 0.7f;
         private const float BLADE = 0.55f, BLADE_AIM = 0.8f, BLADE_RUN = 0.45f, HEAD_ROLL = 0.3f;
+        // Rút chốt: giơ lựu đạn ra sau vai chờ ném; quá lâu (mất tin huỷ) thì hạ xuống.
+        private const float COOK_IN = 0.25f, COOK_MAX = 8f;
+        private static readonly Vector3 CookHand = new Vector3(-0.12f, 0.14f, -0.28f);
+        private float _cookT;
         private const float HIT_TWIST = 7f, HIT_TWIST_GAIN = 0.6f;
         private const float RELOAD_FALLBACK = 2f, RELOAD_BLEND_OUT = 0.12f, ACTION_PULL = 0.06f;
 
@@ -68,6 +72,7 @@ namespace TenTides.Character
         /// <summary>Mức tay đang theo hoạt ảnh nạp (mờ dần về 0 khi bị huỷ).</summary>
         public float ReloadWeight => _reloadW;
         public float ThrowWeight => _throwW;
+        private bool Cooking => _act == "cook" && _cookT < COOK_MAX;
         public float BoltReach => _boltPose.Reach;
         public double HitTwistX => _hitY.X;
 
@@ -87,7 +92,7 @@ namespace TenTides.Character
             RestoreGunParts();
             _reloading = false;
             _reloadW = _reloadP = _reloadT = 0f;
-            _throwW = _throwYaw = _throwPitch = 0f;
+            _throwW = _throwYaw = _throwPitch = _cookT = 0f;
             _boltT = 99f;
             _boltFire = -1;
             _boltPose = default;
@@ -131,7 +136,16 @@ namespace TenTides.Character
 
             // Ném.
             _throwW = _throwYaw = _throwPitch = 0f;
-            if (_act == "throw" && _actT < THROW_SECONDS)
+            _cookT = _act == "cook" ? _cookT + dt : 0f;
+            if (Cooking)
+            {
+                _actT = 0f; // bàn tay giữ dáng nắm (Fingers đọc _actT)
+                _throwW = Mathf.SmoothStep(0f, 1f, _cookT / COOK_IN);
+                _throwHand = CookHand;
+                _throwYaw = -0.45f * _throwW;
+                _throwPitch = -0.12f * _throwW;
+            }
+            else if (_act == "throw" && _actT < THROW_SECONDS)
             {
                 // Lựu đạn đã bay khi tin tới: vào gần như ngay, ra êm.
                 _throwW = Mathf.Clamp01(0.7f + _actT / 0.05f) * Mathf.Clamp01((THROW_SECONDS - _actT) / 0.15f);
@@ -320,7 +334,8 @@ namespace TenTides.Character
         /// <summary>Gọi sau khi tay đã đặt xong: tay phải vung ném (cả khi không cầm súng).</summary>
         private void ApplyHandActions(bool acting)
         {
-            if (_throwW <= 0f || !acting) return;
+            // "cook" không có thời lượng trong ActDuration nên `acting` là false.
+            if (_throwW <= 0f || !(acting || Cooking)) return;
             Quaternion upper = _rig.UpperR.localRotation, fore = _rig.ForeR.localRotation;
             Vector3 shoulder = ShoulderWeb(_rig.UpperR);
             SolveArm(_rig.UpperR, _rig.ForeR, shoulder, shoulder + _throwHand, new Vector3(-0.9f, -0.4f, -0.3f));

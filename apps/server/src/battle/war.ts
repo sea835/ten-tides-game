@@ -1,5 +1,5 @@
 import { CLASSES, MAX_HP, ROLES, WATER_LEVEL, baseAhead, WEAPON, classOfRole, floorBelow, launcherExtras, insideBox, isSoldierClass, warSquadLeader, type SquadRole } from "@tentides/content";
-import { FlagState, Messages, WAR_TICKETS_DEFAULT, type CorrectMessage, type PlayerState } from "@tentides/protocol";
+import { FlagState, Messages, WAR_TICKETS_DEFAULT, type CorrectMessage, type PlayerState, type SpawnOptionsMessage, type SpawnWhy } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, receive, resetKit, weaponIn } from "./kit.ts";
 import { awardXp } from "./xp.ts";
@@ -39,6 +39,17 @@ export const FRONT_DELAY = 8;
 /** Không hồi sinh cách địch dưới chừng này mét, hay trong tầm nhìn thẳng của địch gần hơn SPAWN_SIGHT. */
 export const SPAWN_CLEAR = 40;
 const SPAWN_SIGHT = 100;
+/** Cạnh đồng đội: không có địch trong chừng này mét (gần mặt trận hơn cờ nên nới hơn SPAWN_CLEAR, vẫn đòi khuất mắt địch). */
+export const MATE_CLEAR = 30;
+/**
+ * Máy (và chỗ mặc định của người chơi) chỉ tự ra cạnh đồng đội khi quanh đó không có địch trong chừng này mét: đo bằng
+ * `pace`, ở 30 m thì ~40% lượt ra cạnh đồng đội thấy địch ngay trong 2,2 s. Người chơi vẫn tự chọn được từ MATE_CLEAR.
+ */
+export const MATE_CALM = 90;
+/** Đồng đội vừa trúng đạn địch trong chừng này giây thì coi là đang bị bắn. */
+export const UNDER_FIRE = 5;
+
+type Spot = { x: number; y: number; z: number };
 
 /** Số cờ mở cùng lúc. */
 export const frontWidth = (n: number) => Math.min(3, n);
@@ -97,6 +108,10 @@ export class War {
   private front = 0;
   private shiftDir = 0;
   private shiftIn = 0;
+  /** Lần trúng đạn địch gần nhất của mỗi người (giây theo đồng hồ trận). */
+  private hurtAt = new Map<string, number>();
+  /** Đếm ngược tới lần gửi danh sách chỗ hồi sinh kế tiếp. */
+  private optionsIn = 0;
 
   constructor(private readonly room: BattleRoom) {}
 
@@ -169,6 +184,7 @@ export class War {
     s.ticketsRed = s.settings.warTickets || WAR_TICKETS;
     this.bleed = 0;
     this.clock = 0;
+    this.hurtAt.clear();
     this.supplyAt.clear();
     this.left.clear();
     this.wave = { blue: 0, red: 0 };
@@ -280,17 +296,17 @@ export class War {
   }
 
   /** Infinity nếu chỗ này an toàn để hồi sinh; không thì càng lớn càng đỡ (khoảng cách tới địch gần, hay bị nhìn thấy). */
-  private clearance(side: Side, x: number, y: number, z: number): number {
+  private clearance(side: Side, x: number, y: number, z: number, clear = SPAWN_CLEAR): number {
     const sight: PlayerState[] = [];
     let near = Infinity;
     for (const q of this.room.state.players.values()) {
       if (!q.alive || q.team === side) continue;
       const d = Math.hypot(q.x - x, q.z - z);
-      if (d < SPAWN_CLEAR) near = Math.min(near, d);
+      if (d < clear) near = Math.min(near, d);
       else if (d < SPAWN_SIGHT) sight.push(q);
     }
-    if (near < SPAWN_CLEAR) return near;
-    return sight.some((q) => this.room.bots.visible([q.x, q.y + 1.5, q.z], x, y + 1.2, z)) ? SPAWN_CLEAR : Infinity;
+    if (near < clear) return near;
+    return sight.some((q) => this.room.bots.visible([q.x, q.y + 1.5, q.z], x, y + 1.2, z)) ? clear : Infinity;
   }
 
   /** Đội trưởng tổ của người này (cùng phe, còn sống, không phải chính mình), hay undefined. */
@@ -302,30 +318,113 @@ export class War {
     return p && leader && leader.alive && leader.team === p.team ? leader : undefined;
   }
 
-  /** Chỗ hồi sinh cạnh đội trưởng: cùng tầng với đội trưởng (trên sàn nhà, mặt cầu…), không kẹt tường, không dưới nước. */
-  private besideLeader(id: string): { x: number; y: number; z: number } | null {
-    const leader = this.leaderOf(id);
-    if (!leader) return null;
-    const map = this.room.map;
-    for (let tries = 0; tries < 24; tries++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = (leader.vehicle ? 4.5 : 1.8) + Math.random() * 3;
-      const x = leader.x + Math.cos(a) * r;
-      const z = leader.z + Math.sin(a) * r;
-      const y = floorBelow(map, x, leader.y + 1.2, z);
-      if (Math.abs(y - leader.y) > 1.5 || y < WATER_LEVEL + 0.3 || insideBox(map.index, x, y + 1, z, 0.4)) continue;
-      return { x, y, z };
-    }
-    return null;
+  /** Người này vừa trúng đạn địch (BattleRoom.damage gọi). */
+  noteHurt(id: string) {
+    this.hurtAt.set(id, this.clock);
   }
 
-  private place(id: string, p: PlayerState, at: string) {
+  /** Đồng đội cùng tổ còn sống. Người chơi: tổ như HUD (`warSquadLeader`); máy: tổ của botTeam. */
+  private squadMates(id: string): [string, PlayerState][] {
+    const s = this.room.state;
+    const p = s.players.get(id);
+    if (!p) return [];
+    let ids: readonly string[];
+    if (p.bot) ids = this.room.bots.team.kin(id);
+    else {
+      const lead = warSquadLeader(s.players.entries(), id);
+      ids = [...s.players.keys()].filter((m) => m !== id && warSquadLeader(s.players.entries(), m) === lead);
+    }
+    const out: [string, PlayerState][] = [];
+    for (const m of ids) {
+      const q = s.players.get(m);
+      if (m !== id && q && q.alive && q.team === p.team) out.push([m, q]);
+    }
+    return out;
+  }
+
+  /**
+   * Chỗ hồi sinh cạnh một đồng đội: cùng tầng (trên sàn nhà, mặt cầu…), không kẹt tường, không dưới nước, không có địch
+   * trong MATE_CLEAR m hay nhìn thấy, và người đó không đang bị bắn. Không được thì trả lý do.
+   */
+  private beside(side: Side, mateId: string, mate: PlayerState, clear = MATE_CLEAR): Spot | SpawnWhy {
+    if (this.clock - (this.hurtAt.get(mateId) ?? -Infinity) < UNDER_FIRE) return "fire";
+    const map = this.room.map;
+    let why: SpawnWhy = "blocked";
+    for (let tries = 0; tries < 24; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = (mate.vehicle ? 4.5 : 1.8) + Math.random() * 3;
+      const x = mate.x + Math.cos(a) * r;
+      const z = mate.z + Math.sin(a) * r;
+      const y = floorBelow(map, x, mate.y + 1.2, z);
+      if (Math.abs(y - mate.y) > 1.5 || y < WATER_LEVEL + 0.3 || insideBox(map.index, x, y + 1, z, 0.4)) continue;
+      if (this.clearance(side, x, y, z, clear) === Infinity) return { x, y, z };
+      why = "enemy";
+    }
+    return why;
+  }
+
+  /** Mặt trận của phe: cờ đang cần đánh, không có thì căn cứ địch. */
+  private goal(side: Side): { x: number; z: number } {
+    return this.room.state.flags.get(this.plan(side).attack) ?? this.base(side === "blue" ? "red" : "blue");
+  }
+
+  /** Đồng đội an toàn gần mặt trận nhất; không ai được thì `why` của người gần mặt trận nhất. */
+  private bestMate(id: string, side: Side, clear = MATE_CLEAR): { spot: Spot | null; name: string; why: SpawnWhy | "" } {
+    const goal = this.goal(side);
+    const far = (q: PlayerState) => Math.hypot(q.x - goal.x, q.z - goal.z);
+    let why: SpawnWhy | "" = "";
+    for (const [mid, q] of this.squadMates(id).sort((a, b) => far(a[1]) - far(b[1]))) {
+      const spot = this.beside(side, mid, q, clear);
+      if (typeof spot !== "string") return { spot, name: q.name, why: "" };
+      why ||= spot;
+    }
+    return { spot: null, name: "", why: why || "none" };
+  }
+
+  /** Đứng ở cứ điểm `f`: chỗ cụ thể, hay lý do đang đóng. */
+  private atFlag(side: Side, f: FlagState): Spot | SpawnWhy {
+    if (contested(f, side)) return "contested";
+    if (f.owner !== side) return "owner";
+    const pt = this.pickSpot(side, f.x, f.z, f.r * 0.4, f.r + 6, false);
+    return pt ? { x: pt.x, y: this.room.map.world.heightAt(pt.x, pt.z), z: pt.z } : "enemy";
+  }
+
+  /** Danh sách chỗ hồi sinh của người này và chỗ chọn được gần mặt trận nhất. */
+  spawnOptions(id: string): SpawnOptionsMessage {
+    const side = this.room.state.players.get(id)!.team as Side;
+    const goal = this.goal(side);
+    const hq = baseAhead(this.base(side), this.room.map.war?.ahead?.[side] ?? 38);
+    const options: SpawnOptionsMessage["options"] = [];
+    let pick = "hq";
+    let best = Math.hypot(hq.x - goal.x, hq.z - goal.z);
+    const consider = (at: string, pt: { x: number; z: number }) => {
+      const d = Math.hypot(pt.x - goal.x, pt.z - goal.z);
+      if (d < best) [pick, best] = [at, d];
+    };
+    options.push({ at: "hq", why: "" });
+    const mate = this.bestMate(id, side);
+    options.push({ at: "mate", why: mate.why, ...(mate.name ? { name: mate.name } : {}) });
+    const calm = mate.spot && this.bestMate(id, side, MATE_CALM).spot;
+    if (calm) consider("mate", calm);
+    for (const [fid, f] of this.room.state.flags) {
+      if (f.owner !== side && !f.open) continue;
+      const spot = this.atFlag(side, f);
+      options.push({ at: fid, why: typeof spot === "string" ? spot : "" });
+      if (typeof spot !== "string") consider(fid, f);
+    }
+    return { pick, options };
+  }
+
+  private sendOptions(id: string) {
+    this.room.clientOf(id)?.send(Messages.spawnOptions, this.spawnOptions(id) satisfies SpawnOptionsMessage);
+  }
+
+  private place(id: string, p: PlayerState, at: string, spot?: Spot | null) {
     const side = p.team as Side;
-    const lead = at === "lead" ? this.besideLeader(id) : null;
-    const pt = lead ?? this.spawnPoint(side, at === "lead" ? "hq" : at);
+    const pt = spot ?? this.spawnPoint(side, at);
     p.x = pt.x;
     p.z = pt.z;
-    p.y = lead ? lead.y + 0.05 : this.room.map.world.heightAt(pt.x, pt.z) + 0.05;
+    p.y = (spot ? spot.y : this.room.map.world.heightAt(pt.x, pt.z)) + 0.05;
     p.rotY = this.base(side).face;
     this.room.clientOf(id)?.send(Messages.correct, { x: p.x, y: p.y, z: p.z } satisfies CorrectMessage);
   }
@@ -380,20 +479,42 @@ export class War {
     this.room.bots.forget(id);
   }
 
-  /** Người chơi chọn chỗ và lớp lính để hồi sinh (khi đã hết giờ chờ). */
+  /** Người chơi xin chỗ và lớp lính để hồi sinh (khi đã hết giờ chờ); chỗ không an toàn thì từ chối, vẫn chờ. */
   respawn(id: string, at: string, role: SquadRole) {
     const s = this.room.state;
     const p = s.players.get(id);
     if (!p || p.alive || p.respawn > 0 || s.phase !== "battle" && s.phase !== "prep") return;
+    if (p.team !== "blue" && p.team !== "red") return;
     this.lastRole.set(id, role);
+    let spot: Spot | SpawnWhy | null = null;
+    if (at === "mate") {
+      const m = this.bestMate(id, p.team);
+      spot = m.spot ?? (m.why || "none");
+    } else if (at === "lead") {
+      const lid = warSquadLeader(s.players.entries(), id);
+      const leader = this.leaderOf(id);
+      spot = leader ? this.beside(p.team, lid, leader) : "none";
+    } else {
+      const flag = s.flags.get(at);
+      if (flag) spot = this.atFlag(p.team, flag);
+    }
+    // Từ chối: báo lại ngay lý do để màn hồi sinh làm mờ chỗ đó.
+    if (typeof spot === "string") return this.sendOptions(id);
     p.respawn = 0;
-    const flag = at !== "hq" ? s.flags.get(at) : undefined;
     this.equip(p, role);
-    // Cạnh đội trưởng (đội trưởng gục rồi thì về căn cứ), cứ điểm phe mình đang giữ, hay căn cứ.
-    this.place(id, p, at === "lead" ? "lead" : flag && flag.owner === p.team ? at : "hq");
+    this.place(id, p, "hq", spot);
     // Lớp lái tăng: có xe trống ở căn cứ thì ngồi luôn.
     if (role === "tanker") this.seatIn(id, p);
     this.room.updateAliveCount();
+  }
+
+  /** Máy dùng cùng luật: đồng đội cùng tổ an toàn mà gần mặt trận hơn chỗ của đợt (`at`) thì ra cạnh đồng đội. */
+  private botMate(id: string, side: Side, at: string): Spot | null {
+    const { spot } = this.bestMate(id, side, MATE_CALM);
+    if (!spot) return null;
+    const goal = this.goal(side);
+    const wave = this.room.state.flags.get(at) ?? baseAhead(this.base(side), this.room.map.war?.ahead?.[side] ?? 38);
+    return Math.hypot(spot.x - goal.x, spot.z - goal.z) < Math.hypot(wave.x - goal.x, wave.z - goal.z) ? spot : null;
   }
 
   /** Chỗ hồi sinh cho đợt máy: cứ điểm phe mình yên ổn gần cờ đang mở cần đánh / cứu nhất, không thì căn cứ. */
@@ -492,9 +613,13 @@ export class War {
       this.wave[side] += WAVE_EVERY;
       waveAt[side] = this.frontSpawn(side);
     }
+    this.optionsIn -= dt;
+    const tellOptions = this.optionsIn <= 0;
+    if (tellOptions) this.optionsIn = 1;
     for (const [id, p] of s.players) {
       if (p.alive) continue;
       if (p.team !== "blue" && p.team !== "red") continue;
+      if (tellOptions && !p.bot) this.sendOptions(id);
       // Ai khác ghi `p.respawn` (thử nghiệm, đổi chế độ) thì lấy theo giá trị đó.
       let left = this.left.get(id);
       if (left === undefined || Math.ceil(left) !== p.respawn) left = p.respawn;
@@ -507,8 +632,9 @@ export class War {
         const at = waveAt[p.team];
         if (at === undefined) continue;
         const role = this.botRole(p.team, p.role);
+        const mate = role === "tanker" ? null : this.botMate(id, p.team, at);
         this.equip(p, role);
-        this.place(id, p, role === "tanker" ? "hq" : at);
+        this.place(id, p, role === "tanker" ? "hq" : at, mate);
         if (role === "tanker") this.seatIn(id, p);
         p.respawn = 0;
         this.left.delete(id);
@@ -516,7 +642,10 @@ export class War {
       } else if (left < -AUTO_RESPAWN) {
         p.respawn = 0;
         this.left.delete(id);
-        this.respawn(id, "hq", this.lastRole.get(id) ?? "rifle");
+        const role = this.lastRole.get(id) ?? "rifle";
+        this.respawn(id, this.spawnOptions(id).pick, role);
+        // Chỗ vừa chọn đóng ngay lúc đó: về căn cứ.
+        if (!p.alive) this.respawn(id, "hq", role);
       }
     }
     if (s.phase !== "battle") return;

@@ -1,7 +1,7 @@
 # Thêm chi tiết + bộ phận tách rời cho GLB súng, mở UV và nướng ảnh màu / normal / mặt nạ (R kim loại, G AO, A độ bóng, kiểu URP Lit).
 # Gọi qua guns.sh: blender -b ... -P guns_bake.py -- <id> <nguồn.glb> <Assets>
 # Toạ độ Blender: nòng -Y, lên +Z, bên phải súng -X (mét).
-import bpy, bmesh, sys, math, time, zlib, struct
+import bpy, bmesh, sys, math, time, zlib, struct, json, os
 import numpy as np
 from mathutils import Vector
 
@@ -9,7 +9,8 @@ GID, SRC, ASSETS = sys.argv[sys.argv.index("--") + 1:]
 SIZE = 2048
 T0 = time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=SRC)
+if SRC != "-":  # "-": súng dựng từ đầu (guns_new.py)
+    bpy.ops.import_scene.gltf(filepath=SRC)
 scene = bpy.context.scene
 for o in list(scene.objects):
     if o.type != "MESH":
@@ -274,12 +275,69 @@ def build_p92():
     join("mag", [part])
 
 
+# Điểm neo (y, z) Unity của khẩu dựng từ đầu / đổi đường ngắm; ghi vào manifest.json.
+ANCHORS = {
+    "m249": {"muzzle": (0.09, 0.66), "sight": (0.155, 0.52), "rail": (0.128, 0.075)},
+    "dp28": {"muzzle": (0.09, 0.85), "sight": (0.168, 0.755), "rail": (0.128, 0.25)},
+    "kar98k": {"muzzle": (0.09, 0.70), "sight": (0.142, 0.665), "rail": (0.108, 0.06)},
+    "s686": {"muzzle": (0.092, 0.73), "sight": (0.127, 0.718), "rail": (0.113, 0.09)},
+    "s1897": {"muzzle": (0.10, 0.60), "sight": (0.132, 0.592), "rail": (0.115, 0.04)},
+    "m416": {"sight": (0.188, 0.12)},
+    "ump45": {"sight": (0.195, 0.10)},
+    "sks": {"sight": (0.146, 0.536)},
+    "scar": {"muzzle": (0.10, 0.51), "sight": (0.208, 0.04), "rail": (0.166, 0.165)},
+}
+
+
+def write_manifest():
+    path = f"{ASSETS}/Models/Guns/manifest.json"
+    with open(path) as f:
+        data = json.load(f)
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ v.co for o in objs.values() for v in o.data.vertices]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    name = "gun_" + GID
+    m = data["models"].setdefault(name, {"file": f"models/{name}.glb", "anchors": {}})
+    m["bytes"] = os.path.getsize(f"{ASSETS}/Models/Guns/{name}.glb")
+    m["triangles"] = sum(len(p.vertices) - 2 for o in objs.values() for p in o.data.polygons)
+    # Manifest ở toạ độ glTF: (x_blender, z_blender, -y_blender).
+    m["bounds"] = [[round(lo[0], 3), round(lo[2], 3), round(-hi[1], 3)], [round(hi[0], 3), round(hi[2], 3), round(-lo[1], 3)]]
+    for key, (y, z) in ANCHORS.get(GID, {}).items():
+        m["anchors"][key] = [0, y, z]
+    with open(path, "w", newline="\n") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+
+def add_dot():
+    """Chấm đỏ của kính mặc định: quad riêng, không nướng; game gán vật liệu chấm đỏ theo tên node "dot"."""
+    y, z = ANCHORS[GID]["sight"]
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, -(z - 0.002), y + dy)) for x, dy in ((0.0024, -0.0024), (-0.0024, -0.0024), (-0.0024, 0.0024), (0.0024, 0.0024))]
+    f = bm.faces.new(vs)
+    bm.normal_update()
+    if f.normal.y < 0:  # mặt phải quay về mắt (+Y Blender)
+        f.normal_flip()
+    uv = bm.loops.layers.uv.new("UVMap")
+    for l, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        l[uv].uv = c
+    mat = bpy.data.materials.new("reflex_dot")
+    mat.use_nodes = True
+    b = mat.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (1, 0.05, 0.03, 1)
+    b.inputs["Emission Color"].default_value = (1, 0.05, 0.03, 1)
+    b.inputs["Emission Strength"].default_value = 1.0
+    objs["dot"] = new_object("dot", bm, mat)
+
+
 def export():
     bpy.ops.export_scene.gltf(filepath=f"{ASSETS}/Models/Guns/gun_{GID}.glb", export_format="GLB", export_yup=True,
                               export_tangents=True, export_normals=True, export_texcoords=True, export_animations=False,
                               export_cameras=False, export_lights=False, export_vertex_color="NONE")
     tris = sum(len(p.vertices) - 2 for o in objs.values() for p in o.data.polygons)
     print("OUT", GID, "tris", tris, "nodes", sorted(objs))
+    write_manifest()
 
 
 if GID == "p92":
@@ -298,7 +356,14 @@ for o in objs.values():
     bm.free()
     while o.data.color_attributes:
         o.data.color_attributes.remove(o.data.color_attributes[0])
-{"m416": build_m416, "ump45": build_ump45, "sks": build_sks, "awm": build_awm}[GID]()
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guns_new.py")).read(), "guns_new.py", "exec"), globals())
+BUILD = {"m416": build_m416, "ump45": build_ump45, "sks": build_sks, "awm": build_awm, "scar": build_scar,
+         "m249": build_m249, "dp28": build_dp28, "kar98k": build_kar98k, "s686": build_s686, "s1897": build_s1897}
+BUILD[GID]()
+if "optic_" + GID in globals():
+    globals()["optic_" + GID]()
+for node, parts in PARTS.items():
+    join(node, parts)
 bpy.ops.object.select_all(action="DESELECT")
 for o in objs.values():
     o.select_set(True)
@@ -335,6 +400,8 @@ KINDS = {
     "poly": dict(base=(43, 44, 46), var=(33, 34, 37), m=0.0, s=0.30, wear=(86, 86, 86), wm=0.0, ws=0.46, w=0.6, grain=(1100, 0.00011), scratch=0.18),
     "olive": dict(base=(92, 98, 66), var=(72, 80, 54), m=0.0, s=0.30, wear=(34, 36, 34), wm=0.0, ws=0.40, w=0.85, grain=(1000, 0.00010), scratch=0.22),
     "rubber": dict(base=(27, 27, 28), var=(20, 20, 21), m=0.0, s=0.14, wear=(52, 50, 48), wm=0.0, ws=0.24, w=0.5, grain=(700, 0.0002), scratch=0.1),
+    "tan": dict(base=(150, 128, 92), var=(128, 108, 78), m=0.15, s=0.34, wear=(70, 66, 60), wm=0.8, ws=0.5, w=0.75, grain=(1200, 0.00006), scratch=0.25),
+    "brass": dict(base=(186, 146, 70), var=(150, 112, 50), m=1.0, s=0.62, wear=(226, 196, 120), wm=1.0, ws=0.75, w=0.8, grain=(900, 0.00002), scratch=0.4),
     "wood": dict(base=(124, 68, 31), var=(84, 40, 18), m=0.0, s=0.55, wear=(180, 128, 78), wm=0.0, ws=0.30, w=0.75, grain=(2200, 0.00002), scratch=0.25),
 }
 DUST = (112, 96, 74)
@@ -510,6 +577,11 @@ def bake_material(kind):
     return m, dict(nt=nt, col=col, mask=pack.outputs[0], em=em, bsdf=bsdf, out=out, tex=tex)
 
 
+if os.environ.get("GUNS_DRY"):  # xem thử hình: xuất GLB vào GUNS_DRY, không nướng, không đụng manifest
+    bpy.ops.export_scene.gltf(filepath=f"{os.environ['GUNS_DRY']}/gun_{GID}.glb", export_format="GLB", export_yup=True)
+    print("DRY", GID, sum(len(p.vertices) - 2 for o in objs.values() for p in o.data.polygons), sorted(objs))
+    sys.exit(0)
+
 baked, original = {}, {}
 for o in objs.values():
     original[o.name] = [s.material for s in o.material_slots]
@@ -584,4 +656,6 @@ for o in objs.values():
     while len(o.data.materials) > 1:
         o.data.materials.pop()
     o.material_slots[0].material = original[o.name][0]
+if GID in ("m416", "ump45", "scar"):
+    add_dot()
 export()

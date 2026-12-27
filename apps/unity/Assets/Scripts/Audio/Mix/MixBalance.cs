@@ -64,11 +64,11 @@ namespace TenTides.Audio.Mix
         /// <summary>Bảng (thứ tự: to → nhỏ trong mỗi nhóm).</summary>
         public static readonly MixBalanceRow[] Rows =
         {
-            R("self_gun_m416", "gun_556", "gun_556_427596", -13.2f, Bus.Weapons, VoicePriority.Self, 0, 0, Flat, VoiceCategory.SelfBody, -16f, -8f, "to nhất bảng"),
-            R("self_gun_akm", "gun_762", "gun_762_156073", -17.7f, Bus.Weapons, VoicePriority.Self, 0, 0, Flat, VoiceCategory.SelfBody, -16f, -8f, "chuẩn về −10 dB RMS đầu như mọi khẩu"),
-            R("enemy_gun_30m", "gun_762", "gun_762_156073", -17.7f, Bus.Weapons, VoicePriority.Combat, 30, 380, Gun, VoiceCategory.RemoteBody, -30f, -17f, ""),
-            R("enemy_gun_150m", "gun_distant", "gun_distant_201669", -19.6f, Bus.Weapons, VoicePriority.Combat, 150, 380, Gun, VoiceCategory.RemoteFar, -46f, -26f, "crossfade gần/xa 100–220 m"),
-            R("enemy_gun_300m", "gun_distant", "gun_distant_201669", -19.6f, Bus.Weapons, VoicePriority.Distant, 300, 380, Gun, VoiceCategory.RemoteFar, -60f, -30f, "chỉ bản xa, lọc thấp; đuôi vang to dần theo khoảng cách như web"),
+            R("self_gun_m416", "gun_556", "gun_556_427596_v1", -16.4f, Bus.Weapons, VoicePriority.Self, 0, 0, Flat, VoiceCategory.SelfBody, -16f, -8f, "to nhất bảng"),
+            R("self_gun_akm", "gun_762", "gun_762_156073_v1", -17.2f, Bus.Weapons, VoicePriority.Self, 0, 0, Flat, VoiceCategory.SelfBody, -16f, -8f, "chuẩn về −10 dB RMS đầu như mọi khẩu"),
+            R("enemy_gun_30m", "gun_762", "gun_762_156073_v1", -17.2f, Bus.Weapons, VoicePriority.Combat, 30, 380, Gun, VoiceCategory.RemoteBody, -30f, -17f, ""),
+            R("enemy_gun_150m", "gun_distant", "gun_distant_201669_v3", -21.3f, Bus.Weapons, VoicePriority.Combat, 150, 380, Gun, VoiceCategory.RemoteFar, -46f, -26f, "crossfade gần/xa 100–220 m"),
+            R("enemy_gun_300m", "gun_distant", "gun_distant_201669_v3", -21.3f, Bus.Weapons, VoicePriority.Distant, 300, 380, Gun, VoiceCategory.RemoteFar, -60f, -30f, "chỉ bản xa, lọc thấp; đuôi vang to dần theo khoảng cách như web"),
             R("explosion_15m", "explosion_frag", "explosion_frag_530163", -16.2f, Bus.Sfx, VoicePriority.Vital, 15, 480, Gun, VoiceCategory.Explosion, -20f, -12f, "to nhưng ≤ súng mình (×0,8)"),
             R("explosion_60m", "explosion_frag", "explosion_frag_530163", -16.2f, Bus.Sfx, VoicePriority.Combat, 60, 480, Gun, VoiceCategory.Explosion, -30f, -14f, "+ vọng explosion_far_475780"),
             R("explosion_250m", "explosion_far", "explosion_far_251401", -20.9f, Bus.Sfx, VoicePriority.Combat, 250, 480, Gun, VoiceCategory.Explosion, -46f, -24f, "một voice, không vọng"),

@@ -103,6 +103,7 @@ namespace TenTides.Tests.EditMode
             Assert.AreEqual(SoldierRole.Assault, g.Role);
             var items = new HashSet<string>(g.Items);
             foreach (string s in SoldierGearLayout.CommonItems) Assert.IsTrue(items.Contains(s), s);
+            foreach (string s in SoldierGearLayout.BlueItems) Assert.IsTrue(items.Contains(s), s);
             Assert.IsTrue(items.Contains("rifle_mags_3"), "Đột kích có 3 túi băng đạn");
         }
 
@@ -113,7 +114,11 @@ namespace TenTides.Tests.EditMode
             SoldierAnimator b = Spawn("red", "m249");
             Assert.AreEqual(SoldierRole.Support, Gear(a).Role);
             CollectionAssert.Contains(new List<string>(Gear(a).Items), "ammo_box_pouches");
-            Assert.AreSame(Gear(a).Renderer.sharedMesh, Gear(b).Renderer.sharedMesh, "lưới dùng chung giữa các lính cùng vai trò");
+            // W28: lưới theo (vai trò, phe, biến thể); cùng khoá thì cùng một lưới, khác phe thì khác dáng.
+            SoldierAnimator c = Spawn("blue", "m249");
+            Assert.AreEqual(Gear(a).Variant, Gear(c).Variant);
+            Assert.AreSame(Gear(a).Renderer.sharedMesh, Gear(c).Renderer.sharedMesh, "lưới dùng chung giữa các lính cùng vai trò, phe, biến thể");
+            Assert.AreNotSame(Gear(a).Renderer.sharedMesh, Gear(b).Renderer.sharedMesh, "hai phe khác dáng");
             a.ApplyMotion(new RemoteSoldierMotion { Hp = 100f, Weapon = "kar98k", Team = "blue", Reload = -1f });
             Step(a, 1);
             Assert.AreEqual(SoldierRole.Recon, Gear(a).Role);
@@ -181,6 +186,92 @@ namespace TenTides.Tests.EditMode
             // Áo trên prefab và áo Xanh/Đỏ của RemotePlayers là cùng asset với thư viện.
             Assert.AreSame(lib.SuitFor(false), AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Soldier/Soldier_Suit_Blue.mat"));
             Assert.AreSame(lib.SuitFor(true), AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Soldier/Soldier_Suit_Red.mat"));
+        }
+
+        // ------------------------------------------------------------------ W28: quân phục theo phe, biến thể
+
+        [Test]
+        public void EveryVariant_HasTeamShape_Bones_Budget()
+        {
+            SoldierAnimator a = Spawn();
+            foreach (SoldierRole role in System.Enum.GetValues(typeof(SoldierRole)))
+                foreach (bool red in new[] { false, true })
+                    for (int v = 0; v < SoldierGearLayout.Variants; v++)
+                    {
+                        string id = $"{role} red={red} v={v}";
+                        Mesh m = SoldierGear.MeshFor(role, a.Rig, red, v);
+                        Assert.AreEqual(1, m.subMeshCount, id);
+                        Assert.AreEqual(SoldierRig.BoneCount, m.bindposes.Length, id);
+                        Assert.That((int)m.GetIndexCount(0) / 3, Is.InRange(1500, 6000), id);
+                        var bones = new HashSet<int>();
+                        foreach (BoneWeight w in m.boneWeights) bones.Add(w.boneIndex0);
+                        Assert.IsTrue(bones.Contains(SoldierGearLayout.Head) && bones.Contains(SoldierGearLayout.Torso), id);
+                        Assert.AreEqual(v == 0, bones.Contains(SoldierGearLayout.ForeL) && bones.Contains(SoldierGearLayout.ForeR), id);
+                        var items = new List<string>();
+                        SoldierGearLayout.Build(new GearMeshBuilder(), role, items, red, v);
+                        CollectionAssert.IsSubsetOf(red ? SoldierGearLayout.RedItems : SoldierGearLayout.BlueItems, items, id);
+                        CollectionAssert.Contains(items, SoldierGearLayout.VariantItems[v], id);
+                    }
+        }
+
+        [Test]
+        public void Variant_FollowsSoldierName_AllThreeUsed()
+        {
+            var seen = new HashSet<int>();
+            for (int i = 0; i < 30; i++) seen.Add(SoldierGear.VariantFor($"Bot_{i}_x"));
+            Assert.AreEqual(SoldierGearLayout.Variants, seen.Count);
+
+            SoldierAnimator a = Spawn("blue");
+            a.name = "Player_abc_x";
+            a.ApplyMotion(new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Team = "red", Reload = -1f });
+            Step(a, 1);
+            SoldierGear g = Gear(a);
+            Assert.AreEqual(SoldierGear.VariantFor("Player_abc_x"), g.Variant);
+            Assert.AreSame(SoldierGear.MeshFor(g.Role, a.Rig, true, g.Variant), g.Renderer.sharedMesh);
+        }
+
+        /// <summary>
+        /// Độ sáng tuyến tính trung bình theo diện tích (bộ đồ + trang bị) của hai phe. "Ướt" là xấp xỉ: tối 32 % rồi cộng
+        /// 0,02 phản chiếu trời (nâng phe tối lên, bất lợi cho tương phản).
+        /// </summary>
+        [Test]
+        public void Uniforms_TeamsDifferInBrightness_DryAndWet()
+        {
+            SoldierAnimator a = Spawn();
+            float Luminance(bool red, int variant)
+            {
+                string team = red ? "red" : "blue";
+                Texture2D suit = LoadPng(TexDir + "suit_" + team + "_albedo.png"), gear = LoadPng(TexDir + "gear_" + team + "_albedo.png");
+                float sum = 0f, area = 0f;
+                void Add(Mesh mesh, int sub, Texture2D t)
+                {
+                    Vector3[] p = mesh.vertices;
+                    Vector2[] uv = mesh.uv;
+                    int[] tris = mesh.GetTriangles(sub);
+                    for (int i = 0; i < tris.Length; i += 3)
+                    {
+                        int i0 = tris[i], i1 = tris[i + 1], i2 = tris[i + 2];
+                        float s = Vector3.Cross(p[i1] - p[i0], p[i2] - p[i0]).magnitude;
+                        Vector2 c = (uv[i0] + uv[i1] + uv[i2]) / 3f;
+                        Color l = t.GetPixelBilinear(c.x, c.y).linear;
+                        sum += s * (0.2126f * l.r + 0.7152f * l.g + 0.0722f * l.b);
+                        area += s;
+                    }
+                }
+                Add(a.Rig.BodyRenderer.sharedMesh, 4, suit);
+                Add(SoldierGear.MeshFor(SoldierRole.Assault, a.Rig, red, variant), 0, gear);
+                Object.DestroyImmediate(suit);
+                Object.DestroyImmediate(gear);
+                return sum / area;
+            }
+
+            for (int v = 0; v < SoldierGearLayout.Variants; v++)
+            {
+                float dark = Luminance(false, v), light = Luminance(true, v);
+                Assert.GreaterOrEqual((light - dark) / light, 0.25f, $"khô v={v}: {dark} vs {light}");
+                float wd = dark * 0.68f + 0.02f, wl = light * 0.68f + 0.02f;
+                Assert.GreaterOrEqual((wl - wd) / wl, 0.20f, $"ướt v={v}: {wd} vs {wl}");
+            }
         }
 
         // ------------------------------------------------------------------ ngân sách, không LOD

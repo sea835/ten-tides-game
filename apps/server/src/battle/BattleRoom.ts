@@ -91,6 +91,7 @@ import {
   PossessMessage,
   PickSideMessage,
   RespawnMessage,
+  CookMessage,
   SquadOrderMessage,
   WarCommandMessage,
   TankFireMessage,
@@ -387,6 +388,12 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if ((slot === "gadget1" || slot === "gadget2") && !this.gadgets.canHold(p, slot)) return;
       kit.active = slot;
       this.cancelTimer(id);
+      this.uncook(p);
+    });
+
+    this.onMessage(Messages.cook, CookMessage, (client, { kind }) => {
+      const id = this.playerOf(client);
+      if (id) this.cook(id, kind);
     });
 
     this.onMessage(Messages.battleBuy, BattleBuyMessage, (client, { item }) => {
@@ -456,7 +463,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
     this.onMessage(Messages.vehicleEnter, (client) => {
       const id = this.playerOf(client);
-      if (id) this.vehicles.enter(id);
+      if (!id) return;
+      this.vehicles.enter(id);
+      const p = this.state.players.get(id);
+      if (p?.vehicle) this.uncook(p);
     });
 
     this.onMessage(Messages.vehicleExit, (client) => {
@@ -1562,6 +1572,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.clientOf(id)?.send(Messages.hurt, hurt);
     this.cancelHeal(id);
     this.stats.onDamage(id, attacker);
+    // Chiến trường: người đang bị địch bắn thì không cho đồng đội hồi sinh cạnh.
+    if (attacker && attacker !== id && !this.friend(attacker, id)) this.war?.noteHurt(id);
     const killed = p.hp <= 0;
     if (killed) this.kill(id, attacker, weapon, headKill);
     return { amount, armor, killed };
@@ -1589,6 +1601,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     p.prone = p.crouching = false;
     p.gait = 0;
     p.lean = 0;
+    this.uncook(p);
     this.timers.delete(id);
     // Đồ rơi quanh chỗ gục.
     // Chiến trường: hàng trăm lần gục mỗi trận, không rải đồ (chỉ chút đạn), hồi sinh lại có đồ mới. Hải chiến: không rải.
@@ -1794,6 +1807,21 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const result = this.damage(targetId, MELEE.damage * (back ? MELEE.backstab : 1), "body", id, "knife", [p.x, p.z]);
     if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : "body", armor: result.armor, amount: Math.round(result.amount), melee: 1 as const, ...(this.friend(id, targetId) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     this.bots.onHurt(targetId, id);
+  }
+
+  /** Rút chốt: chỉ khi đang cầm đúng loại đó và còn quả. Chỉ đổi dáng cho người khác thấy, ngòi vẫn tính từ lúc ném. */
+  cook(id: string, kind: "frag" | "smoke" | "flash") {
+    const p = this.state.players.get(id);
+    if (!p || !p.alive || p.vehicle || p.kit.active !== kind || p.kit[kind] <= 0 || !this.fighting() || p.act === "cook") return;
+    p.act = "cook";
+    p.actN = (p.actN + 1) % 65536;
+  }
+
+  /** Bỏ dáng rút chốt (đổi đồ, lên xe, gục). */
+  private uncook(p: PlayerState) {
+    if (p.act !== "cook") return;
+    p.act = "";
+    p.actN = (p.actN + 1) % 65536;
   }
 
   throwGrenade(id: string, kind: "frag" | "smoke" | "flash", o: [number, number, number], v: [number, number, number]) {

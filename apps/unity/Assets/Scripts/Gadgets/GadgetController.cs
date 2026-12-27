@@ -549,6 +549,10 @@ namespace TenTides.GadgetsView
             {
                 _cookingSlot = slot;
                 DetailSfxHooks.PinPull(); // âm thanh: rút chốt (B-AUD-8)
+                // Báo server để người khác thấy tay vung lựu đạn ra sau (W28).
+                var cook = new CookMessage { kind = slot };
+                if (netClient != null && netClient.Room != null && MessageValidator.Validate(cook) == null)
+                    _ = netClient.Room.Send(MessageNames.Cook, cook.ToWire());
             }
         }
 

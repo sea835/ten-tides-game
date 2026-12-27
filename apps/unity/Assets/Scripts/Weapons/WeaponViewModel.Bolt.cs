@@ -16,6 +16,8 @@ namespace TenTides.Weapons
         private Quaternion _actionBaseRot = Quaternion.identity;
         private float _boreY;
         private Vector3 _boltKnob;
+        private Vector3 _boltWrist;
+        private float _boltReach;
 
         /// <summary>Tư thế chu trình khoá nòng của khung này (cho test, ảnh chụp).</summary>
         public BoltPose BoltNow => _bolt;
@@ -25,6 +27,7 @@ namespace TenTides.Weapons
         {
             _bolt = default;
             _boltArmPosed = false;
+            _boltReach = 0f;
             _boreY = spec.Muzzle.y;
             _boltKnob = GunSpecs.BoltKnob(weaponId);
             _actionBaseRot = _actionTransform != null ? _actionTransform.localRotation : Quaternion.identity;
@@ -39,7 +42,7 @@ namespace TenTides.Weapons
         }
 
         /// <summary>Mỗi khung: tính tư thế, đặt tay phải và khoá nòng. Không phải súng lên đạn tay thì để nguyên (trả false).</summary>
-        private bool UpdateBoltCycle(double nowMs, WeaponDef def, FireState fs, bool reloading)
+        private bool UpdateBoltCycle(double nowMs, float dt, WeaponDef def, FireState fs, bool reloading)
         {
             bool applies = BoltCycle.Applies(def);
             if (applies && !reloading)
@@ -51,13 +54,18 @@ namespace TenTides.Weapons
                 _bolt = default;
             }
 
+            // Chu trình bị cắt (nạp đạn): tay phải về tay cầm trong 0,12 s thay vì nhảy.
+            float reach = _bolt.Reach;
+            if (reach <= 0f) reach = Mathf.MoveTowards(_boltReach, 0f, dt / 0.12f);
+            _boltReach = reach;
+
             if (_armsRig != null)
             {
-                if (_bolt.Reach > 0f)
+                if (reach > 0f)
                 {
                     // Cổ tay đặt sau núm một đoạn (bàn tay ôm núm, ngón hướng về phía trước).
-                    Vector3 knob = BoltKnobAt(_bolt.Lift, _bolt.Pull);
-                    _armsRig.PoseRightBolt(_weaponClass, knob + new Vector3(0.02f, -0.012f, -0.05f), _bolt.Reach);
+                    if (_bolt.Reach > 0f) _boltWrist = BoltKnobAt(_bolt.Lift, _bolt.Pull) + new Vector3(0.02f, -0.012f, -0.05f);
+                    _armsRig.PoseRightBolt(_weaponClass, _boltWrist, reach);
                     _boltArmPosed = true;
                 }
                 else if (_boltArmPosed)

@@ -218,7 +218,8 @@ namespace TenTides.Tests.EditMode.Audio
                 for (int i = 0; i < 28; i++)
                 {
                     Vector3 pos = new Vector3(10f + i * 0.5f, 0f, 15f);
-                    Assert.IsTrue(engine.PlaySample("gun_762", pos, 0.8f, Bus.Weapons, hearing: 120f));
+                    // Không dùng gun_*: nhóm đó có trần 4 voice nên không bao giờ đủ 28 nguồn thật sự đang phát.
+                    Assert.IsTrue(engine.PlaySample("wrench", pos, 0.8f, Bus.Weapons, hearing: 120f));
                 }
 
                 for (int i = 0; i < 12; i++)

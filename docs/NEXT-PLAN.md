@@ -301,6 +301,29 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0005. Đợt W28 (27–28/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+**Đã làm** (theo `docs/A-GAME-PLAN.md`)
+- **Quân phục hai phe (1A.6):** Xanh ô liu sẫm, Đỏ cát sáng có mũ trùm, băng tay và găng theo phe. Trang phục mua vẫn giữ tông phe (`OutfitLook.TeamKey`). Phân biệt được ở 30 và 60 m khi nắng, mưa, đêm; ở 100 m khi nắng.
+- **Súng:** M249 (dây đạn, hộp đạn), DP28, Kar98k, hai shotgun và SCAR có mô hình riêng (`scripts/assets/guns_new.py`). M416, UMP45, SCAR có kính chấm đỏ có khung; chấm tròn tính theo góc nhìn (`Materials/Fx/Reticle.shader`).
+- **Nạp đạn góc nhìn thứ nhất (1B.4):** súng nghiêng vào giữa, thấy băng đạn và tay trái; kéo khoá khi hết đạn; bị ngắt thì về tư thế không giật (tối đa 3 cm mỗi khung). `WeaponViewModel.Reload.cs`, `Core/Combat/GunActTimeline.cs`.
+- **Ba địa danh Điện Biên (1C.4):** hầm chỉ huy, sân bay Mường Thanh, đồi A1 (`Map/LandmarkDress.cs`, `scripts/blender/landmarks.py`).
+- **Di vật và lửa (1C.5):** xác M24, đạn pháo, dù, cục đất văng; lửa nổ đi vàng, cam, khói đen, không ngả hồng trên trời xanh.
+- **Hồi sinh (1D.3):** server liệt kê chỗ ra và lý do chỗ bị khoá (`spawnOptions`), thêm "cạnh đồng đội"; không chọn thì ra chỗ gần mặt trận nhất.
+- **Âm thanh súng (1E.2):** thêm mẫu gần, xa và đuôi vang thung lũng; cân lại độ to.
+- Mặt cắt gần của camera trận 0,3 → 0,05 m: trước đó đứng trong hầm thấp ngước lên là nhìn xuyên trần.
+
+**Kết quả kiểm (28/12):** EditMode 2211/2211, Core 711, pnpm 873 đạt / 1 bỏ qua, chuỗi 1174 khoá, 280 tệp âm thanh khớp bản dựng lại, build Mac không lỗi shader hay ngoại lệ. Ảnh duyệt từ bản build.
+**Nhịp trận Điện Biên** (40 trận, 99 bot, seed 700 và 900, nửa số trận đổi chỗ): từ lúc ra tới lúc gặp địch trung vị 10,2–10,9 giây (mục tiêu dưới 25); thấy địch trong 2,2 giây đầu 5,6% (mục tiêu dưới 8%); thắng Xanh 22, Đỏ 18.
+**fps** (99 bot, mưa, 1080p, 3 cặp xen kẽ W27/W28, trung vị): góc 18: 87,4 → 90,5 fps; góc 118: 89,1 → 88,0 fps, GPU 10,4 ms cả hai. Ngang nhau. Góc 18 dao động mạnh giữa các lượt (83–106) nên đừng coi là nhanh hơn. Chưa đạt 120 fps (W29).
+**Test sửa:** hai test âm thanh trước đây xanh nhờ may (nhóm `gun_*` chỉ cho 4 tiếng cùng lúc nên pool không bao giờ đầy), nay kiểm đúng clip, vị trí và pool đầy.
+
+**Chưa kiểm:** bản Windows; nghe thử tiếng súng mới bằng tai nghe; đuôi vang thung lũng trong trận thật; bộ nhớ GPU của vân súng 2K; người thật chơi với chỗ hồi sinh mới.
+
+**Phát hiện để làm tiếp**
+- RPG-7, TOW, Igla còn mượn hình; ống ngắm AWM là khối hộp; xác xe tăng trên đồi A1 vẫn là ba khối hộp trong `packages/content` (W29).
+- Shader đất A1 không nhận đèn phụ (chớp nổ ban đêm). Cỏ mọc xuyên tấm lát sân bay.
+- Công cụ chụp mới: `-tt-soldiers`, `-tt-gunpose reload:<mốc>[e]`, `-tt-shot-deploy` (server cần `BATTLE_DEV=1`), `-tt-waterfx land`.
+
 ### E-0004. Đợt W27 (26–27/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 **Đã làm** (theo `docs/A-GAME-PLAN.md`)
 - **Nước thật** (chủ dự án yêu cầu 26/12): mặt nước có sóng, độ sâu, gợn quanh người và thuyền (`Scripts/Water/`, `Shaders/Water/`). Dưới nước có khối nước màu ô liu, tầm nhìn giảm dần, tia nắng, vân nắng trên đáy, phù sa lơ lửng, cửa sổ sáng khi nhìn lên; ngoi lên thì nước chảy trên ống kính. Bom nổ dưới nước dựng cột nước, sương, bọt loang và sóng tròn; đạn bắn xuống nước toé tia, dưới nước để lại vệt bọt (`WeaponFxPool.Water.cs`, `Core/Combat/WaterImpactAtlas.cs`). Thuyền ngồi đúng mớn nước.

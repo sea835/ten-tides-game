@@ -220,7 +220,7 @@ namespace TenTides.EditorTools.Shots
         /// <summary>Thêm vết sờn ở mép ô và các đốm trầy thưa lên màu gốc của ô trang bị (ô băng phe và kính giữ nguyên).</summary>
         private static Color Worn(Color c, int tile, float lu, float lv, int x, int y)
         {
-            if (tile == GearTile.Lens || tile == GearTile.Team) return c;
+            if (tile == GearTile.Lens || tile == GearTile.Team || tile == GearTile.Skin) return c;
             float edge = 1f - Mathf.Min(Mathf.Min(lu, 1f - lu), Mathf.Min(lv, 1f - lv)) * 2f;
             float speck = Mathf.Clamp01((Fbm(x / (float)Size, y / (float)Size, 64, 7100 + tile) - 0.62f) * 6f);
             float rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((edge - 0.86f) / 0.14f));

@@ -758,10 +758,22 @@ namespace TenTides.Net
             };
         }
 
+        /// <summary>Lính đứng yên để chụp kiểm bản build (-tt-soldiers); cùng prefab, bộ đồ và hoạt ảnh như lính trong trận.</summary>
+        public GameObject SpawnPreview(string soldierName, Vector3 pos, Quaternion rot, string team, string outfit, string weapon)
+        {
+            if (soldierPrefab == null) return null;
+            GameObject go = Instantiate(soldierPrefab, pos, rot, transform);
+            go.name = soldierName;
+            ApplySuit(go, team, outfit);
+            go.SetActive(true);
+            go.GetComponent<IRemoteSoldierAnimator>()?.ApplyMotion(new RemoteSoldierMotion { Hp = 100f, Team = team, Weapon = weapon, Reload = -1f });
+            return go;
+        }
+
         private void ApplySuit(GameObject go, string team, string outfit)
         {
             Material teamMat = team == "red" ? redSuitMaterial : team == "blue" ? blueSuitMaterial : null;
-            Material mat = OutfitLook.SuitMaterial(OutfitLook.SuitKey(team, outfit)) ?? teamMat;
+            Material mat = OutfitLook.SuitMaterial(OutfitLook.TeamKey(team, outfit)) ?? teamMat;
             if (mat == null)
             {
                 return;

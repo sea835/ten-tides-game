@@ -7,6 +7,7 @@
         "TenTides.Player",
         "TenTides.Input",
         "TenTides.Map",
+        "TenTides.WreckSmoke",
         "TenTides.Settings",
         "TenTides.Audio",
         "TenTides.AccountView",

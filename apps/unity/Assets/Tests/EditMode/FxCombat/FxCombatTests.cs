@@ -169,6 +169,41 @@ namespace TenTides.Tests.EditMode.FxCombat
             Assert.AreEqual(1f, brass.GetFloat("_Metallic"), 1e-4f, "đồng thau PBR");
         }
 
+        [Test]
+        public void ExplosionFire_BlendsOverSky_AndClodsAreLumpy()
+        {
+            // Cộng sáng lên trời xanh ra hồng tím; lửa phải che nền.
+            Material fire = CombatFxAssets.Mat(CombatFxAssets.Fire);
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.SrcAlpha, fire.GetFloat("_SrcBlend"));
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha, fire.GetFloat("_DstBlend"));
+            Color tint = fire.GetColor("_BaseColor"), want = TenTides.VFX.Editor.CombatFxGenerator.FireTint;
+            Assert.AreEqual(want.r, tint.r, 1e-4f, "vật liệu lệch generator");
+            Assert.AreEqual(want.g, tint.g, 1e-4f);
+            Assert.AreEqual(want.b, tint.b, 1e-4f);
+            // Đọc thẳng PNG (không qua importer): rìa từng ô và vùng đỏ sẫm phải trong suốt.
+            var tex = new Texture2D(2, 2);
+            Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes("Assets/Textures/Fx/fx_fire_flipbook.png")));
+            Color32[] px = tex.GetPixels32();
+            int cell = tex.width / 4, rim = 0, dark = 0;
+            for (int y = 0; y < tex.height; y++)
+                for (int x = 0; x < tex.width; x++)
+                {
+                    Color32 c = px[y * tex.width + x];
+                    int u = x % cell, v = y % cell;
+                    if (u == 0 || v == 0 || u == cell - 1 || v == cell - 1) rim = Mathf.Max(rim, c.a);
+                    if (c.g <= 38) dark = Mathf.Max(dark, c.a);
+                }
+            Assert.LessOrEqual(rim, 3, "rìa ô flipbook");
+            Assert.LessOrEqual(dark, 3, "đỏ sẫm còn đục");
+            UnityEngine.Object.DestroyImmediate(tex);
+            Mesh clod = CombatFx.ClodMesh();
+            Assert.AreEqual(96, clod.triangles.Length);
+            var shades = new HashSet<float>();
+            foreach (Color c in clod.colors) shades.Add(c.r);
+            Assert.Greater(shades.Count, 8);
+            UnityEngine.Object.DestroyImmediate(clod);
+        }
+
         // ------------------------------------------------------------------ vỏ đạn
 
         [Test]

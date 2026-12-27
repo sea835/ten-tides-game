@@ -294,11 +294,13 @@ namespace TenTides.Map
                 loaded.BoxesRoot = boxesRoot;
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
                 bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
+                var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
+                // Địa danh nhận khối trước để tường thùng dầu / mái tôn không bị xếp bao cát.
+                LandmarkDress.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded, woodMats.Get("metal", null), terrain);
                 // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
                 loaded.SandbagBoxCount = SandbagDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     GetSharedBoxMaterial("sandbag", options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded));
                 // Vách hào gỗ xếp thành ván ngang và cọc đứng thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).
-                var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
                 loaded.PlankBoxCount = PlankDress.Place(root.transform, placements.boxes, propPlaced, loaded,
                     woodMats.Get("wood", null), tint => woodMats.Get("wood", tint));
                 // Xác máy bay thay khối trơn (chỉ phần vẽ).

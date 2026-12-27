@@ -109,10 +109,12 @@ describe("chiến trường 50 vs 50", () => {
     expect(me.alive).toBe(true);
     expect(Math.hypot(me.x - lead.x, me.z - lead.z)).toBeLessThan(8);
     expect(Math.abs(me.y - lead.y)).toBeLessThan(1.6);
-    // Đội trưởng gục: về căn cứ.
+    // Đội trưởng gục: bị từ chối, phải chọn chỗ khác.
     lead.alive = false;
     me.alive = false;
     room.war.respawn("human0", "lead", "rifle");
+    expect(me.alive).toBe(false);
+    room.war.respawn("human0", "hq", "rifle");
     expect(Math.hypot(me.x - lead.x, me.z - lead.z)).toBeGreaterThan(100);
   });
 

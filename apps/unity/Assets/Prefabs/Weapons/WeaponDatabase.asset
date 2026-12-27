@@ -39,6 +39,16 @@ MonoBehaviour:
     prefab: {fileID: 8771091787928289351, guid: 6391214cbcc61463dabbca47d53f9f60, type: 3}
   - id: p92
     prefab: {fileID: 8771091787928289351, guid: e163135ad66b44ff4a9bebf6548d2375, type: 3}
+  - id: m249
+    prefab: {fileID: 8771091787928289351, guid: fe13d9147c513fa58bca26fdb41f8a3d, type: 3}
+  - id: dp28
+    prefab: {fileID: 8771091787928289351, guid: af3f5a7383438f1d8e128d60942d210e, type: 3}
+  - id: kar98k
+    prefab: {fileID: 8771091787928289351, guid: 3e9dab47df2d1542e6367bf71409e618, type: 3}
+  - id: s686
+    prefab: {fileID: 8771091787928289351, guid: 18c879cd735709138502a0d981cc1314, type: 3}
+  - id: s1897
+    prefab: {fileID: 8771091787928289351, guid: 659f9b4448f1f01416b690626d1fb9c9, type: 3}
   sightPrefabs:
   - id: reddot
     prefab: {fileID: 8771091787928289351, guid: e69743c2c0d1b4e20bed0cd7d9809dfa, type: 3}

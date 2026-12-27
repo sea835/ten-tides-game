@@ -351,8 +351,8 @@ def normal_map(height, mpp_u, mpp_v):
 
 DUST = np.array((0.30, 0.22, 0.14))
 GLOVE_COLORS = {  # vải mu, da lòng, đệm cứng, chỉ
-    "blue": ((0.205, 0.235, 0.195), (0.115, 0.118, 0.105), (0.085, 0.088, 0.088), (0.36, 0.38, 0.30)),
-    "red": ((0.56, 0.44, 0.29), (0.34, 0.245, 0.155), (0.27, 0.215, 0.15), (0.72, 0.62, 0.45)),
+    "blue": ((0.17, 0.20, 0.12), (0.10, 0.11, 0.08), (0.07, 0.085, 0.06), (0.30, 0.33, 0.22)),
+    "red": ((0.70, 0.57, 0.39), (0.45, 0.34, 0.22), (0.36, 0.29, 0.20), (0.82, 0.72, 0.54)),
 }
 
 
@@ -444,8 +444,8 @@ def rgb(h):
 
 # Cùng bảng màu với SoldierLookBake (quân phục lính nhìn từ ngoài): base, A, B, C, D, ngưỡng D, camo ô vuông.
 PALETTES = {
-    "blue": ((0.30, 0.34, 0.30), (0.17, 0.24, 0.17), (0.26, 0.21, 0.16), (0.07, 0.08, 0.08), (0.20, 0.27, 0.33), 0.66, False),
-    "red": ((0.72, 0.58, 0.42), (0.62, 0.40, 0.27), (0.50, 0.29, 0.19), (0.34, 0.22, 0.15), None, 2.0, False),
+    "blue": ((0.22, 0.26, 0.15), (0.14, 0.18, 0.09), (0.24, 0.20, 0.12), (0.07, 0.09, 0.06), None, 2.0, False),
+    "red": ((0.76, 0.65, 0.47), (0.66, 0.52, 0.35), (0.56, 0.42, 0.28), (0.86, 0.78, 0.60), None, 2.0, False),
     "desert": (rgb(0xcdb88c), rgb(0xb39468), rgb(0x8f7253), rgb(0xe2d3ae), None, 2.0, False),
     "urban": (rgb(0x8e9196), rgb(0xb9bbbd), rgb(0x5f6368), rgb(0x2f3236), None, 2.0, False),
     "digital": (rgb(0x7b7a52), rgb(0x565c38), rgb(0x6d5a3e), rgb(0x2c2f22), None, 2.0, True),
@@ -455,9 +455,9 @@ PALETTES = {
 
 
 def camo(p, u, w_):
-    """u quanh ống (lặp), w_ dọc ống; mảng ~5 cm."""
+    """u quanh ống (lặp), w_ dọc ống; mảng ~12 cm, cùng cỡ với quân phục nhìn từ ngoài."""
     base, A, B, C, D, dcut, pixel = p
-    cu, cv = 7, 15
+    cu, cv = 2, 5
     if pixel:
         u = (np.floor(u * 72) + 0.5) / 72
         w_ = (np.floor(w_ * 144) + 0.5) / 144
