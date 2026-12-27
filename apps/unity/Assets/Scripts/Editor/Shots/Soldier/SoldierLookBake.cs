@@ -128,17 +128,6 @@ namespace TenTides.EditorTools.Shots
             ("ghillie", Ghillie),
         };
 
-        private static readonly (string key, Palette palette)[] SleevePalettes =
-        {
-            ("blue", Blue),
-            ("red", Red),
-            ("desert", Desert),
-            ("urban", Urban),
-            ("digital", Digital),
-            ("snow", Snow),
-            ("ghillie", Ghillie),
-        };
-
         public static void Bake()
         {
             Directory.CreateDirectory(TexDir);
@@ -158,12 +147,7 @@ namespace TenTides.EditorTools.Shots
             {
                 WritePng($"{TexDir}/suit_{key}_albedo.png", WearSuit(SuitAlbedo(suitD, palette, 11f)), Size);
             }
-            // Tay góc 1 (soldier_arms.glb): UV ống tay rải từng mặt khắp atlas, camo mảng to thành ô chắp vá →
-            // camo mảng nhỏ (64 ô, ~4 cm trên ống tay) đều về thống kê nên các mặt liền nhau trông liền mạch.
-            foreach ((string key, Palette palette) in SleevePalettes)
-            {
-                WritePng($"{TexDir}/sleeve_{key}_albedo.png", Downsample2x(SuitAlbedo(suitD, palette, 64f), Size), Size / 2);
-            }
+            // Tay áo góc 1 (sleeve_*, Soldier_Sleeve_*) do scripts/assets/soldier_fp.py dựng, không sinh ở đây.
             WritePng(TexDir + "/gear_blue_albedo.png", GearAlbedo(Blue), Size);
             WritePng(TexDir + "/gear_red_albedo.png", GearAlbedo(Red), Size);
             WritePng(TexDir + "/gear_normal.png", GearNormal(), Size);
@@ -182,10 +166,6 @@ namespace TenTides.EditorTools.Shots
             {
                 ImportAs($"{TexDir}/suit_{key}_albedo.png", Kind.Albedo, true);
             }
-            foreach ((string key, Palette _) in SleevePalettes)
-            {
-                ImportAs($"{TexDir}/sleeve_{key}_albedo.png", Kind.Albedo, true);
-            }
             ImportAs(TexDir + "/gear_blue_albedo.png", Kind.Albedo, false);
             ImportAs(TexDir + "/gear_red_albedo.png", Kind.Albedo, false);
             ImportAs(TexDir + "/gear_normal.png", Kind.Normal, false);
@@ -201,10 +181,6 @@ namespace TenTides.EditorTools.Shots
             foreach ((string key, Palette _) in OutfitPalettes)
             {
                 LitInto($"{ResDir}/Soldier_Suit_{key}.mat", lit, $"suit_{key}_albedo", "suit_normal", null, 0.14f, 1f);
-            }
-            foreach ((string key, Palette _) in SleevePalettes)
-            {
-                LitInto($"{ResDir}/Soldier_Sleeve_{key}.mat", lit, $"sleeve_{key}_albedo", "suit_normal", null, 0.14f, 1f);
             }
             Material gearBlue = LitInto(MatDir + "/Soldier_Gear_Blue.mat", lit, "gear_blue_albedo", "gear_normal", "gear_mask", 1f, 1f);
             Material gearRed = LitInto(MatDir + "/Soldier_Gear_Red.mat", lit, "gear_red_albedo", "gear_normal", "gear_mask", 1f, 1f);

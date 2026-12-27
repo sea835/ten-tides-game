@@ -67,6 +67,7 @@ namespace TenTides.Map
         private RenderParams _renderParams;
         private RenderParams _noShadowParams;
         private RenderParams _shadowOnlyParams;
+        internal DressSink Sink;
         private int _visibleInstanceCount;
         private bool _dirty;
 
@@ -256,7 +257,14 @@ namespace TenTides.Map
             }
         }
 
-        private static void Draw(in RenderParams rp, Mesh mesh, List<Matrix4x4> matrices)
+        private void Draw(in RenderParams rp, Mesh mesh, List<Matrix4x4> matrices)
+        {
+            // Ngoài Play không có LateUpdate để xả: vẽ ngay (ảnh chụp trong Editor).
+            if (Sink != null && Application.isPlaying) Sink.Add(rp, mesh, matrices);
+            else Submit(rp, mesh, matrices);
+        }
+
+        internal static void Submit(in RenderParams rp, Mesh mesh, List<Matrix4x4> matrices)
         {
             for (int start = 0; start < matrices.Count; start += MaxInstancesPerCall)
             {
@@ -375,6 +383,63 @@ namespace TenTides.Map
                 {
                     bounds.Encapsulate(worldPt);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gom instance của mọi khối 48 m theo (vật liệu, lưới, kiểu bóng) rồi mới gọi vẽ: mỗi lệnh instance đi ngoài SRP Batcher
+    /// và lặp lại ở từng lượt (depth, forward, 4 tầng bóng), nên vài chục khối × 4 tầng lưới tốn luồng chính.
+    /// </summary>
+    // Sau mọi DressBatch (10000).
+    [DefaultExecutionOrder(10001)]
+    public sealed class DressSink : MonoBehaviour
+    {
+        private sealed class Bucket
+        {
+            public RenderParams Params;
+            public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>();
+        }
+
+        private readonly Dictionary<(Material, Mesh, ShadowCastingMode), Bucket> _buckets =
+            new Dictionary<(Material, Mesh, ShadowCastingMode), Bucket>();
+
+        /// <summary>Số lệnh vẽ (trước khi cắt 1023) và số instance ở lần xả gần nhất.</summary>
+        public int LastCalls { get; private set; }
+        public int LastInstances { get; private set; }
+
+        public void Add(in RenderParams rp, Mesh mesh, List<Matrix4x4> matrices)
+        {
+            if (matrices.Count == 0) return;
+            var key = (rp.material, mesh, rp.shadowCastingMode);
+            if (!_buckets.TryGetValue(key, out Bucket b)) _buckets[key] = b = new Bucket();
+            if (b.Matrices.Count == 0)
+            {
+                b.Params = rp;
+            }
+            else
+            {
+                Bounds bounds = b.Params.worldBounds;
+                bounds.Encapsulate(rp.worldBounds);
+                b.Params.worldBounds = bounds;
+            }
+            b.Matrices.AddRange(matrices);
+        }
+
+        private void LateUpdate() => Flush();
+
+        public void Flush()
+        {
+            LastCalls = 0;
+            LastInstances = 0;
+            foreach (KeyValuePair<(Material, Mesh, ShadowCastingMode), Bucket> kv in _buckets)
+            {
+                Bucket b = kv.Value;
+                if (b.Matrices.Count == 0) continue;
+                DressBatch.Submit(b.Params, kv.Key.Item2, b.Matrices);
+                LastCalls++;
+                LastInstances += b.Matrices.Count;
+                b.Matrices.Clear();
             }
         }
     }
@@ -526,6 +591,8 @@ namespace TenTides.Map
                 }
 
                 batch.Initialize(batchName, slotEntries, mat, rootLayer, _loaded);
+                if (!_root.TryGetComponent(out DressSink sink)) sink = _root.gameObject.AddComponent<DressSink>();
+                batch.Sink = sink;
             }
         }
 

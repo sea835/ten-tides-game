@@ -301,6 +301,34 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0004. Đợt W27 (26–27/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+**Đã làm** (theo `docs/A-GAME-PLAN.md`)
+- **Nước thật** (chủ dự án yêu cầu 26/12): mặt nước có sóng, độ sâu, gợn quanh người và thuyền (`Scripts/Water/`, `Shaders/Water/`). Dưới nước có khối nước màu ô liu, tầm nhìn giảm dần, tia nắng, vân nắng trên đáy, phù sa lơ lửng, cửa sổ sáng khi nhìn lên; ngoi lên thì nước chảy trên ống kính. Bom nổ dưới nước dựng cột nước, sương, bọt loang và sóng tròn; đạn bắn xuống nước toé tia, dưới nước để lại vệt bọt (`WeaponFxPool.Water.cs`, `Core/Combat/WaterImpactAtlas.cs`). Thuyền ngồi đúng mớn nước.
+- **Trời theo giờ (1C.2):** trời, nắng, sương và màu đất khớp nhau ở bình minh, ngày, hoàng hôn, đêm, mưa, tuyết. Bình minh của server dời sớm hơn (0,1 → 0,04 chu kỳ) vì trước đó mặt trời đã cao như ban ngày.
+- **Tay lính (1A.4, 1A.5):** hai tay bám đúng điểm nắm 6 khẩu, có động tác nạp đạn, trúng đạn, chết chuyển sang ragdoll.
+- **Tay góc nhìn thứ nhất (1B.3, 1B.5):** tay áo liền, găng chiến thuật theo phe. Khi ngắm, súng kéo sát mắt nên báng ra ngoài khung; ngang hông súng và tay che dưới 15% màn hình.
+- **Cây nhiệt đới (1C.3):** tre, chuối, lau, gốc cây cháy, mỗi loài nhiều dáng. Mọi loài về cùng một dải sáng (trước đây cọ và tán rừng quá tối vì màu bị đổi sang tuyến tính hai lần).
+- **Bot theo tổ (1D.4):** tổ 4–5 máy thay phiên tiến và yểm trợ, vòng sườn, ném khói khi qua chỗ trống, tổ mòn thì nhập tổ khác (`battle/squadTactics.ts`, `botTeam.ts`). Bản đầu làm trận lặng đi (hạ gục −33%) nên đã sửa lại: chỉ thay phiên khi địch gần, sát cờ thì xông vào.
+- **Tải CPU:** bỏ tính light probe cho từng cây (khoảng 20 nghìn lần mỗi khung), gộp lệnh vẽ bao cát và ván (`DressSink`). Công cụ mới: `-tt-prof`, `-tt-ab cascades|hide|noshadow|feature`.
+
+**Kết quả kiểm (27/12):** EditMode 2135/2135, Core 705, pnpm 863 đạt / 1 bỏ qua, chuỗi 1166 khoá, build Mac không lỗi shader hay ngoại lệ. Ảnh nước, cây, súng, trời và bốn bản đồ khác đã duyệt từ bản build.
+
+**Test sửa:** `naval.sim.test.ts` thỉnh thoảng đỏ từ trước W27 (đo chỗ cuối so với chỗ đầu, tàu chạy vòng thì tính là đứng yên); nay đo quãng đường thật và bắt cả hai tàu cùng chạy trên 100 m.
+
+**fps** (99 bot, mưa, 1080p, 3 cặp xen kẽ W26/W27, trung vị): góc 18: 93,2 → 96,4 fps, GPU 8,8 → 10,6 ms; góc 118: 83,9 → 81,2 fps, GPU 9,6 → 10,6 ms. Coi như ngang nhau, chưa đạt 120 fps. GPU nặng thêm 1–1,7 ms (chưa tách được phần nào do cây, phần nào do nước). Phần tối ưu luồng chính mới đủ bù cho nội dung thêm vào, chưa đạt mục tiêu giảm 25%.
+**Khi lặn:** hiệu ứng nước tốn khoảng 2,6–2,9 ms GPU (157 fps so với 187 khi tắt, 0 bot), chưa đạt mục tiêu 1,2 ms dù đã giảm số bước tia nắng từ 8 xuống 5. Khoảng 10 vụ nổ dưới nước cùng lúc: thêm 2,1 ms (đo 26/12).
+
+**Nhịp trận Điện Biên** (99 bot, 10 phút/trận). Bot theo tổ, 80 trận: cờ bị tranh cùng lúc 0,24–0,40 (W26: 0,19–0,24); thắng Xanh 33, Đỏ 47. So 40 trận cùng seed, chưa có sửa đổi cuối: hạ gục 16.623 (W26 17.674); 71–75% lượt băng chỗ trống có đồng đội cùng tổ bắn che hay ném khói (W26 64–69%).
+**Đính chính số W26:** `pace --swap` trước đây chỉ đổi căn cứ, không đổi khoảng tiến ra khi hồi sinh và sân đỗ trực thăng, nên các con số thắng thua của trận đổi chỗ ở mục E-0003 không đáng tin. Đã sửa công cụ.
+
+**Chưa kiểm:** bản Windows; người thật chơi cùng bot theo tổ; nước ở bản đồ hải chiến (chưa có hiệu ứng dưới nước); phản chiếu thuyền trên nước (chưa có).
+
+**Phát hiện để làm tiếp**
+- M416, UMP45, SKS: tay kéo khoá nòng nằm sát dưới đường ngắm nên còn to trước mắt; cần nâng thước ngắm, lắp kính chấm đỏ (W28).
+- M249 và DP28 còn mượn hình M416, hai shotgun mượn SKS, Kar98k mượn AWM; SCAR vân thô (W28).
+- Viền lửa nổ ngả hồng trên nền trời; mảng cỏ xanh giữa tuyết Stalingrad; mảnh đất, gỗ, xác M24 còn thô (W28).
+- Chưa thấy động tác vung tay trước khi ném lựu đạn vì server chỉ báo lúc ném (W28).
+
 ### E-0003. Đợt W26 (26/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 **Đã làm** (theo `docs/A-GAME-PLAN.md`)
 - **Dáng đi lính (1A.3):** 8 hướng theo clip mocap, chân trụ khoá xuống đất, IK chân vẫn bật ở mọi khoảng cách (`SoldierAnimator.Gait.cs`, `SoldierGaitSet`, `Core/Character/GaitCycle.cs`). Bò và đứng yên chưa có clip riêng.

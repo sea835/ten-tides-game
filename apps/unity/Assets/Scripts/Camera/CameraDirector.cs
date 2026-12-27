@@ -1,5 +1,6 @@
 using System;
 using TenTides.Core.Protocol;
+using TenTides.Core.Water;
 using TenTides.Net;
 using TenTides.Settings;
 using Unity.Cinemachine;
@@ -113,6 +114,7 @@ namespace TenTides.CameraSystem
 
         private void OnEnable()
         {
+            WaterEvents.Hit += HandleWaterHit;
             if (Instance == null)
             {
                 Instance = this;
@@ -136,6 +138,7 @@ namespace TenTides.CameraSystem
 
         private void OnDisable()
         {
+            WaterEvents.Hit -= HandleWaterHit;
             if (netClient != null)
             {
                 netClient.OnBoomReceived -= HandleBoom;
@@ -517,6 +520,15 @@ namespace TenTides.CameraSystem
                 return 0f;
             }
             return Vector3.Distance(mainCamera.transform.position, worldPos);
+        }
+
+        /// <summary>Đang lặn thì sóng ép nước rung mạnh hơn rung nổ thường (cộng thêm một cú cỡ đạn pháo).</summary>
+        private void HandleWaterHit(WaterHit h)
+        {
+            if (h.Kind == WaterHitKind.Blast && mainCamera != null && mainCamera.transform.position.y < WaterEvents.SurfaceY)
+            {
+                EmitExplosion(new Vector3(h.X, h.Y, h.Z), BoomMessage.KindValues.Shell);
+            }
         }
 
         private void HandleBoom(BoomMessage msg)

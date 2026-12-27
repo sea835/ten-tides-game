@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using TenTides.Core.Air;
+using TenTides.Core.Combat;
+using TenTides.Core.Water;
 using TenTides.Core.Protocol;
 using TenTides.FxGuards;
 using TenTides.Net;
@@ -362,7 +364,8 @@ namespace TenTides.AirView
                 return;
             }
 
-            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) CombatFx.Instance.Explode(kind, uPos, FxDensity());
+            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)
+                && !WaterImpact.TryBlast(uPos.x, uPos.y, uPos.z, WaterImpact.BlastRadius(msg.kind))) CombatFx.Instance.Explode(kind, uPos, FxDensity());
         }
 
         /// <summary>Mật độ hạt theo mức đồ hoạ: Thấp 0,5, Vừa 1, Cao 1,2.</summary>
@@ -397,6 +400,13 @@ namespace TenTides.AirView
 
         public void SpawnTracer(Vector3 uOrigin, Vector3 uEnd, float speed, float width, float nowSec)
         {
+            // W27: đạn chạm nước thì vệt dừng ở mặt nước và toé nước.
+            if (WaterEvents.HasWater && WaterImpact.BulletPath(uOrigin.y, uEnd.y, WaterEvents.SurfaceY, out float wet))
+            {
+                if (wet <= 0f) return;
+                uEnd = Vector3.Lerp(uOrigin, uEnd, wet);
+                WaterEvents.Raise(new WaterHit(uEnd.x, WaterEvents.SurfaceY, uEnd.z, 0.3f, 0.08f, WaterHitKind.Bullet));
+            }
             if (!FxRenderGuard.IsValidTracer(uOrigin, uEnd, speed, width, nowSec, FxGuardSource.AirTracer, out float len)) return;
             Prewarm();
             if (len < 0.05f || speed <= 1f) return;
@@ -722,6 +732,7 @@ namespace TenTides.AirView
             // VIS-FX-COMBAT: cầu lửa/khói/tia lửa/mảnh/đèn của hệ dùng chung (CombatFx, loại Rocket); slot boom của pool chỉ còn
             // để đếm (renderer tắt), không vẽ quả cầu mờ cũ.
             SpawnBoomVisual(uPos, nowSec, maxRadius, duration, new Color(1f, 0.72f, 0.32f, 0f));
+            if (WaterImpact.TryBlast(uPos.x, uPos.y, uPos.z, big ? 8f : 5f)) return;
             CombatFx.Instance.Explode(big ? ExplosionKind.Rocket : ExplosionKind.Grenade, uPos, FxDensity());
         }
 

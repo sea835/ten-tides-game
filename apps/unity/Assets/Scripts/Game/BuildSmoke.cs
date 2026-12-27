@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using TenTides.Bench;
+using TenTides.Core.Combat;
+using TenTides.Core.Water;
 using TenTides.Core.Protocol;
 using TenTides.Core.Weapons;
 using TenTides.Map;
@@ -50,6 +52,8 @@ namespace TenTides.Game
         public int Stress;
         /// <summary>Quét vật liệu hồng và đếm điểm ảnh magenta của ảnh chụp.</summary>
         public bool Pink;
+        /// <summary>blast | shell | bullets | walk: tự kích hiệu ứng nước ở điểm nhìn rồi chụp lúc 0,15 / 0,5 / 1,2 / 3 s.</summary>
+        public string WaterFx = "";
         /// <summary>Ẩn giao diện (UI Toolkit) để ảnh chụp chỉ còn cảnh.</summary>
         public bool HideUi;
         /// <summary>Thử nghiệm địa hình (chẩn đoán bản build): noinst | lit | none.</summary>
@@ -57,6 +61,8 @@ namespace TenTides.Game
         /// <summary>Tách chi phí GPU/draw/tris theo nhóm (xem Bench/PerfSplit.cs). Tự kéo dài phiên đo và thoát khi xong.</summary>
         public bool PerfSplit;
         public float PerfSplitSeconds = 3f;
+        /// <summary>Bảng thời gian theo ProfilerMarker (luồng chính / luồng khác) + kiểm kê renderer (xem Bench/ProfDump.cs).</summary>
+        public bool Prof;
 
         private static readonly HashSet<string> Weathers = new HashSet<string> { "sunny", "cloudy", "fog", "rain", "snow", "storm" };
         private static readonly HashSet<string> Times = new HashSet<string> { "dawn", "day", "dusk", "night" };
@@ -112,8 +118,10 @@ namespace TenTides.Game
                         if (next != null) i++;
                         break;
                     case "-tt-pink": o.Pink = true; break;
+                    case "-tt-waterfx": if (next != null) { o.WaterFx = next.ToLowerInvariant(); i++; } break;
                     case "-tt-hideui": o.HideUi = true; break;
                     case "-tt-terrain": if (next != null) { o.TerrainTest = next; i++; } break;
+                    case "-tt-prof": o.Prof = true; break;
                     case "-tt-perfsplit": o.PerfSplit = true; break;
                     case "-tt-perfsplit-seconds":
                         if (next != null && float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float ps)) o.PerfSplitSeconds = Mathf.Clamp(ps, 1f, 30f);
@@ -153,6 +161,7 @@ namespace TenTides.Game
         private SmokeWindow _steady;
         private SmokeWindow _abWin;
         private PerfSplitRunner _split;
+        private ProfDump _prof;
         private string _abLabel = "";
         private int _abIndex = -1;
         private float _endAt;
@@ -191,8 +200,16 @@ namespace TenTides.Game
             _endAt = _opt.MeasureSeconds;
             if (_opt.Ab.Length > 0) _endAt = Mathf.Max(_endAt, AbStart + _opt.AbSeconds * (2 * _opt.Ab.Length + 1) + 1f);
             if (_opt.PerfSplit) _endAt = Mathf.Max(_endAt, AbStart + (2 * PerfSplitMath.Groups.Length + 1) * (1f + _opt.PerfSplitSeconds) + 30f);
-            _shotTimes.Add(EntrySeconds + (_opt.Pink || _opt.HideUi ? 6f : 5f));
-            if (_opt.Ab.Length == 0) _shotTimes.Add(_endAt * 0.8f);
+            if (_opt.Prof) _endAt = Mathf.Max(_endAt, AbStart + ProfDump.TotalSeconds + 2f);
+            if (_opt.WaterFx.Length > 0)
+            {
+                _endAt = Mathf.Max(_endAt, WaterFxAt + 5f); // ảnh được xếp lịch lúc kích (TickWaterFx)
+            }
+            else
+            {
+                _shotTimes.Add(EntrySeconds + (_opt.Pink || _opt.HideUi ? 6f : 5f));
+                if (_opt.Ab.Length == 0) _shotTimes.Add(_endAt * 0.8f);
+            }
             Log($"start mode={_opt.Mode} map={_opt.Map} weather={_opt.Weather} time={_opt.Time} bots={_opt.Bots} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} " +
                 $"gpu='{SystemInfo.graphicsDeviceName}' cpu='{SystemInfo.processorType}' quality={_opt.Quality} view={_opt.View} ab=[{string.Join(",", _opt.Ab)}] stress={_opt.Stress}");
             Log(_rec.Describe());
@@ -245,6 +262,7 @@ namespace TenTides.Game
                     TryShowGun();
                     float t = Time.realtimeSinceStartup - _t0;
                     TickExtras(t);
+                    TickWaterFx(t);
                     if (_shotIndex < _shotTimes.Count && t >= _shotTimes[_shotIndex])
                     {
                         Shot(_shotTimes[_shotIndex]);
@@ -351,6 +369,75 @@ namespace TenTides.Game
             Log($"display: quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} requested={_opt.ResW}x{_opt.ResH} screen={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
         }
 
+        private const float WaterFxAt = EntrySeconds + 2f;
+        private float _waterStart = -1f;
+        private float _waterNext;
+        private Vector3 _waterPoint;
+
+        /// <summary>Điểm trên mặt nước cách camera <paramref name="metres"/> m theo phương ngang; còn là bờ thì dò tiếp ra xa.</summary>
+        private static Vector3 WaterAhead(Transform cam, float metres, float sea, LoadedMap map)
+        {
+            Vector3 fwd = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+            Vector3 p = cam.position;
+            for (float d = metres; d <= metres + 60f; d += 2f)
+            {
+                p = cam.position + fwd * d;
+                p.y = sea;
+                if (map.Terrain.SampleHeight(p) + map.Terrain.GetPosition().y < sea - 0.5f) break;
+            }
+            return p;
+        }
+
+        private void TickWaterFx(float t)
+        {
+            if (_opt.WaterFx.Length == 0 || t < WaterFxAt || _maps.CurrentMap == null) return;
+            var pool = FindFirstObjectByType<WeaponFxPool>();
+            Camera cam = Camera.main;
+            if (pool == null || cam == null) return;
+            bool first = _waterStart < 0f;
+            if (first)
+            {
+                _waterStart = t;
+                LoadedMap map = _maps.CurrentMap;
+                float sea = WaterEvents.HasWater ? WaterEvents.SurfaceY : map.Meta.seaLevel;
+                _waterPoint = WaterAhead(cam.transform, _opt.WaterFx == "bullets" ? 8f : _opt.WaterFx == "walk" ? 6f : 12f, sea, map);
+                _shotTimes.Add(t + 0.15f);
+                _shotTimes.Add(t + 0.5f);
+                _shotTimes.Add(t + 1.2f);
+                _shotTimes.Add(t + 3f);
+                float bed = map.Terrain.SampleHeight(_waterPoint) + map.Terrain.GetPosition().y;
+                Log($"waterfx {_opt.WaterFx} at={_waterPoint} hasWater={WaterEvents.HasWater} depth={sea - bed:F1}");
+                Vector3 p = _waterPoint;
+                Vector3 toward = Vector3.ProjectOnPlane(p - cam.transform.position, Vector3.up).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, toward);
+                switch (_opt.WaterFx)
+                {
+                    case "blast": WaterImpact.TryBlast(p.x, p.y - 1f, p.z, WaterImpact.BlastRadius("frag")); break;
+                    case "shell": WaterImpact.TryBlast(p.x, p.y - 1.5f, p.z, WaterImpact.BlastRadius("shell")); break;
+                    case "bullets":
+                        for (int i = 0; i < 9; i++)
+                        {
+                            pool.SpawnWaterBullet(p + side * ((i - 4) * 0.8f), toward + Vector3.down * 0.4f,
+                                WaterImpact.BulletColumn(i < 3 ? "pistol" : i < 6 ? "ar" : "sniper"));
+                        }
+                        break;
+                }
+            }
+            // Đo GPU: mỗi 0,3 s một vụ nổ quanh điểm ngắm, luôn có khoảng 10 cột nước cùng lúc.
+            if (_opt.WaterFx == "stress" && t >= _waterNext)
+            {
+                _waterNext = t + 0.3f;
+                Vector2 o = UnityEngine.Random.insideUnitCircle * 6f;
+                WaterImpact.TryBlast(_waterPoint.x + o.x, _waterPoint.y - 1f, _waterPoint.z + o.y, WaterImpact.BlastRadius("frag"));
+            }
+            if (_opt.WaterFx == "walk" && t >= _waterNext && t < _waterStart + 3f)
+            {
+                _waterNext = t + 0.25f;
+                Vector3 p = _waterPoint + cam.transform.right * ((t - _waterStart) * 1.5f - 2f);
+                WaterEvents.Raise(new WaterHit(p.x, p.y, p.z, 0.5f, first ? 0.6f : 0.12f, first ? WaterHitKind.Body : WaterHitKind.Wake));
+            }
+        }
+
         /// <summary>Camera cố định, xác xe cháy, ẩn UI, cửa sổ A/B và quét vật liệu hồng. Chỉ bật khi có cờ tương ứng.</summary>
         private void TickExtras(float t)
         {
@@ -411,6 +498,9 @@ namespace TenTides.Game
 
             if (_opt.PerfSplit && _split == null && t >= AbStart && _maps.CurrentMap != null) _split = new PerfSplitRunner(_opt.PerfSplitSeconds, _maps.CurrentMap, Log);
             _split?.Tick();
+
+            if (_opt.Prof && _prof == null && t >= AbStart) _prof = new ProfDump(Log);
+            _prof?.Tick();
 
             if (_opt.Ab.Length > 0 && t >= AbStart)
             {
@@ -480,7 +570,9 @@ namespace TenTides.Game
         private void Shot(float at)
         {
             if (string.IsNullOrEmpty(_opt.ShotPrefix)) return;
-            string path = $"{_opt.ShotPrefix}_{at:F0}s.png";
+            string path = _opt.WaterFx.Length > 0
+                ? $"{_opt.ShotPrefix}_{(at - _waterStart).ToString("F2", CultureInfo.InvariantCulture)}s.png"
+                : $"{_opt.ShotPrefix}_{at:F0}s.png";
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             StartCoroutine(ShotAtEndOfFrame(path));
@@ -501,6 +593,7 @@ namespace TenTides.Game
         {
             if (_split != null && !_split.Done) _split.Report();
             CloseAb();
+            _prof?.Dispose();
             if (AbName(_abIndex) != null) SmokeToggles.Set(AbName(_abIndex), false);
             Log($"entry(0-{EntrySeconds:F0}s after settings): {_entry}");
             Log($"steady({EntrySeconds:F0}s-end): {_steady}");

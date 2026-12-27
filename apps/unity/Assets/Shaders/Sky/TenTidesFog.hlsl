@@ -17,6 +17,17 @@ float4 _TT_FogSunDir;
 float4 _TT_FogParams2;
 // xy = trôi của nhiễu bờ sương (ô lưới), z = độ mạnh bờ (0 = tắt), w = 1/kích thước đặc trưng (m).
 float4 _TT_FogBank;
+// rgb = hệ số màu phía mặt trời / phía đối diện; a = 1 khi đã đặt (chưa đặt thì không đổi màu).
+float4 _TT_FogWarm;
+float4 _TT_FogCool;
+
+float3 TT_FogTint(float3 dirWS)
+{
+    if (_TT_FogWarm.a < 0.5) return float3(1.0, 1.0, 1.0);
+    float2 s = _TT_FogSunDir.xz;
+    float c = dot(dirWS.xz, s) * rsqrt(max(dot(dirWS.xz, dirWS.xz) * dot(s, s), 1e-6));
+    return lerp(_TT_FogCool.rgb, _TT_FogWarm.rgb, c * 0.5 + 0.5);
+}
 
 // Độ đục bầu trời theo độ cao nhìn, khớp AtmosphereFog.SkyAmount (C#).
 float TT_SkyAmount(float upY)
@@ -120,6 +131,7 @@ half3 TT_FogInscatter(float3 viewDirWS, float fogLen)
 {
     float aerial = _TT_FogColor.a * (1.0 - exp(-fogLen / 450.0));
     half3 col = lerp(_TT_FogColor.rgb, _TT_FogAerialColor.rgb, (half)(aerial * 0.6));
+    col *= (half3)TT_FogTint(viewDirWS);
     float cosS = saturate(dot(viewDirWS, _TT_FogSunDir.xyz));
     // Quầng rộng quanh mặt trời trong sương (độ phủ fog), 0 khi trời quang.
     float mie = pow(cosS, 6.0) * 0.6 + pow(cosS, 32.0) * 0.9 + saturate(_TT_FogParams2.z) * 0.35 * pow(cosS, 2.0);

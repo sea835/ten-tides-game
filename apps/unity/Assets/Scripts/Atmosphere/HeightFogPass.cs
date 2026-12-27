@@ -83,7 +83,8 @@ namespace TenTides.AtmosphereView
             if (renderer == null) return;
             _apply.RestoreParams = LinearFogParams();
             renderer.EnqueuePass(_disable);
-            renderer.EnqueuePass(_apply);
+            // Camera chìm hẳn: không chồng sương trên cạn lên cảnh dưới nước (WaterView tự tô).
+            if (!TenTides.Core.Water.WaterMath.CameraSubmerged) renderer.EnqueuePass(_apply);
             EnqueueCount++;
         }
 

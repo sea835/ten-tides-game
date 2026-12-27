@@ -41,7 +41,7 @@ namespace TenTides.Settings
             ParticlesUnlitName, TerrainLitName, SnowLitName, LightningBoltName, SkyName,
             SkyboxProceduralName, VegetationInstancedName, DecalName,
             "TenTides/Water/River", "Hidden/TenTides/HeightFog", "Sprites/Default", "Hidden/TenTides/RainGlass",
-            "TenTides/Surfaces/PuddleLit",
+            "TenTides/Surfaces/PuddleLit", "Hidden/TenTides/Underwater", "Hidden/TenTides/RippleSim",
         };
 
         [SerializeField] private Shader urpLit;

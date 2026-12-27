@@ -153,14 +153,14 @@ namespace TenTides.Map
         }
 
         /// <summary>y mét → phần chiều cao; pháp tuyến nhân ngược để sau ma trận (co y = chiều cao) vẫn đúng hướng.</summary>
-        private static Mesh ToUnitHeight(Mesh mesh)
+        internal static Mesh ToUnitHeight(Mesh mesh, float height = RefHeight)
         {
             Vector3[] v = mesh.vertices;
             Vector3[] n = mesh.normals;
             for (int i = 0; i < v.Length; i++)
             {
-                v[i].y /= RefHeight;
-                n[i] = new Vector3(n[i].x, n[i].y * RefHeight, n[i].z).normalized;
+                v[i].y /= height;
+                n[i] = new Vector3(n[i].x, n[i].y * height, n[i].z).normalized;
             }
             mesh.vertices = v;
             mesh.normals = n;

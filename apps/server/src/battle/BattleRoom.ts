@@ -1120,7 +1120,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     };
     s.weather = (BATTLE_WEATHERS as readonly string[]).includes(s.settings.weatherPick) ? s.settings.weatherPick : weighted(this.weatherTable());
     const time = (BATTLE_TIMES as readonly string[]).includes(s.settings.timePick) ? s.settings.timePick : weighted([["day", 5], ["dawn", 1.5], ["dusk", 1.5], ["night", 2]]);
-    const base = time === "dawn" ? 0.1 : time === "dusk" ? 0.72 : time === "night" ? 0.88 : 0.25 + this.rand() * 0.3;
+    // Bình minh 0,04–0,08: từ 0,1 trở đi mặt trời đã cao như ban ngày (AtmosphereMath).
+    const base = time === "dawn" ? 0.04 : time === "dusk" ? 0.72 : time === "night" ? 0.88 : 0.25 + this.rand() * 0.3;
     s.clock = base + (time === "day" ? 0 : this.rand() * 0.04);
     this.weatherLeft = WEATHER_MIN + this.rand() * WEATHER_MIN;
   }

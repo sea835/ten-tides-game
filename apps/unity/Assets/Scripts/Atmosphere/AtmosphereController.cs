@@ -49,7 +49,7 @@ namespace TenTides.AtmosphereView
         public const float NightExposureBias = 0.25f;
 
         /// <summary>Đêm mây kín/mưa không có trăng: hạ phơi sáng (EV) để ra đêm, vẫn thấy dáng người trên nền sương.</summary>
-        public const float WetNightDim = 0.72f;
+        public const float WetNightDim = 0.4f;
         /// <summary>Bão ban ngày: nâng phơi sáng (EV) cho đỡ xỉn.</summary>
         public const float StormDayLift = 0.35f;
 
@@ -488,8 +488,6 @@ namespace TenTides.AtmosphereView
             RenderSettings.fogMode = FogMode.Linear;
             AtmosphereSnapshot p = SkyPaintMath.PaintSky(in s);
             AtmosphereSnapshot sky = SkyPaintMath.SkyAndFog(in p);
-            float skyExact = SkyPaintMath.SkyExact(in s);
-            RenderSettings.fogColor = sky.FogColor;
             RenderSettings.fogStartDistance = s.FogNear;
             RenderSettings.fogEndDistance = s.FogFar;
 
@@ -502,6 +500,8 @@ namespace TenTides.AtmosphereView
             double clockSec = Time.realtimeSinceStartupAsDouble;
             if (netClient != null && netClient.TryEstimateServerTime(clockSec, out double serverSec)) clockSec = serverSec;
             _fog = AtmosphereFog.Build(in sky, in w, seaLevel, clockSec);
+            // fogColor được Unity đổi sRGB → tuyến tính: đưa .gamma để hạt/khói trong suốt cùng màu sương với vật đục.
+            RenderSettings.fogColor = _fog.FogColor.gamma;
             _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w)
                 + _paint.EveningSun * (0.2f * _paint.Evening);
             bool heightFog = HeightFogActive;
@@ -516,8 +516,9 @@ namespace TenTides.AtmosphereView
                     // Wave M: vòm trời đêm/bão bớt xanh lam (cũng là nội dung của reflection probe nên vũng/mặt ướt phản chiếu
                     // trời xám tối thay vì xanh).
                     float skyNeutral = NightTone.Amount(in s) * 0.7f;
-                    _sky.SetColor("_TopColor", SkyPaintMath.SkyInput(NightTone.Neutralize(sky.Top, skyNeutral), skyExact));
-                    _sky.SetColor("_HorizonColor", SkyPaintMath.SkyInput(NightTone.Neutralize(sky.Horizon, skyNeutral), skyExact));
+                    _sky.SetColor("_TopColor", NightTone.Neutralize(sky.Top, skyNeutral).gamma);
+                    // Chân trời lấy đúng màu sương xa (không có viền sáng quanh núi).
+                    _sky.SetColor("_HorizonColor", AtmosphereFog.HorizonColor(in _fog).gamma);
                     _sky.SetColor("_GroundColor", NightTone.Neutralize(s.GroundColor, skyNeutral));
                     _sky.SetColor("_SunColor", s.SunColor);
                     SkyPaintMath.CloudColors(in s, Mathf.Max(_paint.Golden, 0.4f * _paint.Evening), out Color cloudLit, out Color cloudShade);

@@ -89,7 +89,7 @@ namespace TenTides.Map
             }
         }
 
-        private static void SetMips(Texture2D tex, Color32[] level0)
+        internal static void SetMips(Texture2D tex, Color32[] level0)
         {
             int cut = Mathf.RoundToInt(Cutoff * 255f);
             int covered = 0;

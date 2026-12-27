@@ -527,7 +527,7 @@ namespace TenTides.VehiclesView
                 float targetTiltX = -0.11f * plane + (slam - 0.6f) * 0.09f * plane + (float)Math.Sin(t * 1.5 + e.AnimX * 0.05) * 0.03f;
                 e.TiltX += (targetTiltX - e.TiltX) * Mathf.Min(1f, dt * 6f);
                 e.TiltZ = (float)Math.Sin(t * 1.3 + e.AnimZ * 0.05) * 0.04f * (wreck ? 2.5f : 1f);
-                drawY = (wreck ? -0.5 : 0.0) + Math.Sin(t * 1.9 + e.AnimX * 0.1) * 0.07 + plane * 0.18 + slam * slam * 0.22 * plane;
+                drawY = (wreck ? -0.5 : -0.10) + Math.Sin(t * 1.9 + e.AnimX * 0.1) * 0.035 + plane * 0.18 + slam * slam * 0.22 * plane;
             }
             else if (e.Kind == "boat")
             {
@@ -535,7 +535,7 @@ namespace TenTides.VehiclesView
                 float targetTiltX = -0.07f * plane + (float)Math.Sin(t * 1.3 + e.AnimX * 0.05) * 0.025f;
                 e.TiltX += (targetTiltX - e.TiltX) * Mathf.Min(1f, dt * 4f);
                 e.TiltZ = (float)Math.Sin(t * 1.1 + e.AnimZ * 0.05) * 0.035f * (wreck ? 2.5f : 1f);
-                drawY = (wreck ? -0.55 : 0.0) + Math.Sin(t * 1.7 + e.AnimX * 0.1) * 0.08 + plane * 0.12;
+                drawY = (wreck ? -0.55 : -0.14) + Math.Sin(t * 1.7 + e.AnimX * 0.1) * 0.04 + plane * 0.10;
             }
             else
             {

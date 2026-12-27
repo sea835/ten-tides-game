@@ -38,7 +38,7 @@ namespace TenTides.EditorTools.Shots
 
         public static void All()
         {
-            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups, Poses, GaitStrips })
+            foreach (Action a in new Action[] { Idle, Moving, Turn, Stop, Hits, Closeups, Poses, GaitStrips, GripTable, ActionStrips })
             {
                 try { a(); }
                 catch (Exception e) { Note("LỖI " + a.Method.Name + ": " + e); }
@@ -315,6 +315,100 @@ namespace TenTides.EditorTools.Shots
                 Note($"{c.name}: trọng số mocap {a.GaitClipWeight:F2}");
                 End(a);
             }
+        }
+
+        /// <summary>Bảng 6 súng × 4 tư thế (đứng ngắm, chạy, ngồi, nằm): ảnh 3/4 + cận hai tay.</summary>
+        public static void GripTable()
+        {
+            foreach (string gun in new[] { "m416", "akm", "ump45", "sks", "awm", "p92" })
+                foreach (string pose in new[] { "aim", "run", "crouch", "prone" })
+                {
+                    SoldierAnimator a = Begin(gun);
+                    bool run = pose == "run";
+                    Set(a, new RemoteSoldierMotion
+                    {
+                        Hp = 100f, Weapon = gun, Reload = -1f, Aiming = pose == "aim", Crouching = pose == "crouch", Prone = pose == "prone",
+                        Moving = run, Running = run, Speed = run ? 7f : 0f,
+                    });
+                    Frames(a, 100, run ? 7f : 0f);
+                    Vector3 body = a.transform.InverseTransformPoint(a.Rig.Torso.position);
+                    Vector3 hands = a.transform.InverseTransformPoint((a.Rig.HandL.position + a.Rig.HandR.position) * 0.5f);
+                    Shoot(a, "grip_" + gun + "_" + pose + "_34", body + new Vector3(2.0f, 0.5f, 2.2f), body, 28f);
+                    Shoot(a, "grip_" + gun + "_" + pose + "_hands", hands + new Vector3(-0.8f, 0.3f, 0.6f), hands, 30f);
+                    float gl = Vector3.Distance(a.Rig.HandL.TransformPoint(SoldierAnimator.PalmL), a.SupportGripWorld);
+                    float gr = Vector3.Distance(a.Rig.HandR.TransformPoint(SoldierAnimator.PalmR), a.TriggerGripWorld);
+                    Note($"nắm {gun} {pose}: hở trái {gl * 100f:F1} cm, phải {gr * 100f:F1} cm");
+                    End(a);
+                }
+
+            // Súng dài chưa chỉnh riêng: chỉ xem tư thế ngắm.
+            foreach (string gun in new[] { "scar", "vector", "m249", "dp28", "s686", "s1897", "kar98k" })
+            {
+                SoldierAnimator a = Begin(gun);
+                Set(a, new RemoteSoldierMotion { Hp = 100f, Weapon = gun, Reload = -1f, Aiming = true });
+                Frames(a, 100, 0f);
+                Vector3 body = a.transform.InverseTransformPoint(a.Rig.Torso.position);
+                Vector3 hands = a.transform.InverseTransformPoint((a.Rig.HandL.position + a.Rig.HandR.position) * 0.5f);
+                Shoot(a, "grip_" + gun + "_aim_34", body + new Vector3(2.0f, 0.5f, 2.2f), body, 28f);
+                Shoot(a, "grip_" + gun + "_aim_hands", hands + new Vector3(-0.8f, 0.3f, 0.6f), hands, 30f);
+                End(a);
+            }
+        }
+
+        /// <summary>Dải 8 mốc: nạp đạn (M416, P92, AWM), ném lựu đạn, trúng đạn (đầu, ngực, chân), chết; thêm lên khoá AWM.</summary>
+        public static void ActionStrips()
+        {
+            Vector3 cam = new Vector3(-1.5f, 1.45f, 2.1f), look = new Vector3(0f, 1.15f, 0.1f);
+            foreach (string gun in new[] { "m416", "p92", "awm" })
+            {
+                SoldierAnimator a = Begin(gun);
+                Set(a, new RemoteSoldierMotion { Hp = 100f, Weapon = gun, Reload = 0f });
+                Frames(a, 1, 0f);
+                int total = Mathf.RoundToInt(a.ReloadSeconds / Dt);
+                for (int k = 0, f = 1; k < 8; k++)
+                {
+                    int target = Mathf.RoundToInt(total * (0.08f + 0.12f * k));
+                    Frames(a, target - f, 0f);
+                    f = target;
+                    // Cận trước-trái: ngực và súng đầy khung để thấy băng đạn trong tay.
+                    Shoot(a, "reload_" + gun + "_" + k, new Vector3(-0.85f, 1.45f, 1.15f), new Vector3(0f, 1.15f, 0.2f), 40f);
+                }
+                End(a);
+            }
+
+            SoldierAnimator t = Begin("m416");
+            Set(t, new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Act = "throw", ActN = 0 });
+            Frames(t, 2, 0f);
+            Set(t, new RemoteSoldierMotion { Hp = 100f, Weapon = "m416", Reload = -1f, Act = "throw", ActN = 1 });
+            for (int k = 0; k < 8; k++)
+            {
+                Frames(t, k == 0 ? 1 : 6, 0f);
+                Shoot(t, "throw_" + k, TqCam, TqLook, 30f);
+            }
+            End(t);
+
+            foreach (var c in new (string name, double ey, float hp)[] { ("head", 1.62, 70f), ("chest", 1.2, 70f), ("leg", 0.3, 75f), ("death", 1.2, 0f) })
+            {
+                SoldierAnimator a = Begin();
+                Frames(a, 20, 0f);
+                a.NotifyShot(0.3, 0, -1, 0.15, c.ey, 0.1);
+                Set(a, new RemoteSoldierMotion { Hp = c.hp, Dead = c.hp <= 0f, Weapon = "m416", Reload = -1f });
+                for (int k = 0; k < 8; k++)
+                {
+                    Frames(a, c.hp <= 0f ? (k < 4 ? 4 : 15) : 3, 0f);
+                    Shoot(a, (c.hp <= 0f ? "" : "hit_") + c.name + "_" + k, SideCam, SideLook, 30f);
+                }
+                End(a);
+            }
+
+            SoldierAnimator b = Begin("awm");
+            Set(b, new RemoteSoldierMotion { Hp = 100f, Weapon = "awm", Reload = -1f, Firing = 1 });
+            for (int k = 0; k < 8; k++)
+            {
+                Frames(b, 9, 0f);
+                Shoot(b, "bolt_awm_" + k, cam, look, 30f);
+            }
+            End(b);
         }
 
         /// <summary>Ngồi xổm, nằm, ngắm (m416) và đứng với akm/awm/p92/rpg7: mỗi tư thế một ảnh 3/4 toàn thân + một ảnh cận hai tay.</summary>

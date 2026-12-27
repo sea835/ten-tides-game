@@ -8,6 +8,8 @@ import { TANK, WAR_MAP_LIST, makeRand, warMapId } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import { BattleRoom } from "../battle/BattleRoom.ts";
 import { Bots } from "../battle/bots.ts";
+import { Openness } from "../battle/danger.ts";
+import { BARE, GAP } from "../battle/squadTactics.ts";
 import { clampBots } from "../battle/settings.ts";
 import { Vehicles } from "../battle/vehicles.ts";
 import { War } from "../battle/war.ts";
@@ -40,6 +42,8 @@ interface CliConfig {
   out: string | null;
   /** Đối chứng: đổi căn cứ (kéo theo cờ cho sẵn) hai phe, để biết lệch theo phía bản đồ hay theo tên phe. */
   swap: boolean;
+  /** Nhật ký một tổ (vd "blue:3") theo thời gian, chỉ trận đầu. */
+  squad: string;
 }
 
 function parseCli(): CliConfig {
@@ -53,6 +57,7 @@ function parseCli(): CliConfig {
       runs: { type: "string", default: "3" },
       out: { type: "string" },
       swap: { type: "boolean", default: false },
+      squad: { type: "string", default: "" },
     },
   });
 
@@ -83,7 +88,15 @@ function parseCli(): CliConfig {
     runs,
     out: values.out ? resolve(values.out) : null,
     swap: values.swap,
+    squad: values.squad,
   };
+}
+
+/** Đổi mọi thứ của bản đồ gắn theo màu phe (căn cứ, khoảng tiến ra khi hồi sinh, sân đỗ); gọi lần nữa là trả lại. */
+function swapSides(room: BattleRoom) {
+  const war = room.map.war;
+  for (const o of [war?.bases, war?.ahead, war?.helipads] as ({ blue?: unknown; red?: unknown } | undefined)[])
+    if (o) Object.assign(o, { blue: o.red, red: o.blue });
 }
 
 function eyeOf(room: BattleRoom, p: PlayerState): [number, number, number] {
@@ -136,6 +149,11 @@ interface RunResult {
   open: Record<string, { sec: number; blue: number; red: number }>;
   /** Theo phe: số mẫu (mỗi giây) máy còn sống ở từng trạng thái, và theo cự ly tới cờ được giao. */
   states: Record<string, Record<string, number>>;
+  /** Lượt máy băng chỗ trống > 20 m khi có địch gần, và số lượt có đồng đội cùng tổ đứng bắn hay khói cùng tổ ném. */
+  crossings: number;
+  crossingsCovered: number;
+  /** Thời gian mỗi bước server (ms). */
+  tickMs: number[];
 }
 
 /** Máy đang làm gì (để thấy mắc ở đâu): trong vòng cờ mở, ngoài vòng thì đi / đứng bắn / nấp chờ / đứng không. */
@@ -179,12 +197,30 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     room.vehicles = new Vehicles(room);
     room.war = new War(room);
     (room as unknown as { setupMap: (seed: number) => void }).setupMap(runSeed);
-    const bases = room.map.war?.bases;
-    const [b0, r0] = [bases?.blue, bases?.red];
-    if (cfg.swap && bases && b0 && r0) Object.assign(bases, { blue: r0, red: b0 });
+    if (cfg.swap) swapSides(room);
     room.state.bots = cfg.perSide;
     (room as unknown as { startMatch: () => void }).startMatch();
     (room as unknown as { beginBattle: () => void }).beginBattle();
+
+    if (cfg.squad && runIndex === 0)
+      room.bots.team.log = (squad, text) => {
+        if (squad === cfg.squad) console.log(`  [${String(Math.floor(simTime / 60)).padStart(2, "0")}:${fmt(simTime % 60).padStart(4, "0")}] tổ ${squad}: ${text}`);
+      };
+    const cover = new Openness(room.map);
+    /** Máy đang băng chỗ trống: chỗ bắt đầu, có địch ≤150 m, có khói / yểm trợ. */
+    const runs = new Map<string, { x: number; z: number; enemy: boolean; covered: boolean }>();
+    const firedAt = new Map<string, number>();
+    /** Ai ném quả khói nào (id đạn = id màn khói). */
+    const smokeBy = new Map<string, string>();
+    const origThrow = room.throwGrenade.bind(room);
+    room.throwGrenade = ((id, kind, o, v) => {
+      origThrow(id, kind, o, v);
+      const g = (room as unknown as { thrown: { id: string; owner: string }[] }).thrown.at(-1);
+      if (kind === "smoke" && g?.owner === id) smokeBy.set(g.id, id);
+    }) as typeof room.throwGrenade;
+    let crossings = 0;
+    let crossingsCovered = 0;
+    const tickMs: number[] = [];
 
     const tracker = new PaceTracker();
     const flagTracker = new FlagTracker();
@@ -296,9 +332,38 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
       simTime += TICK_DT;
       simNowMs += TICK_DT * 1000;
 
+      const before = performance.now();
       tickRoom.tick(TICK_DT);
+      tickMs.push(performance.now() - before);
 
       if (room.state.phase !== "battle") break;
+
+      for (const id of firedThisTick) firedAt.set(id, simTime);
+      // Mỗi 0,5 s: đoạn đi liền không vật che dài hơn 20 m tính là một lượt băng chỗ trống.
+      if (tickIdx % 10 === 0)
+        for (const [id, p] of room.state.players) {
+          if (!p.bot) continue;
+          const bare = p.alive && !p.vehicle && cover.dist(p.x, p.z) > BARE;
+          let run = runs.get(id);
+          if (bare) {
+            if (!run) runs.set(id, (run = { x: p.x, z: p.z, enemy: false, covered: false }));
+            run.enemy ||= [...room.state.players.values()].some((o) => o.alive && o.team !== p.team && Math.hypot(o.x - p.x, o.z - p.z) < 150);
+            if (!run.covered) {
+              const mates = room.bots.team.mates(id);
+              run.covered =
+                [...room.state.smokes].some(([sid, m]) => Math.hypot(m.x - p.x, m.z - p.z) < 12 && (smokeBy.get(sid) === id || mates.includes(smokeBy.get(sid) ?? ""))) ||
+                // Đứng lại mà bắn trong 1,5 s qua mới là chế áp cho mình; vừa chạy vừa bắn thì không.
+                mates.some((m) => simTime - (firedAt.get(m) ?? -99) < 1.5 && room.state.players.get(m)?.moving === false);
+            }
+          }
+          if (run && (!bare || !p.moving)) {
+            if (run.enemy && Math.hypot(p.x - run.x, p.z - run.z) > GAP) {
+              crossings++;
+              if (run.covered) crossingsCovered++;
+            }
+            runs.delete(id);
+          }
+        }
 
       if (tickIdx % 20 === 0)
         for (const [id, p] of room.state.players) {
@@ -368,6 +433,9 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         deathsNearOpen,
         open,
         states,
+        crossings,
+        crossingsCovered,
+        tickMs,
         leader: room.state.winner || (room.state.ticketsBlue === room.state.ticketsRed ? "" : room.state.ticketsBlue > room.state.ticketsRed ? "blue" : "red"),
       },
       tracker,
@@ -375,8 +443,7 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     };
   } finally {
     // Bản đồ dùng chung giữa các trận: trả căn cứ về chỗ cũ.
-    const bases = room.map.war?.bases;
-    if (cfg.swap && bases) Object.assign(bases, { blue: bases.red, red: bases.blue });
+    if (cfg.swap) swapSides(room);
     room.onDispose();
     Math.random = origRandom;
     Date.now = origNow;
@@ -482,6 +549,14 @@ async function main() {
     const sec = sum("sec");
     console.log(`  ${padR(id, 4)} ${padL(fmt(sec / 60 / runResults.length, 2), 12)} ${padL(fmt(sec ? sum("blue") / sec : 0, 2), 17)} ${padL(fmt(sec ? sum("red") / sec : 0, 2), 15)}`);
   }
+  const crossed = runResults.reduce((n, r) => n + r.crossings, 0);
+  const covered = runResults.reduce((n, r) => n + r.crossingsCovered, 0);
+  console.log(`  Băng chỗ trống > 20 m có địch gần: ${covered}/${crossed} lượt có đồng đội cùng tổ đứng bắn hay khói cùng tổ (${fmt(crossed ? (covered * 100) / crossed : 0, 1)}%)`);
+  const inRing = runResults.flatMap((r) => Object.values(r.open));
+  const openSec = inRing.reduce((n, o) => n + o.sec, 0);
+  console.log(`  Trung bình số người đứng trong vòng mỗi cờ mở (hai phe): ${fmt(openSec ? inRing.reduce((n, o) => n + o.blue + o.red, 0) / openSec : 0, 2)}`);
+  const ticks = runResults.flatMap((r) => r.tickMs).sort((a, b) => a - b);
+  console.log(`  Bước server: p95 ${fmt(ticks[Math.floor(ticks.length * 0.95)] ?? 0, 2)} ms · trung bình ${fmt(ticks.reduce((n, t) => n + t, 0) / (ticks.length || 1), 2)} ms`);
   console.log("\n=== 7. MÁY ĐANG LÀM GÌ (% mẫu máy còn sống) ===");
   for (const side of ["blue", "red"]) {
     const total: Record<string, number> = {};
@@ -499,7 +574,7 @@ async function main() {
     const outPath = join(cfg.out, `pace-${cfg.map}-seed${cfg.seed}.json`);
     const payload = {
       config: cfg,
-      runs: runResults,
+      runs: runResults.map(({ tickMs: _, ...r }) => r),
       aggregate: {
         lives: livesSummary,
         heatmaps: {

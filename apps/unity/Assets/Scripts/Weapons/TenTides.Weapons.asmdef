@@ -12,6 +12,7 @@
         "TenTides.AccountView",
         "TenTides.UI",
         "TenTides.FxGuards",
+        "TenTides.AtmosphereView",
         "ColyseusSDK",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime"

@@ -21,8 +21,11 @@ namespace TenTides.RainGlass
         /// <summary>Độ đục giọt/vệt 0–1 theo ánh sáng môi trường (AtmosphereController).</summary>
         public static float Opacity = 0.67f;
 
+        /// <summary>Vừa ngoi lên khỏi mặt nước: 1 rồi giảm về 0 trong ~1 s (WaterView ghi).</summary>
+        public static float Splash;
+
         /// <summary>Lượng giọt mới theo đầu vào hiện tại.</summary>
-        public static float Amount => RainGlassSim.Amount(Rain, Indoor, Underwater, Scoped);
+        public static float Amount => System.Math.Max(RainGlassSim.Amount(Rain, Indoor, Underwater, Scoped), Scoped ? 0f : Splash * 3f);
 
         /// <summary>Trả mọi đầu vào về mặc định (test, đổi cảnh).</summary>
         public static void Reset()
@@ -31,6 +34,7 @@ namespace TenTides.RainGlass
             Indoor = 0f;
             Underwater = false;
             Scoped = false;
+            Splash = 0f;
             Opacity = 0.67f;
         }
     }

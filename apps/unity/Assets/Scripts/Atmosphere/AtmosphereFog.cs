@@ -42,6 +42,8 @@ namespace TenTides.AtmosphereView
         public float BankStrength;
         /// <summary>Độ trôi của nhiễu sương (đơn vị nhiễu, đã chia kích thước đặc trưng).</summary>
         public Vector2 DriftOffset;
+        /// <summary>Hệ số nhân màu sương khi nhìn về phía mặt trời (ấm) và phía đối diện (lạnh); trắng = không đổi.</summary>
+        public Color WarmTint, CoolTint;
     }
 
     /// <summary>
@@ -100,6 +102,24 @@ namespace TenTides.AtmosphereView
         /// <summary>Cường độ quầng sáng mặt trời trong sương (nhân với độ sương ngày/hoàng hôn).</summary>
         public const float FogSunGlow = 0.16f;
 
+        /// <summary>Độ cao đặc trưng (m), phần lớp mù và phần đặc thêm của sương thung lũng buổi sáng.</summary>
+        public const float MistScale = 7f;
+        public const float MistHazeFraction = 0.3f;
+        public const float MistDensityBoost = 0.2f;
+        /// <summary>Hệ số màu (tuyến tính) phía mặt trời và phía đối diện khi nắng thấp nhất.</summary>
+        public static readonly Color SunSideTint = new Color(1.16f, 1f, 0.84f);
+        public static readonly Color AntiSideTint = new Color(0.88f, 0.98f, 1.1f);
+
+        /// <summary>
+        /// Màu sương ở mặt phẳng xa khi nhìn ngang (chưa nhân ấm/lạnh, chưa cộng quầng nắng), như TT_FogInscatter: chân trời
+        /// của vòm trời dùng đúng màu này nên núi xa và trời không lệch nhau.
+        /// </summary>
+        public static Color HorizonColor(in FogSettings f)
+        {
+            float aerial = f.Aerial * (1f - Mathf.Exp(-Mathf.Max(0f, f.CameraFar - f.NearOffset) / AerialDistance));
+            return AtmosphereMath.Mix(f.FogColor, f.AerialColor, aerial * 0.6f);
+        }
+
         /// <summary>Thông số sương từ khí quyển của web (FogNear/FogFar/màu) và mức thời tiết đã làm mượt.</summary>
         public static FogSettings Build(in AtmosphereSnapshot s, in WeatherLevels w, float seaLevel, double serverSec = 0)
         {
@@ -113,6 +133,15 @@ namespace TenTides.AtmosphereView
             float clear = s.Day * (1f - 0.8f * s.Overcast) * (1f - fog) * (1f - 0.7f * rain);
             float murk = Mathf.Max(fog, rain * 0.55f);
 
+            // Sương thung lũng buổi sáng (mặt trời phía x web dương còn thấp): nằm sát đáy, tan dần theo độ cao.
+            float mist = AtmosphereMath.Smooth(0f, 0.5f, s.SunDir.x) * (1f - AtmosphereMath.Smooth(0.3f, 0.65f, s.Elevation))
+                * (1f - s.Night) * (1f - rain) * (1f - fog);
+            ground = Mathf.Lerp(ground, MistScale, mist);
+            hazeFrac = Mathf.Lerp(hazeFrac, MistHazeFraction, mist);
+            // Ấm/lạnh theo hướng: rõ khi nắng thấp, nhẹ lúc trưa, tắt khi đêm/mây kín/sương dày.
+            float side = (1f - s.Night) * (1f - 0.8f * s.Overcast) * (1f - 0.6f * fog)
+                * Mathf.Lerp(0.35f, 1f, 1f - AtmosphereMath.Smooth(0.12f, 0.5f, s.SunDir.y));
+
             Color aerial = AtmosphereMath.Mix(s.Horizon, AtmosphereMath.Scale(s.Top, 1.25f), 0.55f);
             float sunAmt = 0.18f * clear * Mathf.Clamp01(s.SunIntensity / 2.7f);
             // Sương ngày/hoàng hôn: quầng sáng rộng quanh mặt trời (clear = 0 nên trước đây không có).
@@ -124,7 +153,7 @@ namespace TenTides.AtmosphereView
 
             return new FogSettings
             {
-                Density = OpticalDepthAtFogFar / span,
+                Density = OpticalDepthAtFogFar / span * (1f + MistDensityBoost * mist),
                 BaseHeight = seaLevel + 1.5f,
                 GroundScale = ground,
                 HazeScale = 140f,
@@ -143,6 +172,8 @@ namespace TenTides.AtmosphereView
                 SkyCover = fog,
                 BankStrength = BankMaxStrength * fog,
                 DriftOffset = offset,
+                WarmTint = AtmosphereMath.Mix(Color.white, SunSideTint, side),
+                CoolTint = AtmosphereMath.Mix(Color.white, AntiSideTint, side),
             };
         }
 
@@ -294,6 +325,8 @@ namespace TenTides.AtmosphereView
         private static readonly int SunDirId = Shader.PropertyToID("_TT_FogSunDir");
         private static readonly int Params2Id = Shader.PropertyToID("_TT_FogParams2");
         private static readonly int BankId = Shader.PropertyToID("_TT_FogBank");
+        private static readonly int WarmId = Shader.PropertyToID("_TT_FogWarm");
+        private static readonly int CoolId = Shader.PropertyToID("_TT_FogCool");
 
         /// <summary>Đẩy thông số sương ra biến toàn cục cho TenTidesFog.hlsl (pass toàn màn hình, nước, trời).</summary>
         public static void PushGlobals(in FogSettings f, bool enabled)
@@ -306,6 +339,9 @@ namespace TenTides.AtmosphereView
             Shader.SetGlobalVector(SunDirId, new Vector4(f.SunDir.x, f.SunDir.y, f.SunDir.z, f.CameraFar));
             Shader.SetGlobalVector(Params2Id, new Vector4(f.InvSpan, f.DistanceCurve, f.SkyCover, 0f));
             Shader.SetGlobalVector(BankId, new Vector4(f.DriftOffset.x, f.DriftOffset.y, f.BankStrength, 1f / BankFeatureMeters));
+            // SetGlobalVector: hệ số tuyến tính, không đổi sRGB.
+            Shader.SetGlobalVector(WarmId, f.WarmTint);
+            Shader.SetGlobalVector(CoolId, f.CoolTint);
         }
     }
 }

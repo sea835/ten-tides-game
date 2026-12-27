@@ -337,6 +337,9 @@ namespace TenTides.DestructionView
             EnsureDeps();
             bool big = msg.kind == BoomMessage.KindValues.Shell || msg.kind == BoomMessage.KindValues.Mine;
             bool blast = ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind blastKind);
+            // W27: nổ dưới nước thì không đất đá, lửa, khói (WeaponFxPool.Water vẽ cột nước).
+            Vector3 boomAt = NetClient.WebToUnityPosition(msg.x, msg.y, msg.z);
+            if (blast && TenTides.Core.Combat.WaterImpact.TryBlast(boomAt.x, boomAt.y, boomAt.z, TenTides.Core.Combat.WaterImpact.BlastRadius(msg.kind))) return;
             // VIS-FX-COMBAT: bom khói / bom choáng không hất đất đá (trước đây mọi BoomMessage đều sinh mảnh vỡ).
             if (blast) debrisPool.SpawnBlast(msg.x, msg.y, msg.z, big, CurrentQuality());
 

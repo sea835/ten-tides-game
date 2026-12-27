@@ -10,6 +10,74 @@ namespace TenTides.Tests.EditMode.Perf
     public sealed class SmokeProbeTests
     {
         [Test]
+        public void GomInstanceCungLuoiThanhMotLenhVe()
+        {
+            var go = new GameObject("sink");
+            var mat = new Material(TenTides.Settings.ShaderLibrary.ResolveLit()) { enableInstancing = true };
+            var mesh = new Mesh { vertices = new[] { Vector3.zero, Vector3.up, Vector3.right }, triangles = new[] { 0, 1, 2 } };
+            try
+            {
+                var sink = go.AddComponent<TenTides.Map.DressSink>();
+                var rp = new RenderParams(mat) { worldBounds = new Bounds(Vector3.zero, Vector3.one) };
+                var one = new List<Matrix4x4> { Matrix4x4.identity };
+                sink.Add(rp, mesh, one);
+                sink.Add(rp, mesh, one);
+                sink.Flush();
+                Assert.AreEqual(1, sink.LastCalls);
+                Assert.AreEqual(2, sink.LastInstances);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(mat);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void ShToanCucCuaCayKhopVoiAmbientProbe()
+        {
+            var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.2f, 0.3f, 0.4f));
+            sh.AddDirectionalLight(new Vector3(0.3f, 0.8f, 0.5f).normalized, Color.white, 0.7f);
+            var v = new Vector4[7];
+            TenTides.Map.MapVegetation.PackSh(sh, v);
+            var dirs = new[] { Vector3.up, Vector3.down, new Vector3(0.6f, 0f, 0.8f) };
+            var expected = new Color[dirs.Length];
+            sh.Evaluate(dirs, expected);
+            for (int d = 0; d < dirs.Length; d++)
+            {
+                Vector3 n = dirs[d];
+                var a = new Vector4(n.x, n.y, n.z, 1f);
+                var q = new Vector4(n.x * n.y, n.y * n.z, n.z * n.z, n.z * n.x);
+                float c = n.x * n.x - n.y * n.y;
+                for (int ch = 0; ch < 3; ch++)
+                    Assert.AreEqual(expected[d][ch], Vector4.Dot(v[ch], a) + Vector4.Dot(v[3 + ch], q) + v[6][ch] * c, 1e-3f, $"dir {d} ch {ch}");
+            }
+        }
+
+        [Test]
+        public void CongTacDoCpuBatTatDuocVaProfDuocDoc()
+        {
+            Assert.IsTrue(SmokeOptions.Parse(new[] { "-tt-smoke", "-tt-prof" }).Prof);
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                Renderer r = go.GetComponent<Renderer>();
+                var mode = r.shadowCastingMode;
+                Assert.IsTrue(SmokeToggles.Set("noshadow:other", true));
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode);
+                Assert.IsTrue(SmokeToggles.Set("noshadow:other", false));
+                Assert.AreEqual(mode, r.shadowCastingMode);
+                Assert.IsTrue(SmokeToggles.Set("hide:other", true));
+                Assert.IsFalse(r.enabled);
+                Assert.IsTrue(SmokeToggles.Set("hide:other", false));
+                Assert.IsTrue(r.enabled);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void ThamSoDoHieuNangDuocDoc()
         {
             SmokeOptions o = SmokeOptions.Parse(new[]

@@ -122,18 +122,20 @@ export class Openness {
     return best;
   }
 
-  /** Hệ số chi phí đi qua ô chứa (x, z): 1,4 bãi trống, 0,8 sát vật che, 1 còn lại. */
-  at(x: number, z: number): number {
+  /** Khoảng cách tới vật che gần nhất, tính một lần cho mỗi ô. */
+  dist(x: number, z: number): number {
     const i = Math.floor((x + this.half) / DANGER_CELL);
     const j = Math.floor((z + this.half) / DANGER_CELL);
-    if (i < 0 || j < 0 || i >= this.n || j >= this.n) return 1;
+    if (i < 0 || j < 0 || i >= this.n || j >= this.n) return NaN;
     const k = j * this.n + i;
     let v = this.f[k]!;
-    if (Number.isNaN(v)) {
-      const d = this.coverDist(-this.half + (i + 0.5) * DANGER_CELL, -this.half + (j + 0.5) * DANGER_CELL);
-      v = d > 25 ? 1.4 : d < 5 ? 0.8 : 1;
-      this.f[k] = v;
-    }
+    if (Number.isNaN(v)) v = this.f[k] = this.coverDist(-this.half + (i + 0.5) * DANGER_CELL, -this.half + (j + 0.5) * DANGER_CELL);
     return v;
+  }
+
+  /** Hệ số chi phí đi qua ô chứa (x, z): 1,4 bãi trống, 0,8 sát vật che, 1 còn lại. */
+  at(x: number, z: number): number {
+    const d = this.dist(x, z);
+    return d > 25 ? 1.4 : d < 5 ? 0.8 : 1;
   }
 }

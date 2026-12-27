@@ -14,6 +14,7 @@ using TenTides.Net;
 using TenTides.Net.Schema;
 using TenTides.Player;
 using TenTides.Settings;
+using TenTides.Core.Water;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using ProtoFireMessage = TenTides.Core.Protocol.FireMessage;
@@ -805,7 +806,7 @@ namespace TenTides.Weapons
         {
             if (TryGetWaterHit(origin, endUnity, out Vector3 waterPoint))
             {
-                fxPool.SpawnSurfaceImpact(waterPoint, Vector3.up, WeaponImpactSurface.Water);
+                fxPool.SpawnWaterBullet(waterPoint, endUnity - origin, WaterImpact.BulletColumn("ar"));
                 if (playAudio) AudioEngine.Instance?.PlayImpact(waterPoint, "impact_water");
                 return;
             }
@@ -822,21 +823,12 @@ namespace TenTides.Weapons
             }
         }
 
-        private bool TryGetWaterHit(Vector3 origin, Vector3 end, out Vector3 waterPoint)
+        private static bool TryGetWaterHit(Vector3 origin, Vector3 end, out Vector3 waterPoint)
         {
-            LoadedMap map = roomMapLoader != null ? roomMapLoader.CurrentMap : null;
-            if (map != null && map.WaterObject != null && map.Meta != null)
-            {
-                float seaLevel = map.Meta.seaLevel;
-                if (origin.y > seaLevel + 0.02f && end.y <= seaLevel + 0.05f && origin.y > end.y + 1e-4f)
-                {
-                    float t = Mathf.Clamp01((seaLevel - origin.y) / (end.y - origin.y));
-                    waterPoint = Vector3.Lerp(origin, end, t);
-                    return true;
-                }
-            }
             waterPoint = default;
-            return false;
+            if (!WaterEvents.HasWater || !WaterImpact.BulletPath(origin.y, end.y, WaterEvents.SurfaceY, out float t)) return false;
+            waterPoint = Vector3.Lerp(origin, end, t);
+            return true;
         }
 
         public static bool ComputeBulletApproach(

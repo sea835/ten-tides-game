@@ -292,18 +292,23 @@ namespace TenTides.Bench
             foreach (object b in _vegAll) if (!off || _vegGroup[b] != g) _vegList.Add(b);
         }
 
-        private string ClassifyRenderer(Renderer r)
+        private string ClassifyRenderer(Renderer r) => GroupOf(r, _names);
+
+        /// <summary>Nhóm PerfSplit của một renderer; <paramref name="names"/> là bộ đệm dùng lại.</summary>
+        public static string GroupOf(Renderer r, List<string> names)
         {
             PerfKind kind = r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer ? PerfKind.Particle : r is SkinnedMeshRenderer ? PerfKind.Skinned : PerfKind.Mesh;
             Material m = kind == PerfKind.Particle ? null : r.sharedMaterial;
-            return PerfSplitMath.ClassifyRenderer(kind, r.gameObject.layer, m != null && m.shader != null ? m.shader.name : null, Ancestors(r.transform));
+            return PerfSplitMath.ClassifyRenderer(kind, r.gameObject.layer, m != null && m.shader != null ? m.shader.name : null, Ancestors(r.transform, names));
         }
 
-        private List<string> Ancestors(Transform t)
+        private List<string> Ancestors(Transform t) => Ancestors(t, _names);
+
+        private static List<string> Ancestors(Transform t, List<string> names)
         {
-            _names.Clear();
-            for (int i = 0; t != null && i < 16; i++, t = t.parent) _names.Add(t.name);
-            return _names;
+            names.Clear();
+            for (int i = 0; t != null && i < 16; i++, t = t.parent) names.Add(t.name);
+            return names;
         }
 
         // ---------------- điều tra tĩnh ----------------

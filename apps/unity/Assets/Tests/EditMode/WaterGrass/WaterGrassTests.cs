@@ -277,6 +277,7 @@ namespace TenTides.Tests.WaterGrass
             foreach (string path in new[]
                      {
                          "Assets/Shaders/Water/TenTidesRiverWater.shader", "Assets/Shaders/Naval/TenTidesNavalWater.shader",
+                         "Assets/Shaders/Water/TenTidesUnderwater.shader", "Assets/Shaders/Water/TenTidesRippleSim.shader",
                          GrassShader, "Assets/Shaders/Weather/TenTidesPuddleLit.shader", "Assets/Shaders/Weather/TenTidesTerrainSnow.shader",
                      })
             {

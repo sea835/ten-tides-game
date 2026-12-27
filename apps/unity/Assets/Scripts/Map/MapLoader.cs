@@ -280,7 +280,7 @@ namespace TenTides.Map
                 if (MapScatter.TryGenerate(normalizedId, effectiveSeed, placements, out ScatterResult scatter))
                 {
                     loaded.MineCount = scatter.Mines.Count;
-                    loaded.Vegetation = MapVegetation.Build(root.transform, scatter, meta, terrain, effectiveSeed, loaded, ShaderLibrary.Find(MapVegetation.ShaderName));
+                    loaded.Vegetation = MapVegetation.Build(root.transform, scatter, meta, terrain, effectiveSeed, loaded, ShaderLibrary.Find(MapVegetation.ShaderName), placements.boxes);
                 }
                 else
                 {
@@ -565,6 +565,12 @@ namespace TenTides.Map
                 mr.sharedMaterial = waterMat;
             }
             mr.shadowCastingMode = ShadowCastingMode.Off;
+            // Nước thật: thay tấm phẳng bằng lưới sóng theo camera + pass trong nước (chỉ bản đồ có nước, shader sông).
+            if (waterMat != null && waterMat.shader.name == RiverWaterShader
+                && TenTides.WaterView.WaterSurface.Attach(waterGo, loaded.Terrain, meta.seaLevel, waterSize, out Mesh grid))
+            {
+                mf.sharedMesh = grid;
+            }
             return waterGo;
         }
 

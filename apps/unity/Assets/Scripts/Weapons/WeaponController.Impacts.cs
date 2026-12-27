@@ -152,7 +152,7 @@ namespace TenTides.Weapons
             {
                 float full = Vector3.Distance(originUnity, endUnity);
                 double sWater = full > 1e-4f ? s * (Vector3.Distance(originUnity, waterPoint) / full) : s;
-                _impactPlanner.PlanSurface(nowSec, v, boost, sWater, waterPoint, Vector3.up, segDir, decalSize, DecalKind.BulletDirt,
+                _impactPlanner.PlanSurface(nowSec, v, boost, sWater, waterPoint, Vector3.up, segDir, WaterImpact.BulletColumn(def?.Class), DecalKind.BulletDirt,
                     WeaponImpactSurface.Water, listener, sound: true);
                 return;
             }

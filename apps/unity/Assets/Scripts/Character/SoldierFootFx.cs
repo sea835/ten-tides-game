@@ -1,4 +1,5 @@
 using TenTides.Core.Character;
+using TenTides.Core.Combat;
 using TenTides.Map;
 using TenTides.Settings;
 using UnityEngine;
@@ -157,6 +158,12 @@ namespace TenTides.Character
             }
             TotalEmitted += n;
             return n;
+        }
+
+        /// <summary>Người chạm nước (nhảy xuống, lội, bơi, xác rơi): phát WaterEvents, pool nước vẽ. Không giới hạn khoảng cách.</summary>
+        public static void TrackWater(ref WaterBodyState state, Vector3 feet, float dt, bool swimming, double now)
+        {
+            WaterImpact.Body(ref state, feet.x, feet.y, feet.z, dt, swimming, now);
         }
 
         /// <summary>Xoá mọi hạt, đặt lại hạn mức và bộ đếm (kiểm thử, đổi map).</summary>

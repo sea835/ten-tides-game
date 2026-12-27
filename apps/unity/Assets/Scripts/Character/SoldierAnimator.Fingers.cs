@@ -28,11 +28,11 @@ namespace TenTides.Character
         private void PoseHandsFor(bool withGun, bool acting, bool pistol)
         {
             if (_vaultW > 0.5f) PoseHands(HandPose.Open, HandPose.Open);
+            else if (_throwW > 0.5f) PoseHands(withGun ? HandPose.Support : HandPose.Relaxed, _actT < 0.08f ? HandPose.Support : HandPose.Open);
             else if (!withGun || acting || _activeGunGo == null) PoseHands(HandPose.Relaxed, HandPose.Relaxed);
             else
             {
-                float r = _motion.Reload;
-                bool off = (r > 0.2f && r < 0.7f) || _slide > 0.5f; // tay trái rời súng
+                bool off = _slide > 0.5f; // tay trái rời súng
                 PoseHands(off ? HandPose.Relaxed : pistol ? HandPose.PistolSupport : HandPose.Support, HandPose.Trigger);
             }
         }
