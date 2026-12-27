@@ -353,7 +353,9 @@ export function verdunRoute(x: number, z: number, tx: number, tz: number): { x: 
     }
   }
   const entry = end(best, from);
-  const onWay = Math.abs(x - best) < 8 && Math.abs(z - riverZ(best)) < CROSS_REACH + 1;
+  // Khúc cạn: đường tìm lệch khỏi trục qua sông tới ~17 m, cửa sổ hẹp làm máy đổi đích qua lại (như warDienBien).
+  const window = best === BRIDGE_X ? 8 : 22;
+  const onWay = Math.abs(x - best) < window && Math.abs(z - riverZ(best)) < CROSS_REACH + 1;
   return onWay || Math.hypot(entry.x - x, entry.z - z) < 8 ? end(best, to) : entry;
 }
 

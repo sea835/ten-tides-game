@@ -30,7 +30,8 @@ namespace TenTides.Character
         public const int Strap = 7;
         public const int Knee = 8;
         public const int Radio = 9;
-        public const int Count = 10;
+        public const int Skin = 10; // cẳng tay trần của biến thể xắn tay áo
+        public const int Count = 11;
 
         /// <summary>Vùng UV của ô (đã chừa lề 3% để mipmap không lem sang ô bên).</summary>
         public static Rect Rect(int tile)
@@ -233,7 +234,7 @@ namespace TenTides.Character
     public static class SoldierGearLayout
     {
         // Chỉ số xương theo SoldierRig.BoneNames.
-        public const int Hips = 1, Torso = 2, Head = 3, ShinL = 5, FootL = 6, ShinR = 8, FootR = 9, UpperL = 10, UpperR = 13;
+        public const int Hips = 1, Torso = 2, Head = 3, ShinL = 5, FootL = 6, ShinR = 8, FootR = 9, UpperL = 10, ForeL = 11, UpperR = 13, ForeR = 14;
 
         /// <summary>Tâm hướng mặt dây: dây trên thân quay mặt rộng ra xa tâm ngực, dây cằm ra xa tâm đầu.</summary>
         private static readonly Vector3 ChestHub = new Vector3(0f, 1.22f, 0.03f);
@@ -256,24 +257,40 @@ namespace TenTides.Character
             return t * t * (3f - 2f * t);
         }
 
-        /// <summary>Tên các món của vai trò (để kiểm thử và snippet trận thật đếm đủ món).</summary>
+        /// <summary>Số biến thể mỗi phe: xắn tay áo, khăn, kính.</summary>
+        public const int Variants = 3;
+
+        /// <summary>Tên các món (để kiểm thử và snippet trận thật đếm đủ món): chung, riêng từng phe, theo biến thể.</summary>
         public static readonly string[] CommonItems =
         {
-            "helmet", "helmet_band", "goggles", "chinstrap", "earcups", "rails", "plate_front", "plate_back", "cummerbund",
-            "shoulder_straps", "admin_pouch", "radio", "antenna", "pack", "team_panel", "sling", "belt", "buckle", "belt_pouches",
-            "armbands", "kneepads", "boot_shafts",
+            "helmet", "helmet_band", "shoulder_straps", "radio", "antenna", "pack", "team_panel", "sling", "belt", "buckle",
+            "belt_pouches", "armbands", "kneepads", "boot_shafts",
         };
 
-        public static void Build(GearMeshBuilder g, SoldierRole role, List<string> items)
+        // Phe Xanh: mũ vành phẳng + giáp cao (vuông, rộng ở vai). Phe Đỏ: mũ trùm vải + túi đạn trước bụng (hình chuông).
+        public static readonly string[] BlueItems =
+        {
+            "flat_brim", "goggles", "chinstrap", "earcups", "rails", "plate_front", "plate_back", "cummerbund", "admin_pouch",
+            "high_collar", "shoulder_guards",
+        };
+
+        public static readonly string[] RedItems = { "cloth_hood", "chest_rig", "belly_pouches" };
+
+        public static readonly string[] VariantItems = { "rolled_sleeves", "scarf", "glasses" };
+
+        public static void Build(GearMeshBuilder g, SoldierRole role, List<string> items, bool red = false, int variant = 0)
         {
             items?.AddRange(CommonItems);
-            BuildHelmet(g);
-            BuildCarrier(g, role, items);
+            items?.AddRange(red ? RedItems : BlueItems);
+            items?.Add(VariantItems[variant]);
+            BuildHelmet(g, red);
+            BuildCarrier(g, role, items, red);
             BuildBelt(g, role, items);
             BuildLimbs(g);
+            BuildVariant(g, variant);
         }
 
-        private static void BuildHelmet(GearMeshBuilder g)
+        private static void BuildHelmet(GearMeshBuilder g, bool red)
         {
             Vector3 c = HelmetCenter, r = HelmetRadius;
             float top = c.y + r.y;
@@ -289,6 +306,16 @@ namespace TenTides.Character
             }, (u, v) => c + Vector3.up * 0.3f);
             // Băng màu phe quanh hai bên và sau mũ (phía trước để chỗ cho kính).
             g.Use(Head, GearTile.Team).Shell(c, r, 1.03f, 0.95f, 2f * Mathf.PI - 0.95f, p => BrimY(p) + 0.010f, p => BrimY(p) + 0.034f, 14, 1);
+            if (red)
+            {
+                BuildHood(g);
+                return;
+            }
+            // Vành phẳng quanh mũ, chìa 5,5 cm: dáng nhận diện của phe Xanh.
+            g.Use(Head, GearTile.Camo).Ring(c, 0.118f, 0.134f, new[]
+            {
+                new Vector2(-0.004f, 1.692f), new Vector2(0.055f, 1.692f), new Vector2(0.055f, 1.702f), new Vector2(-0.004f, 1.702f),
+            }, 28);
             // Ray ARC hai bên mũ.
             g.Use(Head, GearTile.Metal).Shell(c, r, 1.035f, 1.25f, 2.15f, _ => 1.648f, _ => 1.668f, 5, 1);
             g.Shell(c, r, 1.035f, -2.15f, -1.25f, _ => 1.648f, _ => 1.668f, 5, 1);
@@ -307,26 +334,82 @@ namespace TenTides.Character
             g.Strap(chinL, HeadHub, 0.014f, 0.004f);
         }
 
-        private static void BuildCarrier(GearMeshBuilder g, SoldierRole role, List<string> items)
+        /// <summary>Vải trùm từ mép mũ xuống cổ, hở mặt; hai lớp để không nhìn xuyên từ trong.</summary>
+        private static void BuildHood(GearMeshBuilder g)
         {
-            // Tấm trước/sau và đai hông (cummerbund) bằng vải nylon màu phe.
-            g.Use(Torso, GearTile.Nylon).Box(new Vector3(0f, 1.255f, 0.207f), new Vector3(0.152f, 0.152f, 0.026f), 0.28f);
-            g.Box(new Vector3(0f, 1.250f, -0.157f), new Vector3(0.152f, 0.165f, 0.026f), 0.28f);
-            g.Box(new Vector3(0.202f, 1.120f, 0.030f), new Vector3(0.013f, 0.075f, 0.150f), 0.3f, 10, 4);
-            g.Box(new Vector3(-0.202f, 1.120f, 0.030f), new Vector3(0.013f, 0.075f, 0.150f), 0.3f, 10, 4);
-            // Quai vai trước → đỉnh vai → sau.
-            for (int s = -1; s <= 1; s += 2)
+            const float open = 0.85f;
+            Vector3 Drape(float u, float v, float inset)
             {
-                float x = 0.112f * s;
-                g.Strap(new[]
-                {
-                    new Vector3(x, 1.395f, 0.212f), new Vector3(x, 1.470f, 0.120f), new Vector3(x, 1.507f, 0.010f),
-                    new Vector3(x, 1.478f, -0.095f), new Vector3(x, 1.400f, -0.170f),
-                }, ChestHub, 0.058f, 0.014f);
+                float phi = Mathf.Lerp(open, 2f * Mathf.PI - open, u);
+                float wave = 1f + 0.05f * Mathf.Sin(9f * phi);
+                var low = new Vector3((0.142f - inset) * wave * Mathf.Sin(phi), 1.470f, 0.030f + (0.146f - inset) * wave * Mathf.Cos(phi));
+                Vector3 high = GearMeshBuilder.ShellPoint(HelmetCenter, HelmetRadius, 1.035f - inset * 3f, phi, BrimY(phi) + 0.012f);
+                return Vector3.Lerp(low, high, v) + new Vector3(Mathf.Sin(phi), 0f, Mathf.Cos(phi)) * (0.012f * Mathf.Sin(Mathf.PI * v));
             }
-            // Túi hành chính phía trên túi đạn.
-            g.Box(new Vector3(0f, 1.338f, 0.240f), new Vector3(0.110f, 0.040f, 0.013f), 0.3f, 10, 4);
+            Vector3 Axis(float u, float v) => new Vector3(0f, Mathf.Lerp(1.47f, 1.65f, v), 0.040f);
+            g.Use(Head, GearTile.Camo).Grid(24, 4, (u, v) => Drape(u, v, 0f), Axis);
+            g.Grid(24, 4, (u, v) => Drape(u, v, 0.006f), Axis, -1f);
+        }
 
+        private static void BuildCarrier(GearMeshBuilder g, SoldierRole role, List<string> items, bool red)
+        {
+            if (red)
+            {
+                // Dây đeo ngực mảnh + đai bụng: ngực để lộ áo sáng, khối lượng dồn xuống trước bụng.
+                g.Use(Torso, GearTile.Nylon).Ring(new Vector3(0f, 0f, 0.030f), 0.197f, 0.162f, new[]
+                {
+                    new Vector2(-0.004f, 1.020f), new Vector2(0.012f, 1.022f), new Vector2(0.012f, 1.098f), new Vector2(-0.004f, 1.100f),
+                }, 18);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float x = 0.112f * s;
+                    g.Strap(new[]
+                    {
+                        new Vector3(x, 1.095f, 0.202f), new Vector3(x, 1.300f, 0.192f), new Vector3(x, 1.440f, 0.150f),
+                        new Vector3(x, 1.507f, 0.010f), new Vector3(x, 1.430f, -0.135f), new Vector3(x, 1.095f, -0.140f),
+                    }, ChestHub, 0.040f, 0.010f);
+                }
+                // Hai túi hông trước.
+                for (int k = -1; k <= 1; k += 2)
+                    g.Box(new Vector3(0.158f * k, 1.050f, 0.178f), new Vector3(0.036f, 0.056f, 0.032f), 0.4f, 10, 5);
+            }
+            else
+            {
+                // Tấm trước/sau cao và đai hông (cummerbund) bằng vải nylon màu phe.
+                g.Use(Torso, GearTile.Nylon).Box(new Vector3(0f, 1.268f, 0.207f), new Vector3(0.155f, 0.165f, 0.026f), 0.28f);
+                g.Box(new Vector3(0f, 1.265f, -0.157f), new Vector3(0.155f, 0.178f, 0.026f), 0.28f);
+                g.Box(new Vector3(0.202f, 1.120f, 0.030f), new Vector3(0.013f, 0.075f, 0.150f), 0.3f, 10, 4);
+                g.Box(new Vector3(-0.202f, 1.120f, 0.030f), new Vector3(0.013f, 0.075f, 0.150f), 0.3f, 10, 4);
+                // Quai vai trước → đỉnh vai → sau.
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float x = 0.112f * s;
+                    g.Strap(new[]
+                    {
+                        new Vector3(x, 1.420f, 0.212f), new Vector3(x, 1.478f, 0.120f), new Vector3(x, 1.509f, 0.010f),
+                        new Vector3(x, 1.482f, -0.095f), new Vector3(x, 1.425f, -0.170f),
+                    }, ChestHub, 0.066f, 0.018f);
+                    // Ốp vai trên bắp tay: vai rộng, vuông.
+                    g.Use(s < 0 ? UpperL : UpperR, GearTile.Nylon).Box(new Vector3(0.218f * s, 1.412f, 0.012f), new Vector3(0.048f, 0.058f, 0.090f), 0.45f, 12, 6);
+                    g.Use(Torso, GearTile.Nylon);
+                }
+                // Cổ giáp cao: thấp trước cằm, cao hai bên và gáy.
+                Vector3 Collar(float u, float v, float r)
+                {
+                    float phi = -Mathf.PI + 2f * Mathf.PI * u;
+                    float top = Mathf.Lerp(1.478f, 1.552f, Smooth(0.15f, 0.55f, Mathf.Abs(phi) / Mathf.PI));
+                    float rr = r + 0.014f * (1f - v);
+                    return new Vector3(rr * Mathf.Sin(phi), Mathf.Lerp(1.440f, top, v), 0.030f + rr * Mathf.Cos(phi));
+                }
+                Vector3 Neck(float u, float v) => new Vector3(0f, Mathf.Lerp(1.44f, 1.52f, v), 0.030f);
+                g.Grid(24, 2, (u, v) => Collar(u, v, 0.108f), Neck);
+                g.Grid(24, 2, (u, v) => Collar(u, v, 0.098f), Neck, -1f);
+                // Túi hành chính phía trên túi đạn.
+                g.Box(new Vector3(0f, 1.350f, 0.240f), new Vector3(0.110f, 0.040f, 0.013f), 0.3f, 10, 4);
+            }
+
+            // Túi đạn theo vai trò: phe Xanh gắn trên tấm ngực, phe Đỏ thấp xuống trước bụng.
+            float py = red ? -0.115f : 0f, pz = red ? -0.030f : 0f;
             switch (role)
             {
                 case SoldierRole.Support:
@@ -334,8 +417,8 @@ namespace TenTides.Character
                     items?.Add("ammo_box_pouches");
                     for (int k = -1; k <= 1; k += 2)
                     {
-                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.068f * k, 1.170f, 0.262f), new Vector3(0.062f, 0.068f, 0.040f), 0.3f);
-                        g.Use(Torso, GearTile.Strap).Box(new Vector3(0.068f * k, 1.236f, 0.262f), new Vector3(0.058f, 0.006f, 0.036f), 0.4f, 8, 2);
+                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.068f * k, 1.170f + py, 0.262f + pz), new Vector3(0.062f, 0.068f, 0.040f), 0.3f);
+                        g.Use(Torso, GearTile.Strap).Box(new Vector3(0.068f * k, 1.236f + py, 0.262f + pz), new Vector3(0.058f, 0.006f, 0.036f), 0.4f, 8, 2);
                     }
                     break;
                 case SoldierRole.Recon:
@@ -344,31 +427,32 @@ namespace TenTides.Character
                     items?.Add("binocular_pouch");
                     for (int k = -1; k <= 1; k += 2)
                     {
-                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.090f * k, 1.185f, 0.248f), new Vector3(0.034f, 0.050f, 0.022f), 0.35f);
-                        g.Use(Torso, GearTile.Polymer).Box(new Vector3(0.090f * k, 1.240f, 0.246f), new Vector3(0.024f, 0.012f, 0.012f), 0.4f, 8, 3);
+                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.090f * k, 1.185f + py, 0.248f + pz), new Vector3(0.034f, 0.050f, 0.022f), 0.35f);
+                        g.Use(Torso, GearTile.Polymer).Box(new Vector3(0.090f * k, 1.240f + py, 0.246f + pz), new Vector3(0.024f, 0.012f, 0.012f), 0.4f, 8, 3);
                     }
-                    g.Use(Torso, GearTile.Nylon).Box(new Vector3(0f, 1.175f, 0.252f), new Vector3(0.042f, 0.055f, 0.030f), 0.35f);
+                    g.Use(Torso, GearTile.Nylon).Box(new Vector3(0f, 1.175f + py, 0.252f + pz), new Vector3(0.042f, 0.055f, 0.030f), 0.35f);
                     break;
                 default:
                     // 3 túi băng đạn trường (Assault, Engineer), đầu băng nhựa lộ ra.
                     items?.Add("rifle_mags_3");
                     for (int k = -1; k <= 1; k++)
                     {
-                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.080f * k, 1.175f, 0.250f), new Vector3(0.036f, 0.060f, 0.024f), 0.35f);
-                        g.Use(Torso, GearTile.Polymer).Box(new Vector3(0.080f * k, 1.243f, 0.248f), new Vector3(0.027f, 0.014f, 0.013f), 0.4f, 8, 3);
+                        g.Use(Torso, GearTile.Nylon).Box(new Vector3(0.080f * k, 1.175f + py, 0.250f + pz), new Vector3(0.036f, 0.060f, 0.024f), 0.35f);
+                        g.Use(Torso, GearTile.Polymer).Box(new Vector3(0.080f * k, 1.243f + py, 0.248f + pz), new Vector3(0.027f, 0.014f, 0.013f), 0.4f, 8, 3);
                     }
                     break;
             }
 
             // Bộ đàm bên trái sau lưng + ăng-ten kim loại.
-            g.Use(Torso, GearTile.Radio).Box(new Vector3(-0.132f, 1.300f, -0.206f), new Vector3(0.034f, 0.070f, 0.022f), 0.3f, 10, 4);
-            g.Use(Torso, GearTile.Metal).Strap(new[] { new Vector3(-0.140f, 1.370f, -0.210f), new Vector3(-0.146f, 1.500f, -0.218f), new Vector3(-0.152f, 1.640f, -0.228f) },
+            g.Use(Torso, GearTile.Radio).Box(new Vector3(-0.132f, 1.300f, -0.206f + (red ? 0.035f : 0f)), new Vector3(0.034f, 0.070f, 0.022f), 0.3f, 10, 4);
+            float az = red ? 0.022f : 0f;
+            g.Use(Torso, GearTile.Metal).Strap(new[] { new Vector3(-0.140f, 1.370f, -0.210f + az), new Vector3(-0.146f, 1.500f, -0.218f + az), new Vector3(-0.152f, 1.640f, -0.228f + az) },
                 new Vector3(0f, 1.5f, 0f), 0.007f, 0.007f);
 
             // Balo nhỏ / túi nước sau lưng (Support/Engineer to hơn), tấm màu phe trên balo.
             bool big = role == SoldierRole.Support || role == SoldierRole.Engineer;
             float packHz = big ? 0.055f : 0.036f;
-            Vector3 packC = new Vector3(0.040f, big ? 1.200f : 1.215f, -0.183f - packHz);
+            Vector3 packC = new Vector3(0.040f, big ? 1.200f : 1.215f, -0.183f - packHz + (red ? 0.035f : 0f));
             g.Use(Torso, GearTile.Nylon).Box(packC, new Vector3(0.096f, big ? 0.175f : 0.150f, packHz), 0.3f);
             if (big)
             {
@@ -381,11 +465,53 @@ namespace TenTides.Character
                 (u, v) => new Vector3(packC.x, packC.y, packC.z));
 
             // Dây đeo súng hai điểm: qua vai trái, chéo lưng áp tấm sau (luồn dưới balo) rồi giắt vào thắt lưng phải.
+            float sf = red ? -0.045f : 0f, sb = red ? 0.032f : 0f;
             g.Use(Torso, GearTile.Strap).Strap(new[]
             {
-                new Vector3(-0.150f, 1.400f, 0.235f), new Vector3(-0.148f, 1.500f, 0.040f), new Vector3(-0.140f, 1.420f, -0.166f),
-                new Vector3(-0.050f, 1.300f, -0.187f), new Vector3(0.110f, 1.100f, -0.187f), new Vector3(0.140f, 0.985f, -0.125f),
+                new Vector3(-0.150f, 1.400f, 0.235f + sf), new Vector3(-0.148f, 1.500f, 0.040f), new Vector3(-0.140f, 1.420f, -0.166f + sb),
+                new Vector3(-0.050f, 1.300f, -0.187f + sb), new Vector3(0.110f, 1.100f, -0.187f + sb), new Vector3(0.140f, 0.985f, -0.125f),
             }, ChestHub, 0.030f, 0.006f);
+        }
+
+        /// <summary>Biến thể trong phe, chọn theo người chơi (SoldierGear.VariantFor).</summary>
+        private static void BuildVariant(GearMeshBuilder g, int variant)
+        {
+            if (variant == 0)
+            {
+                // Xắn tay áo: ống da trùm cẳng tay áo + cuộn vải dưới khuỷu (số đo cẳng tay: x ±0,20, z −0,05..0,09).
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    var c = new Vector3(0.201f * s, 0f, 0.022f);
+                    g.Use(s < 0 ? ForeL : ForeR, GearTile.Skin).Ring(c, 0.049f, 0.072f, new[]
+                    {
+                        new Vector2(-0.004f, 0.898f), new Vector2(0f, 0.920f), new Vector2(0.002f, 1.000f), new Vector2(0.002f, 1.075f),
+                    }, 14);
+                    g.Use(s < 0 ? ForeL : ForeR, GearTile.Camo).Ring(c, 0.050f, 0.073f, new[]
+                    {
+                        new Vector2(-0.004f, 1.062f), new Vector2(0.014f, 1.078f), new Vector2(0.014f, 1.118f), new Vector2(-0.004f, 1.132f),
+                    }, 14);
+                }
+            }
+            else if (variant == 1)
+            {
+                // Khăn quấn cổ + mảnh tam giác trước ngực, màu phụ của phe.
+                g.Use(Torso, GearTile.Knee).Grid(24, 4, (u, v) =>
+                {
+                    float phi = 2f * Mathf.PI * u;
+                    float r = 0.102f + 0.022f * Mathf.Sin(Mathf.PI * v) + 0.004f * Mathf.Sin(7f * phi + 9f * v);
+                    return new Vector3(r * Mathf.Sin(phi), Mathf.Lerp(1.432f, 1.512f, v), 0.040f + r * Mathf.Cos(phi));
+                }, (u, v) => new Vector3(0f, Mathf.Lerp(1.432f, 1.512f, v), 0.040f));
+                g.Box(new Vector3(0f, 1.420f, 0.158f), new Vector3(0.060f, 0.040f, 0.012f), 0.9f, 10, 6);
+            }
+            else
+            {
+                // Kính đạn đạo đeo trước mắt.
+                g.Use(Head, GearTile.Lens).Strap(new[]
+                {
+                    new Vector3(-0.092f, 1.640f, 0.070f), new Vector3(-0.070f, 1.638f, 0.152f), new Vector3(0f, 1.642f, 0.176f),
+                    new Vector3(0.070f, 1.638f, 0.152f), new Vector3(0.092f, 1.640f, 0.070f),
+                }, HeadHub, 0.028f, 0.004f);
+            }
         }
 
         private static void BuildBelt(GearMeshBuilder g, SoldierRole role, List<string> items)

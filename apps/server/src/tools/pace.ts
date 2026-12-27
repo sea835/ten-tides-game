@@ -518,6 +518,9 @@ async function main() {
   printDistRow("Khoảng lặng dài nhất / phút sống", livesSummary.longestNoContactPerMin, "giây/phút");
   printDistRow("Khoảng lặng dài nhất tuyệt đối", livesSummary.longestNoContactSec, "giây");
 
+  const early = allLives.filter((l) => l.firstContactSec !== null && l.firstContactSec < 2.2).length;
+  console.log(`  Thấy địch trong 2,2 s đầu: ${fmt(allLives.length ? (early * 100) / allLives.length : 0, 1)}% (${early}/${allLives.length} lượt)`);
+
   console.log("\n=== 4. BẢN ĐỒ NHIỆT LƯỚI 20 m (TOP 10 Ô) ===");
   printHeatmap(`Số lần gục (tổng ${Math.round(allDeathsGrid.total())})`, "Số lần", deathsTop10, 0);
   printHeatmap(`Thời gian đứng yên < 1 m trong 5 s (tổng ${fmt(allIdleGrid.total(), 1)} s)`, "Giây", idleTop10, 1);

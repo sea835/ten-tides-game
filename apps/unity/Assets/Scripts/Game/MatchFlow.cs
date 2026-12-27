@@ -49,6 +49,8 @@ namespace TenTides.Game
         private string _role = "rifle";
         private string _spawnAt = "hq";
         private string _spawnSig = "";
+        private string _spawnChoice = "";
+        private SpawnOptionsMessage _spawnOptions;
         private float _nextRefresh;
         private float _nextScoreRefresh;
         private readonly List<ScoreRow> _rows = new List<ScoreRow>(40);
@@ -59,8 +61,7 @@ namespace TenTides.Game
         // XP trận này của mình (message xp mang tổng của trận) cho màn cuối trận. TS: apps/client/src/progress/matchXp.ts dòng 1–19.
         private int _matchXp;
         private int _matchXpRank;
-        private readonly List<string> _spawnIds = new List<string>(8);
-        private readonly List<string> _ownedFlags = new List<string>(8);
+        private readonly System.Text.StringBuilder _spawnKey = new System.Text.StringBuilder(128);
 
         private VisualElement _scorePanel;
         private VisualElement _scoreBody;
@@ -117,6 +118,7 @@ namespace TenTides.Game
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived += HandleSummary;
             netClient.OnFlagReceived += HandleFlag;
+            netClient.OnSpawnOptionsReceived += HandleSpawnOptions;
             netClient.OnXpReceived += HandleMatchXp;
         }
 
@@ -126,6 +128,7 @@ namespace TenTides.Game
             if (netClient == null) return;
             netClient.OnMatchSummaryReceived -= HandleSummary;
             netClient.OnFlagReceived -= HandleFlag;
+            netClient.OnSpawnOptionsReceived -= HandleSpawnOptions;
             netClient.OnXpReceived -= HandleMatchXp;
         }
 
@@ -279,7 +282,9 @@ namespace TenTides.Game
             {
                 _role = MatchRules.RoleForClass(me != null && me.gear != null ? me.gear.cls : "");
                 _spawnAt = "hq";
-                _spawnSig = "";
+                _spawnSig = _spawnChoice = "";
+                _spawnOptions = null;
+                _spawns?.Clear();
             }
 
             _screen = next;
@@ -338,6 +343,10 @@ namespace TenTides.Game
                     _role = MatchRules.RoleIds[i];
                 }
             }
+
+            int step = kb.rightArrowKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ? 1
+                : kb.leftArrowKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame ? -1 : 0;
+            if (step != 0) _spawnChoice = _spawnAt = MatchRules.CycleSpawn(_spawnOptions, _spawnAt, step);
 
             bool ready = me != null && me.respawn <= 0;
             if (ready && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
@@ -428,6 +437,8 @@ namespace TenTides.Game
             _summary = m;
             BuildSummary();
         }
+
+        private void HandleSpawnOptions(SpawnOptionsMessage m) => _spawnOptions = m;
 
         /// <summary>Server cộng XP: ghi tổng XP trận (m.match) và quân hàm cho màn cuối trận.</summary>
         private void HandleMatchXp(XpMessage m)
@@ -640,47 +651,53 @@ namespace TenTides.Game
             }
 
             _deployRoleInfo.text = MatchRules.RoleInfo(_role);
-            RebuildSpawns(s, me);
+            RebuildSpawns(s);
             _deployGo.SetEnabled(ready);
             _deployGo.text = ready ? Loc.Tr("Xuất kích (Enter)") : Loc.Tr("Chờ {0}s…", wait);
-            _deployHint.text = Loc.Tr("Không chọn thì tự hồi sinh ở căn cứ sau ít giây.");
+            _deployHint.text = Loc.Tr("Chuột hoặc ← → để đổi chỗ. Không chọn thì ra chỗ gần mặt trận nhất.");
         }
 
-        /// <summary>Điểm hồi sinh: căn cứ, và các cứ điểm phe mình đang giữ (web WarHud Deploy).</summary>
-        private void RebuildSpawns(IslandState s, PlayerState me)
+        /// <summary>Điểm hồi sinh do server liệt kê; chỗ đang đóng thì xám kèm lý do.</summary>
+        private void RebuildSpawns(IslandState s)
         {
-            _ownedFlags.Clear();
-            if (s.flags != null)
+            _spawnAt = MatchRules.EffectiveSpawn(_spawnOptions, _spawnChoice);
+
+            _spawnKey.Clear();
+            if (_spawnOptions?.options != null)
             {
-                foreach (KeyValuePair<string, TenTides.Net.Schema.FlagState> kv in s.flags)
+                foreach (SpawnOptionsMessage.OptionsItem o in _spawnOptions.options)
+                    _spawnKey.Append(o.at).Append(':').Append(o.why).Append(':').Append(o.name).Append(',');
+            }
+
+            string sig = _spawnKey.ToString();
+            if (sig != _spawnSig || _spawns.childCount == 0)
+            {
+                _spawnSig = sig;
+                _spawns.Clear();
+                if (_spawnOptions?.options == null) AddSpawn("hq", Loc.Tr("Căn cứ"), "");
+                else
                 {
-                    if (kv.Value != null && kv.Value.owner == me.team && !string.IsNullOrEmpty(me.team)) _ownedFlags.Add(kv.Key);
+                    foreach (SpawnOptionsMessage.OptionsItem o in _spawnOptions.options) AddSpawn(o.at, SpawnLabel(s, o), o.why);
                 }
             }
-            _ownedFlags.Sort(string.CompareOrdinal);
 
-            string sig = string.Join(",", _ownedFlags);
-            if (sig == _spawnSig) return;
-            _spawnSig = sig;
-
-            _spawns.Clear();
-            _spawnIds.Clear();
-            AddSpawn("hq", Loc.Tr("Căn cứ"));
-            foreach (string id in _ownedFlags)
-            {
-                TenTides.Net.Schema.FlagState f = s.flags[id];
-                AddSpawn(id, $"{id} {f.name}");
-            }
-
-            if (!_spawnIds.Contains(_spawnAt)) _spawnAt = "hq";
+            foreach (VisualElement b in _spawns.Children()) b.EnableInClassList("on", (string)b.userData == _spawnAt);
         }
 
-        private void AddSpawn(string id, string label)
+        private static string SpawnLabel(IslandState s, SpawnOptionsMessage.OptionsItem o)
         {
-            _spawnIds.Add(id);
-            var b = new Button { text = label };
+            if (o.at == "hq") return Loc.Tr("Căn cứ");
+            if (o.at == "mate") return string.IsNullOrEmpty(o.name) ? Loc.Tr("Cạnh đồng đội") : Loc.Tr("Cạnh {0}", o.name);
+            return s.flags != null && s.flags.TryGetValue(o.at, out TenTides.Net.Schema.FlagState f) ? $"{o.at} {f.name}" : o.at;
+        }
+
+        private void AddSpawn(string id, string label, string why)
+        {
+            string reason = MatchRules.SpawnWhyText(why);
+            var b = new Button { text = reason.Length > 0 ? $"{label}\n{reason}" : label, userData = id };
             b.AddToClassList("m-btn");
-            b.clicked += () => { _spawnAt = id; };
+            b.SetEnabled(reason.Length == 0);
+            b.clicked += () => { _spawnChoice = _spawnAt = id; };
             _spawns.Add(b);
         }
 

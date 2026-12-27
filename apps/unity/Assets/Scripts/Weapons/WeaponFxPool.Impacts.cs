@@ -46,6 +46,14 @@ namespace TenTides.Weapons
             return p;
         }
 
+        private Mesh _clodMesh;
+
+        private Mesh DirtClod()
+        {
+            if (_clodMesh == null) _ownedFallbacks.Add(_clodMesh = TenTides.WreckSmoke.CombatFx.ClodMesh());
+            return _clodMesh;
+        }
+
         /// <summary>Mặt sau vách khi đạn xuyên: bụi + mảnh phụt ra theo hướng đạn (gấp đôi lượng găm thường).</summary>
         public void SpawnExitBurst(Vector3 point, Vector3 normalOut, Vector3 bulletDir, WeaponImpactSurface surface)
         {

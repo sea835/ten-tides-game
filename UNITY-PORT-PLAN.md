@@ -204,7 +204,7 @@ P5, P6 và kiểm thử trong trận thật.
 
 ## 2b. Lộ trình hoàn tất (lập 09/12/2026)
 
-> 27/12: W23 (a818c8c), W24 (19065ce), W25 (af21740), W26 (9b20089) và W27 ghi ở `docs/NEXT-PLAN.md` §E; lộ trình tiếp theo ở `docs/A-GAME-PLAN.md`.
+> 27/12: W23 (a818c8c), W24 (19065ce), W25 (af21740), W26 (9b20089), W27 (29c8945) và W28 ghi ở `docs/NEXT-PLAN.md` §E; lộ trình tiếp theo ở `docs/A-GAME-PLAN.md`.
 
 Đã có trên nhánh feat/unity (0406932): toàn bộ P0–P2, map, xe/trực thăng/tàu, phá huỷ, comms, thời tiết + sét/tuyết, đồ hoạ PBR,
 cỏ GPU, súng GLB, hiệu ứng hạt, âm thanh 3D, màn cài đặt, camera Cinemachine, luật meta (XP/quân hàm/skin/gacha), checklist parity.

@@ -51,6 +51,7 @@ namespace TenTides.Weapons
         public void Cancel()
         {
             AtMs = 0.0;
+            Weight = 0f; // tư thế quay về do WeaponViewModel.Reload.cs hoà trong 0,15 s
             Request = false;
         }
 

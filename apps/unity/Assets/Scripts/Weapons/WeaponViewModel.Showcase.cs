@@ -10,10 +10,12 @@ namespace TenTides.Weapons
     public sealed partial class WeaponViewModel
     {
         /// <summary>Phần băng đạn đang rút ra giữa chừng (0,12–0,30 là lúc rút, sau đó ẩn).</summary>
-        public const double ShowcaseReloadProgress = 0.22;
+        public const float ShowcaseReloadProgress = 0.22f;
 
         private WeaponDef _showDef;
         private bool _showReload;
+        private bool _showEmpty;
+        private float _showProgress = ShowcaseReloadProgress;
         private readonly FireStance _showStance = new FireStance { FirstPerson = true };
         private readonly FireState _showFire = new FireState();
 
@@ -21,7 +23,12 @@ namespace TenTides.Weapons
         public void SetShowcase(WeaponDef def, string pose)
         {
             _showDef = def;
-            _showReload = pose == "reload";
+            // "reload" hoặc "reload:0.45" (mốc 0..1); thêm "e" ("reload:0.82e") là nạp khi hết đạn, có kéo khoá.
+            string[] part = pose.Split(':');
+            _showReload = part[0] == "reload";
+            _showEmpty = part.Length > 1 && part[1].EndsWith("e", System.StringComparison.Ordinal);
+            if (part.Length < 2 || !float.TryParse(part[1].TrimEnd('e'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _showProgress))
+                _showProgress = ShowcaseReloadProgress;
             _showStance.Aiming = pose == "ads";
             _showStance.AdsT = _showStance.Aiming ? 1 : 0;
         }
@@ -33,10 +40,10 @@ namespace TenTides.Weapons
             def = _showDef;
             sightId = "";
             atts = "";
-            magCount = def.Mag;
+            magCount = _showReload && _showEmpty ? 0 : def.Mag;
             _showFire.Gun.ReloadDur = def.Reload;
             // Đứng yên tại một mốc nạp đạn để ảnh chụp lúc nào cũng như nhau.
-            _showFire.Gun.ReloadUntil = _showReload ? nowMs + def.Reload * 1000 * (1 - ShowcaseReloadProgress) : 0;
+            _showFire.Gun.ReloadUntil = _showReload ? nowMs + def.Reload * 1000 * (1 - _showProgress) : 0;
             fireState = _showFire;
             stance = _showStance;
         }

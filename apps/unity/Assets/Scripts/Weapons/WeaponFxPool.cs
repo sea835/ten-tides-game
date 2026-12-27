@@ -1114,6 +1114,8 @@ namespace TenTides.Weapons
                 DestroyImmediateOrRuntime(cube);
             }
 
+            _debrisMeshRuntime = DirtClod(); // W28: cục đất sần thay khối phẳng (WeaponFxPool.Impacts.cs)
+
             if (splinterMesh != null)
             {
                 _splinterMeshRuntime = splinterMesh;

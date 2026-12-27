@@ -35,7 +35,7 @@ namespace TenTides.Weapons
         {
             if (netClient != null && netClient.TryGetMyServerPlayer(out PlayerState me) && me != null)
             {
-                return OutfitLook.SuitKey(me.team, me.kit?.outfit);
+                return OutfitLook.TeamKey(me.team, me.kit?.outfit);
             }
 
             return "blue";

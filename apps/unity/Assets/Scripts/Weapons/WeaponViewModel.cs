@@ -38,7 +38,6 @@ namespace TenTides.Weapons
         private Transform _gunG;
         private Transform _gunVisualRoot;
         private Transform _leftG;
-        private Transform _spareMag;
         private Transform _ejectRef;
         /// <summary>Bật lại 3 quad lửa cũ trên viewmodel (đã thay bằng hạt nhiều lớp ở WeaponFxPool.Muzzle). Chỉ để so sánh/gỡ lỗi.</summary>
         public static bool LegacyFlashQuads = false;
@@ -213,10 +212,10 @@ namespace TenTides.Weapons
             _armsWet.BindRoot(_armsRig.Root);
         }
 
-        /// <summary>Găng hai màu theo phe: nâu coyote cho phe Đỏ / sa mạc, xanh ô liu sẫm cho phần còn lại.</summary>
+        /// <summary>Găng theo phe (không theo trang phục): cát sáng cho Đỏ, ô liu sẫm cho Xanh.</summary>
         public static Material GloveMaterial(string key)
         {
-            return Resources.Load<Material>(key == "red" || key == "desert" ? "Soldier_Glove_red" : "Soldier_Glove_blue");
+            return Resources.Load<Material>(OutfitLook.IsRedKey(key) ? "Soldier_Glove_red" : "Soldier_Glove_blue");
         }
 
         /// <summary>Thay vật liệu găng (tên "FpGlove…" của glb hoặc "Soldier_Glove_…").</summary>
@@ -354,8 +353,19 @@ namespace TenTides.Weapons
             _lastFeetPos = feetPos;
             _hadPos = true;
 
+            float swapT = swapDurSec > 0.001 ? (float)((nowMs - swapAtMs) / (swapDurSec * 1000.0)) : 1f;
             string wId = def != null ? def.Id : "";
             string skinId = ResolveSkinId(wId);
+            // Cất súng: phần đầu thời gian đổi súng vẫn giữ khẩu cũ và hạ xuống, rồi mới dựng khẩu mới.
+            bool holstering = !string.IsNullOrEmpty(_builtW) && _builtDef != null && wId != _builtW && swapT >= 0f && swapT < HolsterFrac;
+            if (holstering)
+            {
+                def = _builtDef;
+                wId = _builtW;
+                sightId = _builtSight;
+                atts = _builtAtts;
+                skinId = _builtSkin;
+            }
             if (_builtW == null
                 || !string.Equals(wId, _builtW, StringComparison.Ordinal)
                 || !string.Equals(sightId ?? "", _builtSight, StringComparison.Ordinal)
@@ -364,6 +374,7 @@ namespace TenTides.Weapons
             {
                 RebuildWeaponVisual(def, sightId, atts, skinId);
                 _builtW = wId;
+                _builtDef = def;
                 _builtSight = sightId ?? "";
                 _builtAtts = atts ?? "";
                 _builtSkin = skinId ?? "";
@@ -385,6 +396,7 @@ namespace TenTides.Weapons
             {
                 HasValidMuzzle = false;
                 HasValidEject = false;
+                _hasLastPose = false;
                 _lastFiredCount = fireState.Recoil.Fired;
                 _recoil.Reset();
                 ViewInertia.ResetInertia(_inertia, -viewYawDeg * Mathf.Deg2Rad, viewPitchDeg * Mathf.Deg2Rad);
@@ -420,8 +432,7 @@ namespace TenTides.Weapons
                 _bob += dt * rate;
             }
 
-            float swapT = swapDurSec > 0.001 ? (float)((nowMs - swapAtMs) / (swapDurSec * 1000.0)) : 1f;
-            float raise = 1f - Ramp(swapT, 0f, 1f);
+            float raise = DrawRaise(swapT, holstering, out float raiseRot, out float handLead);
 
             bool reloadingNow = fireState.Gun.ReloadUntil > nowMs;
             float insT = _inspect.HoldSec >= 0f ? _inspect.HoldSec : (float)((nowMs - _inspect.AtMs) / 1000.0);
@@ -451,12 +462,8 @@ namespace TenTides.Weapons
             {
                 ViewInspect.Evaluate(insT, ref _inspectPose);
             }
-            else
-            {
-                _inspect.Weight *= Mathf.Exp(-dt * 28f);
-                if (_inspect.Weight < 0.002f) _inspect.Weight = 0f;
-            }
             float insW = _inspect.Weight;
+            if (_inspect.IsActive) ViewInspect.Evaluate(insT - InspectLag, ref _inspectRot); // tay đưa trước, súng xoay theo sau
 
             // Phát bắn mới -> đá lò xo súng & chớp lửa.
             if (fireState.Recoil.Fired != _lastFiredCount)
@@ -504,7 +511,9 @@ namespace TenTides.Weapons
             float rProg = reloadingNow && fireState.Gun.ReloadDur > 0.001
                 ? Mathf.Clamp01(1f - (float)((fireState.Gun.ReloadUntil - nowMs) / (fireState.Gun.ReloadDur * 1000.0)))
                 : 1f;
-            float tiltK = reloadingNow ? Ramp(rProg, 0f, 0.12f) * (1f - Ramp(rProg, 0.86f, 1f)) : 0f;
+            float tiltK = reloadingNow ? Ramp(rProg, 0.05f, 0.2f) * (1f - Ramp(rProg, 0.86f, 1f)) : 0f; // súng nghiêng sau khi tay đã đi
+            LatchReload(fireState, reloadingNow, magCount, def);
+            float slam = reloadingNow ? Bump(rProg, (float)_marks.Seat, (float)_marks.Seat + 0.09f) : 0f; // đập băng: súng nảy
 
             float hip = 1f - _aim;
             float ip = insW * (_weaponClass == "pistol" ? 0.75f : 1f);
@@ -518,82 +527,60 @@ namespace TenTides.Weapons
             }
 
             // Khoá nòng súng bắn tỉa (WeaponViewModel.Bolt.cs): tay phải, cần khoá, súng nhún theo thao tác.
-            bool boltGun = UpdateBoltCycle(nowMs, def, fireState, reloadingNow);
+            bool boltGun = UpdateBoltCycle(nowMs, dt, def, fireState, reloadingNow);
+            if (boltGun && reloadingNow && _relEmpty) ReloadBolt(rProg);
             BoltGunJolt(out float boltDx, out float boltRoll, out float boltPitch);
+
+            Vector3 viewMove = Vector3.zero, viewTurn = Vector3.zero;
+            float view = reloadingNow ? ReloadView(rProg, def, GunHold.For(_weaponClass), out viewMove, out viewTurn, ref tiltK) : 0f;
 
             // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
             GunHoldPose hold = GunHold.For(_weaponClass); // GunHold.cs: tư thế cầm theo lớp súng
             GunHold.Idle(_idleT, _aim, stance.Moving ? 1f : 0f, out float idleDy, out float idlePitch);
             float gx = boltDx + hold.X * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
-            float gy = -hold.Down * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY + idleDy - _wall * 0.06f - _sprint * hold.SprintDrop + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
+            float gy = -hold.Down * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY + idleDy - _wall * 0.06f - _sprint * hold.SprintDrop + tiltK * 0.03f + slam * 0.012f - raise * 0.32f + _inspectPose.Py * ip;
             float gzThree = -HipForward(_weaponClass) * hip - AdsForward(_weaponId, _weaponClass) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
-            _gunG.localPosition = new Vector3(gx, gy, -gzThree);
+            _gunG.localPosition = new Vector3(gx, gy, -gzThree) + viewMove;
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
-            float rx = boltPitch + idlePitch + hold.CantPitch * hip - _sprint * hold.SprintPitch + _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raise * 0.9f + _inspectPose.Rx * insW;
-            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + hold.CantYaw * hip + _sprint * hold.SprintYaw + _wall * 0.25f + raise * 0.3f + (float)_inertia.Ry + _inspectPose.Ry * insW;
-            float rz = boltRoll + _recoil.RollDeg * Mathf.Deg2Rad + hold.CantRoll * hip + _sprint * hold.SprintRoll + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectPose.Rz * insW;
+            float rx = boltPitch + idlePitch + hold.CantPitch * hip - _sprint * hold.SprintPitch + _recoil.RiseDeg * Mathf.Deg2Rad + _wall * 1.05f + (float)_inertia.Rx + tiltK * 0.2f - raiseRot * 0.9f + slam * 0.05f + _inspectRot.Rx * insW + viewTurn.x;
+            float ry = _recoil.SideMeters * RecoilFeel.YawPerSideMeter + hold.CantYaw * hip + _sprint * hold.SprintYaw + _wall * 0.25f + raiseRot * 0.3f + (float)_inertia.Ry + _inspectRot.Ry * insW + viewTurn.y;
+            float rz = boltRoll + _recoil.RollDeg * Mathf.Deg2Rad + hold.CantRoll * hip + _sprint * hold.SprintRoll + _wall * 0.35f + tiltK * 0.55f + (float)_inertia.Rz + bobRoll + _inspectRot.Rz * insW + viewTurn.z;
             _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);
 
-            // Hoạt ảnh băng đạn và tay trái.
-            bool topMag = _magCenter.y > 0.1f;
-            if (_magTransform != null)
+            // Hoạt ảnh băng đạn và tay trái (WeaponViewModel.Reload.cs; mốc ở Core/Combat/GunActTimeline).
+            Vector3 hand = _supportOffset;
+            Vector3 magOffset = Vector3.zero;
+            float leftHold = 0f;
+            bool magShown = true;
+            if (reloadingNow && def.Shell > 0)
             {
-                float outK = reloadingNow && _hasMag ? Ramp(rProg, 0.12f, 0.30f) : 0f;
-                float backK = reloadingNow && _hasMag ? Ramp(rProg, 0.62f, 0.76f) : 1f;
-                bool gone = reloadingNow && _hasMag && rProg > 0.30f && rProg < 0.62f;
-                bool launcherEmpty = _weaponClass == "launcher" && magCount <= 0 && !(reloadingNow && rProg >= 0.62f);
-                _magTransform.gameObject.SetActive(!gone && !launcherEmpty);
-                float drop = rProg < 0.5f ? outK : 1f - backK;
-                _magTransform.localPosition = _magBasePos + new Vector3(
-                    topMag ? -0.06f * drop : 0f,
-                    (topMag ? 0.2f : -0.22f) * drop,
-                    -0.03f * drop);
-                _magTransform.localRotation = _magBaseRot * Quaternion.Euler(
-                    (topMag ? -0.25f : 0.35f) * drop * Mathf.Rad2Deg,
-                    0f,
-                    (topMag ? 0.4f : 0f) * drop * Mathf.Rad2Deg);
+                double into = fireState.Gun.ReloadDur * rProg - def.Reload;
+                float ph = into > 0 ? (float)((into % def.Shell) / def.Shell) : 0f;
+                float away = into > 0 ? Bump(ph, 0f, 0.9f) : 0f;
+                var w = new Vector3(0f, -0.02f, 0.06f);
+                hand = Vector3.Lerp(hand, w, Ramp(rProg, 0f, 0.08f) * (1f - Ramp(rProg, 0.94f, 1f)));
+                hand += new Vector3(-0.06f, -0.2f, -0.05f) * away;
+            }
+            else if (reloadingNow)
+            {
+                ReloadPose(rProg, out hand, out magOffset, out leftHold, out magShown);
             }
 
-            if (_leftG != null)
-            {
-                Vector3 lv = _supportOffset;
-                if (reloadingNow && def.Shell > 0)
-                {
-                    double into = fireState.Gun.ReloadDur * rProg - def.Reload;
-                    float ph = into > 0 ? (float)((into % def.Shell) / def.Shell) : 0f;
-                    float away = into > 0 ? Bump(ph, 0f, 0.9f) : 0f;
-                    var w = new Vector3(0f, -0.02f, 0.06f);
-                    lv = Vector3.Lerp(lv, w, Ramp(rProg, 0f, 0.08f) * (1f - Ramp(rProg, 0.94f, 1f)));
-                    lv.y -= away * 0.2f;
-                    lv.x -= away * 0.06f;
-                    lv.z -= away * 0.05f;
-                }
-                else if (reloadingNow)
-                {
-                    float toMag = Ramp(rProg, 0.08f, 0.20f);
-                    float down = Ramp(rProg, 0.20f, 0.36f) * (1f - Ramp(rProg, 0.44f, 0.60f));
-                    float home = Ramp(rProg, 0.76f, 0.90f);
-                    var magTarget = new Vector3(_magCenter.x - 0.01f, _magCenter.y + (topMag ? 0.05f : -0.07f), _magCenter.z);
-                    lv = Vector3.Lerp(lv, magTarget, toMag * (1f - home));
-                    lv.y += down * (topMag ? 0.22f : -0.42f);
-                    lv.z -= down * 0.12f;
-                    lv.x -= down * 0.08f;
-                    if (rProg > 0.62f && rProg < 0.76f) lv.y += 0.02f * Bump(rProg, 0.62f, 0.76f);
-                }
+            hand += new Vector3(-0.02f, -0.07f, -0.04f) * handLead;
+            hand.z += _inspectPose.Hand * insW;
+            hand.y += _inspectPose.Hand * insW * 0.12f;
 
-                lv.z += _inspectPose.Hand * insW;
-                lv.y += _inspectPose.Hand * insW * 0.12f;
-                _leftG.localPosition = lv;
-
-                if (_spareMag != null)
-                {
-                    bool showSpare = reloadingNow && _hasMag && rProg > 0.36f && rProg < 0.62f;
-                    if (_spareMag.gameObject.activeSelf != showSpare) _spareMag.gameObject.SetActive(showSpare);
-                }
-            }
+            SettlePose(dt, reloadingNow, swapT < 1f, swapAtMs, ref hand, ref magOffset);
+            _holdShown = Mathf.MoveTowards(_holdShown, leftHold, dt / 0.1f);
+            _armsRig?.SetLeftHold(_holdShown);
+            Quaternion unroll = Quaternion.Inverse(_gunG.localRotation);
+            _viewShown = Mathf.MoveTowards(_viewShown, view, dt / SettleSeconds); // bị ngắt thì khuỷu cũng về dần
+            _armsRig?.SetElbows(unroll * ViewElbowL, unroll * ViewElbowR, _boltReach > 0f ? 0f : _viewShown); // đang kéo khoá thì tay phải thuộc về khoá
+            if (_leftG != null) _leftG.localPosition = hand;
+            PlaceMag(magOffset, magShown, magCount, reloadingNow, rProg);
 
             // Khoá nòng / khối trượt.
             if (_actionTransform != null)
@@ -605,8 +592,7 @@ namespace TenTides.Weapons
                 else k = RecoilVisMath.ActionCycle(since, isPistol);
 
                 if (isPistol && magCount <= 0 && !reloadingNow) k = 1f;
-                if (reloadingNow && !isPistol && def.Shell <= 0) k = Mathf.Max(k, Bump(rProg, 0.80f, 0.94f));
-                if (reloadingNow && isPistol) k = Mathf.Max(k, 1f - Ramp(rProg, 0.78f, 0.86f));
+                if (reloadingNow && def.Shell <= 0 && _weaponClass != "sniper") k = Mathf.Max(k, ReloadAction(rProg));
 
                 _actionTransform.localPosition = _actionBasePos + new Vector3(0f, 0f, -_actionTravel * k);
                 if (boltGun) ApplyBoltAction();
@@ -718,13 +704,6 @@ namespace TenTides.Weapons
                 DestroyObj(_gunVisualRoot.gameObject);
                 _gunVisualRoot = null;
             }
-            if (_spareMag != null)
-            {
-                for (int i = _spareMag.childCount - 1; i >= 0; i--)
-                {
-                    DestroyObj(_spareMag.GetChild(i).gameObject);
-                }
-            }
 
             _magTransform = null;
             _actionTransform = null;
@@ -788,6 +767,7 @@ namespace TenTides.Weapons
             {
                 _magTransform.localScale = Vector3.Scale(_magBaseScale, new Vector3(1f, 1.35f, 1f));
             }
+            MeasureMagGrip();
 
             // Đọc anchor từ manifest.json khi dùng mô hình thật, nếu thiếu thì dùng số đo GunSpecs.
             GunManifestModel gunManifest = null;
@@ -860,29 +840,12 @@ namespace TenTides.Weapons
             else
             {
                 _sightHeight = ironSightY;
-                if (_weaponId == "scar")
-                {
-                    CreateReticle(_gunVisualRoot, new Vector3(0f, 0.178f, 0.015f), true);
-                }
             }
 
             // Đặt anchor muzzle & eject.
             _muzzleRef.localPosition = muzzleLocal;
             _ejectRef.localPosition = spec.Eject;
             _leftG.localPosition = _supportOffset;
-
-            // Băng đạn dự phòng cầm tay trái lúc thay băng.
-            if (_hasMag && _spareMag != null)
-            {
-                GameObject spareBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                spareBox.name = "SpareMagMesh";
-                spareBox.transform.SetParent(_spareMag, false);
-                spareBox.transform.localScale = _weaponClass == "pistol" ? new Vector3(0.024f, 0.09f, 0.035f) : new Vector3(0.028f, 0.14f, 0.06f);
-                DestroyObj(spareBox.GetComponent<Collider>());
-                var sr = spareBox.GetComponent<Renderer>();
-                Material spareMat = ResolveGearMaterial(_weaponId == "akm" ? "gear:bakelite" : "gear:poly") ?? _procGunMat;
-                if (sr != null && spareMat != null) sr.sharedMaterial = spareMat;
-            }
 
             // Hai cánh tay soldier_arms.glb.
             if (_db != null && _db.soldierArmsPrefab != null)
@@ -893,7 +856,6 @@ namespace TenTides.Weapons
             }
 
             ApplyViewLayerAndShadows(_gunVisualRoot.gameObject);
-            if (_spareMag != null) ApplyViewLayerAndShadows(_spareMag.gameObject);
             if (_flashGroup != null) ApplyViewLayerAndShadows(_flashGroup.gameObject);
         }
 
@@ -957,11 +919,6 @@ namespace TenTides.Weapons
 
             _leftG = new GameObject("LeftHandSupport").transform;
             _leftG.SetParent(_gunG, false);
-
-            _spareMag = new GameObject("SpareMag").transform;
-            _spareMag.SetParent(_leftG, false);
-            _spareMag.localPosition = new Vector3(0.005f, 0.045f, 0f);
-            _spareMag.gameObject.SetActive(false);
 
             _ejectRef = new GameObject("EjectPort").transform;
             _ejectRef.SetParent(_gunG, false);

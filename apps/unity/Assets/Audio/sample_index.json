@@ -453,6 +453,10 @@
     {
       "file": "gun_45_740897_v1.wav",
       "id": 740897
+    },
+    {
+      "file": "gun_45_740897_v2.wav",
+      "id": 740897
     }
   ],
   "gun_556": [
@@ -467,6 +471,10 @@
     {
       "file": "gun_556_702225.mp3",
       "id": 702225
+    },
+    {
+      "file": "gun_556_427596_v1.wav",
+      "id": 427596
     }
   ],
   "gun_762": [
@@ -485,6 +493,14 @@
     {
       "file": "gun_762_696023.mp3",
       "id": 696023
+    },
+    {
+      "file": "gun_762_156073_v1.wav",
+      "id": 156073
+    },
+    {
+      "file": "gun_762_812211_v1.wav",
+      "id": 812211
     }
   ],
   "gun_9mm": [
@@ -507,6 +523,10 @@
     {
       "file": "gun_9mm_828786_v1.wav",
       "id": 828786
+    },
+    {
+      "file": "gun_9mm_828786_v2.wav",
+      "id": 828786
     }
   ],
   "gun_bolt": [
@@ -525,6 +545,10 @@
     {
       "file": "gun_bolt_431838.mp3",
       "id": 431838
+    },
+    {
+      "file": "gun_bolt_737570_v1.wav",
+      "id": 737570
     }
   ],
   "gun_cannon": [
@@ -564,6 +588,30 @@
     },
     {
       "file": "gun_distant_815476_v1.wav",
+      "id": 815476
+    },
+    {
+      "file": "gun_distant_201669_v2.wav",
+      "id": 201669
+    },
+    {
+      "file": "gun_distant_201669_v3.wav",
+      "id": 201669
+    },
+    {
+      "file": "gun_distant_201671_v1.wav",
+      "id": 201671
+    },
+    {
+      "file": "gun_distant_201671_v2.wav",
+      "id": 201671
+    },
+    {
+      "file": "gun_distant_815476_v2.wav",
+      "id": 815476
+    },
+    {
+      "file": "gun_distant_815476_v3.wav",
       "id": 815476
     }
   ],
@@ -2593,6 +2641,12 @@
     {
       "file": "music_stinger_lose_900001210_1.wav",
       "id": 900001210
+    }
+  ],
+  "gun_tail_valley": [
+    {
+      "file": "gun_tail_valley_900000307_1.wav",
+      "id": 900000307
     }
   ]
 }

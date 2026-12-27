@@ -743,7 +743,9 @@ export function warRoute(x: number, z: number, tx: number, tz: number): { x: num
   }
   // Tới gần đầu bên này (hay đã đi quá về phía sông) thì sang đầu bên kia.
   const entry = end(best, from);
-  const onWay = Math.abs(z - best) < 8 && Math.abs(x - riverX(best)) < CROSS_REACH + 1;
+  // Khúc cạn: đường tìm lệch khỏi trục qua sông tới ~17 m, cửa sổ hẹp làm máy đổi đích qua lại (như warDienBien).
+  const window = WAR_FORDS.some((f) => f.z === best) ? 22 : 8;
+  const onWay = Math.abs(z - best) < window && Math.abs(x - riverX(best)) < CROSS_REACH + 1;
   return onWay || Math.hypot(entry.x - x, entry.z - z) < 8 ? end(best, to) : entry;
 }
 

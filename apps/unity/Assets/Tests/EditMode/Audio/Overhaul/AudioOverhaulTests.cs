@@ -120,7 +120,7 @@ namespace TenTides.Tests.EditMode.Audio.Overhaul
                 Step(6);
             }
             Assert.AreEqual(1, bodies.Count, string.Join(",", bodies));
-            Assert.IsTrue(bodies.Contains("gun_762_156073"));
+            Assert.IsTrue(bodies.Contains("gun_762_156073_v1"));
             Assert.AreEqual(2, tails.Count, "một nhóm đuôi + một đoạn đuôi: " + string.Join(",", tails));
             Assert.LessOrEqual(pMax / pMin, 1.04f, "micro-pitch ±2 %");
             Assert.LessOrEqual(dbMax - dbMin, 1.1f, "gain ±0,5 dB");

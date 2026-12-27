@@ -24,6 +24,7 @@ namespace TenTides.Character
         private SkinnedMeshRenderer _smr;
         private string _teamKey;
         private bool _red;
+        private int _variant;
         private SoldierRole _role = SoldierRole.Assault;
         private string _lastWeapon;
         private bool _built;
@@ -31,9 +32,23 @@ namespace TenTides.Character
         public SkinnedMeshRenderer Renderer => _smr;
         public bool IsRed => _red;
         public SoldierRole Role => _role;
+        public int Variant => _variant;
 
-        /// <summary>Danh sách món của vai trò hiện tại.</summary>
-        public IReadOnlyList<string> Items => s_items.TryGetValue((int)_role, out string[] it) ? it : Array.Empty<string>();
+        /// <summary>Danh sách món của lưới hiện tại (vai trò, phe, biến thể).</summary>
+        public IReadOnlyList<string> Items => s_items.TryGetValue(Key(_role, _red, _variant), out string[] it) ? it : Array.Empty<string>();
+
+        private static int Key(SoldierRole role, bool red, int variant) => ((int)role * 2 + (red ? 1 : 0)) * SoldierGearLayout.Variants + variant;
+
+        /// <summary>
+        /// Biến thể theo tên lính (RemotePlayers đặt "Bot_{id}_{tên}" / "Player_{id}_{tên}"), nên mọi máy thấy giống nhau.
+        /// FNV-1a vì string.GetHashCode không cố định giữa các tiến trình.
+        /// </summary>
+        public static int VariantFor(string name)
+        {
+            uint h = 2166136261u;
+            foreach (char c in name ?? "") h = unchecked((h ^ c) * 16777619u);
+            return (int)(h % SoldierGearLayout.Variants);
+        }
 
         /// <summary>Gắn (hoặc lấy) trang bị cho lính có rig hợp lệ; trả null nếu thiếu xương.</summary>
         public static SoldierGear Attach(GameObject root, SoldierRig rig)
@@ -45,19 +60,23 @@ namespace TenTides.Character
             return gear;
         }
 
-        /// <summary>Phe "red" → bộ Đỏ (sa mạc), còn lại → Xanh (woodland). Vai trò theo nhóm súng chính.</summary>
+        /// <summary>Phe "red" → bộ Đỏ (cát sáng, mũ trùm), còn lại → Xanh (ô liu tối, mũ vành). Vai trò theo nhóm súng chính.</summary>
         public void Sync(string team, string weapon)
         {
             if (!_built) return;
+            bool dirty = false;
             if (!ReferenceEquals(team, _teamKey) && !string.Equals(team, _teamKey, StringComparison.Ordinal))
             {
                 _teamKey = team;
+                // Đọc tên ở đây (không ở Build): lúc Build tên chưa được RemotePlayers đặt; gameObject.name cấp phát chuỗi.
+                _variant = VariantFor(gameObject.name);
                 bool red = IsRedTeam(team);
                 if (red != _red || _smr.sharedMaterial == null)
                 {
                     _red = red;
                     ApplyMaterial();
                 }
+                dirty = true;
             }
             if (!ReferenceEquals(weapon, _lastWeapon) && !string.Equals(weapon, _lastWeapon, StringComparison.Ordinal))
             {
@@ -66,9 +85,10 @@ namespace TenTides.Character
                 if (role != _role)
                 {
                     _role = role;
-                    _smr.sharedMesh = MeshFor(role, _rig);
+                    dirty = true;
                 }
             }
+            if (dirty) _smr.sharedMesh = MeshFor(_role, _rig, _red, _variant);
         }
 
         public static bool IsRedTeam(string team) => string.Equals(team, "red", StringComparison.Ordinal);
@@ -131,15 +151,15 @@ namespace TenTides.Character
             _smr.enabled = m != null;
         }
 
-        /// <summary>Lưới dùng chung của vai trò (dựng lần đầu theo tư thế nghỉ của rig).</summary>
-        public static Mesh MeshFor(SoldierRole role, SoldierRig rig)
+        /// <summary>Lưới dùng chung theo vai trò, phe, biến thể (dựng lần đầu theo tư thế nghỉ của rig).</summary>
+        public static Mesh MeshFor(SoldierRole role, SoldierRig rig, bool red = false, int variant = 0)
         {
-            int key = (int)role;
+            int key = Key(role, red, variant);
             if (s_meshes.TryGetValue(key, out Mesh m) && m != null) return m;
             var g = new GearMeshBuilder();
             var items = new List<string>();
-            SoldierGearLayout.Build(g, role, items);
-            m = g.ToMesh("SoldierGear_" + role, RestBindposes(rig));
+            SoldierGearLayout.Build(g, role, items, red, variant);
+            m = g.ToMesh("SoldierGear_" + role + (red ? "_red_" : "_blue_") + variant, RestBindposes(rig));
             m.hideFlags = HideFlags.DontSave;
             s_meshes[key] = m;
             s_items[key] = items.ToArray();

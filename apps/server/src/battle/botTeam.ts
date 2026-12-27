@@ -113,6 +113,8 @@ export class BotTeam {
   readonly orders = new Map<string, TeamOrder>();
   private members = new Map<string, string[]>();
   private squadOf = new Map<string, string>();
+  /** Cả tổ của mỗi người, kể cả người đang gục (để hồi sinh cạnh đồng đội). */
+  private family = new Map<string, string[]>();
   private elements = new Map<string, 0 | 1>();
   private states = new Map<string, SquadState>();
   private said = new Map<string, string>();
@@ -132,6 +134,7 @@ export class BotTeam {
     this.orders.clear();
     this.members.clear();
     this.squadOf.clear();
+    this.family.clear();
     this.owners.clear();
     this.fresh.clear();
   }
@@ -140,6 +143,11 @@ export class BotTeam {
   mates(id: string): readonly string[] {
     const sq = this.squadOf.get(id);
     return sq ? (this.members.get(sq) ?? []).filter((m) => m !== id) : [];
+  }
+
+  /** Cả tổ của máy này, kể cả người đang gục (trừ chính nó). */
+  kin(id: string): readonly string[] {
+    return (this.family.get(id) ?? []).filter((m) => m !== id);
   }
 
   /** Trạng thái tổ `sq` (tạo lười). */
@@ -202,6 +210,7 @@ export class BotTeam {
     this.orders.clear();
     this.members.clear();
     this.squadOf.clear();
+    this.family.clear();
     this.elements.clear();
     const all = [...units];
     for (const side of sides) {
@@ -213,6 +222,8 @@ export class BotTeam {
         const order = [...humans, ...all.filter((u) => u.bot && u.team === side).sort((a, b) => num(a.id) - num(b.id))];
         for (let k = 0; k < humans.length; k += SQUAD_SIZE) {
           const chunk = order.slice(k, k + SQUAD_SIZE);
+          const ids = chunk.map((u) => u.id);
+          for (const u of chunk) this.family.set(u.id, ids);
           const lead = chunk.find((u) => !u.bot && u.alive && !u.vehicle);
           const q = chunk.filter((u) => u.bot && u.alive && !u.vehicle && u.role !== "tanker");
           if (!lead || !q.length) continue;
@@ -224,6 +235,11 @@ export class BotTeam {
           }
           this.say(sq, `theo người chơi ${lead.id} (${q.length} máy)`);
         }
+      }
+      for (let k = 0; k < roster.length; k += SQUAD_SIZE) {
+        const ids = roster.slice(k, k + SQUAD_SIZE).map((u) => u.id);
+        // Máy đã theo người chơi thì giữ tổ của người chơi.
+        for (const id of ids) if (!this.family.has(id)) this.family.set(id, ids);
       }
       const squads: Unit[][] = [];
       roster.forEach((u, k) => {

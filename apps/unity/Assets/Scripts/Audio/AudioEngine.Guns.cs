@@ -343,7 +343,9 @@ namespace TenTides.Audio
             if (tailLevel * scale > 1e-3)
             {
                 // AUD-OVERHAUL (B): một đoạn đuôi cố định mỗi môi trường, nhóm không đổi theo khoảng cách / dội đồi.
-                string group = GunSampleTable.TailGroup(env, cls);
+                string group = env == Acoustic.Open && IsValley(_gunMap, -envAt.x, envAt.z)
+                    ? GunSampleTable.TailValley
+                    : GunSampleTable.TailGroup(env, cls);
                 AudioClip tail = _bank.PickIndex(group, GunSampleTable.TailVariant(group)) ?? _bank.PickIndex(GunSampleMap.TailOpen, GunSampleTable.TailVariant(GunSampleMap.TailOpen));
                 hadClip |= tail != null;
                 if (tail != null)
@@ -371,6 +373,25 @@ namespace TenTides.Audio
             // Như PlaySample: true khi đã phát hoặc bị cắt có chủ đích (giới hạn voice, tắt tiếng); false khi thiếu mẫu.
             _bank.RepeatKey = 0;
             return hadClip;
+        }
+
+        public const double ValleyRadius = 150;
+        public const double ValleyDepth = 8;
+
+        /// <summary>
+        /// Thung lũng: đứng thấp, ít nhất 5/8 hướng cách 150 m cao hơn từ 8 m (toạ độ web). Chỉ đổi đuôi của bãi trống.
+        /// </summary>
+        public static bool IsValley(AcousticMap map, double x, double z)
+        {
+            if (map?.HeightAt == null) return false;
+            double floor = map.HeightAt(x, z) + ValleyDepth;
+            int walls = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                double a = k * Math.PI / 4;
+                if (map.HeightAt(x + Math.Cos(a) * ValleyRadius, z + Math.Sin(a) * ValleyRadius) >= floor) walls++;
+            }
+            return walls >= 5;
         }
 
         /// <summary>Phản xạ sớm trong nhà (TS dòng 901–906) và dội vách theo echoTaps (908–913), tương đối so với mức voice chủ.</summary>

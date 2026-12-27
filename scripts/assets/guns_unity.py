@@ -23,7 +23,18 @@ folder("Resources")
 folder("Resources/GunMats")
 mat = open(f"{guns}/gear_metal.mat").read()
 mat_meta = open(f"{guns}/gear_metal.mat.meta").read()
-for gun in ("m416", "ump45", "sks", "awm"):
+# GLB của khẩu dựng từ đầu: .meta theo khuôn m416 (GUID cố định để WeaponDatabase trỏ tới).
+models = f"{sys.argv[1]}/apps/unity/Assets/Models/Guns"
+glb_meta = open(f"{models}/gun_m416.glb.meta").read()
+for gun in ("m249", "dp28", "kar98k", "s686", "s1897"):
+    write(f"{models}/gun_{gun}.glb.meta", re.sub(r"guid: \w+", "guid: " + guid(f"Models/gun_{gun}.glb"), glb_meta, count=1))
+
+# Chấm đỏ của kính mặc định: bản sao Fx_Reticle trong Resources (giữ đúng biến thể shader đã có trong bản build).
+reticle = open(f"{guns}/../Fx/Fx_Reticle.mat").read().replace("m_Name: Fx_Reticle", "m_Name: gun_reticle")
+write(f"{guns}/Resources/GunMats/gun_reticle.mat", reticle)
+write(f"{guns}/Resources/GunMats/gun_reticle.mat.meta", re.sub(r"guid: \w+", "guid: " + guid("Resources/GunMats/gun_reticle.mat"), mat_meta, count=1))
+
+for gun in ("m416", "ump45", "sks", "awm", "scar", "m249", "dp28", "kar98k", "s686", "s1897"):
     tex = {}
     for kind in ("diff", "nor", "mask"):
         rel = f"Textures/gun_{gun}_{kind}.png"

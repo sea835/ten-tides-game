@@ -165,6 +165,7 @@ namespace TenTides.Net
         public event Action<MortarFxMessage> OnMortarFxReceived;
         public event Action<FxMessage> OnFxReceived;
         public event Action<FlagPayload> OnFlagReceived;
+        public event Action<SpawnOptionsMessage> OnSpawnOptionsReceived;
         public event Action<MatchSummaryMessage> OnMatchSummaryReceived;
         public event Action<int> OnRoomLeft;
 
@@ -530,6 +531,7 @@ namespace TenTides.Net
             _unbindExtra.Add(room.OnMessage<MortarFxMessage>(ServerMessageNames.MortarFx, m => { if (m != null) OnMortarFxReceived?.Invoke(m); }));
             _unbindExtra.Add(room.OnMessage<FxMessage>(ServerMessageNames.Fx, m => { if (m != null) OnFxReceived?.Invoke(m); }));
             _unbindExtra.Add(room.OnMessage<FlagPayload>(ServerMessageNames.Flag, m => { if (m != null) OnFlagReceived?.Invoke(m); }));
+            _unbindExtra.Add(room.OnMessage<SpawnOptionsMessage>(ServerMessageNames.SpawnOptions, m => { if (m != null) OnSpawnOptionsReceived?.Invoke(m); }));
             _unbindExtra.Add(room.OnMessage<MatchSummaryMessage>(ServerMessageNames.MatchSummary, m => { if (m != null) OnMatchSummaryReceived?.Invoke(m); }));
         }
 

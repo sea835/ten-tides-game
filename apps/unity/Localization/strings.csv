@@ -801,7 +801,7 @@ match.deploy.pick,Chọn chỗ hồi sinh,Choose where to respawn,apps/unity/Ass
 match.deploy.respawnIn,Hồi sinh sau {0}s,Respawn in {0}s,apps/unity/Assets/Scripts/Game/MatchFlow.cs:502
 match.deploy.go,Xuất kích (Enter),Deploy (Enter),apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
 match.deploy.wait,Chờ {0}s…,Wait {0}s…,apps/unity/Assets/Scripts/Game/MatchFlow.cs:513
-match.deploy.hint,Không chọn thì tự hồi sinh ở căn cứ sau ít giây.,"If you do not choose, you respawn at the base in a few seconds.",apps/unity/Assets/Scripts/Game/MatchFlow.cs:514
+match.deploy.hint,"Chuột hoặc ← → để đổi chỗ. Không chọn thì ra chỗ gần mặt trận nhất.",Click or use ← → to switch. With no choice you spawn nearest the front.,apps/unity/Assets/Scripts/Game/MatchFlow.cs:657
 match.deploy.base,Căn cứ,Base,apps/unity/Assets/Scripts/Game/MatchFlow.cs:536
 match.dead.killedBy,{0} đã hạ bạn · {1}. Chờ hết trận hoặc rời phòng.,{0} killed you · {1}. Wait for the match to end or leave the room.,apps/unity/Assets/Scripts/Game/MatchFlow.cs:573
 match.dead.wait,Chờ hết trận hoặc rời phòng.,Wait for the match to end or leave the room.,apps/unity/Assets/Scripts/Game/MatchFlow.cs:574
@@ -1165,3 +1165,11 @@ hud.killfeed.teamkill,nhầm đồng đội,team kill,apps/unity/Assets/Scripts/
 hud.scope.zeroInfo,"{0} · chỉnh {1} m  [PgUp]/[PgDn]","{0} · zero {1} m  [PgUp]/[PgDn]",apps/unity/Assets/Scripts/UI/ScopeElement.cs:101
 match.front.opened,Cứ điểm {0} đã mở,Outpost {0} is now open,apps/unity/Assets/Scripts/Game/HudBinder.cs:181
 match.front.opening,Cứ điểm {0} sắp mở,Outpost {0} opening soon,apps/unity/Assets/Scripts/Game/HudBinder.cs:181
+match.spawn.notOwned,"Chưa chiếm",Not captured,apps/unity/Assets/Scripts/Game/MatchRules.cs:105
+match.spawn.contested,"Đang tranh chấp",Contested,apps/unity/Assets/Scripts/Game/MatchRules.cs:106
+match.spawn.enemyNear,"Địch ở gần",Enemies nearby,apps/unity/Assets/Scripts/Game/MatchRules.cs:107
+match.spawn.underFire,"Đồng đội đang bị bắn",Squadmate under fire,apps/unity/Assets/Scripts/Game/MatchRules.cs:108
+match.spawn.noMate,"Không còn đồng đội",No squadmate alive,apps/unity/Assets/Scripts/Game/MatchRules.cs:109
+match.spawn.blocked,"Không có chỗ đứng",No room to stand,apps/unity/Assets/Scripts/Game/MatchRules.cs:110
+match.spawn.mate,"Cạnh đồng đội",Beside squadmate,apps/unity/Assets/Scripts/Game/MatchFlow.cs:690
+match.spawn.beside,"Cạnh {0}",Beside {0},apps/unity/Assets/Scripts/Game/MatchFlow.cs:690

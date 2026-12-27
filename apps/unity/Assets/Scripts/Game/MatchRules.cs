@@ -69,6 +69,49 @@ namespace TenTides.Game
         public static bool CanPause(MatchScreen screen) =>
             screen == MatchScreen.Playing || screen == MatchScreen.Deploy || screen == MatchScreen.Dead;
 
+        /// <summary>Chỗ hồi sinh sẽ xin: chỗ người chơi đã chọn khi còn mở, không thì chỗ server gợi ý (gần mặt trận nhất).</summary>
+        public static string EffectiveSpawn(SpawnOptionsMessage m, string chosen)
+        {
+            if (m?.options == null) return "hq";
+            foreach (SpawnOptionsMessage.OptionsItem o in m.options)
+            {
+                if (o.at == chosen && string.IsNullOrEmpty(o.why)) return chosen;
+            }
+
+            return string.IsNullOrEmpty(m.pick) ? "hq" : m.pick;
+        }
+
+        /// <summary>Phím ← →: sang chỗ đang mở kế tiếp theo hướng `step` (±1), vòng lại đầu.</summary>
+        public static string CycleSpawn(SpawnOptionsMessage m, string current, int step)
+        {
+            if (m?.options == null || m.options.Length == 0) return current;
+            int n = m.options.Length;
+            int at = Array.FindIndex(m.options, o => o.at == current);
+            if (at < 0) at = 0;
+            for (int k = 1; k <= n; k++)
+            {
+                SpawnOptionsMessage.OptionsItem o = m.options[((at + step * k) % n + n) % n];
+                if (string.IsNullOrEmpty(o.why)) return o.at;
+            }
+
+            return current;
+        }
+
+        /// <summary>Lý do một chỗ hồi sinh đang đóng (SpawnWhy của server).</summary>
+        public static string SpawnWhyText(string why)
+        {
+            switch (why)
+            {
+                case "owner": return Loc.Tr("Chưa chiếm");
+                case "contested": return Loc.Tr("Đang tranh chấp");
+                case "enemy": return Loc.Tr("Địch ở gần");
+                case "fire": return Loc.Tr("Đồng đội đang bị bắn");
+                case "none": return Loc.Tr("Không còn đồng đội");
+                case "blocked": return Loc.Tr("Không có chỗ đứng");
+                default: return "";
+            }
+        }
+
         /// <summary>Vai trò mặc định khi mở màn Deploy: lớp đã chọn ở sảnh (web: isSoldierClass → ROLE_LIST).</summary>
         public static string RoleForClass(string cls)
         {

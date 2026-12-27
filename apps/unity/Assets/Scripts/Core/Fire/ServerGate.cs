@@ -48,7 +48,10 @@ namespace TenTides.Core.Fire
         public const double OriginBelow = 1;
         public const double OriginAbove = 3;
 
-        /// <summary>Server từ chối phát bắn nhanh hơn 80% chu kỳ (dòng 1261).</summary>
+        /// <summary>Phát bắn được tới sớm tối đa chừng này ms (lagComp.ts LAG_FIRE_BURST, gói nghẽn mạng tới dồn cục); trung bình vẫn đúng rpm.</summary>
+        public const double LagFireBurstMs = 250;
+
+        /// <summary>Nhịp quay nòng Minigun: từ chối phát nhanh hơn 80% chu kỳ (streaks.ts allowShot).</summary>
         public const double RpmGate = 0.8;
 
         /// <summary>
@@ -61,7 +64,7 @@ namespace TenTides.Core.Fire
             if (!slotIsGun || slotWeapon != weaponId || def == null) return FireReject.NotGunSlot;
             // Đang thay đạn thì không bắn được, trừ súng nạp từng viên (bắn là dừng nạp).
             if (p.Reloading && def.Shell <= 0) return FireReject.Reloading;
-            if (now - p.LastShotAt < (60000 / def.Rpm) * RpmGate) return FireReject.TooFast;
+            if (now - p.LastShotAt < 60000 / def.Rpm - LagFireBurstMs) return FireReject.TooFast;
             if (p.Mag <= 0) return FireReject.EmptyMag;
             if (!AllowShot(bursts, shooterId, p.Juggernaut, def, now)) return FireReject.MinigunNotAllowed;
             if (JsMath.Hypot(origin.X - p.X, origin.Z - p.Z) > OriginReach || origin.Y < p.Y - OriginBelow || origin.Y > p.Y + OriginAbove)
@@ -70,9 +73,10 @@ namespace TenTides.Core.Fire
         }
 
         /// <summary>Sau khi qua cổng: ghi mốc bắn và trừ một viên trong băng (fire() dòng 1282–1285).</summary>
-        public static void Commit(ServerShooter p, double now)
+        public static void Commit(ServerShooter p, WeaponDef def, double now)
         {
-            p.LastShotAt = now;
+            // Giờ "lý thuyết" của phát này: tới sớm thì nợ dồn lại cho phát sau.
+            p.LastShotAt = Math.Max(p.LastShotAt + 60000 / def.Rpm, now);
             p.Mag -= 1;
         }
 

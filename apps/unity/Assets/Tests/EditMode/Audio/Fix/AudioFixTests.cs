@@ -125,22 +125,34 @@ namespace TenTides.Tests.EditMode.Audio.Fix
         [Test]
         public void PoolExhausted_NeverStopsSelfOrVital()
         {
-            var keep = new List<AudioSource>();
+            // Mẫu không có trần nhóm (gun_* chỉ 4 voice, nổ cũng có trần): nếu không thì pool chẳng bao giờ cạn và ô nguồn
+            // bị tiếng khác dùng lại vẫn trông như "đang phát", nên so cả clip và vị trí.
+            var keep = new List<(AudioSource src, AudioClip clip, Vector3 pos)>();
+            void Keep(VoicePriority p, Vector3 pos)
+            {
+                _engine.PlaySample("wrench", pos, 0.8f, Bus.Weapons, priority: p, hearing: 400f);
+                AudioSource s = _engine.LastStartedSource(p);
+                keep.Add((s, s.clip, s.transform.position));
+            }
             for (int i = 0; i < 10; i++)
             {
-                _engine.PlaySample("gun_9mm", null, 0.8f, Bus.Weapons, priority: VoicePriority.Self);
-                keep.Add(_engine.LastStartedSource(VoicePriority.Self));
-                _engine.PlaySample("explosion_far", new Vector3(1f, 0f, 2f), 0.8f, Bus.Sfx, priority: VoicePriority.Vital, hearing: 400f);
-                keep.Add(_engine.LastStartedSource(VoicePriority.Vital));
+                Keep(VoicePriority.Self, new Vector3(1f + i, 0f, -2f));
+                Keep(VoicePriority.Vital, new Vector3(1f + i, 0f, 2f));
             }
             // Ngập tiếng Combat / Distant gấp nhiều lần số voice.
             for (int i = 0; i < 200; i++)
             {
                 VoicePriority p = (i & 1) == 0 ? VoicePriority.Combat : VoicePriority.Distant;
-                _engine.PlaySample("gun_762", new Vector3(i * 0.3f, 0f, 30f + i * 0.5f), 1f, Bus.Weapons, priority: p, hearing: 400f);
+                _engine.PlaySample("wrench", new Vector3(i * 0.3f, 0f, 30f + i * 0.5f), 1f, Bus.Weapons, priority: p, hearing: 400f);
                 if (i % 20 == 0) Step();
             }
-            foreach (AudioSource s in keep) Assert.IsTrue(IsPlaying(s), "Self/Vital bị dừng khi pool cạn");
+            Assert.AreEqual(_engine.Voices.Cap, _engine.Voices.Count, "kịch bản phải làm cạn pool");
+            foreach (var k in keep)
+            {
+                Assert.IsTrue(IsPlaying(k.src), "Self/Vital bị dừng khi pool cạn");
+                Assert.AreSame(k.clip, k.src.clip);
+                Assert.AreEqual(k.pos, k.src.transform.position, "ô nguồn bị tiếng khác chiếm");
+            }
             Assert.AreEqual(0, _engine.VoiceStats.StolenVictims[(int)VoicePriority.Self]);
             Assert.AreEqual(0, _engine.VoiceStats.StolenVictims[(int)VoicePriority.Vital]);
             Assert.LessOrEqual(_engine.Voices.Count, _engine.Voices.Cap);
@@ -347,7 +359,7 @@ namespace TenTides.Tests.EditMode.Audio.Fix
             AudioClip hot = null, cold = null;
             foreach (SampleVariant v in e)
             {
-                if (v.Id == 427596) hot = v.Clip;
+                if (v.Id == 427596 && v.Clip.name == "gun_556_427596") hot = v.Clip; // W28: cùng id còn có bản dẫn xuất
                 if (v.Id == 427598) cold = v.Clip;
             }
             Assert.IsNotNull(hot);

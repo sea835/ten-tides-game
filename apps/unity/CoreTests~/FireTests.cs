@@ -581,25 +581,30 @@ namespace TenTides.Core.Fire.Tests
         }
 
         [Test]
-        public void Scenario_ServerGate_RejectsFasterThanEightyPercentOfInterval()
+        public void Scenario_ServerGate_AllowsLagBurstButKeepsAverageRate()
         {
-            // BattleRoom.fire dòng 1261: now − lastShotAt < 0,8 × 60000/rpm thì từ chối.
+            // BattleRoom.fire: từ chối khi now − lastShotAt < 60000/rpm − LAG_FIRE_BURST; mốc ghi là giờ lý thuyết.
             WeaponDef def = Weapon("m416");
             double interval = 60000 / def.Rpm;
-            var p = new ServerShooter { Mag = 30 };
+            var p = new ServerShooter { Mag = 100 };
             var bursts = new Dictionary<string, MinigunBurst>();
             V3 o = new V3(0, 1.5, 0);
-            p.LastShotAt = 1000;
-            Assert.That(ServerGate.Check(p, true, "m416", "m416", def, 1000 + interval * 0.79, o, "a", bursts), Is.EqualTo(FireReject.TooFast));
-            Assert.That(ServerGate.Check(p, true, "m416", "m416", def, 1000 + interval * 0.81, o, "a", bursts), Is.EqualTo(FireReject.None));
+            // Gói nghẽn tới dồn cục: được vài phát cùng lúc, hết phần lề thì bị chặn.
+            int burst = 0;
+            while (burst < 20 && ServerGate.Check(p, true, "m416", "m416", def, 10000, o, "a", bursts) == FireReject.None)
+            {
+                ServerGate.Commit(p, def, 10000);
+                burst++;
+            }
+            Assert.That(burst, Is.EqualTo(1 + (int)(ServerGate.LagFireBurstMs / interval)));
+            Assert.That(ServerGate.Check(p, true, "m416", "m416", def, 10000, o, "a", bursts), Is.EqualTo(FireReject.TooFast));
             // Client bắn đúng theo lịch thì server nhận hết.
             p.LastShotAt = 0;
-            double t = 0;
             for (int i = 0; i < 20; i++)
             {
-                t = 5000 + i * interval;
+                double t = 20000 + i * interval;
                 Assert.That(ServerGate.Check(p, true, "m416", "m416", def, t, o, "a", bursts), Is.EqualTo(FireReject.None), "phát " + i);
-                ServerGate.Commit(p, t);
+                ServerGate.Commit(p, def, t);
             }
         }
 

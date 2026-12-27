@@ -39,28 +39,27 @@ namespace TenTides.EditorTools.Shots
 
         private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
+        // Hai phe phân biệt trước hết bằng độ sáng (Xanh ô liu tối, Đỏ cát sáng): còn nhìn được ở 100 m và với người mù màu.
         public static readonly Palette Blue = new Palette
         {
-            Base = new Color(0.30f, 0.34f, 0.30f),
-            A = new Color(0.17f, 0.24f, 0.17f),
-            B = new Color(0.26f, 0.21f, 0.16f),
-            C = new Color(0.07f, 0.08f, 0.08f),
-            D = new Color(0.20f, 0.27f, 0.33f),
-            DCut = 0.60f,
-            Nylon = new Color(0.20f, 0.24f, 0.21f),
+            Base = new Color(0.22f, 0.26f, 0.15f),
+            A = new Color(0.14f, 0.18f, 0.09f),
+            B = new Color(0.24f, 0.20f, 0.12f),
+            C = new Color(0.07f, 0.09f, 0.06f),
+            Nylon = new Color(0.17f, 0.20f, 0.12f),
             Team = new Color(0.10f, 0.34f, 0.96f),
-            Knee = new Color(0.15f, 0.18f, 0.16f),
+            Knee = new Color(0.12f, 0.14f, 0.09f),
         };
 
         public static readonly Palette Red = new Palette
         {
-            Base = new Color(0.72f, 0.58f, 0.42f),
-            A = new Color(0.62f, 0.40f, 0.27f),
-            B = new Color(0.50f, 0.29f, 0.19f),
-            C = new Color(0.34f, 0.22f, 0.15f),
-            Nylon = new Color(0.58f, 0.45f, 0.31f),
+            Base = new Color(0.76f, 0.65f, 0.47f),
+            A = new Color(0.66f, 0.52f, 0.35f),
+            B = new Color(0.56f, 0.42f, 0.28f),
+            C = new Color(0.86f, 0.78f, 0.60f),
+            Nylon = new Color(0.70f, 0.57f, 0.39f),
             Team = new Color(0.94f, 0.14f, 0.08f),
-            Knee = new Color(0.42f, 0.32f, 0.22f),
+            Knee = new Color(0.58f, 0.46f, 0.31f),
         };
 
         public static readonly Palette Desert = new Palette
@@ -511,6 +510,7 @@ namespace TenTides.EditorTools.Shots
                 case GearTile.Strap: return Scale(new Color(0.08f, 0.08f, 0.075f), 0.95f + 0.1f * FineWeave(x, y));
                 case GearTile.Knee: return Scale(p.Knee, 1f + 0.3f * n);
                 case GearTile.Radio: return Scale(new Color(0.15f, 0.17f, 0.13f), 1f + 0.3f * n);
+                case GearTile.Skin: return Scale(new Color(0.60f, 0.43f, 0.33f), 1f + 0.16f * n);
                 default: return new Color(0.5f, 0.5f, 0.5f);
             }
         }
@@ -577,6 +577,7 @@ namespace TenTides.EditorTools.Shots
                 case GearTile.Strap: return new Vector2(0f, 0.15f);
                 case GearTile.Knee: return new Vector2(0f, 0.34f);
                 case GearTile.Radio: return new Vector2(0f, 0.30f);
+                case GearTile.Skin: return new Vector2(0f, 0.35f);
                 default: return new Vector2(0f, 0.2f);
             }
         }
@@ -650,6 +651,7 @@ namespace TenTides.EditorTools.Shots
             ti.mipmapEnabled = true;
             ti.maxTextureSize = 1024;
             ti.anisoLevel = 4;
+            ti.filterMode = FilterMode.Trilinear; // chuyển mip mượt, camo không nhấp nháy khi lính đi xa dần
             ti.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             ti.isReadable = false;

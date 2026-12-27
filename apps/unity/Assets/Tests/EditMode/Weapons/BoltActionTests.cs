@@ -132,7 +132,7 @@ namespace TenTides.Tests.EditMode.Weapons
             Assert.Greater(r.Vm.BoltNow.Phase, 0);
             r.Fs.Gun.ReloadUntil = r.NowMs + 3000;
             r.Fs.Gun.ReloadDur = 3.0;
-            Step(r, 0.05);
+            Step(r, 0.17); // tay về trong 0,12 s, không nhảy
             Assert.AreEqual(0, r.Vm.BoltNow.Phase, "nạp đạn thì chu trình khoá dừng");
             Assert.Less(Vector3.Distance(hand.localPosition, rest), 0.004f, "tay phải về tay cầm");
         }

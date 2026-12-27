@@ -24,6 +24,8 @@
 //   gun_distant_541164        3,29  −17,9  …      1,2 kHz  −49,4   …         bỏ (im 0,31 s đầu, dài 3,3 s giữ voice vô ích)
 //   gun_suppressed_827945     0,41  −16,9  −3,0   5,0 kHz  −15,2   −0,3      giảm thanh: pistol / smg
 //   gun_suppressed_828790     0,60  −16,5  +1,6   5,8 kHz  −4,8    −16,0     giảm thanh: còn lại (737570 là bản nổ to 2,5 s, không giống giảm thanh)
+// W28 (1E.2): 6 khẩu của lát cắt (m416, akm, ump45, sks, awm, p92) dùng bản dẫn xuất riêng cho cả thân và xa
+// (scripts/audio/derive.mjs, mục "W28"): trước đó ở 200 m m416≡akm, ump45≡p92, sks≡awm dùng đúng một mẫu.
 // Đuôi (1 đoạn / nhóm, đoạn to và gọn nhất): open _2, open_heavy _3, urban _3, forest _1, hilltop _2, indoor _2.
 using System;
 using System.Collections.Generic;
@@ -73,21 +75,21 @@ namespace TenTides.Audio
         /// <summary>Mọi khẩu trong Data/Tables/weapons.json (+ minigun của xe / ụ súng).</summary>
         public static readonly GunSampleChoice[] All =
         {
-            C("p92", "gun_9mm", "gun_9mm_828786", FarSmall, SupSmall),
+            C("p92", "gun_9mm", "gun_9mm_828786_v2", "gun_distant_201671_v2", SupSmall),
             C("deagle", "gun_magnum", "gun_magnum_683175_v1", FarSmall, SupSmall),
-            C("ump45", "gun_45", "gun_45_740897", FarSmall, SupSmall),
+            C("ump45", "gun_45", "gun_45_740897_v2", "gun_distant_201671_v1", SupSmall),
             C("vector", "gun_9mm", "gun_9mm_427592_v1", FarSmall, SupSmall),
-            C("m416", "gun_556", "gun_556_427596", FarRifle, SupRifle),
-            C("akm", "gun_762", "gun_762_156073", FarRifle, SupRifle),
+            C("m416", "gun_556", "gun_556_427596_v1", "gun_distant_201669_v2", SupRifle),
+            C("akm", "gun_762", "gun_762_156073_v1", "gun_distant_201669_v3", SupRifle),
             C("scar", "gun_556", "gun_556_427598", FarRifle, SupRifle),
             C("m249", "gun_556", "gun_556_427596", FarRifle, SupRifle),
             C("dp28", "gun_762", "gun_762_812210", FarRifle, SupRifle),
             C("minigun", "gun_556", "gun_556_427598", FarRifle, SupRifle),
             C("s686", "gun_12g", "gun_12g_569309", FarRifle, SupRifle),
             C("s1897", "gun_12g", "gun_12g_702672", FarRifle, SupRifle),
-            C("sks", "gun_762", "gun_762_812211", FarSniper, SupRifle),
+            C("sks", "gun_762", "gun_762_812211_v1", "gun_distant_815476_v2", SupRifle),
             C("kar98k", "gun_bolt", "gun_bolt_802675", FarSniper, SupRifle),
-            C("awm", "gun_bolt", "gun_bolt_737570", FarSniper, SupRifle),
+            C("awm", "gun_bolt", "gun_bolt_737570_v1", "gun_distant_815476_v3", SupRifle),
             C("rpg7", "gun_cannon", "gun_cannon_239137", FarRifle, SupRifle),
             C("igla", "gun_cannon", "gun_cannon_239137", FarRifle, SupRifle),
             C("tow", "gun_cannon", "gun_cannon_239137", FarRifle, SupRifle),
@@ -142,6 +144,8 @@ namespace TenTides.Audio
                 default: return FarRifle;
             }
         }
+
+        public const string TailValley = "gun_tail_valley";
 
         /// <summary>Chỉ số đoạn (trong nhóm, theo thứ tự sample_index.json) dùng cho mỗi nhóm đuôi vang.</summary>
         public static int TailVariant(string tailGroup)

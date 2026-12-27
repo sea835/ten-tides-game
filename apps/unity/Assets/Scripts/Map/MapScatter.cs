@@ -10,10 +10,20 @@ namespace TenTides.Map
     /// </summary>
     public static class MapScatter
     {
+        private static MapPlacements _lastPlacements;
+        private static uint _lastSeed;
+        private static ScatterResult _last;
+
         /// <summary>Trả false khi không rải được cho seed này (naval khác seed đã xuất).</summary>
         public static bool TryGenerate(string mapId, uint seed, MapPlacements placements, out ScatterResult result)
         {
             uint effective = seed == 0 ? 1u : seed;
+            // Một lần nạp bản đồ hỏi hai lần (cây, rồi dấu vết chiến tranh): giữ kết quả gần nhất.
+            if (ReferenceEquals(placements, _lastPlacements) && effective == _lastSeed)
+            {
+                result = _last;
+                return true;
+            }
 
             if (string.Equals(mapId, "naval", StringComparison.Ordinal))
             {
@@ -30,6 +40,7 @@ namespace TenTides.Map
             result = string.Equals(mapId, "island", StringComparison.Ordinal)
                 ? IslandMap.Scatter(effective, layout)
                 : WarMaps.Scatter(mapId, effective, layout);
+            (_lastPlacements, _lastSeed, _last) = (placements, effective, result);
             return true;
         }
 

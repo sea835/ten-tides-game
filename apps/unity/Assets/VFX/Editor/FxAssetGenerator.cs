@@ -576,6 +576,8 @@ namespace TenTides.VFX.Editor
 
                             float heat = Mathf.Clamp01((1.12f - r * 0.85f) * (1f - t * 0.45f) + (turb - 0.45f) * 0.6f + (detail - 0.5f) * 0.25f);
                             float alpha = Mathf.Clamp01(body * (0.75f + turb * 0.5f) * (1f - t * 0.28f));
+                            // Vùng nguội (đỏ sẫm) trong suốt: trộn alpha nếu không sẽ hiện đốm tròn đỏ, không ra lưỡi lửa.
+                            alpha *= Smoothstep(0.15f, 0.6f, heat);
 
                             // Dải màu lửa: lõi trắng vàng -> cam rực -> đỏ sẫm ở rìa.
                             Color col;

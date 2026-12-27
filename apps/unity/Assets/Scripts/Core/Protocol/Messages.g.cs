@@ -87,6 +87,8 @@ namespace TenTides.Core.Protocol
         public const string Rtt = "rtt";
         public const string Radio = "radio";
         public const string Respawn = "respawn";
+        public const string SpawnOptions = "spawnOptions";
+        public const string Cook = "cook";
         public const string PickSide = "pickSide";
         public const string Flag = "flag";
         public const string Xp = "xp";
@@ -406,6 +408,32 @@ namespace TenTides.Core.Protocol
             var w = new Dictionary<string, object>();
             w["treeId"] = this.treeId;
             return w;
+        }
+    }
+
+    /// <summary>Payload CookMessage.</summary>
+    /// <remarks>Message "cook" (zod CookMessage). Gửi: Room.Send(MessageNames.Cook, m.ToWire()).</remarks>
+    [Serializable]
+    public sealed class CookMessage
+    {
+        /// <summary>kind (zod: one of "frag", "smoke", "flash")</summary>
+        public string kind;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["kind"] = this.kind;
+            return w;
+        }
+
+        /// <summary>Giá trị hợp lệ của field Kind (zod enum/literal).</summary>
+        public static class KindValues
+        {
+            public const string Frag = "frag";
+            public const string Smoke = "smoke";
+            public const string Flash = "flash";
+            public static readonly string[] All = { Frag, Smoke, Flash };
         }
     }
 
@@ -1352,7 +1380,7 @@ namespace TenTides.Core.Protocol
         }
     }
 
-    /// <summary>Chiến trường: hồi sinh ở căn cứ ("hq") hay ở cứ điểm phe mình đang giữ (chữ cái), với lớp lính đã chọn.</summary>
+    /// <summary>Chiến trường: hồi sinh ở căn cứ ("hq"), cứ điểm phe mình giữ (chữ cái), cạnh tổ trưởng ("lead") hay cạnh một đồng đội cùng tổ do server chọn ("mate"), với lớp lính đã chọn. Client chỉ xin chỗ: vị trí luôn do server tính và có thể từ chối.</summary>
     /// <remarks>Message "respawn" (zod RespawnMessage). Gửi: Room.Send(MessageNames.Respawn, m.ToWire()).</remarks>
     [Serializable]
     public sealed class RespawnMessage

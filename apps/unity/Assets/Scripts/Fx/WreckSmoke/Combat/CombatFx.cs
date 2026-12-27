@@ -130,6 +130,55 @@ namespace TenTides.WreckSmoke
             }
         }
 
+        /// <summary>
+        /// Cục đất văng (W28): 32 tam giác, rộng ~1 đơn vị, bán kính nhiễu và màu đỉnh loang để nhìn gần không còn là
+        /// khối đa diện phẳng một màu. Vertex colour nhân với màu hạt.
+        /// </summary>
+        public static Mesh ClodMesh()
+        {
+            var rng = new System.Random(28);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            var radius = new System.Collections.Generic.Dictionary<Vector3, (Vector3 p, Color c)>();
+            var verts = new System.Collections.Generic.List<Vector3>(96);
+            var cols = new System.Collections.Generic.List<Color>(96);
+            (Vector3 p, Color c) At(Vector3 d)
+            {
+                d = d.normalized;
+                var key = new Vector3(Mathf.Round(d.x * 100f), Mathf.Round(d.y * 100f), Mathf.Round(d.z * 100f));
+                if (!radius.TryGetValue(key, out (Vector3 p, Color c) v))
+                {
+                    float shade = R(0.6f, 1.2f);
+                    radius[key] = v = (Vector3.Scale(d, new Vector3(0.5f, 0.38f, 0.5f)) * R(0.6f, 1.25f), new Color(shade, shade * R(0.94f, 1f), shade * R(0.88f, 1f), 1f));
+                }
+                return v;
+            }
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                (Vector3 p, Color col) x = At(a), y = At(b), z = At(c);
+                if (Vector3.Dot(Vector3.Cross(y.p - x.p, z.p - x.p), x.p + y.p + z.p) < 0f) (y, z) = (z, y);
+                verts.Add(x.p); verts.Add(y.p); verts.Add(z.p);
+                cols.Add(x.col); cols.Add(y.col); cols.Add(z.col);
+            }
+            // Bát diện chia một lần: 8 mặt x 4 = 32 tam giác, đủ cho cục vài cm.
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 x = (i & 1) == 0 ? Vector3.right : Vector3.left;
+                Vector3 y = (i & 2) == 0 ? Vector3.up : Vector3.down;
+                Vector3 z = (i & 4) == 0 ? Vector3.forward : Vector3.back;
+                Vector3 xy = (x + y).normalized, yz = (y + z).normalized, zx = (z + x).normalized;
+                Tri(x, xy, zx); Tri(xy, y, yz); Tri(zx, yz, z); Tri(xy, yz, zx);
+            }
+            var tris = new int[verts.Count];
+            for (int i = 0; i < tris.Length; i++) tris[i] = i;
+            var m = new Mesh { name = "Clod", hideFlags = HideFlags.DontSave };
+            m.SetVertices(verts);
+            m.SetColors(cols);
+            m.triangles = tris;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
         private static int Count(ParticleSystem ps) => ps != null ? ps.particleCount : 0;
 
         private void Awake()
@@ -155,7 +204,7 @@ namespace TenTides.WreckSmoke
             Material spark = CombatFxAssets.Mat(CombatFxAssets.Spark);
             Material ring = CombatFxAssets.Mat(CombatFxAssets.Ring);
             Material debris = CombatFxAssets.Mat(CombatFxAssets.Debris);
-            Mesh chunk = CombatFxAssets.Mesh(CombatFxAssets.MeshChunk);
+            Mesh chunk = ClodMesh();
 
             _flash = CombatFxBuild.Make(t, new CombatFxBuild.Spec
             {
@@ -166,9 +215,10 @@ namespace TenTides.WreckSmoke
             {
                 Name = "Cfx_Fireball", Mat = fire, Max = MaxFire, Drag = 7f, Gravity = -0.12f, TilesX = 4, TilesY = 4, AnimateTiles = true, SpinDeg = 40f,
                 Size = CombatFxBuild.Curve(0f, 0.3f, 0.18f, 1f, 1f, 1.2f),
+                // Vàng trắng rất ngắn → cam cuộn → khói xám đen; không dừng ở đỏ sẫm.
                 Color = CombatFxBuild.Grad(
-                    new[] { new Color(1f, 1f, 1f), new Color(1f, 0.78f, 0.48f), new Color(0.95f, 0.42f, 0.14f), new Color(0.4f, 0.12f, 0.04f) },
-                    new[] { 0f, 0.25f, 0.6f, 1f }, new[] { 1f, 0.95f, 0.6f, 0f }, new[] { 0f, 0.4f, 0.7f, 1f }),
+                    new[] { new Color(1f, 1f, 0.9f), new Color(1f, 0.88f, 0.45f), new Color(0.76f, 0.52f, 0.2f), new Color(0.27f, 0.21f, 0.16f), new Color(0.1f, 0.09f, 0.085f) },
+                    new[] { 0f, 0.12f, 0.32f, 0.55f, 1f }, new[] { 1f, 0.95f, 0.45f, 0f }, new[] { 0f, 0.3f, 0.6f, 0.9f }),
             });
             _smoke = CombatFxBuild.Make(t, new CombatFxBuild.Spec
             {
@@ -202,8 +252,8 @@ namespace TenTides.WreckSmoke
                 Name = "Cfx_WreckFire", Mat = fire, Max = MaxWreckFire, Drag = 1.2f, Gravity = -0.1f, TilesX = 4, TilesY = 4, AnimateTiles = true, SpinDeg = 30f,
                 Size = CombatFxBuild.Curve(0f, 0.5f, 0.25f, 1f, 1f, 0.45f),
                 Color = CombatFxBuild.Grad(
-                    new[] { new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.25f), new Color(0.5f, 0.15f, 0.05f) },
-                    new[] { 0f, 0.45f, 1f }, new[] { 0f, 1f, 0.7f, 0f }, new[] { 0f, 0.12f, 0.6f, 1f }),
+                    new[] { new Color(1f, 0.92f, 0.6f), new Color(0.9f, 0.56f, 0.2f), new Color(0.25f, 0.19f, 0.15f) },
+                    new[] { 0f, 0.4f, 1f }, new[] { 0f, 1f, 0.55f, 0f }, new[] { 0f, 0.12f, 0.6f, 0.95f }),
             });
             _column = CombatFxBuild.Make(t, new CombatFxBuild.Spec
             {
@@ -323,7 +373,8 @@ namespace TenTides.WreckSmoke
                 _ep.startSize = CapSize(R0 * R(0.85f, 1.3f), FirePeak);
                 _ep.startLifetime = R(0.35f, 0.7f);
                 _ep.rotation = R(0f, 360f);
-                _ep.startColor = Color.white;
+                float tint = R(0.6f, 1f); // hạt sáng/tối xen nhau cho quả cầu lửa cuộn, không thành một khối phẳng
+                _ep.startColor = new Color(tint, tint, tint, 1f);
                 _fire.Emit(_ep, 1);
             }
 

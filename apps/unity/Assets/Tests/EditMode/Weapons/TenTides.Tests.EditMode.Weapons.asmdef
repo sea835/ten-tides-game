@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "TenTides.Weapons",
-        "TenTides.Core"
+        "TenTides.Core",
+        "TenTides.Character"
     ],
     "includePlatforms": [
         "Editor"

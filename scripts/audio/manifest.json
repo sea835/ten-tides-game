@@ -627,6 +627,15 @@
       "sha256": "26378a679692d7a7812cd6e5632c91ef968d6b43420e81a1271b42c45efffb82"
     },
     {
+      "file": "gun_tail_valley_900000307_1.wav",
+      "group": "gun_tail_valley",
+      "id": 900000307,
+      "kind": "synth",
+      "seconds": 3.828,
+      "bytes": 367498,
+      "sha256": "ca3b66869b953c3f2e5fe8cb2f3a65af82ed1498d5d98bdd219c04de13c4ced6"
+    },
+    {
       "file": "gun_tail_indoor_900000306_1.wav",
       "group": "gun_tail_indoor",
       "id": 900000306,
@@ -2434,6 +2443,126 @@
       "seconds": 0.785,
       "bytes": 75392,
       "sha256": "4eb8a3f7ac0f30c5270015bab0315a1fdbe999003bb91350d27f212eb54f8f50"
+    },
+    {
+      "file": "gun_556_427596_v1.wav",
+      "group": "gun_556",
+      "id": 427596,
+      "kind": "derived",
+      "from": "gun_556_427596.mp3",
+      "seconds": 1.172,
+      "bytes": 112570,
+      "sha256": "ad84cd80da604ff8c812382521212c09b4d18c3b68511bd1716745737120a2a5"
+    },
+    {
+      "file": "gun_762_156073_v1.wav",
+      "group": "gun_762",
+      "id": 156073,
+      "kind": "derived",
+      "from": "gun_762_156073.mp3",
+      "seconds": 2.478,
+      "bytes": 237908,
+      "sha256": "bbc4b0e26194157a56d9ed815afbf1935f77bef243ee57ad4f0ff98e708d0df7"
+    },
+    {
+      "file": "gun_45_740897_v2.wav",
+      "group": "gun_45",
+      "id": 740897,
+      "kind": "derived",
+      "from": "gun_45_740897.mp3",
+      "seconds": 0.548,
+      "bytes": 52654,
+      "sha256": "a13fa10827b0848d180871e7b06e58069610ec2bd6a1c4f2c3595af723f8b28f"
+    },
+    {
+      "file": "gun_762_812211_v1.wav",
+      "group": "gun_762",
+      "id": 812211,
+      "kind": "derived",
+      "from": "gun_762_812211.mp3",
+      "seconds": 1.811,
+      "bytes": 173940,
+      "sha256": "8fe34ea8454e083d231ff06bc6a7f1754892bda9a7c9980911d3c7fe4af7797f"
+    },
+    {
+      "file": "gun_bolt_737570_v1.wav",
+      "group": "gun_bolt",
+      "id": 737570,
+      "kind": "derived",
+      "from": "gun_bolt_737570.mp3",
+      "seconds": 3.601,
+      "bytes": 345708,
+      "sha256": "1f4e818e1454f16970eb495e2c12bade9726193f372f9843cb10f5888ed6ca9a"
+    },
+    {
+      "file": "gun_9mm_828786_v2.wav",
+      "group": "gun_9mm",
+      "id": 828786,
+      "kind": "derived",
+      "from": "gun_9mm_828786.mp3",
+      "seconds": 0.289,
+      "bytes": 27740,
+      "sha256": "40718cdac8950db238938c170dd34859af26d4926beff4f492abe11c5c50b3af"
+    },
+    {
+      "file": "gun_distant_201669_v2.wav",
+      "group": "gun_distant",
+      "id": 201669,
+      "kind": "derived",
+      "from": "gun_distant_201669.mp3",
+      "seconds": 1.161,
+      "bytes": 111490,
+      "sha256": "31bb368f2061189e47190c4390f3649d879f577f6df07f20d6dc1d73fbc79a1f"
+    },
+    {
+      "file": "gun_distant_201669_v3.wav",
+      "group": "gun_distant",
+      "id": 201669,
+      "kind": "derived",
+      "from": "gun_distant_201669.mp3",
+      "seconds": 1.382,
+      "bytes": 132714,
+      "sha256": "7f907c425f97327ca88e74448cda4d05622def4f9cee0b019c6ecb09c9f45093"
+    },
+    {
+      "file": "gun_distant_201671_v1.wav",
+      "group": "gun_distant",
+      "id": 201671,
+      "kind": "derived",
+      "from": "gun_distant_201671.mp3",
+      "seconds": 0.587,
+      "bytes": 56378,
+      "sha256": "7389199a265a11aa4050f056c2860f86d9b29c9297c0fa850218dd424767f5ef"
+    },
+    {
+      "file": "gun_distant_201671_v2.wav",
+      "group": "gun_distant",
+      "id": 201671,
+      "kind": "derived",
+      "from": "gun_distant_201671.mp3",
+      "seconds": 0.219,
+      "bytes": 21048,
+      "sha256": "f475465338a36c2c2e415d4ef61040297b2ce9e0c0c56c3c634924177a438235"
+    },
+    {
+      "file": "gun_distant_815476_v2.wav",
+      "group": "gun_distant",
+      "id": 815476,
+      "kind": "derived",
+      "from": "gun_distant_815476.mp3",
+      "seconds": 0.804,
+      "bytes": 77270,
+      "sha256": "ac358059c370be238ace0d66241b249b843c96b8f4da15a96aa1b003313e1bb6"
+    },
+    {
+      "file": "gun_distant_815476_v3.wav",
+      "group": "gun_distant",
+      "id": 815476,
+      "kind": "derived",
+      "from": "gun_distant_815476.mp3",
+      "seconds": 2.6,
+      "bytes": 249652,
+      "sha256": "18a02b11f16fabe56076ac94e2d00404d998dfe712c41db909209582bd6bb810"
     }
   ]
 }

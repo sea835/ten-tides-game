@@ -325,11 +325,11 @@ namespace TenTides.Tests.EditMode.Audio.P0Fix
             Assert.IsTrue(_engine.PlayGunshotLayered("akm", new Vector3(0f, 0f, 30f), false, false, "ar", 42));
             AudioSource s = _engine.LastStartedSource(VoicePriority.Combat);
             Assert.IsNotNull(s);
-            Assert.AreEqual("gun_762_156073", s.clip.name);
+            Assert.AreEqual("gun_762_156073_v1", s.clip.name);
             Assert.AreEqual(0, s.timeSamples, "không seek trước Play");
             Assert.LessOrEqual(GunClipTrim.OnsetFrames(s.clip), s.clip.frequency / 1000);
-            AudioClip orig = _engine.Bank.PickNamed("gun_762", "gun_762_156073");
-            Assert.Less(s.clip.samples, orig.samples, "đã cắt đoạn im đầu");
+            AudioClip orig = _engine.Bank.PickNamed("gun_762", "gun_762_156073_v1");
+            Assert.LessOrEqual(s.clip.samples, orig.samples); // W28: bản dẫn xuất .wav không có đoạn im đầu nên không cần cắt
         }
 
         [Test]
@@ -337,7 +337,7 @@ namespace TenTides.Tests.EditMode.Audio.P0Fix
         {
             _engine.PlayGunshotLayered("akm", null, true, false, "ar", 42);
             SelfGunLane lane = _engine.LastSelfBodyLane;
-            Assert.AreEqual("gun_762_156073", lane.Source.clip.name);
+            Assert.AreEqual("gun_762_156073_v1", lane.Source.clip.name);
             Assert.AreEqual(0, lane.Source.timeSamples);
             Assert.LessOrEqual(GunClipTrim.OnsetFrames(lane.Source.clip), lane.Source.clip.frequency / 1000);
         }
