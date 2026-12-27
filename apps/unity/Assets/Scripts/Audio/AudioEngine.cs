@@ -955,6 +955,8 @@ namespace TenTides.Audio
             string k = string.IsNullOrEmpty(kind) ? "frag" : kind;
             DuckMusic(TenTides.Core.Audio.MusicPlan.BlastDuckSeconds(dist3D, k)); // A10: hạ nhạc khi nổ gần (AudioEngine.Music.cs)
 
+            if (k != "flash" && k != "smoke" && TenTides.Core.Combat.WaterImpact.Submerged(position.y)) return PlayUnderwaterBlast(position, volume);
+
             if (string.Equals(k, "flash", StringComparison.OrdinalIgnoreCase))
             {
                 AudioClip flashClip = _bank.Pick("flashbang");

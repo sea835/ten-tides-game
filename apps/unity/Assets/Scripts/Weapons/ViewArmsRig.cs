@@ -8,6 +8,7 @@ namespace TenTides.Weapons
     /// <summary>
     /// Dựng và đặt tư thế hai cánh tay soldier_arms.glb (cẳng tay, bàn tay, 15 xương ngón mỗi bên)
     /// bám vào súng và chỗ đỡ tay trái theo apps/client/src/game/battle/viewArms.tsx.
+    /// Xương upper_L/R (bắp tay) nối từ khuỷu về vai ở sau camera (<see cref="AimShoulders"/>) nên ống tay áo không bao giờ hở đầu.
     /// </summary>
     public sealed class ViewArmsRig
     {
@@ -76,11 +77,11 @@ namespace TenTides.Weapons
 
         public static readonly Grip GripPistolTrigger = new Grip
         {
-            Thumb = new FingerCurl(-38f, 28f, 25f),
-            Index = new FingerCurl(14f, 24f, 12f),
-            Middle = new FingerCurl(68f, 78f, 44f),
-            Ring = new FingerCurl(72f, 80f, 44f),
-            Pinky = new FingerCurl(75f, 78f, 40f),
+            Thumb = new FingerCurl(-49f, 66f, 50f),
+            Index = new FingerCurl(42f, 45f, 22f),
+            Middle = new FingerCurl(81f, 72f, 40f),
+            Ring = new FingerCurl(64f, 78f, 43f),
+            Pinky = new FingerCurl(72f, 60f, 31f),
         };
 
         public static readonly Grip GripSupport = new Grip
@@ -121,11 +122,11 @@ namespace TenTides.Weapons
 
         public static readonly Grip GripPistolSupport = new Grip
         {
-            Thumb = new FingerCurl(-10f, 5f, 5f),
-            Index = new FingerCurl(50f, 55f, 30f),
-            Middle = new FingerCurl(55f, 60f, 32f),
-            Ring = new FingerCurl(58f, 60f, 32f),
-            Pinky = new FingerCurl(60f, 60f, 30f),
+            Thumb = new FingerCurl(-22f, 1f, 4f),
+            Index = new FingerCurl(55f, 64f, 35f),
+            Middle = new FingerCurl(62f, 63f, 34f),
+            Ring = new FingerCurl(63f, 63f, 34f),
+            Pinky = new FingerCurl(61f, 61f, 30f),
         };
 
         private static readonly Vector3 ElbowR = new Vector3(-0.13f, -0.24f, -0.36f);
@@ -135,18 +136,69 @@ namespace TenTides.Weapons
         private static readonly ArmPose PoseLeft = new ArmPose(new Vector3(0.045f, -0.05f, -0.05f), ElbowL, new Vector3(-0.6f, 0.25f, 1f), new Vector3(0f, 1f, 0f));
         private static readonly ArmPose PoseLeftVgrip = new ArmPose(new Vector3(0.032f, 0.035f, -0.07f), ElbowL, new Vector3(-0.25f, 0.05f, 1f), new Vector3(-1f, 0f, 0f));
         private static readonly ArmPose PoseLeftAgrip = new ArmPose(new Vector3(0.04f, -0.01f, -0.06f), ElbowL, new Vector3(-0.3f, 0.1f, 1f), new Vector3(-0.6f, 0.8f, 0f));
-        // B-MOV-6 (khác web: viewArms.tsx LEFT_PISTOL wrist [0.03, -0.01, -0.05]): với P92 GLB cổ tay đó nằm cách thân súng ~2 cm nên lòng
-        // bàn tay hở khỏi báng. Đặt cổ tay đối xứng cổ tay phải qua mặt phẳng giữa súng (cùng độ cao và độ sâu): x = −support.x + 0,034,
-        // y = 0,012 + 0,012 (support.y = −0,012), z = −0,075 − 0,005 (support.z = 0,005). Ảnh: MovShots.P92Try.
-        private static readonly ArmPose PoseLeftPistol = new ArmPose(new Vector3(0.01f, 0.024f, -0.08f), new Vector3(0.16f, -0.25f, -0.34f), new Vector3(-0.3f, -0.4f, 1f), new Vector3(-1f, 0.3f, 0f));
+        // Súng ngắn: cổ tay và độ gập giải theo mesh gun_p92 (đầu ngón trỏ trên cò, tay trái ôm ngoài tay phải, không xuyên quá 4 mm).
+        private static readonly ArmPose PoseRightPistol = new ArmPose(new Vector3(-0.0184f, 0.0005f, -0.0779f), ElbowR, new Vector3(-0.366f, 0.172f, 1f), new Vector3(1f, 0f, 0f));
+        private static readonly ArmPose PoseLeftPistol = new ArmPose(new Vector3(0.0194f, 0.0287f, -0.0804f), new Vector3(0.164f, -0.253f, -0.34f), new Vector3(-0.3f, -0.4f, 1f), new Vector3(-1f, 0.3f, 0f));
 
         public static readonly ArmSpec SpecRight = new ArmSpec(PoseRight, GripTrigger);
-        public static readonly ArmSpec SpecRightPistol = new ArmSpec(PoseRight, GripPistolTrigger);
+        public static readonly ArmSpec SpecRightPistol = new ArmSpec(PoseRightPistol, GripPistolTrigger);
         public static readonly ArmSpec SpecLeft = new ArmSpec(PoseLeft, GripSupport);
         public static readonly ArmSpec SpecLeftWide = new ArmSpec(PoseLeft, GripSupportWide);
         public static readonly ArmSpec SpecLeftVgrip = new ArmSpec(PoseLeftVgrip, GripVgrip);
         public static readonly ArmSpec SpecLeftAgrip = new ArmSpec(PoseLeftAgrip, GripAgrip);
         public static readonly ArmSpec SpecLeftPistol = new ArmSpec(PoseLeftPistol, GripPistolSupport);
+
+        // 6 khẩu của lát cắt: cổ tay, hướng bàn tay, khuỷu và độ gập giải ngoại tuyến theo mesh từng khẩu (ngón trỏ trên cò,
+        // lòng bàn tay áp tay cầm / ốp lót, không xuyên súng quá 4 mm, tay trái thấp hơn đường ngắm). P92 nằm ở spec súng ngắn.
+        private static readonly Dictionary<string, (ArmSpec right, ArmSpec left)> ByWeapon = new Dictionary<string, (ArmSpec, ArmSpec)>(StringComparer.Ordinal)
+        {
+            ["m416"] = (Right(new Vector3(-0.0377f, -0.0071f, -0.0719f), new Vector3(-0.202f, 0.202f, 1f),
+                    G(-19f, 27f, 32f, 29f, 33f, 18f, 67f, 80f, 44f, 56f, 77f, 42f, 66f, 53f, 28f)),
+                Left(new Vector3(0.036f, -0.0047f, -0.0667f), new Vector3(0.205f, -0.221f, -0.36f),
+                    G(-20f, 8f, 10f, 54f, 54f, 29f, 45f, 56f, 30f, 50f, 57f, 30f, 72f, 41f, 22f))),
+            ["akm"] = (Right(new Vector3(-0.0286f, -0.0071f, -0.0821f), new Vector3(-0.26f, 0.25f, 1f),
+                    G(-39f, 62f, 48f, 40f, 32f, 18f, 80f, 80f, 44f, 53f, 80f, 44f, 66f, 56f, 30f)),
+                Left(new Vector3(0.0335f, -0.0283f, -0.1035f), new Vector3(0.2f, -0.216f, -0.36f),
+                    G(-14f, 8f, 12f, 22f, 39f, 21f, 49f, 51f, 28f, 57f, 51f, 27f, 86f, 41f, 22f))),
+            ["ump45"] = (Right(new Vector3(-0.0406f, -0.0015f, -0.0724f), new Vector3(-0.178f, 0.174f, 1f),
+                    G(-28f, 44f, 25f, 44f, 41f, 22f, 78f, 72f, 40f, 62f, 73f, 39f, 67f, 46f, 24f)),
+                Left(new Vector3(0.0421f, 0.0052f, -0.0535f), new Vector3(0.196f, -0.224f, -0.36f),
+                    G(-37f, 38f, 25f, 51f, 56f, 30f, 40f, 54f, 29f, 52f, 100f, 52f, 64f, 52f, 27f))),
+            ["sks"] = (Right(new Vector3(-0.0254f, 0.0334f, -0.1125f), new Vector3(-0.328f, 0.086f, 1f),
+                    G(21f, 66f, 19f, 55f, 44f, 25f, 74f, 42f, 23f, 69f, 44f, 24f, 73f, 41f, 21f)),
+                Left(new Vector3(0.0306f, -0.0381f, -0.0323f), new Vector3(0.206f, -0.228f, -0.36f),
+                    G(-19f, 5f, 6f, 6f, 69f, 36f, 38f, 72f, 39f, 59f, 60f, 30f, 85f, 35f, 18f))),
+            ["awm"] = (Right(new Vector3(-0.0302f, -0.0111f, -0.0754f), new Vector3(-0.291f, 0.248f, 1f),
+                    G(-39f, 61f, 34f, 39f, 37f, 20f, 91f, 69f, 38f, 58f, 80f, 43f, 66f, 54f, 29f)),
+                Left(new Vector3(0.0294f, -0.023f, -0.0752f), new Vector3(0.203f, -0.223f, -0.36f),
+                    G(-17f, 1f, 6f, 16f, 56f, 29f, 50f, 54f, 30f, 58f, 56f, 30f, 95f, 44f, 22f))),
+        };
+
+        private static ArmSpec Right(Vector3 wrist, Vector3 axis, Grip grip) => new ArmSpec(new ArmPose(wrist, ElbowR, axis, PoseRight.Palm), grip);
+
+        private static ArmSpec Left(Vector3 wrist, Vector3 elbow, Grip grip) => new ArmSpec(new ArmPose(wrist, elbow, PoseLeft.Axis, PoseLeft.Palm), grip);
+
+        private static Grip G(float t0, float t1, float t2, float i0, float i1, float i2, float m0, float m1, float m2, float r0, float r1, float r2, float p0, float p1, float p2)
+        {
+            return new Grip
+            {
+                Thumb = new FingerCurl(t0, t1, t2),
+                Index = new FingerCurl(i0, i1, i2),
+                Middle = new FingerCurl(m0, m1, m2),
+                Ring = new FingerCurl(r0, r1, r2),
+                Pinky = new FingerCurl(p0, p1, p2),
+            };
+        }
+
+        // Ngắm: khuỷu dạt ra ngoài và xuống để hai cẳng tay không chụm thành chữ V giữa màn hình.
+        private static readonly Vector3 AdsElbowR = new Vector3(-0.14f, -0.08f, 0.04f);
+        private static readonly Vector3 AdsElbowL = new Vector3(0.14f, -0.10f, 0.02f);
+
+        // Vai trong toạ độ camera Unity: sau mặt cắt gần nên đầu ống tay áo không bao giờ vào khung.
+        public static readonly Vector3 ShoulderRight = new Vector3(0.22f, -0.45f, -0.30f);
+        public static readonly Vector3 ShoulderLeft = new Vector3(-0.22f, -0.45f, -0.30f);
+        /// <summary>Chiều dài đoạn bắp tay trong lưới (soldier_fp.py UPPER_LEN).</summary>
+        public const float UpperLength = 0.36f;
 
         // Chuyển đổi giữa toạ độ glTF/Three.js (tay phải) và Unity (glTFast đảo dấu X).
         private static readonly Matrix4x4 FlipX = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -159,6 +211,10 @@ namespace TenTides.Weapons
         private readonly Transform _leftParent;
 
         public GameObject Root => _root;
+
+        private string _class, _atts, _weapon;
+        private float _aim, _safe;
+        private bool _leftShown = true;
 
         public ViewArmsRig(GameObject soldierArmsPrefab, Transform rightParent, Transform leftParent, int layer)
         {
@@ -211,12 +267,13 @@ namespace TenTides.Weapons
             return boneName != null && _bones.TryGetValue(boneName, out Transform b) ? b : null;
         }
 
-        public static ArmSpec RightArm(string weaponClass)
+        public static ArmSpec RightArm(string weaponClass, string weaponId = null)
         {
-            return weaponClass == "pistol" ? SpecRightPistol : SpecRight;
+            if (weaponClass == "pistol") return SpecRightPistol;
+            return weaponId != null && ByWeapon.TryGetValue(weaponId, out var w) ? w.right : SpecRight;
         }
 
-        public static ArmSpec LeftArm(string weaponClass, string atts)
+        public static ArmSpec LeftArm(string weaponClass, string atts, string weaponId = null)
         {
             if (weaponClass == "pistol") return SpecLeftPistol;
             if (!string.IsNullOrEmpty(atts))
@@ -228,21 +285,88 @@ namespace TenTides.Weapons
                     if (list[i] == "agrip") return SpecLeftAgrip;
                 }
             }
+            if (weaponId != null && ByWeapon.TryGetValue(weaponId, out var w)) return w.left;
             return weaponClass == "lmg" || weaponClass == "launcher" ? SpecLeftWide : SpecLeft;
         }
 
-        public void ApplyPose(string weaponClass, string atts, bool showLeft = true)
+        public void ApplyPose(string weaponClass, string atts, bool showLeft = true, string weaponId = null)
         {
             if (_smr == null) return;
-            PlaceArm("R", RightArm(weaponClass));
-            if (showLeft && _leftParent != null)
+            _class = weaponClass;
+            _atts = atts;
+            _weapon = weaponId;
+            _leftShown = showLeft && _leftParent != null;
+            PlaceRight(RightArm(_class, _weapon));
+            PlaceLeft();
+        }
+
+        /// <summary>
+        /// Đổi tư thế theo trạng thái cầm: <paramref name="aim"/> 0→1 dạt khuỷu ra khi ngắm, <paramref name="safe"/> 0→1 duỗi ngón trỏ
+        /// ra ngoài vòng cò (chạy). Chỉ đặt lại xương khi đổi đủ nhiều.
+        /// </summary>
+        public void SetStance(float aim, float safe)
+        {
+            if (_smr == null || _class == null) return;
+            if (Mathf.Abs(aim - _aim) < 0.005f && Mathf.Abs(safe - _safe) < 0.005f) return;
+            _aim = aim;
+            _safe = safe;
+            PlaceRight(RightArm(_class, _weapon));
+            PlaceLeft();
+        }
+
+        private void PlaceRight(ArmSpec spec)
+        {
+            ArmPose p = spec.Pose;
+            if (_class != "pistol") p = new ArmPose(p.Wrist, p.Elbow + AdsElbowR * _aim, p.Axis, p.Palm);
+            Grip g = spec.Grip;
+            if (_safe > 0f)
             {
-                PlaceArm("L", LeftArm(weaponClass, atts));
+                _safeGrip.Thumb = g.Thumb;
+                _safeGrip.Index = LerpCurl(g.Index, default, _safe);
+                _safeGrip.Middle = g.Middle;
+                _safeGrip.Ring = g.Ring;
+                _safeGrip.Pinky = g.Pinky;
+                g = _safeGrip;
             }
-            else
+
+            PlaceArm("R", new ArmSpec(p, g));
+        }
+
+        private void PlaceLeft()
+        {
+            if (!_leftShown)
             {
                 PlaceArm("L", null);
+                return;
             }
+
+            ArmSpec spec = LeftArm(_class, _atts, _weapon);
+            ArmPose p = spec.Pose;
+            if (_class != "pistol") p = new ArmPose(p.Wrist, p.Elbow + AdsElbowL * _aim, p.Axis, p.Palm);
+            PlaceArm("L", new ArmSpec(p, spec.Grip));
+        }
+
+        /// <summary>Xoay và kéo đoạn bắp tay từ khuỷu về vai (toạ độ của <paramref name="viewRoot"/> đi theo camera). Gọi sau khi súng đã đặt xong.</summary>
+        public void AimShoulders(Transform viewRoot)
+        {
+            if (viewRoot == null) return;
+            AimUpper("R", viewRoot.TransformPoint(ShoulderRight));
+            if (_leftShown) AimUpper("L", viewRoot.TransformPoint(ShoulderLeft));
+        }
+
+        private void AimUpper(string side, Vector3 shoulder)
+        {
+            if (!_bones.TryGetValue(side == "R" ? "upper_R" : "upper_L", out Transform upper) ||
+                !_bones.TryGetValue(side == "R" ? "fore_R" : "fore_L", out Transform fore))
+            {
+                return;
+            }
+
+            Vector3 elbow = fore.position;
+            Vector3 dir = shoulder - elbow;
+            Quaternion roll = fore.rotation; // lúc nghỉ bắp tay là đoạn nối thẳng của cẳng tay (+Y)
+            upper.SetPositionAndRotation(elbow, Quaternion.FromToRotation(roll * Vector3.up, dir) * roll);
+            upper.localScale = new Vector3(1f, dir.magnitude / UpperLength, 1f);
         }
 
         // Nắm núm khoá nòng: ngón cái và trỏ kẹp núm, ba ngón còn lại cuộn.
@@ -256,6 +380,7 @@ namespace TenTides.Weapons
         };
 
         private readonly Grip _scratchGrip = new Grip();
+        private readonly Grip _safeGrip = new Grip();
 
         /// <summary>
         /// Chu trình khoá nòng (WeaponViewModel.Bolt): tay phải rời tay cầm (<paramref name="reach"/> 0→1) tới <paramref name="knobWrist"/>
@@ -264,7 +389,7 @@ namespace TenTides.Weapons
         public void PoseRightBolt(string weaponClass, Vector3 knobWrist, float reach)
         {
             if (_smr == null) return;
-            ArmSpec rest = RightArm(weaponClass);
+            ArmSpec rest = RightArm(weaponClass, _weapon);
             Vector3 gltfKnob = new Vector3(-knobWrist.x, knobWrist.y, knobWrist.z); // Unity → glTF: đảo X
             Vector3 elbow = Vector3.Lerp(ElbowR, ElbowR + new Vector3(0.02f, 0.05f, 0.1f), reach);
             var pose = new ArmPose(
@@ -294,6 +419,7 @@ namespace TenTides.Weapons
         public void ApplySpecs(ArmSpec right, ArmSpec? left)
         {
             if (_smr == null) return;
+            _leftShown = left.HasValue;
             PlaceArm("R", right);
             PlaceArm("L", left);
         }
@@ -326,6 +452,7 @@ namespace TenTides.Weapons
             {
                 fore.localScale = Vector3.zero;
                 hand.localScale = Vector3.zero;
+                if (_bones.TryGetValue(side == "R" ? "upper_R" : "upper_L", out Transform hidden)) hidden.localScale = Vector3.zero;
                 SetFingerScales(side, Vector3.zero);
                 return;
             }
@@ -361,6 +488,14 @@ namespace TenTides.Weapons
                 * Matrix4x4.Translate(-restE)
                 * restFore;
             ApplyBoneMatrix(fore, foreGltf);
+
+            // Chưa biết camera (test, công cụ ảnh): bắp tay nối thẳng theo cẳng tay.
+            if (_bones.TryGetValue(side == "R" ? "upper_R" : "upper_L", out Transform upper))
+            {
+                upper.localPosition = fore.localPosition;
+                upper.localRotation = fore.localRotation;
+                upper.localScale = Vector3.one;
+            }
 
             for (int f = 0; f < Fingers.Length; f++)
             {

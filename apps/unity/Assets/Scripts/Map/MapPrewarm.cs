@@ -136,6 +136,7 @@ namespace TenTides.Map
                 List<Vector3> points = SweepPoints(map);
                 draws = DrawStage.Build(camGo.transform);
                 SetupMarker.End();
+                TenTides.WaterView.WaterSurface.Prewarming = true;
                 foreach (Vector3 p in points)
                 {
                     for (int d = 0; d < Directions; d++)
@@ -158,6 +159,7 @@ namespace TenTides.Map
             }
             finally
             {
+                TenTides.WaterView.WaterSurface.Prewarming = false;
                 if (draws != null && draws.Root != null) Kill(draws.Root);
                 if (camGo != null) Kill(camGo);
                 if (board != null) Kill(board);

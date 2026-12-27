@@ -232,8 +232,8 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(RenderSettings.fogMode, Is.EqualTo(FogMode.Linear));
             Assert.That(RenderSettings.fogStartDistance, Is.EqualTo(s.FogNear).Within(0.01f));
             Assert.That(RenderSettings.fogEndDistance, Is.EqualTo(s.FogFar).Within(0.5f));
-            Assert.That(RenderSettings.fogColor.r, Is.EqualTo(s.FogColor.r).Within(Tol));
-            Assert.That(RenderSettings.fogColor.b, Is.EqualTo(s.FogColor.b).Within(Tol));
+            Assert.That(RenderSettings.fogColor.r, Is.EqualTo(s.FogColor.gamma.r).Within(Tol));
+            Assert.That(RenderSettings.fogColor.b, Is.EqualTo(s.FogColor.gamma.b).Within(Tol));
             Assert.That(RenderSettings.ambientMode, Is.EqualTo(AmbientMode.Custom));
             // Có sương theo độ cao (B-VIS-3) thì mặt phẳng xa lùi ra tới chỗ sương đã gần kín, không bao giờ gần hơn luật web.
             float expectedFar = c.HeightFogActive ? AtmosphereFog.CameraFar(s.FogNear, s.FogFar) : AtmosphereMath.FarForFog(s.FogFar);

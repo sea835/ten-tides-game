@@ -1,4 +1,5 @@
 using TenTides.Core.Audio;
+using TenTides.Core.Combat;
 using UnityEngine;
 
 namespace TenTides.Audio
@@ -310,6 +311,8 @@ namespace TenTides.Audio
                 return true;
             }
 
+            if (WaterImpact.Submerged(position.y)) return PlayUnderwaterBlast(position, volume);
+
             float delay = VehSoundDelay(d, true);
             bool ok = false;
             AudioClip thump = _bank.Pick(VehicleSoundGroups.ThumpHeavy);
@@ -332,6 +335,16 @@ namespace TenTides.Audio
             }
 
             return ok;
+        }
+
+        /// <summary>Nổ dưới nước: chỉ còn tiếng ục trầm, đục.</summary>
+        public bool PlayUnderwaterBlast(Vector3 position, float volume = 1f)
+        {
+            EnsureInitialized();
+            AudioClip thump = _bank.Pick(VehicleSoundGroups.ThumpHeavy);
+            return thump != null && PlayClipInternal(thump, position, Mathf.Clamp01(0.9f * volume), Bus.Sfx, 0.5f, VoicePriority.Combat, 260f,
+                VehSoundDelay(AudioMath.Distance3D(position, ListenerPosition), true),
+                useGunshotCurve: false, useDistantCutoff: true, refDistance: 60f, maxCutoffOverride: 500f);
         }
 
         /// <summary>Cột nước đạn/ngư lôi/máy bay rơi. `size` như NavalFx.tsx (0,9 rocket … 2,2 pháo chính).</summary>

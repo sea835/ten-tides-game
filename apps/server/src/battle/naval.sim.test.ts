@@ -39,20 +39,25 @@ describe("hải chiến (mô phỏng máy đấu máy)", () => {
       const ns = room.state.naval;
       const b = ns.ships.get("blue")!;
       const r = ns.ships.get("red")!;
-      const start = { bx: b.x, rx: r.x };
+      // Quãng đường thật từng tàu đã chạy: so chỗ cuối với chỗ đầu thì tàu lượn vòng về gần chỗ cũ bị tính là đứng yên.
+      const run = { b: 0, r: 0 };
       const counts = () => fx.reduce<Record<string, number>>((m, f) => ((m[f.k] = (m[f.k] ?? 0) + 1), m), {});
       let t = 0;
       const ticks = (s: number) => {
         for (let k = 0; k < s / 0.05; k++) {
+          const [bx, bz, rx, rz] = [b.x, b.z, r.x, r.z];
           (room as unknown as { tick: (dt: number) => void }).tick(0.05);
+          run.b += Math.hypot(b.x - bx, b.z - bz);
+          run.r += Math.hypot(r.x - rx, r.z - rz);
           t += 0.05;
           if (room.state.phase !== "battle") return;
         }
       };
       ticks(Number(process.env.NAVAL_SIM_SECONDS ?? 360));
       const c = counts();
-      console.log(`${blue} vs ${red} t=${t.toFixed(0)} phase=${room.state.phase} winner=${room.state.winner} hp blue ${b.hp}/${b.maxHp} red ${r.hp}/${r.maxHp} fires b${b.fires.size} r${r.fires.size} parts b${[...b.parts.entries()].map(([k, v]) => k + v).join(",")} r${[...r.parts.entries()].map(([k, v]) => k + v).join(",")} moved b${Math.hypot(b.x - start.bx).toFixed(0)} r${Math.hypot(r.x - start.rx).toFixed(0)} units=${ns.units.size}`, JSON.stringify(c));
-      expect(Math.abs(b.x - start.bx) + Math.abs(r.x - start.rx)).toBeGreaterThan(100);
+      console.log(`${blue} vs ${red} t=${t.toFixed(0)} phase=${room.state.phase} winner=${room.state.winner} hp blue ${b.hp}/${b.maxHp} red ${r.hp}/${r.maxHp} fires b${b.fires.size} r${r.fires.size} parts b${[...b.parts.entries()].map(([k, v]) => k + v).join(",")} r${[...r.parts.entries()].map(([k, v]) => k + v).join(",")} moved b${run.b.toFixed(0)} r${run.r.toFixed(0)} units=${ns.units.size}`, JSON.stringify(c));
+      expect(run.b).toBeGreaterThan(100);
+      expect(run.r).toBeGreaterThan(100);
       expect(b.hp < b.maxHp || r.hp < r.maxHp).toBe(true);
       // Mọi người trên tàu đều ở vị trí (máy) hay còn sống.
       for (const p of room.state.players.values()) expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);

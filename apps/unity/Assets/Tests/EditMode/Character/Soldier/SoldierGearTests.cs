@@ -320,10 +320,10 @@ namespace TenTides.Tests.EditMode
         [Test]
         public void ArmsGlb_UsesNewSleeveAndGloveTextures()
         {
-            // soldier_arms.glb (tay góc 1) nhúng đúng byte ảnh đã nướng (Tools~/patch_arms_glb.py).
+            // soldier_arms.glb (tay góc 1) nhúng đúng byte ảnh đã nướng (scripts/assets/soldier_fp.py).
             byte[] glb = File.ReadAllBytes(P("Assets/Models/Soldier/soldier_arms.glb"));
             Assert.Less(glb.Length, 15 * 1024 * 1024);
-            foreach (string png in new[] { "sleeve_fp_albedo.png", "gloves_albedo.png" })
+            foreach (string png in new[] { "sleeve_fp_albedo.png", "fp_glove_albedo.png" })
             {
                 byte[] img = File.ReadAllBytes(P(TexDir + png));
                 Assert.IsTrue(Contains(glb, img, 4096), png + " không nằm trong soldier_arms.glb");

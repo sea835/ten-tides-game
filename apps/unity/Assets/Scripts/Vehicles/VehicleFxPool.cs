@@ -4,6 +4,7 @@ using TenTides.Core.Combat;
 using TenTides.Core.MapGen;
 using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
+using TenTides.Core.Water;
 using TenTides.FxGuards;
 using TenTides.Net;
 using TenTides.Settings;
@@ -320,10 +321,17 @@ namespace TenTides.VehiclesView
             ps.Emit(_emitParams, 1);
         }
 
+        private float _nextWake;
+
         /// <summary>Bắn nước khi bánh/xích lội qua sông: một cụm bọt trắng và vài giọt nước bay vọt.</summary>
         public void EmitSplash(Vector3 pos, Vector3 vel, float intensity)
         {
             Prewarm();
+            if (Time.time >= _nextWake) // mỗi bánh gọi một lần: mặt nước chỉ cần vài sóng mỗi giây
+            {
+                _nextWake = Time.time + 0.12f;
+                WaterEvents.Raise(new WaterHit(pos.x, pos.y, pos.z, 1.8f, 0.1f + 0.3f * intensity, WaterHitKind.Wake));
+            }
             DustProfile foam = VehicleSurfaceLogic.ProfileOf(VehicleSurface.Water);
             // Bọt nước dùng vật liệu khói xám (trung tính) để lên màu trắng xanh; vật liệu bụi ngả vàng nên không hợp.
             EmitProfileOn(_damageSmokePs, pos, vel * 0.4f, foam, 0.9f + 0.6f * intensity);
@@ -477,6 +485,7 @@ namespace TenTides.VehiclesView
             // tia lửa + mảnh có trọng lực, đèn chớp) thay cho quad sóng xung kích + cầu lửa cũ. AirFxPool/GadgetFxPool/DestructionWorld
             // cùng nghe BoomMessage này: CombatFx bỏ bản trùng.
             if (!ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) return;
+            if (WaterImpact.TryBlast(uPos.x, uPos.y, uPos.z, WaterImpact.BlastRadius(msg.kind))) return; // dưới nước: không lửa, không vết cháy
             ExplosionProfile p = ExplosionProfile.Of(kind);
             if (CombatFx.Instance.Explode(kind, uPos, FxDensity()))
             {
@@ -514,6 +523,13 @@ namespace TenTides.VehiclesView
 
         public void SpawnTracer(Vector3 uOrigin, Vector3 uEnd, float speed, float width, float nowSec)
         {
+            // W27: đạn chạm nước thì vệt dừng ở mặt nước và toé nước.
+            if (WaterEvents.HasWater && WaterImpact.BulletPath(uOrigin.y, uEnd.y, WaterEvents.SurfaceY, out float wet))
+            {
+                if (wet <= 0f) return;
+                uEnd = Vector3.Lerp(uOrigin, uEnd, wet);
+                WaterEvents.Raise(new WaterHit(uEnd.x, WaterEvents.SurfaceY, uEnd.z, 0.3f, 0.08f, WaterHitKind.Bullet));
+            }
             if (!FxRenderGuard.IsValidTracer(uOrigin, uEnd, speed, width, nowSec, FxGuardSource.VehicleTracer, out float len)) return;
             Prewarm();
             if (len < 0.05f || speed <= 1f) return;

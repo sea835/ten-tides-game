@@ -59,7 +59,7 @@ namespace TenTides.Weapons.Impacts
                     _fx.SpawnBloodGore(e.Point, e.Dir, e.Head, e.Head ? BloodEstimateHead : BloodEstimateBody); // W24 gore
                     break;
                 case ImpactKind.Water:
-                    _fx.SpawnSurfaceImpact(e.Point, Vector3.up, WeaponImpactSurface.Water);
+                    _fx.SpawnWaterBullet(e.Point, e.Dir, e.Size); // Size = cao cột nước
                     break;
                 case ImpactKind.Ricochet:
                     _fx.SpawnRicochetFx(e.Point, e.Normal, e.Length, e.Speed, (float)e.At);

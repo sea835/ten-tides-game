@@ -210,7 +210,8 @@ namespace TenTides.GadgetsView
                 return;
             }
 
-            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)) CombatFx.Instance.Explode(kind, uPos, density);
+            if (ExplosionProfile.KindOfBoom(msg.kind, out ExplosionKind kind)
+                && !WaterImpact.TryBlast(uPos.x, uPos.y, uPos.z, WaterImpact.BlastRadius(msg.kind))) CombatFx.Instance.Explode(kind, uPos, density);
         }
 
         public void HandleMineClick(MineClickPayload msg, float nowSec)
@@ -367,7 +368,10 @@ namespace TenTides.GadgetsView
                 if (p.IsGrenade && p.Grenade != null)
                 {
                     bool alive = Throwables.Tick(p.Grenade, stepDt, insideBox, heightAt);
-                    p.Go.transform.position = NetClient.WebToUnityPosition(p.Grenade.X, p.Grenade.Y, p.Grenade.Z);
+                    float prevY = p.Go.transform.position.y;
+                    Vector3 gPos = NetClient.WebToUnityPosition(p.Grenade.X, p.Grenade.Y, p.Grenade.Z);
+                    p.Go.transform.position = gPos;
+                    WaterImpact.RaiseEntry(prevY, gPos.x, gPos.y, gPos.z, 0.15f, 0.12f);
                     if (!alive)
                     {
                         p.Active = false;
@@ -388,6 +392,7 @@ namespace TenTides.GadgetsView
                         continue;
                     }
                     Vector3 uPos = NetClient.WebToUnityPosition(p.X, p.Y, p.Z);
+                    WaterImpact.RaiseEntry(p.Go.transform.position.y, uPos.x, uPos.y, uPos.z, 0.1f, 0.1f);
                     p.Go.transform.position = uPos;
                     Vector3 uVel = NetClient.WebToUnityPosition(p.Vx, p.Vy, p.Vz);
                     if (uVel.sqrMagnitude > 0.01f)

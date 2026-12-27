@@ -43,6 +43,12 @@ namespace TenTides.Map
         public const float PalmCrownSpeed = 1.4f;
         /// <summary>Phần _WindStrength của tán dời theo cả khối như thân (shader _TrunkShare); phần còn lại là cành lay riêng.</summary>
         public const float TreeTrunkShare = 0.35f;
+        /// <summary>
+        /// Vật liệu tán/dừa: Material.SetColor đổi sRGB → tuyến tính thêm một lần sau ToShaderColour nên lá ra rất tối (dừa gần đen).
+        /// Hai hằng này đưa lá cũ về cùng dải albedo với tre/chuối (lục tuyến tính ~0,05–0,08 sau khi nhân atlas).
+        /// </summary>
+        public const float CanopyGain = 1.8f;
+        public static readonly Color PalmFrondAlbedo = new Color(0.07f, 0.105f, 0.03f, 1f);
         private const float TwoPi = Mathf.PI * 2f;
         private const float Deg = Mathf.Rad2Deg;
 
@@ -84,6 +90,7 @@ namespace TenTides.Map
             public Shader Shader;
             public string Biome;
             public VegetationArt Art;
+            public BoxPlacement[] Boxes;
         }
 
         private static readonly Matrix4x4 Mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -96,7 +103,8 @@ namespace TenTides.Map
             Terrain terrain,
             uint seed,
             LoadedMap loaded,
-            Shader shader)
+            Shader shader,
+            BoxPlacement[] boxes = null)
         {
             VegetationArt art = Art;
             Shader use = art != null && art.vegetationShader != null ? art.vegetationShader : shader;
@@ -115,11 +123,13 @@ namespace TenTides.Map
                 Shader = use,
                 Biome = meta != null ? meta.biome : null,
                 Art = art,
+                Boxes = boxes,
             };
 
             veg.AddTrees(ctx, scatter.Trees, parent);
             veg.AddTallGrass(ctx, scatter.TallGrass, seed);
             veg.AddClutter(ctx, scatter.Clutter);
+            veg.AddBattleDressing(ctx, scatter.Trees, meta != null ? meta.half : terrain.terrainData.size.x * 0.5f);
             veg.Subscribe();
             return veg;
         }
@@ -168,6 +178,7 @@ namespace TenTides.Map
         /// <summary>Vẽ các lô trong tầm camera. Gọi từ RenderPipelineManager.beginCameraRendering (cũng chạy ở Edit mode).</summary>
         public void Submit(Vector3 camera, Vector3 forward = default, Plane[] frustum = null)
         {
+            SetAmbientGlobal();
             int visible = 0;
             int instances = 0;
             for (int i = 0; i < _batches.Count; i++)
@@ -204,6 +215,26 @@ namespace TenTides.Map
                 _frameInstances = 0;
             }
             _frameInstances += instances;
+        }
+
+        private static readonly int AmbientShId = Shader.PropertyToID("_TTAmbientSH");
+        private static readonly Vector4[] AmbientSh = new Vector4[7];
+
+        private static void SetAmbientGlobal()
+        {
+            PackSh(RenderSettings.ambientProbe, AmbientSh);
+            Shader.SetGlobalVectorArray(AmbientShId, AmbientSh);
+        }
+
+        /// <summary>SH L2 → 7 vector đúng thứ tự unity_SHAr..unity_SHC mà SampleSH9 đọc.</summary>
+        public static void PackSh(in SphericalHarmonicsL2 sh, Vector4[] into)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                into[c] = new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]);
+                into[3 + c] = new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]);
+            }
+            into[6] = new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f);
         }
 
         /// <summary>Chép vào <paramref name="into"/> các cây trong [min, max) mét quanh camera; trả về số cây.</summary>
@@ -306,11 +337,13 @@ namespace TenTides.Map
             Material leafMat = Mat(c, "VegBroadLeaf", CanopyColour(c.Biome), 0.22f, TreeCrownWind, TreeCrownSpeed);
             Texture2D sprigs = LeafSprigAtlas.Build();
             c.Loaded.TrackAsset(sprigs);
-            Bind(leafMat, sprigs, null, null, cutoff: LeafSprigAtlas.Cutoff, translucency: 0.6f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f,
+            SetCanopyColour(leafMat, CanopyColour(c.Biome));
+            Bind(leafMat, sprigs, null, null, cutoff: LeafSprigAtlas.Cutoff, translucency: 0.35f, barkMapping: false, shadowStrength: 0.30f, foliage: true, bumpScale: 0.75f,
                 trunkShare: TreeTrunkShare, leafFlutter: 0.22f, crownAo: 0.30f, leafTiles: 1f);
             Material palmBarkMat = Mat(c, "VegPalmBark", Color.white, 0.08f, PalmCrownWind * TreeTrunkShare, PalmCrownSpeed);
             Bind(palmBarkMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, shadowStrength: 1f, foliage: false);
             Material frondMat = Mat(c, "VegPalmFrond", Srgb("#6b7438"), 0.18f, PalmCrownWind, PalmCrownSpeed);
+            SetLinearBase(frondMat, PalmFrondAlbedo);
             Bind(frondMat, c.Art?.palmFrond, null, null, cutoff: c.Art?.palmFrond != null ? 0.38f : 0f, translucency: 0.3f, barkMapping: false, shadowStrength: 0.45f, foliage: true,
                 trunkShare: TreeTrunkShare, leafFlutter: 0.25f);
 
@@ -318,6 +351,21 @@ namespace TenTides.Map
             for (int a = 0; a < broad.Length; a++) broad[a] = new List<Matrix4x4>();
             var palmTrunkM = new List<Matrix4x4>();
             var palmCrownM = new List<Matrix4x4>();
+            var bamboo = new List<Matrix4x4>[TropicalMeshes.Shapes];
+            var banana = new List<Matrix4x4>[TropicalMeshes.Shapes];
+            for (int s = 0; s < TropicalMeshes.Shapes; s++)
+            {
+                bamboo[s] = new List<Matrix4x4>();
+                banana[s] = new List<Matrix4x4>();
+            }
+            var forest = new List<MapTree>();
+            bool jungle = c.Biome == "jungle";
+            if (c.Biome == "snow")
+            {
+                // Tuyết đọng trên mặt ngửa thay cho nhuộm trắng cả tán.
+                SetCanopyColour(leafMat, Color.Lerp(CanopyColour(null), CanopyColour(c.Biome), 0.35f));
+                foreach (Material m in new[] { leafMat, frondMat, barkMat, palmBarkMat }) m.SetFloat("_Snow", 0.85f);
+            }
 
             foreach (MapTree t in trees)
             {
@@ -325,7 +373,13 @@ namespace TenTides.Map
                 float lean = (float)t.Lean;
                 var basePos = new Vector3((float)t.X, gy - 0.2f, (float)t.Z);
 
-                if (t.Kind == "palm")
+                TreeSpecies species = SpeciesFor(t.Kind, t.X, t.Z, t.Height, jungle, jungle && NearVillageOrWater(c, t.X, t.Z));
+                if (species == TreeSpecies.Bamboo || species == TreeSpecies.Banana)
+                {
+                    var pose2 = TropicalPose(t, species, gy);
+                    (species == TreeSpecies.Bamboo ? bamboo : banana)[pose2.shape].Add(pose2.matrix);
+                }
+                else if (species == TreeSpecies.Palm)
                 {
                     float yaw = PalmYaw(t.Id, t.X, t.Z);
                     float xz = 1f + (lean + 0.25f) * 0.3f;
@@ -339,6 +393,7 @@ namespace TenTides.Map
                 }
                 else
                 {
+                    forest.Add(t);
                     var look = TreeLook(t.X, t.Z);
                     var scale = new Vector3(lean, (float)t.Height * look.height + 0.2f, lean);
                     broad[look.arch].Add(Mirror * Matrix4x4.TRS(basePos, look.tilt * Quaternion.Euler(0f, look.yaw, 0f), scale));
@@ -354,9 +409,22 @@ namespace TenTides.Map
             }
             AddTreeLod(palmTrunk, palmTrunkLod, palmBarkMat, palmTrunkM);
             AddTreeLod(palmCrown, palmCrownLod, frondMat, palmCrownM);
-            AddTreeFoot(c, trees, barkMat);
+            AddTropicalTrees(c, bamboo, banana);
+            AddTreeFoot(c, forest, barkMat);
             AddTreeColliders(c, trees, parent);
         }
+
+        /// <summary>Albedo tuyến tính của tán rừng cho một màu sRGB (bằng đường cũ × <see cref="CanopyGain"/>).</summary>
+        public static Vector4 CanopyAlbedo(Color srgb)
+        {
+            Color c = ToShaderColour(srgb).linear * CanopyGain;
+            return new Vector4(c.r, c.g, c.b, 1f);
+        }
+
+        /// <summary>_BaseColor khai kiểu Color nên Unity luôn đổi sang tuyến tính, kể cả khi đặt bằng SetVector (lá ra đen): đưa vào dạng gamma.</summary>
+        public static void SetLinearBase(Material m, Color linear) => m.SetColor("_BaseColor", linear.gamma);
+
+        private static void SetCanopyColour(Material m, Color srgb) => SetLinearBase(m, CanopyAlbedo(srgb));
 
         private static Mesh Track(Ctx c, Mesh mesh)
         {
@@ -535,8 +603,8 @@ namespace TenTides.Map
                     worldBounds = bounds,
                     shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
                     receiveShadows = true,
-                    // Mặc định Off: shader không nhận ambient probe, SampleSH = 0 nên cây đen kịt khi trời tối/bão.
-                    lightProbeUsage = LightProbeUsage.BlendProbes,
+                    // Ambient lấy từ _TTAmbientSH toàn cục; BlendProbes bắt CPU tính probe cho từng instance.
+                    lightProbeUsage = LightProbeUsage.Off,
                 };
                 _batches.Add(new Batch
                 {

@@ -260,14 +260,13 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(p.Top.b, Is.GreaterThan(p.Top.r * 3f), "đỉnh xanh");
             Assert.That(p.Horizon.grayscale, Is.GreaterThan(p.Top.grayscale * 1.5f), "chân trời sáng hơn đỉnh");
             Assert.That(p.FogColor, Is.EqualTo(p.Horizon), "sương ăn màu chân trời");
-            Assert.That(SkyPaintMath.SkyInput(p.Top, noon.Day).linear.b, Is.EqualTo(p.Top.b).Within(2e-3f), "shader nhận đúng màu");
             foreach (AtmosphereSnapshot s in new[] { At(0.9), At(0.42, "fog"), At(0.42, "storm") })
             {
                 AtmosphereSnapshot q = SkyPaintMath.PaintSky(in s);
                 Assert.That(q.Top, Is.EqualTo(s.Top));
                 Assert.That(q.Horizon, Is.EqualTo(s.Horizon));
             }
-            Assert.That(AtmosphereController.GradeExposureBias(1f, 0.8f), Is.LessThan(AtmosphereController.GradeExposureBias(1f) - 0.5f), "đêm mưa tối hơn đêm quang");
+            Assert.That(AtmosphereController.GradeExposureBias(1f, 0.8f), Is.LessThan(AtmosphereController.GradeExposureBias(1f) - 0.25f), "đêm mưa tối hơn đêm quang");
             Assert.That(AtmosphereController.GradeExposureBias(0f, 1f), Is.EqualTo(AtmosphereController.GradeExposureBias(0f)), "ngày không đổi");
         }
 
@@ -301,13 +300,109 @@ namespace TenTides.Tests.Atmosphere
             Assert.That(w.FogColor.grayscale, Is.EqualTo(w.Horizon.grayscale).Within(1e-4f), "sương cùng độ sáng với chân trời");
             SkyPaintMath.CloudColors(in rainNight, 0f, out Color lit, out Color shade);
             Assert.That(w.Horizon.grayscale, Is.InRange(shade.grayscale, lit.grayscale), "mây đêm mưa quanh cùng độ sáng");
-            Assert.That(SkyPaintMath.SkyExact(in clearNight), Is.EqualTo(0f).Within(1e-4f), "đêm quang giữ vẻ cũ");
             Assert.That(SkyPaintMath.SkyAndFog(in clearNight).Horizon, Is.EqualTo(clearNight.Horizon));
 
             Assert.That(SkyPaintMath.GlassOpacity(0f), Is.EqualTo(0.67f).Within(1e-4f));
             Assert.That(SkyPaintMath.GlassOpacity(1f), Is.LessThan(0.3f));
             Assert.That(VegetationWind.GrassTint(0f, 0f), Is.EqualTo(Color.white));
             Assert.That(VegetationWind.GrassTint(1f, 0f).g, Is.LessThan(0.8f));
+        }
+
+        // ------------------------------------------------------------------ W27: trời, sương khớp nhau theo giờ
+
+        // Bình minh, sáng, trưa, chiều, hoàng hôn, đêm.
+        private static readonly double[] SixHours = { 0.04, 0.2, 0.41, 0.62, 0.78, 0.92 };
+
+        private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        [Test]
+        public void Horizon_SkyMatchesFarFog_AllHoursAndWeathers()
+        {
+            var root = Track(new GameObject("HorizonTest"));
+            root.SetActive(false);
+            var c = root.AddComponent<AtmosphereController>();
+            var so = new SerializedObject(c);
+            so.FindProperty("skyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/Sky/TenTidesSky.shader");
+            so.ApplyModifiedProperties();
+            root.SetActive(true);
+            foreach (string weather in new[] { "sunny", "cloudy", "rain", "fog", "storm", "snow" })
+                foreach (double clock in SixHours)
+                {
+                    c.Snap(clock, weather, "temperate");
+                    FogSettings f = c.Fog;
+                    Color sky = c.SkyMaterial.GetColor("_HorizonColor").linear;
+                    Color fog = AtmosphereFog.HorizonColor(in f);
+                    string tag = $"{weather}@{clock}";
+                    foreach (float v in new[] { sky.r, sky.g, sky.b, fog.r, fog.g, fog.b, f.Density, f.WarmTint.r, f.CoolTint.b })
+                        Assert.That(float.IsNaN(v) || float.IsInfinity(v), Is.False, tag);
+                    Assert.That(Luma(sky), Is.EqualTo(Luma(fog)).Within(0.06f * Luma(fog) + 1e-4f), tag);
+                }
+        }
+
+        [Test]
+        public void DayBrightness_FallsMonotonicallyAwayFromNoon()
+        {
+            foreach (string weather in new[] { "sunny", "cloudy", "rain", "fog", "storm", "snow" })
+                foreach (double end in new[] { 0.05, 0.77 })
+                {
+                    float prev = float.MaxValue;
+                    for (int i = 0; i <= 20; i++)
+                    {
+                        AtmosphereSnapshot s = At(0.41 + (end - 0.41) * i / 20.0, weather);
+                        float v = (Luma(s.SunColor) * s.SunIntensity * s.SunDir.y + Luma(s.HemiColor) * s.HemiIntensity) * s.ExposureTarget;
+                        Assert.That(v, Is.LessThanOrEqualTo(prev + 1e-5f), $"{weather} → {end}, bước {i}");
+                        prev = v;
+                    }
+                }
+        }
+
+        /// <summary>
+        /// Dáng người 30 m đêm mưa/bão: nền (sương chân trời) ra màn hình 42–75/255 (đủ thấy mà vẫn là đêm), đồng phục tối
+        /// (albedo 0,06) không dưới 18/255 và nền sáng hơn nó ít nhất 1,4 lần để tách được dáng.
+        /// </summary>
+        [Test]
+        public void WetNight_FigureReadsAgainstFog()
+        {
+            foreach (string weather in new[] { "rain", "storm" })
+            {
+                AtmosphereSnapshot s = At(0.92, weather);
+                AtmosphereSnapshot sky = SkyPaintMath.SkyAndFog(SkyPaintMath.PaintSky(in s));
+                FogSettings f = AtmosphereFog.Build(in sky, in s.Weather, 0f);
+                float exposure = s.ExposureTarget * Mathf.Pow(2f, AtmosphereController.GradeExposureBias(s.Night, s.Overcast, s.Weather.Storm));
+                var lit = new Color[1];
+                AtmosphereProbe.BuildAmbientProbe(in s, AtmosphereMath.AmbientGain).Evaluate(new[] { Vector3.forward }, lit);
+                float back = Luma(AtmosphereFog.HorizonColor(in f)) * exposure;
+                float figure = Luma(lit[0]) * 0.06f * exposure;
+                Assert.That(Mathf.LinearToGammaSpace(back) * 255f, Is.InRange(42f, 75f), weather + " nền");
+                Assert.That(Mathf.LinearToGammaSpace(figure) * 255f, Is.GreaterThan(18f), weather + " người");
+                Assert.That(back / figure, Is.GreaterThan(1.4f), weather + " tương phản");
+            }
+        }
+
+        [Test]
+        public void Fog_MorningMistLiesLow_AndWarmsOnlySunSide()
+        {
+            AtmosphereSnapshot dawn = At(0.04), noon = At(0.41), dusk = At(0.79);
+            FogSettings a = AtmosphereFog.Build(in dawn, in dawn.Weather, 0f);
+            FogSettings b = AtmosphereFog.Build(in noon, in noon.Weather, 0f);
+            FogSettings e = AtmosphereFog.Build(in dusk, in dusk.Weather, 0f);
+            Assert.That(a.GroundScale, Is.LessThan(0.5f * b.GroundScale), "sáng: lớp sương thấp");
+            Assert.That(e.GroundScale, Is.EqualTo(b.GroundScale).Within(1e-4f), "chiều: không sương thung lũng");
+            Assert.That(a.WarmTint.r, Is.GreaterThan(a.WarmTint.b), "phía nắng ấm");
+            Assert.That(a.CoolTint.b, Is.GreaterThan(a.CoolTint.r), "phía đối diện lạnh");
+        }
+
+        [Test]
+        public void Vegetation_TranslucencyDimsAtDuskAndRestores()
+        {
+            var m = Track(new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/Vegetation/TenTidesInstanced.shader")));
+            m.SetFloat("_Translucency", 0.5f);
+            var wind = new VegetationWind();
+            wind.Add(m);
+            wind.ApplyLight(0f, 1f);
+            Assert.That(m.GetFloat("_Translucency"), Is.EqualTo(0.2f).Within(1e-4f));
+            wind.Restore();
+            Assert.That(m.GetFloat("_Translucency"), Is.EqualTo(0.5f).Within(1e-4f));
         }
 
         // ------------------------------------------------------------------ cây lắc theo hướng gió

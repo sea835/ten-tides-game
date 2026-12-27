@@ -32,6 +32,10 @@ Shader "TenTides/Vegetation/Instanced"
         _CrownAO ("Crown core darkening", Range(0, 1)) = 0
         _LeafTiles ("Leaf atlas repeats per cell (1 = off)", Float) = 1
         _RigidSway ("Full trunk-level sway at any height (branches in crown space)", Float) = 0
+        _HeightBend ("Foliage bends with height like a trunk (bamboo)", Float) = 0
+        _Flap ("Big leaf vertical flap (x _WindStrength)", Range(0, 1)) = 0
+        _Snow ("Snow on up-facing parts", Range(0, 1)) = 0
+        _FadeFar ("Sink into ground before this distance (0 = off)", Float) = 0
     }
 
     SubShader
@@ -64,6 +68,10 @@ Shader "TenTides/Vegetation/Instanced"
             half _CrownAO;
             float _LeafTiles;
             float _RigidSway;
+            float _HeightBend;
+            float _Flap;
+            half _Snow;
+            float _FadeFar;
         CBUFFER_END
 
         // Gió toàn cục do AtmosphereController đặt (A-ENV): xy = vận tốc gió (m/s) trên mặt phẳng x-z Unity, z = tốc độ, w = hệ số giật.
@@ -92,7 +100,7 @@ Shader "TenTides/Vegetation/Instanced"
             float front = 0.5 + 0.5 * sin(along * 0.06 - t * 0.8 * max(_WindSpeed, 0.2));
 
             // 1) Thân: vỏ dùng độ cao² (gốc đứng yên), tán dời cả khối bằng đúng đỉnh thân (_WindStrength × _TrunkShare).
-            float trunkW = _BarkMapping > 0.5 ? saturate(positionOS.y) : 1.0;
+            float trunkW = (_BarkMapping > 0.5 || _HeightBend > 0.5) ? saturate(positionOS.y) : 1.0;
             trunkW *= trunkW;
             trunkW = _RigidSway > 0.5 ? 1.0 : trunkW;
             float trunkAmp = _BarkMapping > 0.5 ? 1.0 : _TrunkShare;
@@ -116,6 +124,11 @@ Shader "TenTides/Vegetation/Instanced"
             posWS.xz += sway * TT_WindDir();
             posWS.xz += flutter * float2(-dir.y, dir.x) * 0.5;
             posWS.y += flutter * 0.5;
+            // Lá chuối: cả phiến phất lên xuống, càng ra ngọn càng nhiều.
+            posWS.y += _Flap * _WindStrength * vertexColor.a * vertexColor.a * (0.5 + front) * sin(phase * 1.9 + positionOS.x * 2.0 + positionOS.z * 2.3);
+            // Đồ trang trí nhỏ lún dần trước tầm cắt nên không bật tắt.
+            if (_FadeFar > 0.0)
+                posWS.y = origin.y + (posWS.y - origin.y) * saturate((_FadeFar - distance(origin.xz, _WorldSpaceCameraPos.xz)) / 15.0);
             return posWS;
         }
 
@@ -208,6 +221,10 @@ Shader "TenTides/Vegetation/Instanced"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            // Môi trường trời đặt toàn cục (MapVegetation), không qua light probe từng instance (CPU tính ~20 nghìn lần mỗi khung).
+            float4 _TTAmbientSH[7];
+            float3 AmbientSH(float3 n) { return max(float3(0.0, 0.0, 0.0), SampleSH9(_TTAmbientSH, n)); }
 
             struct Attributes
             {
@@ -336,8 +353,8 @@ Shader "TenTides/Vegetation/Instanced"
                 float shadow = lerp(1.0 - _ShadowStrength, 1.0, mainLight.shadowAttenuation);
                 // Lá/cỏ mỏng nhận sáng trời từ mọi phía: trộn SH theo pháp tuyến với SH hướng lên (không đen kịt dưới bóng, không phát sáng).
                 float3 ambient = _Foliage > 0.5
-                    ? lerp(SampleSH(n), SampleSH(float3(0.0, 1.0, 0.0)), 0.35) * 1.08
-                    : SampleSH(n);
+                    ? lerp(AmbientSH(n), AmbientSH(float3(0.0, 1.0, 0.0)), 0.35) * 1.08
+                    : AmbientSH(n);
 
                 // Tán: tối ở lõi (lá che nhau), sáng nhẹ ở đỉnh, nắng trực tiếp khó lọt vào lõi; rim = mép tán để xuyên sáng.
                 float crown = 1.0;
@@ -377,6 +394,11 @@ Shader "TenTides/Vegetation/Instanced"
                     albedo = lerp(float3(lum, lum, lum), albedo, 0.78);
                     float under = saturate(0.5 - 0.5 * n.y);
                     albedo = lerp(albedo, lum * float3(0.80, 0.84, 0.66) + albedo * 0.40, under * 0.55);
+                }
+                if (_Snow > 0.0)
+                {
+                    float up = normalize(IN.normalWS).y;
+                    albedo = lerp(albedo, float3(0.72, 0.76, 0.82), _Snow * smoothstep(0.35, 0.85, up) * smoothstep(0.15, 0.65, IN.cluster + up * 0.25));
                 }
                 // Gốc thân tối ẩm, ánh rêu (rễ và đoạn sát đất): mặt đất ở y = 0,2 m của lưới thân; hết rêu ở ~0,9 m trên đất.
                 if (_BarkMapping > 0.5 && _RigidSway < 0.5)

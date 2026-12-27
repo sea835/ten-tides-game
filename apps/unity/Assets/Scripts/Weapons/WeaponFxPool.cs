@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TenTides.Audio.Detail;
 using TenTides.Core;
 using TenTides.Core.Combat;
+using TenTides.Core.Water;
 using TenTides.FxGuards;
 using TenTides.Settings;
 using UnityEngine;
@@ -266,7 +267,6 @@ namespace TenTides.Weapons
             Material useDust = dustMat != null ? dustMat : useSmoke;
             Material useSpark = sparkMat != null ? sparkMat : _tracerMat;
             Material useMuzzleStar = muzzleStarMat != null ? muzzleStarMat : _flashMat;
-            Material useSplash = splashMat != null ? splashMat : useDust;
             Material useBloodMist = bloodMistMat != null ? bloodMistMat : _bloodMat;
             Material useDebrisLit = debrisLitMat != null ? debrisLitMat : _casingMat;
 
@@ -277,7 +277,7 @@ namespace TenTides.Weapons
             SmokeSoftSetup(); // hook SMOKE (WeaponFxPool.Smoke.cs): khói đầu nòng + bụi trúng đạn thêm luồng Tangent cho normal map
             _debrisPs = CreateMeshPs("Pool_ImpactDebrisPs", useDebrisLit, _debrisMeshRuntime, 256, 0.04f, 0.11f, 2.2f);
             _splinterPs = CreateMeshPs("Pool_ImpactSplinterPs", useDebrisLit, _splinterMeshRuntime, 192, 0.06f, 0.14f, 1.9f);
-            _splashPs = CreateBillboardPs("Pool_WaterSplashPs", useSplash, 256, 0.24f, 0.65f, 1.5f, drag: 1.4f, gridX: 4, gridY: 4, randomTile: false, fadeAlpha: true, growEndScale: 1.8f);
+            WaterSetup(); // W27: cột nước, giọt, bọt, gợn (WeaponFxPool.Water.cs)
             _bloodMistPs = CreateBillboardPs("Pool_BloodMistPs", useBloodMist, 192, 0.18f, 0.38f, 0.12f, drag: 3.2f, gridX: 2, gridY: 2, randomTile: true, fadeAlpha: true, growEndScale: 2.1f);
             _bloodDropsPs = CreateStretchedPs("Pool_BloodDropsPs", useBloodMist, 320, 0.025f, 0.055f, 1.5f, lengthScale: 0.5f, velocityScale: 0.03f);
             MuzzleLayersSetup(); // VIS-FX-COMBAT (WeaponFxPool.Muzzle.cs): lửa nòng nhiều lớp, góc 1 trên layer viewmodel
@@ -330,6 +330,12 @@ namespace TenTides.Weapons
         public void SpawnTracer(Vector3 origin, Vector3 end, float speed, float nowSec, bool mine, Boost? boost = null)
         {
             float width = mine ? 0.026f : 0.040f;
+            // W27: vệt đạn dừng ở mặt nước; bắn dưới nước chỉ có vệt bọt (SpawnWaterBullet).
+            if (WaterEvents.HasWater && WaterImpact.BulletPath(origin.y, end.y, WaterEvents.SurfaceY, out float wet))
+            {
+                if (wet <= 0f) return;
+                end = Vector3.Lerp(origin, end, wet);
+            }
             if (!FxRenderGuard.IsValidTracer(origin, end, speed, width, nowSec, FxGuardSource.WeaponTracer, out float len)) return;
             if (!_prewarmed) Prewarm();
             if (len < 0.05f || speed <= 1f) return;
@@ -483,7 +489,7 @@ namespace TenTides.Weapons
                     break;
 
                 case WeaponImpactSurface.Water:
-                    EmitWaterSplash(point, 8 * scale);
+                    SpawnWaterBullet(point, new Vector3(0f, -0.5f, 0.87f), WaterImpact.BulletColumn("ar"));
                     break;
 
                 default: // Concrete
@@ -506,6 +512,7 @@ namespace TenTides.Weapons
         {
             if (!_prewarmed) Prewarm();
             Vector3 dir = bulletDir.sqrMagnitude > 1e-6f ? bulletDir.normalized : Vector3.forward;
+            if (WaterImpact.Submerged(point.y)) { SpawnWaterBlood(point, headshot); return; }
             // W24 gore: decal máu trên người (in lên mặt lính) đã bỏ; vệt lên tường/đất do SpawnBloodGore.
 
             if (_bloodMistPs != null)
@@ -593,6 +600,7 @@ namespace TenTides.Weapons
             float clampedDt = Mathf.Min(dt, 0.05f);
             _tracerGateArmed = false; // VIS-FX-COMBAT: lọc viên vạch chỉ áp cho SpawnTracer ngay sau SpawnMuzzleFx
             UpdateTracerPixelScale();
+            StepWater(clampedDt);
 
             for (int i = 0; i < MaxTracers; i++)
             {
@@ -692,12 +700,20 @@ namespace TenTides.Weapons
                 }
 
                 c.Vel.y -= 9.8f * clampedDt;
+                float prevY = c.Pos.y;
                 c.Pos += c.Vel * clampedDt;
                 float damp = Mathf.Exp(-clampedDt * 0.4f);
                 c.Vel.x *= damp;
                 c.Vel.z *= damp;
                 c.RotDeg.x += c.SpinDeg * clampedDt;
                 c.RotDeg.z += c.SpinDeg * 0.6f * clampedDt;
+
+                if (WaterImpact.RaiseEntry(prevY, c.Pos.x, c.Pos.y, c.Pos.z, 0.04f, 0.02f)) // vỏ đạn chìm
+                {
+                    c.Active = false;
+                    c.Go.SetActive(false);
+                    continue;
+                }
 
                 float r = CasingRadius(in c.Scale);
                 if (c.Pos.y < c.FloorY + r)
@@ -799,26 +815,6 @@ namespace TenTides.Weapons
                 _emitParams.rotation3D = new Vector3(UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f), UnityEngine.Random.Range(0f, 360f));
                 _emitParams.startColor = new Color(baseColor.r * shade, baseColor.g * shade, baseColor.b * shade, 1f);
                 ps.Emit(_emitParams, 1);
-            }
-        }
-
-        private void EmitWaterSplash(Vector3 point, int count)
-        {
-            if (_splashPs == null) return;
-            if (!_splashPs.isPlaying) _splashPs.Play(false);
-            for (int i = 0; i < count; i++)
-            {
-                bool column = i < (count * 2) / 3;
-                Vector3 v = column
-                    ? new Vector3(UnityEngine.Random.Range(-0.8f, 0.8f), UnityEngine.Random.Range(3.2f, 6.8f), UnityEngine.Random.Range(-0.8f, 0.8f))
-                    : new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), UnityEngine.Random.Range(0.4f, 1.4f), UnityEngine.Random.Range(-2.5f, 2.5f));
-                _emitParams.position = point + Vector3.up * 0.05f;
-                _emitParams.velocity = v;
-                _emitParams.startSize = column ? UnityEngine.Random.Range(0.22f, 0.48f) : UnityEngine.Random.Range(0.35f, 0.65f);
-                _emitParams.startLifetime = column ? UnityEngine.Random.Range(0.45f, 0.85f) : UnityEngine.Random.Range(0.55f, 0.95f);
-                _emitParams.rotation = UnityEngine.Random.Range(0f, 360f);
-                _emitParams.startColor = new Color(0.90f, 0.96f, 1f, 0.86f);
-                _splashPs.Emit(_emitParams, 1);
             }
         }
 

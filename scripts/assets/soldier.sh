@@ -18,4 +18,4 @@ if [ ! -d "$DATA/clothes/male_casualsuit05" ]; then
 fi
 "$B" -b --factory-startup -P "$ROOT/scripts/assets/soldier_mpfb.py" -- "$C/soldier.blend"
 "$B" -b --factory-startup "$C/soldier.blend" -P "$ROOT/scripts/assets/soldier_rig.py" -- "$C/soldier.glb" 1024
-"$B" -b --factory-startup "$C/soldier.blend" -P "$ROOT/scripts/assets/soldier_fp.py" -- "$C/soldier_arms.glb" 1024
+"$B" -b --factory-startup -P "$ROOT/scripts/assets/soldier_fp.py" -- "$ROOT/apps/unity/Assets/Models/Soldier/soldier_arms.glb" "$ROOT/apps/unity/Assets/Textures/Soldier"

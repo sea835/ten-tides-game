@@ -84,13 +84,8 @@ namespace TenTides.AtmosphereView
         /// <summary>Đêm mây kín 0–1: trời và sương phải cùng một độ sáng.</summary>
         public static float WetNight(in AtmosphereSnapshot s) => s.Night * AtmosphereMath.Smooth(0.3f, 0.7f, s.Overcast);
 
-        // Một màu chung (tuyến tính) cho sương, chân trời và mây đêm mưa: ra màn hình ≈ sRGB (26, 31, 40) sau phơi sáng đêm.
-        public static readonly Color WetNightSky = new Color(0.009f, 0.0105f, 0.0132f);
-
-        /// <summary>
-        /// Trọng số đưa đúng màu tuyến tính vào shader trời (<see cref="SkyInput"/>): mọi lúc trừ đêm quang (giữ vẻ tối đã duyệt).
-        /// </summary>
-        public static float SkyExact(in AtmosphereSnapshot s) => Mathf.Max(1f - s.Night, WetNight(in s));
+        // Một màu chung (tuyến tính) cho sương, chân trời và mây đêm mưa: ra màn hình ≈ sRGB 52, đủ làm nền cho dáng người ở 30 m.
+        public static readonly Color WetNightSky = new Color(0.012f, 0.0142f, 0.018f);
 
         /// <summary>
         /// Màu riêng cho vòm trời và sương (không cho ánh môi trường, để mặt đất giữ độ sáng): chiều bớt bão hoà,
@@ -131,12 +126,6 @@ namespace TenTides.AtmosphereView
             shade = AtmosphereMath.Mix(shade, AtmosphereMath.Mix(new Color(0.008f, 0.010f, 0.018f), AtmosphereMath.Scale(WetNightSky, 0.8f), wet), s.Night);
         }
 
-        /// <summary>
-        /// Giá trị đưa vào Material.SetColor: SetColor đổi sRGB → tuyến tính, nên đưa thẳng màu tuyến tính là tối hai lần
-        /// (trời trưa thành xanh navy, lệch với sương). Ban ngày bù lại; hoàng hôn/đêm giữ vẻ tối đã duyệt.
-        /// </summary>
-        public static Color SkyInput(Color linear, float day) => AtmosphereMath.Mix(linear, linear.gamma, day);
-
         /// <summary>Mức giờ vàng từ độ cao y của hướng mặt trời (đã chuẩn hoá), độ tối và mây phủ.</summary>
         public static float Golden(float sunDirY, float night, float overcast, float fog)
         {
@@ -151,7 +140,8 @@ namespace TenTides.AtmosphereView
             float dawn = AtmosphereMath.Smooth(-0.15f, 0.15f, s.SunDir.x / Mathf.Max(1e-3f, new Vector2(s.SunDir.x, s.SunDir.z).magnitude));
             // Bóng nhạt dần khi nắng thấp, tắt hẳn sát chân trời (tránh bóng vô tận và răng cưa ở góc quá thấp); đêm giữ như cũ.
             float shadowDay = Mathf.Lerp(ShadowDay, ShadowLow, golden) * AtmosphereMath.Smooth(0.02f, 0.1f, s.SunDir.y);
-            float shadow = Mathf.Lerp(shadowDay, ShadowDay, s.Night);
+            // Mây che: nắng tán xạ, bóng đổ nhạt đi một nửa khi kín trời.
+            float shadow = Mathf.Lerp(shadowDay, ShadowDay, s.Night) * (1f - 0.5f * Mathf.Clamp01(s.Overcast));
             return new SkyPaint
             {
                 Golden = golden,

@@ -18,7 +18,7 @@
 #define TT_RIVER_TURBIDITY 0.30
 #define TT_RIVER_SCATTER_DENSITY 0.30
 #define TT_RIVER_SCATTER_SHALLOW float3(0.075, 0.062, 0.040)
-#define TT_RIVER_SCATTER_DEEP float3(0.006, 0.024, 0.032)
+#define TT_RIVER_SCATTER_DEEP float3(0.015, 0.028, 0.027)
 #define TT_RIVER_DEPTH_RANGE 4.0
 
 // Thân nước: refr = màu đáy (khúc xạ), pathLen = quãng đường tia trong nước (m), depth = độ sâu thẳng đứng của đáy (m),

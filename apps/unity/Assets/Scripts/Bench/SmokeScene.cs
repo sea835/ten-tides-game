@@ -84,10 +84,59 @@ namespace TenTides.Bench
                 case "wrecks":
                     SmokeStress.SetVisible(!off);
                     return true;
+                case "cascades1": case "cascades2": case "cascades3":
+                    var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                    if (urp == null) return true;
+                    if (off) { if (_cascades < 0) _cascades = urp.shadowCascadeCount; urp.shadowCascadeCount = name[name.Length - 1] - '0'; }
+                    else if (_cascades >= 0) { urp.shadowCascadeCount = _cascades; _cascades = -1; }
+                    return true;
                 default:
                     if (name.StartsWith("ns:", StringComparison.Ordinal)) { HideNamespace(name.Substring(3), off); return true; }
+                    if (name.StartsWith("hide:", StringComparison.Ordinal)) { HideGroup(name.Substring(5), off); return true; }
+                    if (name.StartsWith("noshadow:", StringComparison.Ordinal)) { NoShadow(name.Substring(9), off); return true; }
+                    if (name.StartsWith("feature:", StringComparison.Ordinal)) { SetFeature(name.Substring(8), off); return true; }
                     return false;
             }
+        }
+
+        private static int _cascades = -1;
+        private static readonly Dictionary<Renderer, ShadowCastingMode> ShadowWas = new Dictionary<Renderer, ShadowCastingMode>();
+
+        /// <summary>Ẩn một nhóm của PerfSplit (boxes, other, chars...); bao cát/ván còn DressBatch tự vẽ nên tắt cả component.</summary>
+        private static void HideGroup(string group, bool off)
+        {
+            var names = new List<string>();
+            HideRenderers<Renderer>("hide:" + group, off, r => PerfSplitRunner.GroupOf(r, names) == group);
+            if (group == "sandbags" || group == "planks")
+            {
+                string root = group == "planks" ? "Planks" : "Sandbags";
+                HideBehaviours<DressBatch>("hide:" + group, off, d => d.transform.parent != null && d.transform.parent.name == root);
+            }
+        }
+
+        /// <summary>Giữ hình, chỉ tắt đổ bóng của một nhóm: hiệu số = chi phí lượt bóng của riêng nhóm đó.</summary>
+        private static void NoShadow(string group, bool off)
+        {
+            if (!off)
+            {
+                foreach (KeyValuePair<Renderer, ShadowCastingMode> kv in ShadowWas) if (kv.Key != null) kv.Key.shadowCastingMode = kv.Value;
+                ShadowWas.Clear();
+                return;
+            }
+            var names = new List<string>();
+            foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (r.shadowCastingMode == ShadowCastingMode.Off || PerfSplitRunner.GroupOf(r, names) != group) continue;
+                ShadowWas[r] = r.shadowCastingMode;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
+        /// <summary>Renderer feature theo tên (ScreenSpaceAmbientOcclusion, DecalRendererFeature).</summary>
+        private static void SetFeature(string feature, bool off)
+        {
+            foreach (ScriptableRendererFeature f in Resources.FindObjectsOfTypeAll<ScriptableRendererFeature>())
+                if (f.name == feature) f.SetActive(!off);
         }
 
         /// <summary>Đếm MonoBehaviour đang bật theo namespace (để chọn công tắc "ns:&lt;namespace&gt;").</summary>
@@ -223,7 +272,9 @@ namespace TenTides.Bench
         public static bool TryParse(string name, out Vector3 pos, out Vector3 lookAt)
         {
             pos = lookAt = Vector3.zero;
-            string[] p = (name ?? "").Split(',');
+            name = name ?? "";
+            if (name.StartsWith("abs:", StringComparison.Ordinal)) name = name.Substring(4);
+            string[] p = name.Split(',');
             if (p.Length != 6) return false;
             var v = new float[6];
             for (int i = 0; i < 6; i++)
@@ -246,6 +297,7 @@ namespace TenTides.Bench
             if (map == null || map.Terrain == null) { why = "chưa có map"; return false; }
             if (TryParse(name, out pos, out lookAt))
             {
+                if (name.StartsWith("abs:", StringComparison.Ordinal)) return true; // cao độ tuyệt đối (soi dưới mặt nước)
                 pos.y += map.Terrain.SampleHeight(pos) + map.Terrain.GetPosition().y;
                 lookAt.y += map.Terrain.SampleHeight(lookAt) + map.Terrain.GetPosition().y;
                 return true;

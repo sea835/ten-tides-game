@@ -62,7 +62,7 @@ namespace TenTides.Weapons
                 }
                 else if (_boltArmPosed)
                 {
-                    _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true); // về tư thế nghỉ
+                    _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true, weaponId: _weaponId); // về tư thế nghỉ
                     _boltArmPosed = false;
                 }
             }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TenTides.Account.Meta;
+using TenTides.AtmosphereView;
 using TenTides.Core.Fire;
 using TenTides.Core.Weapons;
 using TenTides.Net;
@@ -194,7 +195,80 @@ namespace TenTides.Weapons
             _sleeveKey = next;
             if (_armsRig != null && _armsRig.Root != null)
             {
-                ApplySleeve(_armsRig.Root, OutfitLook.SleeveMaterial(next));
+                DressArms();
+            }
+        }
+
+        private static readonly int WetnessId = Shader.PropertyToID("_TT_Wetness");
+
+        // Mặt ướt của tay đi chung đường với bản đồ (bản sao vật liệu, tối và bóng lên khi mưa).
+        private readonly WetSurfaces _armsWet = new WetSurfaces();
+
+        /// <summary>Gắn tay áo, găng theo khoá trang phục rồi bọc lại bằng bản sao ướt.</summary>
+        private void DressArms()
+        {
+            _armsWet.Restore(); // trả vật liệu gốc trước khi đổi, không thì Restore sau này ghi đè tay áo mới
+            ApplySleeve(_armsRig.Root, OutfitLook.SleeveMaterial(_sleeveKey));
+            ApplyGloves(_armsRig.Root, GloveMaterial(_sleeveKey));
+            _armsWet.BindRoot(_armsRig.Root);
+        }
+
+        /// <summary>Găng hai màu theo phe: nâu coyote cho phe Đỏ / sa mạc, xanh ô liu sẫm cho phần còn lại.</summary>
+        public static Material GloveMaterial(string key)
+        {
+            return Resources.Load<Material>(key == "red" || key == "desert" ? "Soldier_Glove_red" : "Soldier_Glove_blue");
+        }
+
+        /// <summary>Thay vật liệu găng (tên "FpGlove…" của glb hoặc "Soldier_Glove_…").</summary>
+        public static void ApplyGloves(GameObject armsRoot, Material glove)
+        {
+            if (armsRoot == null || glove == null) return;
+            foreach (Renderer rend in armsRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] shared = rend.sharedMaterials;
+                bool changed = false;
+                for (int j = 0; j < shared.Length; j++)
+                {
+                    string n = shared[j] != null ? shared[j].name : "";
+                    if (!n.StartsWith("FpGlove", StringComparison.Ordinal) && !n.StartsWith("Soldier_Glove_", StringComparison.Ordinal)) continue;
+                    shared[j] = glove;
+                    changed = true;
+                }
+
+                if (changed) rend.sharedMaterials = shared;
+            }
+        }
+
+        /// <summary>
+        /// Khoảng từ mắt tới gốc súng (chỗ tay cầm) khi ngắm (m). Phải nhỏ: báng dài ~30 cm sau gốc súng, xa hơn ~13 cm là
+        /// phần sau cò hiện thành cột giữa màn hình. Số của 5 khẩu đo trên mesh (FpArmsTests); khẩu khác lấy theo lớp.
+        /// </summary>
+        public static float AdsForward(string weaponId, string weaponClass)
+        {
+            switch (weaponId)
+            {
+                case "m416": case "sks": return 0.09f;
+                case "akm": return 0.11f;
+                case "ump45": case "awm": return 0.13f;
+            }
+
+            switch (weaponClass)
+            {
+                case "pistol": return 0.30f;
+                case "smg": return 0.13f;
+                case "ar": case "dmr": case "sniper": return 0.11f;
+                default: return 0.40f;
+            }
+        }
+
+        /// <summary>Gốc súng ra trước khi cầm ngang hông (m): súng dài, tiểu liên lùi về gần thân để phần lớn báng ra ngoài khung.</summary>
+        public static float HipForward(string weaponClass)
+        {
+            switch (weaponClass)
+            {
+                case "ar": case "dmr": case "sniper": return 0.30f;
+                case "smg": return 0.32f;
+                default: return GunHold.For(weaponClass).Z;
             }
         }
 
@@ -436,6 +510,13 @@ namespace TenTides.Weapons
             float ip = insW * (_weaponClass == "pistol" ? 0.75f : 1f);
             bool isPistol = _weaponClass == "pistol";
 
+            // Ngón trỏ rời cò khi chạy (nạp đạn giữ nguyên: duỗi thẳng nhìn như bàn tay xoè, rời tay cầm); khuỷu dạt ra khi ngắm. Đặt trước khoá nòng vì khoá nòng đè tay phải.
+            if (_armsRig != null)
+            {
+                _armsRig.SetStance(_aim, _sprint);
+                _armsWet.Apply(Shader.GetGlobalFloat(WetnessId) * 0.6f); // vải, da ướt tối đi nhưng không bóng như nhựa
+            }
+
             // Khoá nòng súng bắn tỉa (WeaponViewModel.Bolt.cs): tay phải, cần khoá, súng nhún theo thao tác.
             bool boltGun = UpdateBoltCycle(nowMs, def, fireState, reloadingNow);
             BoltGunJolt(out float boltDx, out float boltRoll, out float boltPitch);
@@ -445,7 +526,7 @@ namespace TenTides.Weapons
             GunHold.Idle(_idleT, _aim, stance.Moving ? 1f : 0f, out float idleDy, out float idlePitch);
             float gx = boltDx + hold.X * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
             float gy = -hold.Down * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY + idleDy - _wall * 0.06f - _sprint * hold.SprintDrop + tiltK * 0.03f - raise * 0.32f + _inspectPose.Py * ip;
-            float gzThree = -hold.Z * hip - (isPistol ? 0.30f : 0.40f) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            float gzThree = -HipForward(_weaponClass) * hip - AdsForward(_weaponId, _weaponClass) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
             _gunG.localPosition = new Vector3(gx, gy, -gzThree);
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
@@ -553,6 +634,8 @@ namespace TenTides.Weapons
         /// <summary>Cập nhật vị trí đầu nòng / cửa thoát vỏ đạn theo tư thế súng hiện tại.</summary>
         private void RefreshAnchors()
         {
+            _armsRig?.AimShoulders(_root);
+
             if (_muzzleRef != null)
             {
                 WorldMuzzlePos = _muzzleRef.position;
@@ -624,6 +707,7 @@ namespace TenTides.Weapons
         {
             _skinBinding = null;
             AppliedSkin = "";
+            _armsWet.Restore();
             if (_armsRig != null)
             {
                 _armsRig.Destroy();
@@ -804,8 +888,8 @@ namespace TenTides.Weapons
             if (_db != null && _db.soldierArmsPrefab != null)
             {
                 _armsRig = new ViewArmsRig(_db.soldierArmsPrefab, _gunG, _leftG, viewLayer);
-                _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true);
-                ApplySleeve(_armsRig.Root, OutfitLook.SleeveMaterial(_sleeveKey));
+                _armsRig.ApplyPose(_weaponClass, _atts, showLeft: true, weaponId: _weaponId);
+                DressArms();
             }
 
             ApplyViewLayerAndShadows(_gunVisualRoot.gameObject);
@@ -1188,6 +1272,7 @@ namespace TenTides.Weapons
             _skinBinding = null;
             _skinSet?.Dispose();
             _skinSet = null;
+            _armsWet.Restore();
             if (_armsRig != null)
             {
                 _armsRig.Destroy();

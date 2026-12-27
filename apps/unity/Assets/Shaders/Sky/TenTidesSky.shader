@@ -44,6 +44,7 @@ Shader "TenTides/Sky"
             #pragma fragment Frag
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "TenTidesFog.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _TopColor;
@@ -140,7 +141,8 @@ Shader "TenTides/Sky"
                 half day = 1.0h - _Night;
 
                 half3 topCol = _TopColor.rgb;
-                half3 horizonCol = _HorizonColor.rgb;
+                // Cùng hệ số ấm/lạnh với sương để chân trời khớp núi xa.
+                half3 horizonCol = _HorizonColor.rgb * (half3)TT_FogTint(d);
                 half3 groundCol = _GroundColor.rgb;
 
                 // Bầu trời: đỉnh đậm, chân trời sáng mỏng; dưới chân trời chuyển êm về màu mặt biển/đất.
@@ -169,7 +171,7 @@ Shader "TenTides/Sky"
                 // Chiều/sớm: chân trời phía nắng ngả cam-vàng đất (trộn chứ không cộng, khỏi ra hồng/tím trên nền xanh).
                 half glowBand = pow(1.0h - saturate((half)h), 3.0h);
                 half lobe = (half)saturate(pow(s, 4.0) * 0.6 + pow(s, 1.5) * 0.4);
-                col = lerp(col, _EveningSun.rgb, lobe * glowBand * _Evening * (1.0h - _Cloud * 0.4h));
+                col = lerp(col, _EveningSun.rgb, 0.55h * lobe * glowBand * _Evening * (1.0h - _Cloud * 0.4h));
 
                 // Mặt trăng & sao ban đêm (chỉ trên đường chân trời).
                 half3 moonAndStars = 0.0h;

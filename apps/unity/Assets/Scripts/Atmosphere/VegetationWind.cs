@@ -24,6 +24,9 @@ namespace TenTides.AtmosphereView
         private readonly List<Material> _grass = new List<Material>();
         private readonly List<Color> _grassBase = new List<Color>();
         private Color _grassTint = Color.white;
+        private static readonly int TranslucencyId = Shader.PropertyToID("_Translucency");
+        private readonly List<float> _trans = new List<float>();
+        private float _transScale = 1f;
         private LoadedMap _map;
         private float _applied = -1f;
 
@@ -56,6 +59,8 @@ namespace TenTides.AtmosphereView
             _materials.Add(m);
             _base.Add(m.GetFloat(WindStrengthId));
             _applied = -1f;
+            _trans.Add(m.HasProperty(TranslucencyId) ? m.GetFloat(TranslucencyId) : 0f);
+            _transScale = 1f;
             if (m.name.Contains("TallGrass") && m.HasProperty(BaseColorId))
             {
                 _grass.Add(m);
@@ -78,12 +83,22 @@ namespace TenTides.AtmosphereView
         /// <summary>Hệ số màu cỏ cao (giá trị sRGB, nhân vào _BaseColor).</summary>
         public static Color GrassTint(float night, float evening)
         {
-            Color c = Color.Lerp(Color.white, new Color(0.80f, 0.74f, 0.85f), Mathf.Clamp01(evening));
+            Color c = Color.Lerp(Color.white, new Color(0.79f, 0.76f, 0.76f), Mathf.Clamp01(evening));
             return Color.Lerp(c, new Color(0.68f, 0.68f, 0.78f), Mathf.Clamp01(night));
         }
 
         public void ApplyLight(float night, float evening)
         {
+            // Lá xuyên sáng nhân với nắng cam: chiều/đêm giảm để tán không phát sáng.
+            float scale = 1f - 0.6f * Mathf.Clamp01(Mathf.Max(evening, night));
+            if (Mathf.Abs(scale - _transScale) > 0.01f)
+            {
+                for (int i = 0; i < _materials.Count; i++)
+                {
+                    if (_materials[i] != null && _materials[i].HasProperty(TranslucencyId)) _materials[i].SetFloat(TranslucencyId, _trans[i] * scale);
+                }
+                _transScale = scale;
+            }
             Color tint = GrassTint(night, evening);
             if (tint == _grassTint) return;
             for (int i = 0; i < _grass.Count; i++)
@@ -97,8 +112,12 @@ namespace TenTides.AtmosphereView
         {
             for (int i = 0; i < _materials.Count; i++)
             {
-                if (_materials[i] != null) _materials[i].SetFloat(WindStrengthId, _base[i]);
+                if (_materials[i] == null) continue;
+                _materials[i].SetFloat(WindStrengthId, _base[i]);
+                if (_materials[i].HasProperty(TranslucencyId)) _materials[i].SetFloat(TranslucencyId, _trans[i]);
             }
+            _trans.Clear();
+            _transScale = 1f;
             for (int i = 0; i < _grass.Count; i++)
             {
                 if (_grass[i] != null) _grass[i].SetColor(BaseColorId, _grassBase[i]);

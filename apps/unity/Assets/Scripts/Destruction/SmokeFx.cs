@@ -134,6 +134,7 @@ namespace TenTides.DestructionView
         /// <summary>Khói đen bốc lên sau vụ nổ (lựu đạn, đạn pháo, mìn) kèm vòng bụi thấp lăn ra.</summary>
         public void EmitBlast(Vector3 pos, bool big, string quality)
         {
+            if (TenTides.Core.Combat.WaterImpact.TryBlast(pos.x, pos.y, pos.z, big ? 9f : 5f)) return;
             if (!EnsureBuilt()) return;
             int n = SmokeMath.BlastPuffs(big, quality);
             float spread = big ? 1.4f : 0.7f;
