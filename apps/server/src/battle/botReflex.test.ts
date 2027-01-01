@@ -9,7 +9,7 @@ import { Vehicles } from "./vehicles.ts";
 // đội chắn đường đạn, không ném lựu đạn lên đầu đồng đội, không nhìn xuyên tường.
 
 type Priv = {
-  brains: Map<string, { wx: number; wz: number; visAt: number; pause: number; burst: number; nade: number; target: string }>;
+  brains: Map<string, { wx: number; wz: number; visAt: number; pause: number; burst: number; nade: number; target: string; sees: boolean; lx: number; lz: number; zero: number }>;
   shoot(id: string, b: unknown, dt: number, weaponId: string, eye: [number, number, number], target: PlayerState, d: number): void;
   lob(id: string, p: PlayerState, tx: number, ty: number, tz: number, kind: "frag" | "smoke"): void;
 };
@@ -141,5 +141,54 @@ describe("tầm nhìn", () => {
     // Hai bên tường: có tường chắn thì không thấy; cùng một phía thì vẫn thấy.
     expect(bots.visible(eye, sx, sh + 1.2, sz + 4)).toBe(false);
     expect(bots.visible(eye, sx, sh + 1.2, sz - 1)).toBe(true);
+  });
+});
+
+describe("sai lầm giống người", () => {
+  const armed = () => {
+    const h = setup(3);
+    const me = h.at("bot1", 0, 0, "red");
+    const foe = h.at("bot2", 60, 0, "blue");
+    const other = h.at("bot3", 0, 60, "blue");
+    const shots: { rays: [number, number, number][]; hits: unknown[] }[] = [];
+    vi.spyOn(h.room, "fire").mockImplementation((_id, _w, _o, rays, hits) => void shots.push({ rays, hits }));
+    const b = h.priv.brains.get("bot1")!;
+    const eye: [number, number, number] = [me.x, me.y + 1.55, me.z];
+    const shoot = (t: PlayerState) => {
+      b.visAt = 0;
+      b.pause = 0;
+      h.priv.shoot("bot1", b, 0.05, "m416", eye, t, 60);
+    };
+    return { ...h, me, foe, other, b, eye, shots, shoot };
+  };
+
+  it("đổi mục tiêu thì dò đạn lại từ đầu", () => {
+    const { b, foe, other, shoot } = armed();
+    for (let i = 0; i < 4; i++) shoot(foe);
+    expect(b.zero).toBe(4);
+    shoot(other);
+    expect(b.zero).toBe(1);
+  });
+
+  it("phát trượt đi sát người (đủ gần để nghe đạn vèo), không đè lên người", () => {
+    const { foe, eye, shots, shoot } = armed();
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    shoot(foe);
+    rand.mockRestore();
+    const [rx, ry, rz] = shots[0]!.rays[0]!;
+    expect(shots[0]!.hits).toEqual([]);
+    const k = (foe.x - eye[0]) / rx;
+    const off = Math.hypot(eye[2] + rz * k - foe.z, eye[1] + ry * k - (foe.y + 1.2));
+    expect(off).toBeGreaterThan(0.6);
+    expect(off).toBeLessThan(2.2);
+  });
+
+  it("bị người chưa nhìn thấy bắn trúng thì không quay theo chỗ thật của họ", () => {
+    const { b, bots } = armed();
+    b.target = "bot2";
+    b.sees = true;
+    bots.onHurt("bot1", "bot3");
+    expect(b.sees).toBe(false);
+    expect(b.lx === 0 && b.lz === 60).toBe(false);
   });
 });

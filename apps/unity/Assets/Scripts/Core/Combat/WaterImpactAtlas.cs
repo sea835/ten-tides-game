@@ -5,6 +5,31 @@ namespace TenTides.Core.Combat
     public enum WaterSprite { Clump, Spray, Lace, Needle, Silt, Hoop }
 
     /// <summary>
+    /// Công tắc A/B của phần giảm giá dưới nước (W29), để ở Core vì Bench, WaterView và Weapons đều thấy. Bản chơi luôn bật;
+    /// `-tt-ab dive:xxx` tắt riêng từng tối ưu (trở về cách W28).
+    /// </summary>
+    public static class DiveOpt
+    {
+        /// <summary>Camera chìm sâu thì không tính mép sóng cho từng điểm ảnh.</summary>
+        public static bool FlatSurface = true;
+        /// <summary>Mặt nước nhìn từ dưới rẽ sớm trong shader.</summary>
+        public static bool UnderSide = true;
+        /// <summary>Chỉ để đo: tắt hẳn pass trong nước (hình đổi).</summary>
+        public static bool Pass = true;
+
+        public static bool Set(string name, bool off)
+        {
+            switch (name)
+            {
+                case "dive:flat": FlatSurface = !off; return true;
+                case "dive:under": UnderSide = !off; return true;
+                case "dive:pass": Pass = !off; return true;
+                default: return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// Nướng alpha cho atlas hạt nước lúc tải (thuần, tất định): mỗi hàng một biến thể, mỗi cột một mức xói (hạt chạy qua các
     /// cột theo tuổi nên tan bằng cách rách ra, không chỉ mờ đi). Viền mỗi ô luôn trong suốt.
     /// </summary>

@@ -26,3 +26,8 @@ Không dùng ảnh hay mô hình của bên ngoài. Tài liệu công khai chỉ
   https://tracesofwar.com/sights/86339/A1-Hill-Eliane-2.htm
 - Sân bay Mường Thanh (xác máy bay vận tải C-47): https://migflug.com/afterburner/dien-bien-phu-1954-airlift-civil-air-transport-earthquake-mcgoon/
 - Ghi sắt đục lỗ trên đường băng dựng theo mẫu ghi dã chiến phổ biến thời đó; chưa tìm được nguồn nói riêng về mặt đường băng Mường Thanh.
+
+## Mô hình súng (bản Unity)
+
+Súng dựng từ đầu (M249, DP-28, Kar98k, S686, S1897, SCAR, RPG-7, Igla, TOW) và ống ngắm liền của AWM: tự dựng bằng
+`scripts/assets/guns.sh` (`guns_new.py`, `guns_bake.py`), Ten Tides, CC0. Không dùng mô hình hay ảnh bên ngoài.

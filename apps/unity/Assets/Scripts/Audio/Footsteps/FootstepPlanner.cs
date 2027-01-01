@@ -26,7 +26,7 @@ namespace TenTides.Audio.Footsteps
             switch (relation)
             {
                 case FootstepRelation.Self: return 0.3f;
-                case FootstepRelation.Ally: return 0.45f;
+                case FootstepRelation.Ally: return 0.34f;
                 default: return 1f;
             }
         }

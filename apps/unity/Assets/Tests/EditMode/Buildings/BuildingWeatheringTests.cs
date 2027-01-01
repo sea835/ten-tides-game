@@ -110,7 +110,7 @@ namespace TenTides.Tests.EditMode.Buildings
             try
             {
                 Assert.AreEqual(ExpectedPuddleLitPasses.Length, puddleMat.passCount,
-                    "PuddleLit: ForwardLit + 4 UsePass từ URP Lit (chỉ pass còn trong bản build)");
+                    "PuddleLit: ForwardLit + 4 pass chép từ URP Lit (chỉ pass còn trong bản build)");
 
                 var urpPassNames = new HashSet<string>(StringComparer.Ordinal);
                 for (int i = 0; i < urpMat.passCount; i++)
@@ -139,6 +139,15 @@ namespace TenTides.Tests.EditMode.Buildings
                 Assert.IsTrue(urpKeywords.Contains(kw.name),
                     $"Không được thêm shader keyword '{kw.name}' ngoài bộ keyword chuẩn của URP Lit");
             }
+        }
+
+        [Test]
+        public void PuddleLitShader_AllPassesShareInputSoSrpBatcherWorks()
+        {
+            string src = System.IO.File.ReadAllText("Assets/Shaders/Weather/TenTidesPuddleLit.shader");
+            StringAssert.DoesNotContain("UsePass \"", src, "UsePass mang CBUFFER khác bố cục");
+            Assert.AreEqual(ExpectedPuddleLitPasses.Length, Regex.Matches(src, "#include \"TenTidesPuddleInput.hlsl\"").Count);
+            Assert.IsFalse(Regex.IsMatch(src, @"^\s*(half|float)\s+_TT_\w+;", RegexOptions.Multiline), "_TT_* phải ở trong UnityPerMaterial");
         }
 
         [Test]

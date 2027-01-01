@@ -317,7 +317,7 @@ namespace TenTides.Tests.Puddles
             {
                 Assert.That(puddle.FindPropertyIndex(prop), Is.GreaterThanOrEqualTo(0), prop);
             }
-            StringAssert.Contains("Shaders/LitInput.hlsl", File.ReadAllText(PuddleShaderPath), "CBUFFER UnityPerMaterial của URP Lit");
+            StringAssert.Contains("Shaders/LitInput.hlsl", File.ReadAllText("Assets/Shaders/Weather/TenTidesPuddleInput.hlsl"), "CBUFFER UnityPerMaterial của URP Lit");
         }
 
         [Test]

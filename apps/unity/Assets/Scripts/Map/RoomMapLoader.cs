@@ -196,6 +196,7 @@ namespace TenTides.Map
                 yield return null;
                 try
                 {
+                    using var hitch = TenTides.Core.HitchLog.Scope(list[i].Method.DeclaringType?.Name);
                     ((Action<LoadedMap>)list[i])(map);
                 }
                 catch (Exception e)
@@ -263,6 +264,7 @@ namespace TenTides.Map
         {
             try
             {
+                using var hitch = TenTides.Core.HitchLog.Scope("bản-đồ.dựng");
                 _currentMap = MapLoader.Load(mapId, seed, BuildVisualOptions());
                 _loadedMapId = mapId;
                 _loadedSeed = seed;
@@ -296,6 +298,7 @@ namespace TenTides.Map
             {
                 try
                 {
+                    using var hitch = TenTides.Core.HitchLog.Scope(list[i].Method.DeclaringType?.Name);
                     ((Action)list[i])();
                 }
                 catch (Exception e)

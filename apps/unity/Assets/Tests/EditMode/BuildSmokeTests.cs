@@ -27,6 +27,13 @@ namespace TenTides.Tests.EditMode
         }
 
         [Test]
+        public void DocKhoaFps()
+        {
+            Assert.AreEqual(0, SmokeOptions.Parse(new[] { "-tt-smoke" }).FpsCap);
+            Assert.AreEqual(60, SmokeOptions.Parse(new[] { "-tt-smoke", "-tt-fpscap", "60" }).FpsCap);
+        }
+
+        [Test]
         public void DocDayDuThamSo()
         {
             SmokeOptions o = SmokeOptions.Parse(new[]

@@ -1,7 +1,7 @@
 // Bề mặt URP Lit cho khối thế giới và mặt đọng vũng khi mưa (B-VIS-4 + phong hoá nhà cửa):
-// - Giữ nguyên mọi thuộc tính/keyword/pass của URP Lit (ShadowCaster/DepthOnly/DepthNormals/MotionVectors dùng UsePass).
+// - Giữ nguyên mọi thuộc tính/keyword/pass của URP Lit (ShadowCaster/DepthOnly/DepthNormals/MotionVectors chép từ URP Lit).
 // - Pass ForwardLit chèn phong hoá theo toạ độ thế giới (TT_ApplyBuildingWeathering) và vũng nước mưa (TT_ApplyPuddle)
-//   trước UniversalFragmentPBR (LitForwardPass chép thành TenTidesBoxPass.hlsl để nhận thêm dữ liệu cạnh hộp). Các thuộc tính _TT_* đặt ngoài UnityPerMaterial để giữ nguyên LitInput.hlsl của URP 17.
+//   trước UniversalFragmentPBR (LitForwardPass chép thành TenTidesBoxPass.hlsl để nhận thêm dữ liệu cạnh hộp). Các thuộc tính _TT_* nằm trong UnityPerMaterial (TenTidesPuddleInput.hlsl) để SRP Batcher gom được.
 Shader "TenTides/Surfaces/PuddleLit"
 {
     Properties
@@ -176,18 +176,9 @@ Shader "TenTides/Surfaces/PuddleLit"
             #pragma instancing_options renderinglayer
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "TenTidesPuddleInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "TenTidesWet.hlsl"
-
-            half _TT_DirtStrength;
-            half _TT_DirtHeight;
-            half _TT_StreakStrength;
-            half _TT_MossStrength;
-            half _TT_MacroStrength;
-            half _TT_EdgeWear;
-            half _TT_RoofWeather;
-            float _TT_PuddleAccept;
 
             /// Phong hoá công trình + vũng nước mưa trước khi gọi PBR gốc của URP.
             half4 TenTidesPuddlePBR(InputData inputData, SurfaceData surfaceData)
@@ -232,12 +223,97 @@ Shader "TenTides/Surfaces/PuddleLit"
             ENDHLSL
         }
 
-        // Chỉ UsePass những pass còn trong bản build. URP Lit bị cắt GBuffer (không dùng Deferred) và Meta; UsePass trỏ vào
-        // pass đã cắt làm CẢ SubShader bị loại và bản build âm thầm rơi xuống FallBack (URP Lit): mất phong hoá, tôn đen.
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
-        UsePass "Universal Render Pipeline/Lit/MotionVectors"
+        // Bốn pass dưới chép từ URP 17.3 Lit.shader thay cho UsePass: UsePass mang CBUFFER của LitInput gốc, lệch với ForwardLit
+        // và làm mất SRP Batcher. Chỉ giữ pass còn trong bản build (GBuffer/Meta bị cắt). Đổi phiên bản URP thì chép lại.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex ShadowPassVertex
+            #pragma fragment ShadowPassFragment
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "TenTidesPuddleInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "TenTidesPuddleInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local _NORMALMAP
+            #pragma shader_feature_local _PARALLAXMAP
+            #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "TenTidesPuddleInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "MotionVectors"
+            Tags { "LightMode" = "MotionVectors" }
+
+            ColorMask RG
+
+            HLSLPROGRAM
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_vertex _ADD_PRECOMPUTED_VELOCITY
+            #include "TenTidesPuddleInput.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ObjectMotionVectors.hlsl"
+            ENDHLSL
+        }
     }
 
     FallBack "Universal Render Pipeline/Lit"

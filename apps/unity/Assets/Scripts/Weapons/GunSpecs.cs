@@ -64,9 +64,10 @@ namespace TenTides.Weapons
             ["sks"] = new Spec(new Vector3(0f, 0.085f, 0.66f), 0.146f, new Vector3(0f, 0.066f, 0.27f), 0.4f, new Vector3(0.022f, 0.095f, 0.07f), 0.025f, true, new Vector3(0f, -0.02f, 0.12f)),
             ["kar98k"] = new Spec(new Vector3(0f, 0.09f, 0.7f), 0.142f, new Vector3(0f, 0.038f, 0.26f), 0.41f, new Vector3(0.022f, 0.105f, 0.02f), 0.07f, false, new Vector3(0f, -0.1f, 0.1f)),
             ["awm"] = new Spec(new Vector3(0f, 0.1f, 0.78f), 0.16f, new Vector3(0f, 0.04f, 0.29f), 0.43f, new Vector3(0.024f, 0.115f, 0.05f), 0.07f, true, new Vector3(0f, 0.015f, 0.07f)),
-            ["rpg7"] = new Spec(new Vector3(0f, 0.1f, 0.64f), 0.14f, new Vector3(0f, 0.03f, 0.22f), 0.38f, new Vector3(0f, 0.1f, -0.35f), 0f, true, new Vector3(0f, 0.1f, 0.56f)),
-            ["igla"] = new Spec(new Vector3(0f, 0.11f, 0.72f), 0.15f, new Vector3(0f, 0.03f, 0.26f), 0.42f, new Vector3(0f, 0.11f, -0.4f), 0f, true, new Vector3(0f, 0.11f, 0.62f)),
-            ["tow"] = new Spec(new Vector3(0f, 0.1f, 0.68f), 0.14f, new Vector3(0f, 0.03f, 0.24f), 0.4f, new Vector3(0f, 0.1f, -0.38f), 0f, true, new Vector3(0f, 0.1f, 0.58f)),
+            // W29: ba ống phóng có mô hình riêng. Eject = miệng sau (chỗ phụt lửa); "mag" = đầu đạn lộ ở miệng ống.
+            ["rpg7"] = new Spec(new Vector3(0f, 0.095f, 0.30f), 0.158f, new Vector3(0f, 0.062f, 0.17f), 0.38f, new Vector3(0f, 0.095f, -0.65f), 0f, true, new Vector3(0f, 0.095f, 0.46f)),
+            ["igla"] = new Spec(new Vector3(0f, 0.11f, 0.60f), 0.185f, new Vector3(0f, 0.064f, 0.26f), 0.42f, new Vector3(0f, 0.11f, -0.95f), 0f, true, new Vector3(0f, 0.11f, 0.51f)),
+            ["tow"] = new Spec(new Vector3(0f, 0.135f, 0.67f), 0.238f, new Vector3(0f, 0.062f, 0.28f), 0.4f, new Vector3(0f, 0.135f, -0.50f), 0f, true, new Vector3(0f, 0.135f, 0.58f)),
         };
 
         private static readonly Spec DefaultSpec = Specs["m416"];
@@ -92,7 +93,7 @@ namespace TenTides.Weapons
             // AKM không có anchor "rail": số cũ (0,133; z 0,07) rơi đúng rãnh lõm của nắp (đỉnh chỉ 0,062) nên ống ngắm lơ lửng 7 cm.
             ["akm"] = new RailSeat(0.136f, 0.16f, 0.10f, 0.25f),
             ["m416"] = new RailSeat(0.160f, 0.308f, 0.10f, 0.45f),
-            ["awm"] = new RailSeat(0.148f, 0.161f, 0.05f, 0.25f),
+            ["awm"] = new RailSeat(0.126f, 0.161f, 0.06f, 0.25f),
             // UMP45: anchor cũ (0,153; z 0,073) cao hơn đỉnh thân (0,127) 2,6 cm.
             ["ump45"] = new RailSeat(0.127f, 0.11f, 0.02f, 0.20f),
             // SCAR: anchor cũ z 0,065 rơi vào vùng thấp 0,147; răng ray 0,166 nằm quanh z 0,165.
@@ -105,6 +106,9 @@ namespace TenTides.Weapons
             ["kar98k"] = new RailSeat(0.108f, 0.06f, -0.02f, 0.16f),
             ["s686"] = new RailSeat(0.113f, 0.08f, 0.0f, 0.20f),
             ["s1897"] = new RailSeat(0.115f, 0.05f, -0.02f, 0.12f),
+            ["rpg7"] = new RailSeat(0.119f, 0.05f, -0.015f, 0.10f),
+            ["igla"] = new RailSeat(0.147f, 0.05f, -0.03f, 0.20f),
+            ["tow"] = new RailSeat(0.20f, 0.05f, -0.03f, 0.20f),
         };
 
         /// <summary>Có số đo ray riêng cho khẩu này (nếu không thì dùng nắp thân thủ tục).</summary>
@@ -142,7 +146,7 @@ namespace TenTides.Weapons
         {
             if (sightParent.parent == null) return;
             foreach (Transform t in sightParent.parent.GetComponentsInChildren<Transform>(true))
-                if ((t.name == "optic" || t.name == "dot") && !t.IsChildOf(sightParent)) t.gameObject.SetActive(false);
+                if ((t.name == "optic" || t.name == "dot" || t.name == "ads") && !t.IsChildOf(sightParent)) t.gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -265,6 +269,8 @@ namespace TenTides.Weapons
             if (baked == null) return;
             foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true))
             {
+                if (r.name == "ads") r.gameObject.SetActive(false); // khung ngắm chỉ bật khi áp mắt (WeaponViewModel.Scope.cs)
+                if (r.name == "tripod") r.gameObject.SetActive(false); // TOW đang vác trên vai: bệ ba chân sẽ lơ lửng
                 if (r.name == "dot") // chấm đỏ của kính dựng sẵn: cùng vật liệu với chấm của ống red dot
                 {
                     r.sharedMaterial = Resources.Load<Material>("GunMats/gun_reticle");

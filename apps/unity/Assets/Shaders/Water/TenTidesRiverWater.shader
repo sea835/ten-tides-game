@@ -138,6 +138,35 @@ Shader "TenTides/Water/River"
                 return ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
             }
 
+            // 1 = đo A/B: mặt dưới tính cả phần của mặt trên rồi bỏ đi như W28.
+            float _TT_DiveUnderOld;
+
+            half4 FromBelow(float3 posWS, float3 V, float2 uv)
+            {
+                // Từ dưới nhìn lên. Pháp tuyến chỉ từ sóng và vòng gợn (bỏ nhiễu chi tiết) để cửa sổ Snell tròn, mép chỉ méo theo sóng.
+                float2 info = TT_WaterInfo(posWS.xz);
+                float2 ws = TT_Waves(posWS.xz, TT_WaveAmp(info)).yz + TT_RippleSlope(posWS.xz);
+                float3 nu = normalize(float3(-ws.x * 0.7, 1.0, -ws.y * 0.7));
+                Light sun = GetMainLight();
+                float3 light = TT_WaterLightIn(sun.color, sun.direction.y);
+                // Ngoài góc tới hạn: phản xạ toàn phần, thấy màu đáy đục lốm đốm.
+                float3 Rd = reflect(-V, -nu);
+                float2 bedXz = posWS.xz + Rd.xz / max(-Rd.y, 0.2) * max(info.r, 0.0);
+                float3 under = TT_WaterAlbedo(info.g, max(info.r, 0.0)) * light * (0.55 + 0.5 * TT_WaterNoiseD(bedXz * 0.8).x);
+                float cosI = saturate(dot(-V, nu));
+                float window = smoothstep(0.645, 0.695, cosI);
+                if (window <= 0.0) return half4(under, 1.0);
+                float3 T = refract(-V, -nu, 1.333);
+                if (dot(T, T) < 0.5) T = normalize(float3(-V.x, 0.05, -V.z));
+                float2 uvU = uv + nu.xz * 0.1;
+                bool skyU;
+                SceneWorld(uvU, skyU);
+                float3 seen = skyU ? (float3)TT_SkyReflection(T, 0.02) : SampleSceneColor(uvU);
+                float glow = saturate(dot(T, normalize(sun.direction)));
+                seen += sun.color * (pow(glow, 350.0) * 3.0 + pow(glow, 24.0) * 0.12);
+                return half4(lerp(under, seen, window), 1.0);
+            }
+
             half4 frag(Varyings IN, bool front : SV_IsFrontFace) : SV_Target
             {
                 float t = _Time.y;
@@ -145,6 +174,8 @@ Shader "TenTides/Water/River"
                 float3 toCam = _WorldSpaceCameraPos - posWS;
                 float dist = length(toCam);
                 float3 V = toCam / max(dist, 1e-4);
+                // Nhìn từ dưới lên không dùng gì của mặt trên: rẽ sớm, khỏi tính dòng chảy, 3 tầng gợn, độ sâu đáy.
+                if (!front && _TT_DiveUnderOld < 0.5) return FromBelow(posWS, V, IN.screenPos.xy / IN.screenPos.w);
 
                 // Gió: biên độ cỏ 0,22 (trời quang) → hệ số 1; bão dập hơn. Xa thì lặng dần (chống răng cưa).
                 float2 wdir = normalize(_GrassWind.xy + float2(1e-4, 0.0));
@@ -191,30 +222,7 @@ Shader "TenTides/Water/River"
                 slope += TT_RippleSlope(posWS.xz);
                 n = normalize(float3(n.x - slope.x, n.y, n.z - slope.y));
 
-                if (!front)
-                {
-                    // Từ dưới nhìn lên. Pháp tuyến chỉ từ sóng và vòng gợn (bỏ nhiễu chi tiết) để cửa sổ Snell tròn, mép chỉ méo theo sóng.
-                    float2 ws = TT_Waves(posWS.xz, TT_WaveAmp(info)).yz + TT_RippleSlope(posWS.xz);
-                    float3 nu = normalize(float3(-ws.x * 0.7, 1.0, -ws.y * 0.7));
-                    Light sun = GetMainLight();
-                    float3 light = TT_WaterLightIn(sun.color, sun.direction.y);
-                    // Ngoài góc tới hạn: phản xạ toàn phần, thấy màu đáy đục lốm đốm.
-                    float3 Rd = reflect(-V, -nu);
-                    float2 bedXz = posWS.xz + Rd.xz / max(-Rd.y, 0.2) * max(info.r, 0.0);
-                    float3 under = TT_WaterAlbedo(info.g, max(info.r, 0.0)) * light * (0.55 + 0.5 * TT_WaterNoiseD(bedXz * 0.8).x);
-                    float cosI = saturate(dot(-V, nu));
-                    float window = smoothstep(0.645, 0.695, cosI);
-                    if (window <= 0.0) return half4(under, 1.0);
-                    float3 T = refract(-V, -nu, 1.333);
-                    if (dot(T, T) < 0.5) T = normalize(float3(-V.x, 0.05, -V.z));
-                    float2 uvU = uv + nu.xz * 0.1;
-                    bool skyU;
-                    SceneWorld(uvU, skyU);
-                    float3 seen = skyU ? (float3)TT_SkyReflection(T, 0.02) : SampleSceneColor(uvU);
-                    float glow = saturate(dot(T, normalize(sun.direction)));
-                    seen += sun.color * (pow(glow, 350.0) * 3.0 + pow(glow, 24.0) * 0.12);
-                    return half4(lerp(under, seen, window), 1.0);
-                }
+                if (!front) return FromBelow(posWS, V, uv);
 
                 float2 offset = n.xz * (_Refraction * 0.035 * saturate(depthV / 1.5)) / (1.0 + dist * 0.03);
                 float2 uvR = uv + offset;

@@ -1497,6 +1497,7 @@ namespace TenTides.Audio
             v.TargetPan = AudioMath.StereoPan(v.WorldPosition, listenerPos, listenerRight);
             v.TargetCutoff = AudioMath.CombinedCutoffHz(d, frontDot, upDot, occLoss, v.UseDistantCutoff);
             v.TargetResonanceQ = AudioMath.DirectionalResonanceQ(upDot);
+            if (v.Category == Mix.VoiceCategory.Footstep) FootstepShape(v, occLoss); // W29 (AudioEngine.Footsteps.cs)
             v.TargetItdSeconds = ShouldApplyItd(d, rightDot) ? AudioMath.ComputeItdSeconds(rightDot) : 0f;
 
             float smooth = dt > 0f ? 1f - Mathf.Exp(-dt / 0.08f) : 1f;

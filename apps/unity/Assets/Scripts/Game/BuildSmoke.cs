@@ -30,6 +30,8 @@ namespace TenTides.Game
         public bool Vehicles = true;
         /// <summary>Số giây đo sau khi bản đồ nạp xong; hết thì thoát app.</summary>
         public float MeasureSeconds = 30f;
+        /// <summary>Khoá fps như người chơi (mặc định game 60); 0 = không khoá.</summary>
+        public int FpsCap;
         /// <summary>Tiền tố tệp ảnh chụp (rỗng = không chụp). Ghi ra {prefix}_{giây}s.png.</summary>
         public string ShotPrefix = "";
         /// <summary>low | medium | high (rỗng = giữ mức đã lưu). Áp qua GameSettings như màn cài đặt.</summary>
@@ -92,6 +94,10 @@ namespace TenTides.Game
                         if (next != null) i++;
                         break;
                     case "-tt-novehicles": o.Vehicles = false; break;
+                    case "-tt-fpscap":
+                        if (next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int cap)) o.FpsCap = Mathf.Clamp(cap, 0, 1000);
+                        if (next != null) i++;
+                        break;
                     case "-tt-measure":
                         if (next != null && float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float m)) o.MeasureSeconds = Mathf.Clamp(m, 5f, 600f);
                         if (next != null) i++;
@@ -201,7 +207,7 @@ namespace TenTides.Game
 
         private void Start()
         {
-            Application.targetFrameRate = -1;
+            Application.targetFrameRate = _opt.FpsCap > 0 ? _opt.FpsCap : -1;
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
             _rec = new SmokeRecorders();
@@ -383,7 +389,7 @@ namespace TenTides.Game
                 case "high": d.quality = GraphicsQuality.High; break;
             }
             d.vsync = false;
-            d.fpsCap = 0;
+            d.fpsCap = _opt.FpsCap;
             if (_opt.ResW > 0 && _opt.ResH > 0)
             {
                 d.resolutionWidth = _opt.ResW;
@@ -391,9 +397,9 @@ namespace TenTides.Game
                 d.fullscreenMode = FullScreenMode.Windowed;
             }
             GameSettings.Set(d, save: false, applyToEngine: true);
-            Application.targetFrameRate = -1;
+            Application.targetFrameRate = _opt.FpsCap > 0 ? _opt.FpsCap : -1;
             QualitySettings.vSyncCount = 0;
-            Log($"display: quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} requested={_opt.ResW}x{_opt.ResH} screen={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
+            Log($"display: fpscap={_opt.FpsCap} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} requested={_opt.ResW}x{_opt.ResH} screen={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
         }
 
         private const float WaterFxAt = EntrySeconds + 2f;

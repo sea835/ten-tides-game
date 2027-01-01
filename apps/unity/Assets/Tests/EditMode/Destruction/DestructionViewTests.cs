@@ -159,6 +159,27 @@ namespace TenTides.Tests.EditMode.Destruction
         }
 
         [Test]
+        public void DebrisPool_ChunksShareMaterialsWithoutPropertyBlocks()
+        {
+            var poolGo = Track(new GameObject("DebrisPoolSrpTest"));
+            var pool = poolGo.AddComponent<DebrisPool>();
+            pool.Prewarm();
+            pool.SpawnBlast(0, 1, 0, true);
+            pool.SpawnBlast(5, 1, 0, true);
+
+            var materials = new System.Collections.Generic.HashSet<Material>();
+            int active = 0;
+            foreach (MeshRenderer r in poolGo.transform.Find("Pool_DebrisChunks").GetComponentsInChildren<MeshRenderer>())
+            {
+                Assert.IsFalse(r.HasPropertyBlock(), "MPB làm mảnh vỡ rơi khỏi SRP Batcher");
+                materials.Add(r.sharedMaterial);
+                active++;
+            }
+            Assert.Greater(active, 0);
+            Assert.Less(materials.Count, active, "mảnh cùng bậc màu phải dùng chung vật liệu");
+        }
+
+        [Test]
         public void DebrisPool_AfterNTicks_MatchesCoreDebrisFlightWithin1mm()
         {
             ITerrain terrain = WarMaps.TerrainOf("frontier");

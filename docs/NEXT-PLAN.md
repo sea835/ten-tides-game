@@ -301,6 +301,27 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0006. Đợt W29 (01/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+Đợt tiếp theo: `docs/W30-PLAN.md`.
+
+**Đã làm** (theo `docs/A-GAME-PLAN.md`)
+- **Khung hình (1C.6):** `PuddleLit` và mảnh vỡ vào lại SRP Batcher (`TenTidesPuddleInput.hlsl`, `DebrisPool` dùng chung vật liệu).
+- **Khựng đầu trận (3.1):** dựng trước lưới trang bị và súng dưới màn tải (`SoldierPrewarm.cs`), tối đa 4 lính mới mỗi khung, sổ ghi khựng `[Hitch]` (`HitchLog.cs`).
+- **Bước chân (1E.3):** hướng và khoảng cách rõ hơn (`FootstepSpatial.cs`), bài thử 10 lần ở Audio Lab, phím T (`StepTrial.cs`).
+- **Bot (1D.5):** phản ứng chậm khi bị bất ngờ, phát đầu ở xa hay trượt rồi chụm dần (`botSenses.ts`).
+- **Súng phóng:** RPG-7, Igla, TOW có mô hình riêng, ống ngắm AWM tròn. Đường ngắm RPG-7 và TOW trước đây cao hơn thước ngắm thật, đã sửa.
+- **Dưới nước:** chìm sâu thì bỏ phần tính mép sóng, mặt nước nhìn từ dưới rẽ sớm trong shader.
+
+**Kết quả kiểm (01/01):** EditMode 2227/2227, Core 713, pnpm 878 đạt / 1 bỏ qua, chuỗi 1174 khoá, build Mac 0 lỗi. Ảnh duyệt từ bản build.
+**fps** (99 bot, Điện Biên, cùng hạt giống cây, 3 cặp xen kẽ W28/W29, trung vị): góc 118: 62 → 99 fps (từng cặp +38%, +49%, +65%); góc 18: 82 → 81 fps, không khác biệt rõ. Máy bận hơn từ lượt hai nên phần trăm chỉ để tham khảo. Chưa đạt 120 fps.
+**Khựng** (khoá 60 fps): các khung khoảng 300 ms nằm trọn dưới màn tải. Sau màn tải, 3 lượt thường có tổng cộng một khung 50 ms; lượt kèm theo dõi PSO có thêm 51 và 83 ms.
+**Lặn:** 150 → 155 fps khi yên, 136 → 139 fps khi bom đạn. Đã thử vẽ nửa độ phân giải và bỏ bước chép màu, không nhanh hơn nên gỡ.
+**Bot** (80 trận): hạ gục −3,8%, thắng 40:40.
+
+**Chưa kiểm:** bản Windows; bài thử hướng bước chân bằng tai nghe (mục tiêu 8/10); cảm giác bot với người thật; súng phóng trên vai lính nhìn từ ngoài; 1B.6 chờ chủ dự án chơi thử.
+
+**Công cụ mới:** `BATTLE_SEED` (server, cố định cây để đo fps), `-tt-fpscap N`, `-tt-hitch`, `-tt-hitch-pso`, `-tt-ab srp:puddle|srp:debris|dive:pass|dive:flat|dive:under`.
+
 ### E-0005. Đợt W28 (27–28/12, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 **Đã làm** (theo `docs/A-GAME-PLAN.md`)
 - **Quân phục hai phe (1A.6):** Xanh ô liu sẫm, Đỏ cát sáng có mũ trùm, băng tay và găng theo phe. Trang phục mua vẫn giữ tông phe (`OutfitLook.TeamKey`). Phân biệt được ở 30 và 60 m khi nắng, mưa, đêm; ở 100 m khi nắng.
@@ -320,7 +341,7 @@ Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo:
 **Chưa kiểm:** bản Windows; nghe thử tiếng súng mới bằng tai nghe; đuôi vang thung lũng trong trận thật; bộ nhớ GPU của vân súng 2K; người thật chơi với chỗ hồi sinh mới.
 
 **Phát hiện để làm tiếp**
-- RPG-7, TOW, Igla còn mượn hình; ống ngắm AWM là khối hộp; xác xe tăng trên đồi A1 vẫn là ba khối hộp trong `packages/content` (W29).
+- RPG-7, TOW, Igla còn mượn hình; ống ngắm AWM là khối hộp (xong ở W29). Ghi chú cũ về xác xe tăng đồi A1 là sai: ba khối hộp nằm ở hầm chỉ huy và W28 đã thay bằng mô hình M24.
 - Shader đất A1 không nhận đèn phụ (chớp nổ ban đêm). Cỏ mọc xuyên tấm lát sân bay.
 - Công cụ chụp mới: `-tt-soldiers`, `-tt-gunpose reload:<mốc>[e]`, `-tt-shot-deploy` (server cần `BATTLE_DEV=1`), `-tt-waterfx land`.
 

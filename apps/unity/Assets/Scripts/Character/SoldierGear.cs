@@ -156,6 +156,7 @@ namespace TenTides.Character
         {
             int key = Key(role, red, variant);
             if (s_meshes.TryGetValue(key, out Mesh m) && m != null) return m;
+            using var hitch = TenTides.Core.HitchLog.Scope("lính.lưới-trang-bị");
             var g = new GearMeshBuilder();
             var items = new List<string>();
             SoldierGearLayout.Build(g, role, items, red, variant);

@@ -277,6 +277,7 @@ namespace TenTides.Game
         private void OnScreenChanged(MatchScreen next, PlayerState me)
         {
             using var mark = new ProfilerMarker("TT.Flow." + next).Auto();
+            TenTides.Core.HitchLog.Mark(next == MatchScreen.Playing ? "screen.playing" : next == MatchScreen.Deploy ? "screen.deploy" : "screen.other");
             Debug.Log($"[Game] t={Time.realtimeSinceStartup:F3}s frame={Time.frameCount} screen={next}");
             if (next == MatchScreen.Deploy && _screen != MatchScreen.Deploy)
             {

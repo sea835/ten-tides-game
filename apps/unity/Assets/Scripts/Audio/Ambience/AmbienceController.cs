@@ -200,10 +200,12 @@ namespace TenTides.Audio.Ambience
                 fire.Source.transform.position = FirePosition.Value;
             }
 
+            float duck = _engine != null ? _engine.StepAmbienceGain : 1f;
             for (int i = 0; i < LayerCount; i++)
             {
-                StepBed(_beds[i], dt);
+                StepBed(_beds[i], dt, duck);
             }
+            _duck = duck;
 
             _events.Clear();
             _scheduler.Step(dt, lv, Profile, _events);
@@ -220,7 +222,9 @@ namespace TenTides.Audio.Ambience
             b.TargetCutoff = Mathf.Min(cutoff, b.MaxCutoff);
         }
 
-        private void StepBed(Bed b, float dt)
+        private float _duck = 1f; // hệ số đã nhân vào src.volume ở khung trước
+
+        private void StepBed(Bed b, float dt, float duck)
         {
             AudioSource src = b.Source;
             if (src == null)
@@ -235,7 +239,7 @@ namespace TenTides.Audio.Ambience
             }
 
             float alpha = dt > 0f ? 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, b.Tau)) : 1f;
-            src.volume = Mathf.Lerp(src.volume, want ? b.Target : 0f, alpha);
+            src.volume = Mathf.Lerp(src.volume / _duck, want ? b.Target : 0f, alpha) * duck;
             if (b.LowPass != null)
             {
                 b.LowPass.cutoffFrequency = Mathf.Lerp(b.LowPass.cutoffFrequency, b.TargetCutoff, alpha);

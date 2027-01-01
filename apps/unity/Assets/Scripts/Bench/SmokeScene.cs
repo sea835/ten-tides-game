@@ -90,11 +90,15 @@ namespace TenTides.Bench
                     if (off) { if (_cascades < 0) _cascades = urp.shadowCascadeCount; urp.shadowCascadeCount = name[name.Length - 1] - '0'; }
                     else if (_cascades >= 0) { urp.shadowCascadeCount = _cascades; _cascades = -1; }
                     return true;
+                case "dive:pass": case "dive:flat": case "dive:under":
+                    return TenTides.Core.Combat.DiveOpt.Set(name, off);
                 default:
                     if (name.StartsWith("ns:", StringComparison.Ordinal)) { HideNamespace(name.Substring(3), off); return true; }
                     if (name.StartsWith("hide:", StringComparison.Ordinal)) { HideGroup(name.Substring(5), off); return true; }
                     if (name.StartsWith("noshadow:", StringComparison.Ordinal)) { NoShadow(name.Substring(9), off); return true; }
                     if (name.StartsWith("feature:", StringComparison.Ordinal)) { SetFeature(name.Substring(8), off); return true; }
+                    if (name == "srp:puddle") { OutOfSrpBatcher(r => r.sharedMaterial != null && r.sharedMaterial.shader.name == "TenTides/Surfaces/PuddleLit", off); return true; }
+                    if (name == "srp:debris") { OutOfSrpBatcher(r => r.transform.parent != null && r.transform.parent.name == "Pool_DebrisChunks", off); return true; }
                     return false;
             }
         }
@@ -129,6 +133,21 @@ namespace TenTides.Bench
                 if (r.shadowCastingMode == ShadowCastingMode.Off || PerfSplitRunner.GroupOf(r, names) != group) continue;
                 ShadowWas[r] = r.shadowCastingMode;
                 r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
+        /// <summary>
+        /// A/B cho hai thay đổi SRP Batcher: gắn MaterialPropertyBlock (màu y hệt vật liệu) đẩy renderer về đường vẽ thường
+        /// như trước. Không đụng lô instanced (bao cát, ván) vì chúng không có renderer.
+        /// </summary>
+        private static void OutOfSrpBatcher(Func<Renderer, bool> filter, bool off)
+        {
+            var block = new MaterialPropertyBlock();
+            foreach (MeshRenderer r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!filter(r)) continue;
+                if (off) block.SetColor("_BaseColor", r.sharedMaterial.GetColor("_BaseColor"));
+                r.SetPropertyBlock(off ? block : null);
             }
         }
 

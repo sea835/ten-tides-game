@@ -104,6 +104,7 @@ namespace TenTides.Map
             {
                 if (map == null) yield break;
                 SetupMarker.Begin();
+                TenTides.Core.HitchLog.Mark("làm-nóng.dựng");
                 camGo = new GameObject("MapPrewarmCamera");
                 Camera cam = camGo.AddComponent<Camera>();
                 if (main != null) cam.CopyFrom(main);
@@ -143,6 +144,7 @@ namespace TenTides.Map
                     {
                         camGo.transform.SetPositionAndRotation(p, Quaternion.Euler(4f, d * (360f / Directions), 0f));
                         draws.Submit(cam);
+                        using (TenTides.Core.HitchLog.Scope("làm-nóng.vẽ"))
                         using (RenderMarker.Auto()) cam.Render();
                         LastRenders++;
                         yield return null;
@@ -154,6 +156,7 @@ namespace TenTides.Map
                 Debug.Log($"[Prewarm] làm nóng {LastGallery + draws.Total} loại (bàn mẫu {LastGallery}, hạt {draws.Particles}, vệt {draws.Lines}, lưới ẩn {draws.Meshes}, instancing {draws.Instanced}, decal {draws.Decals}) trong {timer.ElapsedMilliseconds} ms");
                 for (int i = 0; i < SettleFrames; i++) yield return null;
                 // Gom rác một lần sau khi dựng bản đồ (vẫn còn màn tải) để lần GC đầu không rơi vào giây đầu trận.
+                using (TenTides.Core.HitchLog.Scope("làm-nóng.gc"))
                 using (GcMarker.Auto()) GC.Collect();
                 yield return null;
             }

@@ -72,6 +72,7 @@ namespace TenTides.DestructionView
         private Material _dustMat;
         private Material _overlayMat;
         private MaterialPropertyBlock _mpb;
+        private readonly Dictionary<int, Material> _chunkMats = new Dictionary<int, Material>();
 
         private readonly System.Random _rng = new System.Random(1337);
         private Func<double> _defaultRand;
@@ -505,7 +506,7 @@ namespace TenTides.DestructionView
             slot.Active = true;
             slot.Chunk = chunk;
             slot.Age = 0.0;
-            ApplyColor(slot.Renderer, color);
+            slot.Renderer.sharedMaterial = ChunkMaterial(color);
             ApplyDebrisTransform(ref slot);
             if (!slot.Go.activeSelf) slot.Go.SetActive(true);
         }
@@ -545,6 +546,22 @@ namespace TenTides.DestructionView
                 return Floor.Below(_boxIndex, _terrain.HeightAt, x, top, z);
             }
             return ground;
+        }
+
+        // Vật liệu dùng chung theo màu (bậc 1/64) thay MaterialPropertyBlock: MPB đẩy mảnh vỡ ra khỏi SRP Batcher,
+        // vài trăm mảnh là vài trăm lần đổi trạng thái ở mỗi lượt (depth, forward, các tầng bóng).
+        private Material ChunkMaterial(Color c)
+        {
+            int r = Mathf.RoundToInt(c.r * 64f), g = Mathf.RoundToInt(c.g * 64f), b = Mathf.RoundToInt(c.b * 64f);
+            int key = (r << 16) | (g << 8) | b;
+            if (!_chunkMats.TryGetValue(key, out Material mat))
+            {
+                mat = new Material(_debrisMat) { name = "DebrisChunkMat" };
+                mat.SetColor("_BaseColor", new Color(r / 64f, g / 64f, b / 64f, 1f));
+                _chunkMats[key] = mat;
+                _ownedAssets.Add(mat);
+            }
+            return mat;
         }
 
         private void ApplyColor(MeshRenderer mr, Color color)
