@@ -76,6 +76,7 @@ namespace TenTides.Audio.Lab
             Transform t = transform;
             audioEngine.SetListener(t.position, t.forward, t.right, t.up);
             AmbienceStep(); // trang Nền âm (AudioLabController.Pages.cs)
+            TrialStep();
 
             if (_sweep != Sweep.None)
             {
@@ -202,6 +203,13 @@ namespace TenTides.Audio.Lab
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale;
+            if (_trial != null)
+            {
+                DrawTrial(10f, 10f, 520f); // giấu radar và đồng hồ mức để không lộ đáp án
+                GUI.matrix = Matrix4x4.identity;
+                return;
+            }
+
             DrawPanel(10f, 10f, 520f);
             DrawMeters(10f, 318f, 520f);
             DrawRadar(w - 250f, 10f, 240f);
@@ -210,6 +218,7 @@ namespace TenTides.Audio.Lab
 
         private void HandleKey(KeyCode key)
         {
+            if (HandleTrialKey(key)) return; // T: bài thử đoán hướng bước chân (AudioLabController.StepTrial.cs)
             if (HandlePageKey(key)) return; // PgUp/PgDn + phím của trang con (AudioLabController.Pages.cs)
             int ev = KeyToEvent(key);
             if (ev >= 0)
@@ -301,7 +310,7 @@ namespace TenTides.Audio.Lab
                 "Môi trường <b>" + _env + "</b> (Tab)   ADS <b>" + (_ads ? "bật" : "tắt") + "</b> (B)   Biến thể (V)   Lặp lại (Space)", _label);
             ly += 17f;
             GUI.Label(new Rect(x + 8f, ly, w - 16f, 18f),
-                "Quét 8 hướng (L) " + (_sweep == Sweep.Directions ? "<color=#ffd24a>ĐANG CHẠY</color>" : "") +
+                "Thử đoán hướng (T)   Quét 8 hướng (L) " + (_sweep == Sweep.Directions ? "<color=#ffd24a>ĐANG CHẠY</color>" : "") +
                 "   Quét 4 khoảng cách (K) " + (_sweep == Sweep.Distances ? "<color=#ffd24a>ĐANG CHẠY</color>" : "") + "   Dừng (Esc)", _label);
             ly += 17f;
             GUI.Label(new Rect(x + 8f, ly, w - 16f, 18f), "Vừa phát: " + _lastPlayed, _label);

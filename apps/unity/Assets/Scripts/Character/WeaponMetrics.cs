@@ -52,10 +52,10 @@ namespace TenTides.Character
             ["dp28"] = new WeaponSpec(0.168f, 0.42f, new Vector3(0f, 0.05f, 0.3f), slide: 0.04f),
             ["sks"] = new WeaponSpec(0.146f, 0.42f, new Vector3(0f, 0.064f, 0.17f), grip: new Vector3(-0.022f, 0.062f, -0.055f), slide: 0.02f),
             ["kar98k"] = new WeaponSpec(0.142f, 0.41f, new Vector3(0f, 0.046f, 0.26f), slide: 0.05f),
-            ["rpg7"] = new WeaponSpec(0.165f, 0.34f, new Vector3(0f, 0.03f, 0.2f), isShoulder: true),
+            ["rpg7"] = new WeaponSpec(0.158f, 0.34f, new Vector3(0f, 0.062f, 0.17f), isShoulder: true),
             ["minigun"] = new WeaponSpec(0.2f, 0.2f, new Vector3(0f, 0.17f, 0.12f)),
-            ["tow"] = new WeaponSpec(0.2f, 0.36f, new Vector3(0f, 0.03f, 0.24f), isShoulder: true),
-            ["igla"] = new WeaponSpec(0.17f, 0.62f, new Vector3(0f, 0.03f, 0.26f), isShoulder: true),
+            ["tow"] = new WeaponSpec(0.238f, 0.36f, new Vector3(0f, 0.062f, 0.28f), isShoulder: true),
+            ["igla"] = new WeaponSpec(0.185f, 0.62f, new Vector3(0f, 0.064f, 0.26f), isShoulder: true),
             ["awm"] = new WeaponSpec(0.16f, 0.46f, new Vector3(0f, 0.032f, 0.21f), grip: new Vector3(-0.025f, -0.008f, -0.008f), slide: 0.02f),
         };
 
@@ -123,9 +123,6 @@ namespace TenTides.Character
                 case "p92":
                     return "deagle";
                 case "akm":
-                case "rpg7": // ba ống phóng chưa có mô hình riêng
-                case "tow":
-                case "igla":
                     return "m416";
                 default:
                     return weaponId;

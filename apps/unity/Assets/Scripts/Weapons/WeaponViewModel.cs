@@ -424,6 +424,7 @@ namespace TenTides.Weapons
             float aimTarget = stance.Aiming ? 1f - _wall : 0f;
             _aim += (aimTarget - _aim) * ease14;
             _sprint += ((stance.Sprinting && !stance.Aiming ? 1f : 0f) - _sprint) * ease8;
+            UpdateScopePicture();
 
             _idleT += dt;
             if (stance.Moving && !stance.Airborne)
@@ -535,11 +536,11 @@ namespace TenTides.Weapons
             float view = reloadingNow ? ReloadView(rProg, def, GunHold.For(_weaponClass), out viewMove, out viewTurn, ref tiltK) : 0f;
 
             // Vị trí súng trong toạ độ camera Unity (+X phải, +Y lên, +Z trước mặt).
-            GunHoldPose hold = GunHold.For(_weaponClass); // GunHold.cs: tư thế cầm theo lớp súng
+            GunHoldPose hold = GunHold.For(_weaponClass, _weaponId); // GunHold.cs: tư thế cầm theo lớp súng, TOW riêng
             GunHold.Idle(_idleT, _aim, stance.Moving ? 1f : 0f, out float idleDy, out float idlePitch);
             float gx = boltDx + hold.X * hip + bobX + _recoil.SideMeters - _wall * 0.06f - _sprint * 0.06f - tiltK * 0.06f + raise * 0.05f + _inspectPose.Px * ip;
             float gy = -hold.Down * hip - _sightHeight * _aim - _recoil.DropMeters + _recoil.BuzzMeters + bobY + idleDy - _wall * 0.06f - _sprint * hold.SprintDrop + tiltK * 0.03f + slam * 0.012f - raise * 0.32f + _inspectPose.Py * ip;
-            float gzThree = -HipForward(_weaponClass) * hip - AdsForward(_weaponId, _weaponClass) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
+            float gzThree = -(_weaponId == "tow" ? hold.Z : HipForward(_weaponClass)) * hip - AdsForward(_weaponId, _weaponClass) * _aim + _recoil.BackMeters + _wall * 0.24f + _sprint * hold.SprintBack + tiltK * 0.05f + (float)_inertia.Z + _inspectPose.Pz * ip;
             _gunG.localPosition = new Vector3(gx, gy, -gzThree) + viewMove;
 
             // Góc súng (quy đổi từ Three.js camera space -Z sang Unity +Z).
@@ -691,6 +692,7 @@ namespace TenTides.Weapons
 
         private void RebuildWeaponVisual(WeaponDef def, string sightId, string atts, string skinId)
         {
+            using var hitch = TenTides.Core.HitchLog.Scope("góc1.súng");
             _skinBinding = null;
             AppliedSkin = "";
             _armsWet.Restore();
@@ -761,6 +763,7 @@ namespace TenTides.Weapons
                 _actionBasePos = _actionTransform.localPosition;
             }
             BoltOnRebuild(spec, _weaponId);
+            ScopeOnRebuild(); // WeaponViewModel.Scope.cs
 
             bool extMag = HasAttachment(_atts, "extmag") || HasAttachment(_atts, "extquick");
             if (_magTransform != null && extMag)

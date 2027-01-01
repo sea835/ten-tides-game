@@ -195,8 +195,29 @@ def build_awm():
     for y, z, r in ((0.150, 0.040, 0.0055), (0.215, 0.040, 0.0055), (-0.012, 0.070, 0.0045), (-0.150, 0.066, 0.0055),
                     (-0.305, 0.064, 0.0045), (-0.425, 0.064, 0.0045)):
         pin(y, z, r, "steel", obj="stock", slot=True)
-    for y in (-0.075, -0.175, -0.212):
-        pin(y, 0.128, 0.0036)
+    # Ống ngắm khối hộp cũ (tấm + gờ trên hộp khoá): xoá, optic_awm dựng ống tròn.
+    bm = bmesh.new()
+    bm.from_mesh(objs["body"].data)
+    seen, old = set(), []
+    for v in bm.verts:
+        if v in seen:
+            continue
+        stack, comp = [v], [v]
+        seen.add(v)
+        while stack:
+            for e in stack.pop().link_edges:
+                for b in e.verts:
+                    if b not in seen:
+                        seen.add(b)
+                        stack.append(b)
+                        comp.append(b)
+        if all(c.co.z > 0.1135 and -0.25 < c.co.y < -0.06 for c in comp):
+            old += comp
+    if not old:
+        raise SystemExit("awm: không thấy khối ống ngắm cũ")
+    bmesh.ops.delete(bm, geom=old, context="VERTS")
+    bm.to_mesh(objs["body"].data)
+    bm.free()
     groove(-0.355, -0.195, 0.0685, 0.0705, 0.0014)        # khe ốp thân
     groove(0.050, 0.225, 0.0135, 0.0150)                   # ghép hai nửa ốp báng
     groove(0.095, 0.097, -0.03, 0.11)
@@ -286,6 +307,10 @@ ANCHORS = {
     "ump45": {"sight": (0.195, 0.10)},
     "sks": {"sight": (0.146, 0.536)},
     "scar": {"muzzle": (0.10, 0.51), "sight": (0.208, 0.04), "rail": (0.166, 0.165)},
+    "awm": {"sight": (0.16, 0.161), "rail": (0.126, 0.161)},
+    "rpg7": {"muzzle": (0.095, 0.30), "sight": (0.158, 0.265), "rail": (0.119, 0.05), "backblast": (0.095, -0.65)},
+    "igla": {"muzzle": (0.11, 0.60), "sight": (0.185, 0.42), "rail": (0.147, 0.05), "backblast": (0.11, -0.95)},
+    "tow": {"muzzle": (0.135, 0.67), "sight": (0.238, 0.55), "rail": (0.20, 0.05), "backblast": (0.135, -0.50)},
 }
 
 
@@ -358,7 +383,8 @@ for o in objs.values():
         o.data.color_attributes.remove(o.data.color_attributes[0])
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guns_new.py")).read(), "guns_new.py", "exec"), globals())
 BUILD = {"m416": build_m416, "ump45": build_ump45, "sks": build_sks, "awm": build_awm, "scar": build_scar,
-         "m249": build_m249, "dp28": build_dp28, "kar98k": build_kar98k, "s686": build_s686, "s1897": build_s1897}
+         "m249": build_m249, "dp28": build_dp28, "kar98k": build_kar98k, "s686": build_s686, "s1897": build_s1897,
+         "rpg7": build_rpg7, "igla": build_igla, "tow": build_tow}
 BUILD[GID]()
 if "optic_" + GID in globals():
     globals()["optic_" + GID]()
@@ -404,6 +430,8 @@ KINDS = {
     "brass": dict(base=(186, 146, 70), var=(150, 112, 50), m=1.0, s=0.62, wear=(226, 196, 120), wm=1.0, ws=0.75, w=0.8, grain=(900, 0.00002), scratch=0.4),
     "wood": dict(base=(124, 68, 31), var=(84, 40, 18), m=0.0, s=0.55, wear=(180, 128, 78), wm=0.0, ws=0.30, w=0.75, grain=(2200, 0.00002), scratch=0.25),
 }
+# Gỗ sẫm ít bão hoà (mốc: vân gỗ AKM, trung bình ~(79, 46, 35)); "pore"/"blotch" thay màu lỗ vân và mảng đỏ của "wood".
+KINDS["darkwood"] = dict(KINDS["wood"], base=(88, 50, 33), var=(58, 32, 22), wear=(126, 94, 70), s=0.45, pore=(32, 19, 13), blotch=(70, 37, 24))
 DUST = (112, 96, 74)
 
 
@@ -500,7 +528,7 @@ def bake_material(kind):
     def surface_of(k):
         p = KINDS[k]
         wear = g.math("MULTIPLY", edge, p["w"])
-        if k == "wood":
+        if k.endswith("wood"):
             warp = g.noise(pos, 14, 2)
             v = g.node("ShaderNodeCombineXYZ")
             g.put(v.inputs[0], g.math("ADD", xyz[0], g.math("MULTIPLY", warp, 0.011)))
@@ -509,8 +537,8 @@ def bake_material(kind):
             rings = g.step(g.noise(v.outputs[0], 190, 4), 0.40, 0.62)
             pores = g.step(g.noise(v.outputs[0], 900, 2), 0.56, 0.68)
             col = g.mix(lin(p["base"]), lin(p["var"]), rings)
-            col = g.mix(col, lin((46, 20, 9)), g.math("MULTIPLY", pores, 0.7))
-            col = g.mix(col, lin((96, 40, 16)), g.math("MULTIPLY", g.step(blotch, 0.48, 0.66), 0.55))
+            col = g.mix(col, lin(p.get("pore", (46, 20, 9))), g.math("MULTIPLY", pores, 0.7))
+            col = g.mix(col, lin(p.get("blotch", (96, 40, 16))), g.math("MULTIPLY", g.step(blotch, 0.48, 0.66), 0.55))
             height = g.math("MULTIPLY", pores, -0.00006)
         else:
             col = g.mix(lin(p["base"]), lin(p["var"]), g.step(blotch, 0.40, 0.62))
@@ -656,6 +684,6 @@ for o in objs.values():
     while len(o.data.materials) > 1:
         o.data.materials.pop()
     o.material_slots[0].material = original[o.name][0]
-if GID in ("m416", "ump45", "scar"):
+if GID in ("m416", "ump45", "scar", "awm"):
     add_dot()
 export()

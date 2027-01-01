@@ -343,3 +343,145 @@ def optic_ump45():
 def optic_sks():
     notch(0.15, 0.114, 0.146, gap=0.0045)
     post(0.536, 0.116, 0.146)
+
+
+# ------------------------------------------------------------------ W29: ống phóng. Gốc = tay cầm cò; "mag" = đầu đạn lộ ở miệng ống.
+def launcher_grip(y_top):
+    P("furniture", [(-0.062, -0.068), (-0.026, -0.072), (0.022, y_top), (-0.028, y_top)], 0.03, "poly", 0.008)
+    trigger(0.045, 0.048)
+
+
+def build_rpg7():
+    y = 0.095
+    C("body", 0, y, -0.10, "z", 0.024, 0.80, "metal", 24)            # ống phóng; miệng z 0,30
+    C("body", 0, y, 0.29, "z", 0.027, 0.02, "steel", 24)
+    cone("body", y, -0.62, -0.50, 0.042, 0.024, "metal", 24)         # loa phụt sau: đuôi z −0,65 (ống dài 0,95 m)
+    cone("body", y, -0.65, -0.62, 0.050, 0.042, "metal", 24)
+    C("body", 0, y, -0.651, "z", 0.044, 0.002, "rubber", 24)
+    C("furniture", 0, y, -0.25, "z", 0.032, 0.30, "darkwood", 24)        # ốp gỗ cách nhiệt + hai đai
+    for z in (-0.40, -0.10):
+        C("furniture", 0, y, z, "z", 0.0335, 0.016, "steel", 24)
+    B("body", -0.014, 0.014, 0.046, 0.074, -0.035, 0.095, "metal", 0.003)
+    T("body", [(0, 0.07, -0.035), (0, 0.082, -0.055), (0, 0.098, -0.062)], 0.0045, "steel")  # búa
+    launcher_grip(0.05)
+    P("furniture", [(-0.19, -0.05), (-0.158, -0.054), (-0.118, 0.066), (-0.162, 0.066)], 0.03, "darkwood", 0.009)  # tay nắm sau
+    P("furniture", [(0.115, 0.054), (0.225, 0.054), (0.232, 0.076), (0.108, 0.076)], 0.048, "darkwood", 0.01)       # ốp tay trước
+    notch(-0.03, 0.115, 0.158, node="body")
+    post(0.265, 0.115, 0.158, node="body")
+    # Kính PGO-7 bên trái.
+    B("body", -0.048, -0.018, 0.088, 0.118, -0.02, 0.035, "metal", 0.003)
+    B("body", -0.075, -0.037, 0.108, 0.15, -0.045, 0.06, "olive", 0.008)
+    C("body", -0.056, 0.132, -0.068, "z", 0.017, 0.05, "rubber", 20)
+    C("body", -0.056, 0.132, 0.078, "z", 0.024, 0.04, "olive", 20)
+    C("body", -0.056, 0.132, 0.0985, "z", 0.020, 0.002, "rubber", 20)
+    C("body", -0.056, 0.155, 0.01, "y", 0.008, 0.012, "metal", 12)
+    # Đạn PG-7V (B41): chuôi nằm trong ống, đầu nổ lộ trước miệng.
+    C("mag", 0, y, 0.22, "z", 0.019, 0.24, "metal", 16)
+    cone("mag", y, 0.335, 0.385, 0.021, 0.0425, "olive", 24)
+    C("mag", 0, y, 0.44, "z", 0.0425, 0.11, "olive", 24)
+    C("mag", 0, y, 0.392, "z", 0.0432, 0.008, "brass", 24)
+    cone("mag", y, 0.495, 0.61, 0.0425, 0.014, "olive", 24)
+    C("mag", 0, y, 0.628, "z", 0.013, 0.036, "steel", 16)
+    cone("mag", y, 0.646, 0.665, 0.011, 0.003, "metal", 16)
+
+
+def build_igla():
+    y = 0.11
+    C("body", 0, y, -0.175, "z", 0.037, 1.55, "olive", 24)           # ống −0,95…0,60 (cả đầu đạn: 1,57 m)
+    for z, w in ((0.575, 0.05), (-0.925, 0.05), (0.36, 0.016), (-0.52, 0.016)):
+        C("body", 0, y, z, "z", 0.042, w, "poly", 24)
+    C("body", 0, y, -0.951, "z", 0.033, 0.002, "rubber", 24)
+    C("body", 0, y, 0.601, "z", 0.034, 0.002, "rubber", 24)
+    B("body", -0.018, 0.018, 0.046, 0.077, -0.055, 0.10, "metal", 0.005)  # cơ cấu cò
+    launcher_grip(0.05)
+    # Khối pin / khí làm lạnh trước cò.
+    B("body", -0.012, 0.012, 0.055, 0.078, 0.115, 0.165, "metal", 0.003)
+    C("body", 0, 0.028, 0.14, "y", 0.03, 0.062, "olive", 20)
+    C("body", 0, -0.006, 0.14, "y", 0.022, 0.012, "metal", 20)
+    C("body", 0, 0.06, 0.14, "y", 0.033, 0.008, "steel", 20)
+    P("furniture", [(0.215, 0.056), (0.31, 0.056), (0.318, 0.079), (0.207, 0.079)], 0.05, "poly", 0.01)
+    notch(-0.04, 0.143, 0.185, node="body")
+    post(0.42, 0.143, 0.185, node="body")
+    B("body", -0.062, -0.034, 0.096, 0.128, 0.02, 0.10, "metal", 0.006)  # hộp hỏi-đáp bên trái
+    # Đầu tự dẫn lộ ở miệng ống.
+    C("mag", 0, y, 0.50, "z", 0.03, 0.20, "metal", 20)
+    cone("mag", y, 0.601, 0.612, 0.029, 0.018, "steel", 24)
+    cone("mag", y, 0.612, 0.62, 0.018, 0.004, "steel", 24)
+
+
+def build_tow():
+    y = 0.135  # ống thu còn 13 cm (thật ~18 cm) và dời tới trước: đúng cỡ thì che nửa màn hình người vác
+    C("body", 0, y, 0.085, "z", 0.065, 1.17, "olive", 32)            # ống −0,50…0,67
+    for z, w in ((0.645, 0.05), (-0.475, 0.05), (0.34, 0.02), (-0.20, 0.02)):
+        C("body", 0, y, z, "z", 0.071, w, "tan", 32)
+    for z in (-0.501, 0.671):
+        C("body", 0, y, z, "z", 0.056, 0.002, "rubber", 32)
+    B("body", -0.042, 0.042, 0.046, 0.08, -0.06, 0.17, "tan", 0.01)   # khối điều hướng
+    launcher_grip(0.05)
+    P("furniture", [(0.23, 0.052), (0.33, 0.052), (0.338, 0.075), (0.222, 0.075)], 0.05, "poly", 0.01)
+    # Kính ngắm quang học bên trái.
+    B("body", -0.15, -0.062, 0.095, 0.195, -0.04, 0.15, "tan", 0.018)
+    C("body", -0.108, 0.16, -0.065, "z", 0.022, 0.05, "rubber", 20)
+    C("body", -0.105, 0.14, 0.165, "z", 0.034, 0.035, "metal", 24)
+    C("body", -0.105, 0.14, 0.1835, "z", 0.028, 0.002, "rubber", 24)
+    C("body", -0.105, 0.20, 0.05, "y", 0.012, 0.016, "metal", 14)
+    notch(-0.04, 0.195, 0.238, node="body")
+    post(0.55, 0.195, 0.238, node="body")
+    # Bệ ba chân (rút ngắn để vác được).
+    C("tripod", 0, 0.052, 0.42, "y", 0.033, 0.045, "metal", 20)
+    C("tripod", 0, 0.018, 0.42, "y", 0.022, 0.04, "steel", 16)
+    for x, z in ((0.0, 0.65), (-0.23, 0.26), (0.23, 0.26)):
+        T("tripod", [(0, 0.018, 0.42), (x, -0.30, z)], 0.013, "metal", 10)
+        T("tripod", [(x * 0.55, -0.16, 0.42 + (z - 0.42) * 0.55), (0, -0.07, 0.42)], 0.006, "steel", 8)
+        B("tripod", x - 0.022, x + 0.022, -0.315, -0.298, z - 0.022, z + 0.022, "metal", 0.004)
+    # Mũi tên lửa ở miệng ống.
+    C("mag", 0, y, 0.57, "z", 0.05, 0.19, "metal", 24)
+    cone("mag", y, 0.672, 0.695, 0.043, 0.014, "tan", 24)
+
+
+# Kính ngắm liền của AWM: ống tròn trên đúng trục ngắm 0,16. Lắp ống ngắm phụ kiện thì cả cụm "optic" tắt, còn ray.
+def ring_mesh(node, y, z, r0, r1, key, seg=40):
+    """Vành phẳng quay mặt về mắt (−z)."""
+    bm = bmesh.new()
+    vs = [[bm.verts.new((-r * math.cos(i * math.tau / seg), -z, y + r * math.sin(i * math.tau / seg))) for i in range(seg)] for r in (r0, r1)]
+    for i in range(seg):
+        j = (i + 1) % seg
+        f = bm.faces.new((vs[0][i], vs[0][j], vs[1][j], vs[1][i]))
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+    add(node, new_object("part", bm, game_mat(key)))
+
+
+def optic_awm():
+    y, s = 0.16, 16
+    rail_teeth(0.126, 0.06, 0.25)
+    B("body", -0.011, 0.011, 0.110, 0.120, 0.06, 0.25, "metal", 0.001)
+    C("optic", 0, y, 0.145, "z", 0.017, 0.19, "metal", s)              # thân ống 34 mm
+    C("optic", 0, y, 0.015, "z", 0.022, 0.05, "metal", s)              # thị kính loe
+    cone("optic", y, 0.04, 0.062, 0.022, 0.017, "metal", s)
+    C("optic", 0, y, -0.009, "z", 0.0235, 0.012, "rubber", s)
+    C("optic", 0, y, -0.0155, "z", 0.018, 0.002, "rubber", s)
+    cone("optic", y, 0.23, 0.258, 0.017, 0.028, "metal", s)            # vật kính loe
+    C("optic", 0, y, 0.282, "z", 0.028, 0.048, "metal", s)
+    C("optic", 0, y, 0.307, "z", 0.0295, 0.006, "rubber", s)
+    C("optic", 0, y, 0.3105, "z", 0.023, 0.002, "steel", s)
+    for z in (0.085, 0.205):                                           # vòng kẹp + đế + ốc
+        C("optic", 0, y, z, "z", 0.021, 0.018, "steel", s)
+        B("optic", -0.008, 0.008, 0.124, y - 0.015, z - 0.009, z + 0.009, "metal", 0.002)
+        for x in (-0.022, 0.022):
+            B("optic", x - 0.004, x + 0.004, y - 0.006, y + 0.006, z - 0.006, z + 0.006, "metal", 0.001)
+    C("optic", 0, y, 0.145, "z", 0.0195, 0.036, "metal", s)            # khối núm chỉnh
+    for px, py, axis in ((0, y + 0.029, "y"), (0.029, y, "x"), (-0.029, y, "x")):
+        C("optic", px, py, 0.145, axis, 0.0115 if px >= 0 else 0.013, 0.022, "metal", s)
+        C("optic", px * 1.38, y + (py - y) * 1.38, 0.145, axis, 0.0125 if px >= 0 else 0.0105, 0.006, "steel", s)
+    # Khung ngắm khi áp mắt (node "ads", game bật lúc ngắm và tắt thân ống): vành ống + chữ thập mảnh.
+    z, r = 0.161, 0.037
+    ring_mesh("ads", y, z, r, r + 0.007, "rubber")
+    for d in (-1, 1):
+        a, b = sorted((d * 0.005, d * r))
+        B("ads", a, b, y - 0.00025, y + 0.00025, z, z + 0.0005, "rubber", 0)
+        B("ads", -0.00025, 0.00025, y + a, y + b, z, z + 0.0005, "rubber", 0)
+        a, b = sorted((d * 0.018, d * r))
+        B("ads", a, b, y - 0.0008, y + 0.0008, z, z + 0.0005, "rubber", 0)
+    B("ads", -0.0008, 0.0008, y - r, y - 0.018, z, z + 0.0005, "rubber", 0)

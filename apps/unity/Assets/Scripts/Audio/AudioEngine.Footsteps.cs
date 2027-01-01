@@ -97,6 +97,8 @@ namespace TenTides.Audio
             Vector3? at = relation != FootstepRelation.Self ? feet + Vector3.up * 0.1f : (Vector3?)null;
             if (relation != FootstepRelation.Self && Vector3.Distance(feet, ListenerPosition) > FootstepPlanner.HearingOf(kind, hardness)) return 0;
             int played = 0;
+            bool enemy = relation == FootstepRelation.Enemy;
+            float d = at.HasValue ? AudioMath.Distance(at.Value, ListenerPosition) : 0f;
             // AUD-OVERHAUL (D): đường suy giảm của bước chân người khác giãn ra (tầm nghe / cắt vẫn theo HearingOf): trước đây bước
             // đi của địch ở 25 m chỉ còn 0,26·(1 − 25/28)^1,7 ≈ −45 dB, gần như không nghe; nay ×2 tầm cong → ≈ −20 dB (mức âm lượng nguồn, trước RMS mẫu).
             float curve = relation == FootstepRelation.Enemy ? EnemyStepCurve : (relation == FootstepRelation.Self ? 1f : AllyStepCurve);
@@ -108,7 +110,15 @@ namespace TenTides.Audio
                     FootstepLayer layer = _stepLayers[i];
                     float jitter = (float)(_rng.NextDouble() * 2.0 - 1.0) * layer.RateJitter;
                     float rate = layer.Rate * (1f + jitter);
-                    if (PlaySample(layer.Group, at, layer.Volume, Bus.Sfx, rate, null, layer.Priority, layer.Hearing * curve))
+                    float volume = layer.Volume;
+                    if (enemy)
+                    {
+                        // Thay đường suy giảm của PlaySample bằng đường của bước địch (chia ra rồi nhân lại).
+                        float engineGain = AudioMath.DistanceGain(d, layer.Hearing * curve);
+                        if (engineGain > 0f) volume *= FootstepSpatial.DistanceGain(kind, d) / engineGain;
+                    }
+                    if (at.HasValue) volume *= FootstepSpatial.LevelGain(FootstepSpatial.Rise(at.Value, ListenerPosition), FootstepSpatial.Horizontal(at.Value, ListenerPosition));
+                    if (PlaySample(layer.Group, at, volume, Bus.Sfx, rate, null, layer.Priority, layer.Hearing * curve))
                     {
                         played++;
                     }
@@ -119,7 +129,45 @@ namespace TenTides.Audio
                 _ovFootstepPending = false;
             }
 
+            if (enemy && played > 0 && d <= StepDuckRange) DuckAmbienceForStep();
             return played;
+        }
+
+        /// <summary>Bước địch trong tầm này thì nền âm (gió, rừng, côn trùng) nhường chỗ. Không đụng tiếng súng.</summary>
+        public const float StepDuckRange = 15f;
+        public const float StepDuckGain = 0.55f;
+        private const double StepDuckAttack = 0.08, StepDuckHold = 0.6, StepDuckRelease = 0.4;
+        private double _stepDuckStart = double.NegativeInfinity, _stepDuckUntil = double.NegativeInfinity;
+
+        /// <summary>Hệ số âm lượng nền âm lúc này (1 khi không có bước địch gần). AmbienceController nhân vào các lớp nền.</summary>
+        public float StepAmbienceGain
+        {
+            get
+            {
+                double now = Clock();
+                if (now >= _stepDuckUntil + StepDuckRelease) return 1f;
+                float attack = Mathf.Clamp01((float)((now - _stepDuckStart) / StepDuckAttack));
+                float release = Mathf.Clamp01((float)((now - _stepDuckUntil) / StepDuckRelease));
+                return 1f - (1f - StepDuckGain) * attack * (1f - release);
+            }
+        }
+
+        private void DuckAmbienceForStep()
+        {
+            double now = Clock();
+            if (now >= _stepDuckUntil + StepDuckRelease) _stepDuckStart = now;
+            _stepDuckUntil = now + StepDuckHold;
+        }
+
+        /// <summary>Lọc thấp theo hướng, tầng và tường cho voice bước chân (hook OvBeforePlay và UpdateVoiceSpatial).</summary>
+        private void FootstepShape(PooledVoice v, float occlusionLoss)
+        {
+            Vector3 listener = ListenerPosition;
+            AudioMath.ComputeDirectionalDots(v.WorldPosition, listener, ListenerForward, ListenerRight, ListenerUp, out float front, out _, out _);
+            float rise = FootstepSpatial.Rise(v.WorldPosition, listener);
+            float horizontal = FootstepSpatial.Horizontal(v.WorldPosition, listener);
+            v.TargetCutoff = FootstepSpatial.CutoffHz(v.TargetCutoff, front, rise, horizontal, occlusionLoss);
+            if (FootstepSpatial.Level(rise, horizontal) > 0) v.TargetResonanceQ = FootstepSpatial.AboveResonanceQ;
         }
     }
 }

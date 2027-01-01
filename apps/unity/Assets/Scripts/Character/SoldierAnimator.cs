@@ -1826,6 +1826,7 @@ namespace TenTides.Character
                 GameObject prefab = FindWeaponPrefab(weaponId);
                 if (prefab != null)
                 {
+                    using var hitch = TenTides.Core.HitchLog.Scope("lính.súng");
                     gunGo = Instantiate(prefab, _rig.Body, false);
                     gunGo.name = $"Weapon_{weaponId}";
                     SoldierGunLook.Apply(gunGo); // UV hộp + vật liệu gear_* thật như súng góc nhìn thứ nhất

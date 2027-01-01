@@ -28,6 +28,16 @@ Shader "Hidden/TenTides/Underwater"
             return o;
         }
 
+        float4 _TT_UnderFlat;   // x = camera chìm sâu (mép nước không thể lọt vào khung), y = mặt nước tại camera
+
+        float SurfaceAt(float3 nearP, float2 info)
+        {
+            if (_TT_UnderFlat.x > 0.5) return _TT_UnderFlat.y;
+            // Cả gợn tương tác (lưới mặt nước cũng nhấp theo nó) để đường mép khớp mặt nước đang vẽ.
+            return _TT_WaterWave.z + TT_Waves(nearP.xz, TT_WaveAmp(info)).x + TT_RippleHeight(nearP.xz)
+                 + (TT_WaterNoiseD(nearP.xz * 40.0 + _TT_WaterWave.y * 2.0).x - 0.5) * 0.008;
+        }
+
         float Hash3(float3 p)
         {
             p = frac(p * 0.1031);
@@ -62,9 +72,7 @@ Shader "Hidden/TenTides/Underwater"
             float3 cam = _WorldSpaceCameraPos.xyz;
             float3 nearP = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
             float2 info = TT_WaterInfo(nearP.xz);
-            // Cả gợn tương tác (lưới mặt nước cũng nhấp theo nó) để đường mép khớp mặt nước đang vẽ.
-            float surf = _TT_WaterWave.z + TT_Waves(nearP.xz, TT_WaveAmp(info)).x + TT_RippleHeight(nearP.xz)
-                       + (TT_WaterNoiseD(nearP.xz * 40.0 + _TT_WaterWave.y * 2.0).x - 0.5) * 0.008;
+            float surf = SurfaceAt(nearP, info);
             float above = nearP.y - surf;
             float px = max(fwidth(above), 1e-5);
 

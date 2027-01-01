@@ -19,7 +19,17 @@ export const SENSE = {
   peek: [1.4, 1.2],
   /** Giãn cách tối thiểu giữa hai lần giật mình (giây). */
   cooldown: 2.5,
+  /** cos nửa góc đang canh: 0,87 = ±30°. Địch hiện ra ngoài góc đó (hay lúc đang chạy, nạp đạn) là bất ngờ. */
+  watch: 0.87,
+  /** Bất ngờ thì phản ứng chậm thêm (giây): [tối thiểu, dao động]. */
+  surprise: [0.3, 0.25],
 } as const;
+
+/**
+ * Dò đạn: `first` là hệ số trúng của phát đầu ở xa hẳn (≥ `far` m), tăng dần qua `shots` phát tới `top`; trong `near` m
+ * thì phát đầu đã bằng 1. Nghỉ bắn quá `forget` giây thì dò lại từ đầu.
+ */
+export const ZERO = { near: 15, far: 70, first: 0.3, top: 1.15, shots: 6, forget: 3 } as const;
 
 /** Số ngẫu nhiên xấp xỉ chuẩn N(0,1) (cộng 4 số đều, đủ cho sai số giác quan). */
 export function gauss(rand: Rand = Math.random): number {
@@ -41,6 +51,19 @@ export function estimateSource(lx: number, lz: number, sx: number, sz: number, q
 /** Thời gian phản ứng (giây) từ lúc thấy địch tới lúc bóp cò: 250–600 ms, bắn tỉa ngắm kỹ hơn một nhịp. */
 export function reactDelay(sniper: boolean, rand: Rand = Math.random): number {
   return SENSE.react.min + rand() * SENSE.react.span + (sniper ? 0.15 : 0);
+}
+
+/** Phần trễ thêm khi bị bất ngờ: đang bận (chạy, nạp đạn), hay địch ở (dx, dz) nằm ngoài hướng đang canh (fx, fz). */
+export function surpriseDelay(dx: number, dz: number, fx: number, fz: number, busy: boolean, rand: Rand = Math.random): number {
+  if (!busy && (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) >= SENSE.watch) return 0;
+  return SENSE.surprise[0] + rand() * SENSE.surprise[1];
+}
+
+/** Hệ số trúng khi đã bắn `shots` phát vào mục tiêu ở cách d (m): phát đầu ở xa hay trượt, các phát sau chụm dần. */
+export function zeroFactor(shots: number, d: number): number {
+  const far = Math.max(0, Math.min(1, (d - ZERO.near) / (ZERO.far - ZERO.near)));
+  const first = 1 - (1 - ZERO.first) * far;
+  return first + (ZERO.top - first) * Math.min(1, shots / ZERO.shots);
 }
 
 /** Người ở (dx, dz) cách mình d (m) có trong nón nhìn hướng (fx, fz) không; sát bên (≤5 m) thì luôn thấy. */

@@ -25,6 +25,17 @@ namespace TenTides.Tests.EditMode.Weapons
         }
 
         [Test]
+        public void Tow_IsHeldLowerRightAndFarther_OtherLaunchersUnchanged()
+        {
+            GunHoldPose tow = GunHold.For("launcher", "tow"), launcher = GunHold.For("launcher");
+            Assert.Greater(tow.X, launcher.X);
+            Assert.Greater(tow.Down, launcher.Down);
+            Assert.Greater(tow.Z, launcher.Z);
+            foreach (string id in new[] { "rpg7", "igla" })
+                Assert.AreEqual(launcher, GunHold.For("launcher", id), id);
+        }
+
+        [Test]
         public void ViewmodelFov_FollowsTheWorldAtNormalFov_AndCompressesTheWideOnes()
         {
             Assert.AreEqual(70f, GunHold.ViewmodelFov(70f));

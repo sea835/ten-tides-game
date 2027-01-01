@@ -43,6 +43,11 @@ namespace TenTides.Weapons
         private static readonly GunHoldPose Long = new GunHoldPose(0.21f, 0.23f, 0.50f, 0.045f, 0.018f, 0.01f, 0.075f, 0.30f, 0.55f, 0.26f, 0.06f);
         private static readonly GunHoldPose Launcher = new GunHoldPose(0.18f, 0.20f, 0.46f, 0.035f, 0.025f, 0.02f, 0.080f, 0.26f, 0.45f, 0.24f, 0.05f);
 
+        // TOW ống to: theo thế "launcher" thì che ~17% màn hình và lấn tới tâm; hạ, đẩy phải và ra xa còn ~8%.
+        private static readonly GunHoldPose Tow = new GunHoldPose(0.30f, 0.36f, 0.58f, 0.025f, 0.025f, 0.02f, 0.080f, 0.26f, 0.45f, 0.24f, 0.05f);
+
+        public static GunHoldPose For(string weaponClass, string weaponId) => weaponId == "tow" ? Tow : For(weaponClass);
+
         public static GunHoldPose For(string weaponClass)
         {
             switch (weaponClass)

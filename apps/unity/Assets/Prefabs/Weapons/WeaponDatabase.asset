@@ -49,6 +49,12 @@ MonoBehaviour:
     prefab: {fileID: 8771091787928289351, guid: 18c879cd735709138502a0d981cc1314, type: 3}
   - id: s1897
     prefab: {fileID: 8771091787928289351, guid: 659f9b4448f1f01416b690626d1fb9c9, type: 3}
+  - id: rpg7
+    prefab: {fileID: 8771091787928289351, guid: c0b2aa5ed0b8ccf3b94c029fda21af15, type: 3}
+  - id: igla
+    prefab: {fileID: 8771091787928289351, guid: 0d56f7cd59a799206886938f2508dbf5, type: 3}
+  - id: tow
+    prefab: {fileID: 8771091787928289351, guid: 10c12c04d6e8c1315cc8ab5a42d3309f, type: 3}
   sightPrefabs:
   - id: reddot
     prefab: {fileID: 8771091787928289351, guid: e69743c2c0d1b4e20bed0cd7d9809dfa, type: 3}

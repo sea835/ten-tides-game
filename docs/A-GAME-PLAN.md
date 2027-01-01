@@ -237,7 +237,7 @@ Chủ dự án giao toàn quyền theo hướng "thật nhất, hiện đại nh
 |---|---|---|
 | Q1 | Bản sắc | Chiến tranh hiện đại hư cấu trên địa danh cũ. Giữ kho súng hiện có, nâng mô hình, vật liệu và hoạt ảnh. Trang bị, quân phục và đạo cụ mới theo thời nay |
 | Q2 | Nguồn mô hình và hoạt ảnh | CC0, Mixamo và CC-BY có ghi nguồn. Không chi tiền khi chưa được đồng ý |
-| Q3 | Tính năng mới | Đứng yên tới hết giai đoạn 1, dồn sức cho lát cắt Điện Biên |
+| Q3 | Tính năng mới | Đứng yên tới hết W29. Từ W30 làm các tính năng trong `W30-PLAN.md` (chủ dự án đổi 01/01/2027) |
 | Q4 | Nền tảng chính | Windows chính, Mac phụ. Cần một máy Windows để thử |
 | Q5 | Vòng quay skin | Chỉ tiền trong game, công khai tỉ lệ, ẩn trong bản thử nghiệm đầu |
 
@@ -258,7 +258,7 @@ Nên cho 3–5 người chưa từng thấy game chơi cùng câu hỏi này. Ng
 
 ## 8. Những việc không nên làm lúc này
 
-- Thêm bản đồ, chế độ, phương tiện hoặc loại chi viện mới.
+- Thêm bản đồ, chế độ, phương tiện hoặc loại chi viện mới. *(Ngoại lệ theo yêu cầu chủ dự án 01/01/2027: máy bay phản lực và các khu trong `W30-PLAN.md`.)*
 - Tiếp tục vá hoạt ảnh bằng công thức. Mỗi lần sửa một tư thế lại hỏng tư thế khác.
 - Tinh chỉnh đồ hoạ rải đều 8 bản đồ. Mỗi bản đồ nhích một chút thì không bản đồ nào đạt.
 - Mở cho người lạ trước khi có báo crash và chặn gian lận cơ bản.
@@ -279,5 +279,8 @@ Nên cho 3–5 người chưa từng thấy game chơi cùng câu hỏi này. Ng
 3. **W26** (xong 26/12): 1A.3, 1B.2, 1C.1, 1D.2, 3.5, cộng tối ưu Điện Biên và chuỗi vi/en.
 4. **W27** (xong 27/12): 1A.4, 1A.5, 1B.3, 1B.5, 1C.2, 1C.3, 1D.4, cộng **nước thật** (chủ dự án yêu cầu 26/12: mặt nước có khối, môi trường dưới nước, bom đạn làm văng nước) và giảm tải luồng chính CPU.
 5. **W28** (xong 28/12): 1A.6, 1B.4, 1C.4, 1C.5, 1D.3, 1E.2, cộng mô hình cho các khẩu còn mượn hình và thước ngắm/kính chấm đỏ.
-6. **W29** (chưa mở, chủ dự án cho tạm dừng sau W28): 1C.6, 1B.6, 1D.5, 1E.3, 3.1, rồi chơi thử để quyết định lát cắt đạt hay chưa.
-7. **W30 trở đi**: giai đoạn 2 và 3, sau đó mới tới giai đoạn 4.
+6. **W29** (xong 01/01/2027): 1C.6, 1D.5, 1E.3, 3.1. Còn 1B.6 và buổi chơi thử để quyết định lát cắt đạt hay chưa.
+7. **W30** (chủ dự án yêu cầu 01/01/2027, chi tiết ở `W30-PLAN.md`): vết thương đúng chỗ trúng, mất tay chân, túi đồ và lắp phụ kiện trong trận, bản đồ nhỏ, cộng 2.1 và 2.2.
+8. **W31**: máy bay phản lực trên bản đồ đất liền, sân bay quân sự.
+9. **W32**: bến cảng, khu nghiên cứu, trường học.
+10. **W33 trở đi**: phần còn lại của giai đoạn 2 và 3, sau đó mới tới giai đoạn 4.

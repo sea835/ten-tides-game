@@ -65,7 +65,7 @@ namespace TenTides.Audio.Mix
             1,  // RemoteReflection
             3,  // Explosion (nổ + vọng + mảnh vụn của một vụ gần, hoặc 3 vụ xa)
             1,  // Ambient (chiến trường xa của nền âm)
-            3,  // Footstep (tiếng mới to hơn thay tiếng nhỏ nhất)
+            6,  // Footstep: 2 bước đủ 3 lớp; 3 trước đây để một bước chiếm cả nhóm, địch mất tiếng khi mình / đồng đội cũng đi
             2,  // Flyby
             2,  // Impact
             4,  // HeavyBody: pháo / cối + cú đập hạ âm (2 voice mỗi phát) × 2 phát chồng

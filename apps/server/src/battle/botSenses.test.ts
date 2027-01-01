@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SENSE, estimateSource, hearsSteps, inCone, mateWithin, newReflex, phaseOf, reactDelay, startle, stealthOf, stepReflex } from "./botSenses.ts";
+import { SENSE, estimateSource, hearsSteps, inCone, mateWithin, newReflex, phaseOf, reactDelay, startle, stealthOf, stepReflex, surpriseDelay, zeroFactor, ZERO } from "./botSenses.ts";
 
 // Giác quan của máy: nghe ra hướng nhưng không biết chỗ thật, phản xạ khi đạn sát, thời gian phản ứng như người.
 
@@ -126,5 +126,23 @@ describe("đồng đội trong tầm nổ", () => {
     expect(mateWithin([me, mate], me, me, 0, 0, 8)).toBe(true);
     expect(mateWithin([me, mate], me, me, 40, 0, 8)).toBe(false);
     expect(mateWithin([mate], { team: "" }, null, 3, 0, 8)).toBe(false);
+  });
+});
+
+describe("bị bất ngờ", () => {
+  it("đúng hướng đang canh và không bận thì không trễ thêm; lệch hướng hay đang chạy, nạp đạn thì chậm rõ", () => {
+    expect(surpriseDelay(0, 40, 0, 1, false)).toBe(0);
+    for (const late of [surpriseDelay(30, 30, 0, 1, false), surpriseDelay(0, 40, 0, 1, true), surpriseDelay(0, -3, 0, 1, false)])
+      expect(late).toBeGreaterThanOrEqual(SENSE.surprise[0]);
+  });
+});
+
+describe("dò đạn", () => {
+  it("phát đầu ở xa hay trượt rồi chụm dần; sát bên thì không bị trừ", () => {
+    expect(zeroFactor(0, 100)).toBeCloseTo(ZERO.first);
+    expect(zeroFactor(0, 40)).toBeGreaterThan(zeroFactor(0, 100));
+    expect(zeroFactor(0, 10)).toBe(1);
+    for (let n = 1; n <= ZERO.shots; n++) expect(zeroFactor(n, 100)).toBeGreaterThan(zeroFactor(n - 1, 100));
+    expect(zeroFactor(50, 100)).toBeCloseTo(ZERO.top);
   });
 });

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using TenTides.Core.Fire;
 using TenTides.Weapons;
@@ -113,7 +115,7 @@ namespace TenTides.Tests.EditMode.Weapons
 
                     if (!BoundsIn(space, sightRoot, r => true, out Bounds s)) { bad.Add($"{gun}+{sight}: ống ngắm không có renderer"); continue; }
                     // Băng đạn bị loại: DP-28 có đĩa đạn đặt trên nắp thân, không phải ray.
-                    bool hasBody = BoundsIn(space, gunRoot, r => !Under(r.transform, sightRoot) && FindUpName(r.transform, "optic") == null && r.name != "dot" && FindUpName(r.transform, "MuzzleAtt_") == null && FindUpName(r.transform, "mag") == null && r.name != "ReticleDot", out Bounds body);
+                    bool hasBody = BoundsIn(space, gunRoot, r => !Under(r.transform, sightRoot) && FindUpName(r.transform, "optic") == null && r.name != "ads" && r.name != "dot" && FindUpName(r.transform, "MuzzleAtt_") == null && FindUpName(r.transform, "mag") == null && r.name != "ReticleDot", out Bounds body);
 
                     float gap = s.min.y - seat.Y;
                     if (gap > 0.01f) bad.Add($"{gun}+{sight}: lơ lửng {gap * 100f:F1} cm trên ray");
@@ -157,16 +159,49 @@ namespace TenTides.Tests.EditMode.Weapons
             Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
+        // W29: ba ống phóng có GLB riêng nên đo trên lưới thật (trước đây là nắp hộp thủ tục Muzzle.y + 0,011).
         [Test]
-        public void ProceduralGuns_IronSightsAndRailSitOnTheReceiver()
+        public void LauncherGuns_IronSightsAndRailSitOnTheTube()
         {
+            var db = AssetDatabase.LoadAssetAtPath<WeaponDatabase>("Assets/Prefabs/Weapons/WeaponDatabase.asset");
             foreach (string gun in new[] { "rpg7", "igla", "tow" })
             {
                 GunSpecs.Spec spec = GunSpecs.Get(gun);
-                float recTop = spec.Muzzle.y + 0.011f;
-                Assert.AreEqual(recTop, GunSpecs.RailSeatOf(gun).Y, 1e-4f, $"{gun}: ray = nắp thân");
-                Assert.That(spec.Sight - recTop, Is.InRange(0.005f, 0.04f), $"{gun}: đường ngắm sắt chỉ cao hơn nắp thân vài cm, không lơ lửng");
+                GunSpecs.RailSeat seat = GunSpecs.RailSeatOf(gun);
+                GameObject go = Object.Instantiate(db.GetGunPrefab(gun));
+                _created.Add(go);
+
+                float tube = float.NegativeInfinity;
+                for (int i = 0; i <= 20; i++) tube = Mathf.Max(tube, TopAt(go, Mathf.Lerp(seat.ZMin, seat.ZMax, i / 20f)));
+                Assert.AreEqual(tube, seat.Y, 1e-4f, $"{gun}: ray = lưng ống");
+                Assert.That(spec.Sight - seat.Y, Is.InRange(0.005f, 0.04f), $"{gun}: đường ngắm sắt chỉ cao hơn ống vài cm, không lơ lửng");
+
+                float frontZ = (float)JObject.Parse(File.ReadAllText("Assets/Models/Guns/manifest.json"))["models"]["gun_" + gun]["anchors"]["sight"][2];
+                Assert.AreEqual(spec.Sight, TopAt(go, frontZ), 1e-4f, $"{gun}: đỉnh đầu ruồi đúng đường ngắm");
             }
+        }
+
+        // Điểm cao nhất của lưới trên đường thẳng đứng tại (x ≈ 0, z): tia chiếu xuống, cắt từng tam giác.
+        private static float TopAt(GameObject go, float z)
+        {
+            var at = new Vector2(1e-4f, z);
+            float top = float.NegativeInfinity;
+            foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Vector3[] v = f.sharedMesh.vertices;
+                int[] t = f.sharedMesh.triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 a = f.transform.TransformPoint(v[t[i]]), b = f.transform.TransformPoint(v[t[i + 1]]), c = f.transform.TransformPoint(v[t[i + 2]]);
+                    Vector2 e1 = new Vector2(b.x - a.x, b.z - a.z), e2 = new Vector2(c.x - a.x, c.z - a.z), p = at - new Vector2(a.x, a.z);
+                    float d = e1.x * e2.y - e1.y * e2.x;
+                    if (Mathf.Abs(d) < 1e-10f) continue;
+                    float u = (p.x * e2.y - p.y * e2.x) / d, w = (e1.x * p.y - e1.y * p.x) / d;
+                    if (u >= 0f && w >= 0f && u + w <= 1f) top = Mathf.Max(top, a.y + u * (b.y - a.y) + w * (c.y - a.y));
+                }
+            }
+
+            return top;
         }
 
         [Test]
@@ -176,10 +211,10 @@ namespace TenTides.Tests.EditMode.Weapons
             Vector3 p8 = GunSpecs.SightParent("m416", new Vector3(-0.038f, 0.013f, -0.165f), new Vector3(0.027f, 0.077f, 0.165f));
             Assert.LessOrEqual(p8.z + 0.165f, 0.45f + 1e-4f);
             Assert.GreaterOrEqual(p8.z - 0.165f, 0.10f - 1e-4f);
-            // AWM: ray chỉ dài 0,20 mà ống 20x dài 0,44: đặt giữa ray.
+            // AWM: ray (W29: z 0,06–0,25, cao 0,126) chỉ dài 0,19 mà ống 20x dài 0,44: đặt giữa ray.
             Vector3 p20 = GunSpecs.SightParent("awm", new Vector3(-0.059f, 0.015f, -0.222f), new Vector3(0.043f, 0.151f, 0.222f));
-            Assert.AreEqual(0.15f, p20.z, 1e-4f);
-            Assert.AreEqual(0.148f, p20.y, 1e-4f);
+            Assert.AreEqual(0.155f, p20.z, 1e-4f);
+            Assert.AreEqual(0.126f, p20.y, 1e-4f);
         }
 
         private static Transform FindUpName(Transform t, string prefix)

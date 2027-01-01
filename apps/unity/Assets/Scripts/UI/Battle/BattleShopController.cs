@@ -211,6 +211,7 @@ namespace TenTides.UI.Battle
                 return;
             }
 
+            TenTides.Core.HitchLog.Mark("shop.open");
             if (_catalog == null)
             {
                 menu.SetCatalog(EnsureCatalog());

@@ -257,6 +257,12 @@ namespace TenTides.Audio
             AudioSource src = slot.Source;
             slot.OvLeadSeconds = src != null && src.clip != null && src.clip.frequency > 0 ? (float)src.timeSamples / src.clip.frequency : 0f;
             if (src != null && src.TryGetComponent(out GunLayerFx fx) && fx.enabled) slot.OvHostGain = Mathf.Max(0f, fx.Staged.HostGain);
+            if (slot.Category == VoiceCategory.Footstep && slot.IsPositional && slot.LowPass != null)
+            {
+                FootstepShape(slot, slot.OcclusionLoss);
+                slot.LowPass.cutoffFrequency = slot.TargetCutoff;
+                slot.LowPass.lowpassResonanceQ = slot.TargetResonanceQ;
+            }
         }
 
         private float OvEffectiveGain(PooledVoice v, double now)

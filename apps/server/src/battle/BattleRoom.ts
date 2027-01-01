@@ -281,7 +281,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.state.mode = "battle";
     this.state.phase = "lobby";
     this.state.bots = clampBots("solo", DEFAULT_BOTS);
-    this.setupMap((crypto.getRandomValues(new Uint32Array(1))[0]! % 0xfffffff) + 1);
+    // BATTLE_SEED: cố định bản đồ (cây, đồ rơi) để đo fps và chụp ảnh so sánh cùng một cảnh.
+    this.setupMap(Number(process.env.BATTLE_SEED) || (crypto.getRandomValues(new Uint32Array(1))[0]! % 0xfffffff) + 1);
     this.bots = new Bots(this);
     this.vehicles = new Vehicles(this);
     this.war = new War(this);

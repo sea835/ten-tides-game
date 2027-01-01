@@ -189,8 +189,23 @@ namespace TenTides.Net
             ClearAllSoldiers();
         }
 
+        /// <summary>Số lính dựng tối đa mỗi khung: 99 bot tới trong một gói mà dựng hết một lượt thì khựng ở giây đầu trận.</summary>
+        public const int SpawnsPerFrame = 4;
+        private int _spawnFrame = -1, _spawned;
+        private bool _spawnPending;
+        private bool _throttleInTest;
+
+        /// <summary>Test: bật giới hạn khi không ở Play mode.</summary>
+        public void TestThrottleSpawns() => _throttleInTest = true;
+
         private void Update()
         {
+            if (_spawnPending && _boundRoom?.State != null)
+            {
+                _spawnPending = false;
+                ReconcilePlayers(_boundRoom.State);
+            }
+
             StepState(_boundRoom?.State, Time.deltaTime, Time.realtimeSinceStartupAsDouble);
         }
 
@@ -466,6 +481,7 @@ namespace TenTides.Net
         private void HandleShot(ShotMessage m)
         {
             if (m == null || m.o == null || m.o.Length < 3 || m.e == null) return;
+            TenTides.Core.HitchLog.Mark("đạn");
             for (int r = 0; r < m.e.Length; r++)
             {
                 double[] e = m.e[r];
@@ -540,6 +556,7 @@ namespace TenTides.Net
         private void HandleBoom(BoomMessage m)
         {
             if (m == null) return;
+            TenTides.Core.HitchLog.Mark("nổ");
             if (m.kind != BoomMessage.KindValues.Frag && m.kind != BoomMessage.KindValues.Mine && m.kind != BoomMessage.KindValues.Shell) return;
             TenTides.Core.Combat.GoreBus.RaiseBlast(m.x, m.y, m.z, m.kind); // W24 gore
             foreach (KeyValuePair<string, SoldierEntry> kv in _soldiers)
@@ -687,6 +704,23 @@ namespace TenTides.Net
                 return;
             }
 
+            if (Application.isPlaying || _throttleInTest)
+            {
+                if (_spawnFrame != Time.frameCount)
+                {
+                    _spawnFrame = Time.frameCount;
+                    _spawned = 0;
+                }
+
+                if (_spawned >= SpawnsPerFrame)
+                {
+                    _spawnPending = true; // khung sau ReconcilePlayers dựng tiếp
+                    return;
+                }
+                _spawned++;
+            }
+
+            using var hitch = TenTides.Core.HitchLog.Scope("lính.tạo");
             Vector3 pos = NetClient.WebToUnityPosition(player.x, player.y, player.z);
             Quaternion rot = NetClient.WebToUnityRotation(player.rotY);
             GameObject go = Instantiate(soldierPrefab, pos, rot, transform);

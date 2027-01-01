@@ -204,6 +204,7 @@ namespace TenTides.Bench
                     break;
 
                 case WarmupStage.WarmingGraphicsStates:
+                    TenTides.Core.HitchLog.Mark("pso");
                     if (_activePsoCollection != null && _activePsoCollection.totalGraphicsStateCount > 0)
                     {
                         if (_hasPendingPsoJob)

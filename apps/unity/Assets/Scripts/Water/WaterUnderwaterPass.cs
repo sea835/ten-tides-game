@@ -1,4 +1,5 @@
 using System;
+using TenTides.Core.Combat;
 using TenTides.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -27,7 +28,10 @@ namespace TenTides.WaterView
             _viewModel = new Draw(_mat, 1);
         }
 
-        public void Enqueue(ScriptableRenderer renderer, int shaderPass) => renderer.EnqueuePass(shaderPass == 0 ? _scene : _viewModel);
+        public void Enqueue(ScriptableRenderer renderer, int shaderPass)
+        {
+            if (DiveOpt.Pass) renderer.EnqueuePass(shaderPass == 0 ? _scene : _viewModel);
+        }
 
         public void Dispose() => CoreUtils.Destroy(_mat);
 

@@ -1,3 +1,4 @@
+using TenTides.Core.Combat;
 using TenTides.Core.Water;
 using TenTides.RainGlass;
 using TenTides.Settings;
@@ -26,6 +27,8 @@ namespace TenTides.WaterView
         private static readonly int DepthId = Shader.PropertyToID("_TT_WaterDepth");
         private static readonly int DepthRectId = Shader.PropertyToID("_TT_WaterDepthRect");
         private static readonly int AmbientId = Shader.PropertyToID("_TT_WaterAmbient");
+        private static readonly int FlatId = Shader.PropertyToID("_TT_UnderFlat");
+        private static readonly int UnderOldId = Shader.PropertyToID("_TT_DiveUnderOld");
         private static readonly int GrassWindId = Shader.PropertyToID("_GrassWind");
         private static readonly Vector3[] Up = { Vector3.up };
         private static readonly Color[] Sky = new Color[1];
@@ -187,6 +190,10 @@ namespace TenTides.WaterView
             float surface = _sea + WaterMath.WaveHeight(p.x, p.z, t, amp, dir.x, dir.y);
             float margin = camera.nearClipPlane * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.3f + 0.02f;
             State = WaterMath.Classify(p.y, surface, margin);
+            // 0,35 m: gợn tương tác cao tới 0,3 m nên phải chìm hơn thế thì mép nước mới chắc chắn không vào khung.
+            bool deep = DiveOpt.FlatSurface && p.y < surface - margin - 0.35f;
+            Shader.SetGlobalVector(FlatId, new Vector4(deep ? 1f : 0f, surface, 0f, 0f));
+            Shader.SetGlobalFloat(UnderOldId, DiveOpt.UnderSide ? 0f : 1f);
 
             if (camera == Camera.main)
             {

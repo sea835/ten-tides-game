@@ -55,6 +55,7 @@ namespace TenTides.Audio.Mix
         public const string Lin = "tuyến: (1 − d/R)^1,7";
         public const string Loop = "vòng: (1 − d/R)^1,7, lọc theo khoảng cách";
         public const string Flat = "2D";
+        public const string Step = "bước địch: min(1,84; 9,2/d), FootstepSpatial";
         private const float N = float.NaN;
 
         private static MixBalanceRow R(string name, string group, string sample, float lufs, Bus bus, VoicePriority prio, float d, float hearing,
@@ -72,9 +73,9 @@ namespace TenTides.Audio.Mix
             R("explosion_15m", "explosion_frag", "explosion_frag_530163", -16.2f, Bus.Sfx, VoicePriority.Vital, 15, 480, Gun, VoiceCategory.Explosion, -20f, -12f, "to nhưng ≤ súng mình (×0,8)"),
             R("explosion_60m", "explosion_frag", "explosion_frag_530163", -16.2f, Bus.Sfx, VoicePriority.Combat, 60, 480, Gun, VoiceCategory.Explosion, -30f, -14f, "+ vọng explosion_far_475780"),
             R("explosion_250m", "explosion_far", "explosion_far_251401", -20.9f, Bus.Sfx, VoicePriority.Combat, 250, 480, Gun, VoiceCategory.Explosion, -46f, -24f, "một voice, không vọng"),
-            R("enemy_walk_10m", "step_grass", "step_grass_530384", -19.9f, Bus.Sfx, VoicePriority.Vital, 10, 28, Lin + " ×2", VoiceCategory.Footstep, -38f, -16f, "nhiều đoạn bước khác nhau (cố ý), lệch ±4 dB"),
-            R("enemy_walk_25m", "step_grass", "step_grass_530384", -19.9f, Bus.Sfx, VoicePriority.Vital, 25, 28, Lin + " ×2", VoiceCategory.Footstep, -42f, -22f, "phải nghe rõ"),
-            R("enemy_run_20m", "step_concrete", "step_concrete_813622", -26.6f, Bus.Sfx, VoicePriority.Vital, 20, 34, Lin + " ×2", VoiceCategory.Footstep, -42f, -20f, ""),
+            R("enemy_walk_10m", "step_grass", "step_grass_530384", -19.9f, Bus.Sfx, VoicePriority.Vital, 10, 28, Step, VoiceCategory.Footstep, -38f, -16f, "nhiều đoạn bước khác nhau (cố ý), lệch ±4 dB"),
+            R("enemy_walk_25m", "step_grass", "step_grass_530384", -19.9f, Bus.Sfx, VoicePriority.Vital, 25, 28, Step, VoiceCategory.Footstep, -42f, -22f, "phải nghe rõ"),
+            R("enemy_run_20m", "step_concrete", "step_concrete_813622", -26.6f, Bus.Sfx, VoicePriority.Vital, 20, 34, Step, VoiceCategory.Footstep, -42f, -20f, ""),
             R("ally_walk_10m", "step_grass", "step_grass_530384", -19.9f, Bus.Sfx, VoicePriority.Combat, 10, 28, Lin + " ×1,25", VoiceCategory.Footstep, -50f, -20f, "nhỏ hơn địch (RelationGain)"),
             R("bullet_crack_2m", "bullet_crack", "bullet_crack_438572", -12.7f, Bus.Weapons, VoicePriority.Vital, 2, 60, Gun, VoiceCategory.Other, -30f, -8f, "đạn sượt sát tai"),
             R("impact_6m", "impact_concrete", "impact_concrete_321477", -20.8f, Bus.Sfx, VoicePriority.Combat, 6, 60, Lin, VoiceCategory.Other, -38f, -16f, ""),
