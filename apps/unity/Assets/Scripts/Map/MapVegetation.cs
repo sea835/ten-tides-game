@@ -91,6 +91,7 @@ namespace TenTides.Map
             public string Biome;
             public VegetationArt Art;
             public BoxPlacement[] Boxes;
+            public List<PavedAreas.Rect> Paved;
         }
 
         private static readonly Matrix4x4 Mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -124,6 +125,7 @@ namespace TenTides.Map
                 Biome = meta != null ? meta.biome : null,
                 Art = art,
                 Boxes = boxes,
+                Paved = PavedAreas.Of(loaded.MapId, loaded.Placements),
             };
 
             veg.AddTrees(ctx, scatter.Trees, parent);
@@ -495,6 +497,8 @@ namespace TenTides.Map
                     if (edge > 0.8 && rng.NextDouble() < (edge - 0.8) * 3) continue;
                     float gy = GroundY(c, x, z);
                     if (gy < c.SeaLevel + 0.1f) continue;
+                    float keep = PavedAreas.Keep(c.Paved, -x, z); // patch theo toạ độ web, Mirror lật x
+                    if (keep < 1f && rng.NextDouble() >= keep) continue;
 
                     float height = (float)((1.5 + rng.NextDouble() * 0.6) * (1 - Math.Max(0, edge - 0.6) * 0.9));
                     float width = (float)(0.9 + rng.NextDouble() * 0.5);

@@ -141,6 +141,7 @@ namespace TenTides.Core.Vehicles
                 case "rhib": return new VehicleSpecInfo(RhibSpec.Hp, RhibSpec.Rhib.Half, RhibSpec.Rhib.Enter, RhibSpec.Rhib.BulletFactor, RhibSpec.Rhib.BlastFactor, RhibSpec.Rhib.Forward, VehicleGeometry.SeatCount("rhib"));
                 case "hmg_nest": return new VehicleSpecInfo(NestSpec.Hp, NestSpec.Half, NestSpec.Enter, NestSpec.BulletFactor, NestSpec.BlastFactor, 0, 1);
                 case "mortar": return new VehicleSpecInfo(MortarSpec.Hp, MortarSpec.Half, MortarSpec.Enter, MortarSpec.BulletFactor, MortarSpec.BlastFactor, 0, 1);
+                case "jet": return new VehicleSpecInfo(TenTides.Core.Air.WarJetSpec.Hp, TenTides.Core.Air.WarJetSpec.Half, TenTides.Core.Air.WarJetSpec.Enter, TenTides.Core.Air.WarJetSpec.BulletFactor, TenTides.Core.Air.WarJetSpec.BlastFactor, TenTides.Core.Naval.NavalConst.JetMax, 1);
                 case "heli": throw new NotSupportedException("heli thuộc Air (aircraft.ts), chưa port");
                 default: return new VehicleSpecInfo(TankSpec.Hp, TankSpec.Half, TankSpec.Enter, TankSpec.BulletFactor, TankSpec.BlastFactor, TankSpec.Forward, 1);
             }

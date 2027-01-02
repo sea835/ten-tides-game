@@ -327,6 +327,7 @@ namespace TenTides.GrassView
                 Grass = grass,
                 Path = path,
                 Boxes = boxes,
+                Paved = PavedAreas.Of(map.MapId, map.Placements),
                 SeaLevel = map.Meta != null ? map.Meta.seaLevel : 0f,
                 DefaultDensity = GrassLayout.DefaultDensityFor(biome),
                 Dryness = GrassLayout.DrynessFor(biome),

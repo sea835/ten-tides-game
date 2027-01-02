@@ -43,4 +43,28 @@ describe("chỉ huy lính trên bản đồ (chiến trường)", () => {
     for (const id of ids) room.bots.commands.delete(id);
     expect(room.bots.commands.size).toBe(0);
   }, 120_000);
+
+  it("máy có lệnh không bị giao lái máy bay đỗ sát bên; hết lệnh thì lại được giao", () => {
+    const room = makeWar();
+    const bots = room.bots as unknown as { crewHelis: () => void; boarding: Map<string, string>; time: number; orderBoard: (t: string, v: string) => string };
+    const [vid, v] = [...room.state.vehicles].find(([, x]) => x.kind === "jet")!;
+    const mine = [...room.state.players].filter(([, q]) => q.bot && q.team === v.team && q.role !== "tanker" && q.role !== "sniper");
+    const [id, bot] = mine[0]!;
+    // Chỉ để lại chiếc jet này, không thì trực thăng giành mất máy rảnh duy nhất.
+    for (const [oid] of room.state.vehicles) if (oid !== vid) room.state.vehicles.delete(oid);
+    for (const q of room.state.players.values()) if (!q.bot) q.x = v.x + 500;
+    Object.assign(bot, { alive: true, vehicle: "", x: v.x + 2, z: v.z });
+    for (const [oid] of room.state.players) room.bots.commands.set(oid, { kind: "hold", x: 0, z: 0, r: 16, by: "human0", until: Date.now() + 60_000 });
+    const crew = () => {
+      bots.boarding.clear();
+      bots.crewHelis();
+      bots.time += 21;
+      bots.crewHelis();
+      return [...bots.boarding].filter(([, to]) => to === vid).map(([b]) => b);
+    };
+    expect(crew()).toEqual([]);
+    expect(bots.orderBoard(v.team, vid)).toBe("");
+    room.bots.commands.delete(id);
+    expect(crew()).toEqual([id]);
+  });
 });

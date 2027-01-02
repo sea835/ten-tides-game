@@ -28,7 +28,9 @@ namespace TenTides.AirView
 
         public static bool IsAaKind(string kind) => kind == "aa" || kind == "aa_nest";
 
-        public static bool IsAirVehicleKind(string kind) => IsHeliKind(kind) || IsAaKind(kind);
+        public static bool IsJetKind(string kind) => kind == "jet";
+
+        public static bool IsAirVehicleKind(string kind) => IsHeliKind(kind) || IsAaKind(kind) || IsJetKind(kind);
 
         public static double WrapAngle(double a) => Math.Atan2(Math.Sin(a), Math.Cos(a));
 

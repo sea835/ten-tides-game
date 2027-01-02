@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { floorBelow } from "./battle.ts";
+import { floorBelow, insideBox } from "./battle.ts";
+import { heliGround } from "./aircraft.ts";
+import { WAR_JET, jetPark, warJetMoveOk, warJetRoll, warJetStep } from "./warJet.ts";
+import type { UnitPose } from "./naval.ts";
 import { boatFits, vehicleFits } from "./vehicles.ts";
 import { DIENBIEN, FORDS, dienBienRoute, riverX } from "./warDienBien.ts";
 import { warMapById } from "./warMaps.ts";
@@ -56,5 +59,51 @@ describe("Lòng Chảo Điện Biên: sông Nậm Rốm cho thuyền chạy", ()
       const wp = dienBienRoute(x, z, tx, tz);
       expect(crossings.some((cz) => Math.abs(wp.z - cz) < 10)).toBe(true);
     }
+  });
+});
+
+describe("Lòng Chảo Điện Biên: đường băng và sân đỗ", () => {
+  it("dải ±7 m quanh tim đường băng không có khối, cây, cỏ từ đầu bắc tới chân đồi phía nam", () => {
+    const { x, z1 } = map.war!.airfield!;
+    const bad = new Set<string>();
+    // Lấy mẫu 0,5 m, khối nâng 0,2 m trên đất (bỏ sơn kẻ sát đất).
+    for (let z = -80; z <= z1; z += 0.5) {
+      for (let dx = -7; dx <= 7; dx += 0.5) {
+        const g = w.heightAt(x + dx, z);
+        for (let dy = 0.2; dy <= 12; dy += 0.4) if (insideBox(map.index, x + dx, g + dy, z, 0.25)) bad.add(`${x + dx},${z}`);
+      }
+    }
+    expect([...bad]).toEqual([]);
+    expect(w.trees.filter((t) => Math.abs(t.x - x) < 7)).toEqual([]);
+    expect(w.tallGrass.filter((p) => Math.abs(p.x - x) < 7 + p.radius && p.z > -80 && p.z < z1)).toEqual([]);
+  });
+
+  it("chạy đà từ đầu bắc rồi cất cánh được trên bản đồ thật", () => {
+    const park = jetPark(map, "blue", true);
+    expect(park.runway).toBe(true);
+    let p: UnitPose = { x: park.x, y: park.y, z: park.z, yaw: park.rotY, pitch: 0, roll: 0, speed: 0 };
+    for (let k = 0, climb = 0; climb < 150; k++) {
+      expect(k).toBeLessThan(600);
+      let n: UnitPose;
+      if (climb === 0 && p.speed < WAR_JET.liftSpeed) {
+        n = warJetRoll(p, 1, 0, 1 / 30);
+        n.y = heliGround(map, n.x, n.z);
+      } else {
+        n = warJetStep(p, park.rotY, 0.4, 1, 1 / 30);
+        climb++;
+      }
+      expect(warJetMoveOk(map, p, n, 1 / 30)).toBe(true);
+      p = n;
+    }
+    expect(p.y).toBeGreaterThan(park.y + 30);
+  });
+
+  it("nền công trình sân bay phẳng và không có cây", () => {
+    const bases = map.boxes.filter((b) => b.part === "base" && b.mat === "concrete" && b.x < -134 && b.x > -164 && b.z > -80 && b.z < 18);
+    expect(bases.length).toBeGreaterThanOrEqual(3);
+    for (const b of bases) {
+      for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) expect(Math.abs(w.heightAt(b.x + dx, b.z + dz) - 2)).toBeLessThan(0.05);
+    }
+    expect(w.trees.filter((t) => t.x > -164 && t.x < -134 && t.z > -80 && t.z < 18)).toEqual([]);
   });
 });

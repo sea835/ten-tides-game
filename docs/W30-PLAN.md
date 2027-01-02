@@ -134,6 +134,9 @@ Cộng toàn bộ cổng kiểm tra thường lệ. Hình ảnh chỉ duyệt t�
 
 ## 7. W32: bến cảng, khu nghiên cứu, trường học
 
+> Chỉnh 02/01/2027: "tầng hầm" của khu nghiên cứu làm thành tầng trệt kín không cửa sổ (bot tìm đường trên mặt phẳng 2D).
+> Vị trí đặt chọn theo số đo, không theo bảng dưới nếu cờ đó bot không bao giờ tới. Bến cảng làm Alamein trước.
+
 Mỗi nơi là một điểm chiếm cờ, vào được bên trong, có lối chơi riêng. Không chỉ là cảnh nền.
 
 | Nơi | Lối chơi | Đặt ở |

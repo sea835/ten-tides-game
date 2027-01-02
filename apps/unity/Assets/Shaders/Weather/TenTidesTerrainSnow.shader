@@ -102,6 +102,7 @@ Shader "TenTides/Terrain/SnowLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             float _SnowCover;
+            half4 _TT_FarForest;
             #include "TenTidesWet.hlsl"
 
             inline half4 TenTidesTerrainSnowPBR(
@@ -157,6 +158,28 @@ Shader "TenTides/Terrain/SnowLit"
                     }
 
                     smoothness = min(smoothness, 0.12h);
+                }
+
+                // Nhìn xa (từ máy bay) ô lặp của vân lộ rõ: đổi sắc độ tần số thấp. Dưới 90 m giữ nguyên.
+                float viewDist = distance(inputData.positionWS, _WorldSpaceCameraPos);
+                half farTone = smoothstep(90.0h, 260.0h, (half)viewDist);
+                if (farTone > 0.01h)
+                {
+                    float2 wxz = inputData.positionWS.xz;
+                    float m = TT_WetNoise(wxz * 0.023 + float2(3.7, 9.2)) * 0.6 + TT_WetNoise(wxz * 0.0083 + float2(-5.1, 1.3)) * 0.4;
+                    albedo *= 1.0h + ((half)m - 0.5h) * 0.55h * farTone;
+                }
+                // Vành núi ngoài bản đồ: phủ rừng loang lổ, dày dần khi xa mép (a = 0 với bùn/tuyết).
+                if (_TT_FarForest.a > 0.001h && _TT_TerrainRect.z > 0.0)
+                {
+                    float2 wxz = inputData.positionWS.xz;
+                    float2 halfSize = 0.5 / _TT_TerrainRect.zw;
+                    float2 outside = max(abs(wxz - _TT_TerrainRect.xy - halfSize) - halfSize, 0.0);
+                    half k = smoothstep(0.0h, 130.0h, (half)length(outside)) * _TT_FarForest.a;
+                    float stand = TT_WetNoise(wxz * 0.011 + float2(1.9, -4.4)) * 0.6 + TT_WetNoise(wxz * 0.041) * 0.4;
+                    float grain = TT_WetNoise(wxz * 0.17);
+                    half3 forest = _TT_FarForest.rgb * (half)(0.35 + 1.3 * stand) * (half)(0.8 + 0.4 * grain);
+                    albedo = lerp(albedo, forest, k * (half)smoothstep(0.18, 0.42, stand + 0.15));
                 }
 
                 half snow = 0.0h;
@@ -215,7 +238,19 @@ Shader "TenTides/Terrain/SnowLit"
             }
 
             #define UniversalFragmentPBR TenTidesTerrainSnowPBR
+            // Chống lặp vân ở xa: ô vân còn nhỏ trên màn hình thì lấy mip mờ hơn hẳn (gần màu trung bình). Đo bằng trục
+            // đạo hàm ngắn nên không phụ thuộc góc nhìn xiên, đất ở tầm mắt lính giữ nguyên.
+            float4 TT_FarSample(TEXTURE2D_PARAM(tex, smp), float2 uv)
+            {
+                float2 dx = ddx(uv), dy = ddy(uv);
+                float k = 1.0 + smoothstep(0.012, 0.035, min(length(dx), length(dy))) * 12.0;
+                return SAMPLE_TEXTURE2D_GRAD(tex, smp, uv, dx * k, dy * k);
+            }
+            #pragma push_macro("SAMPLE_TEXTURE2D")
+            #undef SAMPLE_TEXTURE2D
+            #define SAMPLE_TEXTURE2D(tex, smp, uv) TT_FarSample(TEXTURE2D_ARGS(tex, smp), uv)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/Terrain/TerrainLitPasses.hlsl"
+            #pragma pop_macro("SAMPLE_TEXTURE2D")
             #undef UniversalFragmentPBR
             ENDHLSL
         }

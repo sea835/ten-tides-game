@@ -63,6 +63,8 @@ namespace TenTides.Core.Vehicles
         private static readonly SeatTable NestSeats = new SeatTable(new[] { NestSpec.Seat }, 0, NestSpec.Mount);
         private static readonly SeatTable MortarSeats = new SeatTable(new[] { MortarSpec.Seat }, 0, MortarSpec.Mount);
 
+        private static readonly SeatTable JetSeats = new SeatTable(new[] { new V3(0, 1.9, 3) }, -1, new V3(0, 1.2, 6));
+
         /// <summary>Bảng ghế theo loại xe; loại lạ rơi về xe tăng như TS (seatsOf).</summary>
         public static SeatTable SeatsOf(string kind)
         {
@@ -73,6 +75,7 @@ namespace TenTides.Core.Vehicles
                 case "rhib": return RhibSeats;
                 case "hmg_nest": return NestSeats;
                 case "mortar": return MortarSeats;
+                case "jet": return JetSeats;
                 case "heli": throw new NotSupportedException("heli thuộc Air (aircraft.ts), chưa port");
                 default: return TankSeats;
             }

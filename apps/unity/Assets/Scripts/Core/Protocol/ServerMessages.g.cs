@@ -155,7 +155,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server gửi xuống khi từ chối một vị trí: client phải dịch về đúng chỗ này.</summary>
-    /// <remarks>Message "correct" (Messages.correct). Server gửi: battle/air.ts:113, battle/BattleRoom.ts:1072, battle/BattleRoom.ts:338, battle/BattleRoom.ts:715, battle/BattleRoom.ts:868, battle/BattleRoom.ts:999, battle/naval.ts:382, battle/naval.ts:428, battle/naval.ts:996, battle/vehicles.ts:226, battle/vehicles.ts:326, battle/vehicles.ts:423, battle/war.ts:429, battle/wounds.ts:294, IslandRoom.ts:180, playRoom.ts:329.</remarks>
+    /// <remarks>Message "correct" (Messages.correct). Server gửi: battle/air.ts:113, battle/BattleRoom.ts:1072, battle/BattleRoom.ts:338, battle/BattleRoom.ts:715, battle/BattleRoom.ts:868, battle/BattleRoom.ts:999, battle/naval.ts:382, battle/naval.ts:428, battle/naval.ts:996, battle/vehicles.ts:226, battle/vehicles.ts:326, battle/vehicles.ts:423, battle/war.ts:429, battle/wounds.ts:297, IslandRoom.ts:180, playRoom.ts:329.</remarks>
     [Serializable]
     public sealed class CorrectMessage
     {
@@ -299,7 +299,7 @@ namespace TenTides.Core.Protocol
     }
 
     /// <summary>Server báo riêng người bắn: trúng thân, trúng đầu, hạ gục, trúng giáp.</summary>
-    /// <remarks>Message "hit" (Messages.hit). Server gửi: battle/BattleRoom.ts:1533, battle/BattleRoom.ts:1908, battle/BattleRoom.ts:2066, battle/BattleRoom.ts:282, battle/naval.ts:1103, battle/naval.ts:1537, battle/vehicles.ts:626, battle/vehicles.ts:792, battle/wounds.ts:362.</remarks>
+    /// <remarks>Message "hit" (Messages.hit). Server gửi: battle/BattleRoom.ts:1533, battle/BattleRoom.ts:1908, battle/BattleRoom.ts:2066, battle/BattleRoom.ts:282, battle/naval.ts:1103, battle/naval.ts:1537, battle/vehicles.ts:626, battle/vehicles.ts:792, battle/wounds.ts:365.</remarks>
     [Serializable]
     public sealed class HitMessage
     {

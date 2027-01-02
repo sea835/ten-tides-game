@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { battleMap, boxDurability, bulletThrough, raycastBoxes, raycastTrunks, withDestruction } from "@tentides/content";
+import { battleMap, boxDurability, bulletThrough, mapForMode, raycastBoxes, raycastTrunks, withDestruction } from "@tentides/content";
 import { GroundItemState, IslandState, PlayerState } from "@tentides/protocol";
-import { BROKEN, COLLAPSE_DAMAGE, Destruction } from "./destruction.ts";
+import { BROKEN, COLLAPSE_DAMAGE, Destruction, FUEL_TANK } from "./destruction.ts";
 
 function setup() {
   const state = new IslandState();
@@ -102,5 +102,24 @@ describe("phá huỷ công trình", () => {
     expect(sent.some((m) => m.type === "fx" && (m.message as { kind: string }).kind === "fell")).toBe(true);
     const after = raycastTrunks(map.world, [t.x - 5, y, t.z], [1, 0, 0], 10, map.treeDead);
     expect(after === Infinity || after > 5).toBe(true);
+  });
+});
+
+describe("bồn nhiên liệu sân bay", () => {
+  it("đủ 300 sát thương thì nổ một lần: phần trên mất, vỏ cháy còn lại làm chỗ nấp", () => {
+    const state = new IslandState();
+    const map = withDestruction(mapForMode("war", 1, "dienbien"));
+    const boomed: number[] = [];
+    const d = new Destruction({ state, map, broadcast: () => {}, crush: () => {}, fuelBoom: (tank) => boomed.push(tank) });
+    d.reset();
+    const tank = map.boxes.flatMap((b, i) => (b.fuel === 0 ? [{ b, i }] : []));
+    const shell = tank.filter((x) => !x.b.fuelTop);
+    expect(tank.length).toBe(6);
+    d.hitBox(shell[0]!.i, FUEL_TANK.hp - 1);
+    expect(boomed).toEqual([]);
+    d.hitBox(shell[1]!.i, 1);
+    d.hitBox(shell[2]!.i, 1000);
+    expect(boomed).toEqual([0]);
+    for (const { b, i } of tank) expect(map.index.dead![i]).toBe(b.fuelTop ? 1 : 0);
   });
 });

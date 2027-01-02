@@ -246,6 +246,7 @@ namespace TenTides.Tests.EditMode
         {
             CreateGround();
             SoldierAnimator anim = SpawnSoldier(Vector3.zero);
+            anim.SeedForTest(1); // kiểu ngã lấy theo InstanceID, không cố định thì kết quả đổi theo thứ tự test
             const float dt = 1f / 60f;
             double now = 1.0;
 
@@ -288,6 +289,34 @@ namespace TenTides.Tests.EditMode
             anim.Step(dt, now);
             Assert.IsFalse(anim.IsRagdollActive, "Ragdoll should release on revive");
             Assert.AreEqual(0, Ragdoll.ActiveSims(), "ActiveSims should be 0 after revive");
+        }
+
+        /// <summary>Mọi kiểu ngã phải tự nằm yên và trả chỗ mô phỏng (tối đa MAX_SIMS xác cùng lúc).</summary>
+        [Test]
+        public void Ragdoll_EveryFallVariant_SleepsAndReleasesItsSlot()
+        {
+            CreateGround();
+            const float dt = 1f / 60f;
+            int within3 = 0;
+            for (uint seed = 1; seed <= 32; seed++)
+            {
+                SoldierAnimator anim = SpawnSoldier(Vector3.zero);
+                anim.SeedForTest(seed * 2654435761u);
+                double now = 1.0;
+                var alive = new RemoteSoldierMotion { Moving = true, Speed = 2.0f, Hp = 100f, Weapon = "m416" };
+                anim.ApplyMotion(in alive);
+                for (int f = 0; f < 10; f++) anim.Step(dt, now += dt);
+                var dead = new RemoteSoldierMotion { Dead = true, Hp = 0f, Weapon = "m416" };
+                anim.ApplyMotion(in dead);
+                int frames = 0;
+                do anim.Step(dt, now += dt);
+                while (++frames < 360 && !anim.IsRagdollSleeping);
+                Assert.IsTrue(anim.IsRagdollSleeping, $"seed {seed}: chưa nằm yên sau 6 s");
+                Assert.AreEqual(0, Ragdoll.ActiveSims(), $"seed {seed}: giữ chỗ mô phỏng");
+                if (frames <= 180) within3++;
+                anim.ResetAnimatorState();
+            }
+            Assert.GreaterOrEqual(within3, 16, "ít nhất nửa số kiểu ngã nằm yên trong 3 s");
         }
 
         [Test]

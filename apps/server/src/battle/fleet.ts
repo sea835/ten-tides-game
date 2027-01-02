@@ -59,6 +59,7 @@ export class Fleet {
         const spot = vehicleFits("heli", map, pad.x, pad.z, pad.rotY) ? { x: pad.x, z: pad.z, rotY: pad.rotY } : this.vehicles.findSpot(pad.x, pad.z, 2, 30, rand, "heli");
         if (spot) this.add("heli", spot.x, spot.z, spot.rotY, side);
       }
+      this.vehicles.jets.setup();
       for (const side of ["blue", "red"] as const) {
         const base = war.bases[side];
         for (let k = 0; k < WAR_JEEPS_PER_SIDE; k++) {

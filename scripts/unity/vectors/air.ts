@@ -50,6 +50,7 @@ import {
   type MissileState,
 } from "../../../packages/content/src/aircraft.ts";
 import { TOW, UAV, towSteer } from "../../../packages/content/src/streaks.ts";
+import { REJECTS } from "../../../apps/server/src/battle/rejects.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const OUT = join(REPO_ROOT, "apps/unity/CoreTests~/Vectors/air.json");
@@ -185,6 +186,7 @@ const airTickFn = sliceMethod(SERVER_AIR, "tick", ["heliGround", "heliProbe", "H
 const airFlyMissilesFn = sliceMethod(SERVER_AIR, "flyMissiles", ["missileStep", "raycastTerrain", "raycastBoxes", "MISSILE", "clamp", "Messages", "MISSILE_SEND"], AIR_DEPS);
 
 const STREAK_DEPS: Record<string, unknown> = {
+  REJECTS,
   UAV,
   TOW,
   Messages: { streakFx: "streakFx" },
@@ -197,7 +199,7 @@ const STREAK_DEPS: Record<string, unknown> = {
   },
 };
 
-const streakUavFn = sliceMethod(SERVER_STREAKS, "uav", ["UAV", "TrapState"], STREAK_DEPS);
+const streakUavFn = sliceMethod(SERVER_STREAKS, "uav", ["UAV", "TrapState", "REJECTS"], STREAK_DEPS);
 const streakTickFn = sliceMethod(SERVER_STREAKS, "tick", [], STREAK_DEPS);
 const streakWiredFn = sliceMethod(SERVER_STREAKS, "wired", ["TOW"], STREAK_DEPS);
 

@@ -45,7 +45,7 @@ namespace TenTides.VehiclesView
 
         public static bool IsSupportedKind(string kind)
         {
-            return kind != "heli";
+            return kind != "heli" && kind != "jet";
         }
 
         public static string NormalizeKind(string kind)

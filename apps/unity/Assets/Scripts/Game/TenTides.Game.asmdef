@@ -17,7 +17,8 @@
         "ColyseusSDK",
         "Unity.InputSystem",
         "TenTides.Bench",
-        "TenTides.WreckSmoke"
+        "TenTides.WreckSmoke",
+        "TenTides.DestructionView"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

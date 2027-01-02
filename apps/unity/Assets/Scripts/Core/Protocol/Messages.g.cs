@@ -76,6 +76,7 @@ namespace TenTides.Core.Protocol
         public const string VehicleFx = "vehicleFx";
         public const string HeliFlare = "heliFlare";
         public const string AaLock = "aaLock";
+        public const string JetFire = "jetFire";
         public const string AirFx = "airFx";
         public const string MortarFire = "mortarFire";
         public const string MortarFx = "mortarFx";
@@ -876,6 +877,34 @@ namespace TenTides.Core.Protocol
             var w = new Dictionary<string, object>();
             w["targetId"] = this.targetId;
             return w;
+        }
+    }
+
+    /// <summary>Phi công máy bay phản lực thả một quả bom, hay phóng tên lửa vào xe bay địch đang khoá (pháo dùng `vehicleGun`).</summary>
+    /// <remarks>Message "jetFire" (zod JetFireMessage). Gửi: Room.Send(MessageNames.JetFire, m.ToWire()). Union theo "w".</remarks>
+    [Serializable]
+    public sealed class JetFireMessage
+    {
+        /// <summary>w (zod: one of "bomb", "missile")</summary>
+        public string w;
+        /// <summary>target (zod: length &lt;= 64, optional (bỏ khi rỗng))</summary>
+        public string target;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["w"] = this.w;
+            if (this.target != null) w["target"] = this.target;
+            return w;
+        }
+
+        /// <summary>Giá trị hợp lệ của field W (zod enum/literal).</summary>
+        public static class WValues
+        {
+            public const string Bomb = "bomb";
+            public const string Missile = "missile";
+            public static readonly string[] All = { Bomb, Missile };
         }
     }
 
@@ -1944,7 +1973,7 @@ namespace TenTides.Core.Protocol
         public bool moving;
         /// <summary>Trực thăng: góc chúc mũi, nghiêng cánh, tốc độ va chạm máy phi công vừa tính (m/s, 0 là không va chạm). (zod: finite, &gt;= -1, &lt;= 1, optional (bỏ khi rỗng))</summary>
         public double? tilt;
-        /// <summary>roll (zod: finite, &gt;= -1, &lt;= 1, optional (bỏ khi rỗng))</summary>
+        /// <summary>roll (zod: finite, &gt;= -1.3, &lt;= 1.3, optional (bỏ khi rỗng))</summary>
         public double? roll;
         /// <summary>impact (zod: finite, &gt;= 0, &lt;= 200, optional (bỏ khi rỗng))</summary>
         public double? impact;

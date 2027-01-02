@@ -301,6 +301,34 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0008. Đợt W31 (02/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+Kế hoạch: `docs/W30-PLAN.md` mục 6. Đợt tiếp theo: W32 (bến cảng, khu nghiên cứu, trường học), mục 7 của tệp đó.
+
+**Đã làm**
+- **Máy bay phản lực ở chế độ chiến trường:** mỗi phe một chiếc, có lại sau 120 giây. Chạy đà cất cánh, pháo, 2 bom, 2 tên lửa không đối không, pháo sáng; ra khỏi rìa phía nhà 700 m trong 6 giây để nạp lại. Igla khoá được. Bot lái được. Luật ở `packages/content/src/warJet.ts`, `apps/server/src/battle/{jets,jetPilot}.ts`, bản C# `Core/Air/WarJet.cs`; máy khách ở `Scripts/Air/Jet*`.
+- **Sân bay Điện Biên:** nhà chứa, đài chỉ huy leo lên được, bồn nhiên liệu nổ được, đèn đường băng ban đêm (`Map/Airfield/*`, va chạm ở `packages/content/src/airfieldBoxes.ts`).
+- **Nhìn từ trên cao:** núi xa ngoài biên ở 4 bản đồ (`Terrain/FarTerrain*.cs`), đất bớt lặp vân, sương mù riêng khi bay.
+- **Khói rẻ hơn:** `TenTidesSmokeLit.shader`. Tường khói dày ngay trước ống kính: GPU từ 61–81 ms xuống 13–14 ms mỗi khung (99 bot, 1080p, mức cao).
+- **Bot giữ lệnh:** bot đang được người chơi ra lệnh không còn bỏ đi lái máy bay, trực thăng hay ngồi ụ súng ngoài vùng lệnh.
+- **Cân hai phía Điện Biên:** dời điểm chiếm cờ D về phía tây 24 m. `pace.ts` có thêm thống kê theo phía bản đồ.
+
+**Kết quả kiểm (02/01):** EditMode 2291/2291, Core 726, pnpm 920 đạt / 1 bỏ qua, chuỗi 1239 khoá, build Mac 0 lỗi và 0 ngoại lệ. Ảnh duyệt từ bản build.
+**Máy bay** (10 trận bot): 38/38 lần cất cánh được, 0 lần tự rơi; gây khoảng 2% số hạ gục (trần 12%).
+**Cân bằng** (160 trận, hạt giống khác lúc chỉnh, nửa số trận đổi chỗ): đông hơn tây −4,3 ± 3,6 vé, trong ngưỡng 7. Trước khi sửa là +22,7. Phía tây thắng 93, phía đông 65, nên vẫn hơi nghiêng về tây.
+**fps** (99 bot, mưa, 1080p, 3 cặp xen kẽ W30/W31): thời gian CPU luồng chính ở góc 118 chênh +0,45, +0,26 và −0,24 ms; GPU giảm khoảng 1,2 ms. Góc 18 bớt giật: khung p99 từ 49–89 ms xuống 19–23 ms. Phần chậm 0,6 ms của W30 chưa tìm ra nguồn.
+
+**Chưa kiểm**
+- **Người lái máy bay qua mạng thật: chưa kiểm.** Lần thử bằng phòng thật bị dừng giữa chừng, không có kết quả dùng được. Mới có test đơn vị ở server và máy khách, trận toàn bot, và chế độ xem thử trong bản build. Cần chơi thử tay.
+- Người vào trận muộn khi máy bay đang bay; mạng 200 ms / mất 3% với máy bay; bồn nhiên liệu cháy trong bản build; âm thanh máy bay bằng tai; tay cầm.
+- Bản Windows, 1440p, bảng màu cho người mù màu; khói ở mức thấp và trung bình.
+
+**Phát hiện để làm tiếp**
+- Ở Điện Biên bot gần như chỉ đánh ở cờ D, một phần ở B và C. Cờ A, F, G không đổi chủ lần nào trong 160 trận.
+- Server không biết núi xa; máy khách tự giữ máy bay cao hơn núi 4 m.
+- Lựu đạn nổ gần cũng kích nổ được bồn nhiên liệu.
+
+**Công cụ mới:** `-tt-jet park|roll|fly|cockpit|dive`, `-tt-smokewall <n>`.
+
 ### E-0007. Đợt W30 (01–02/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 Kế hoạch: `docs/W30-PLAN.md`. Đợt tiếp theo: W31 (máy bay phản lực, sân bay), mục 6 của tệp đó.
 

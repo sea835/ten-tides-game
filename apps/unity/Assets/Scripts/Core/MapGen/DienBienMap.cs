@@ -21,6 +21,8 @@ namespace TenTides.Core.MapGen
         private static readonly double[] Fords = { 95, -150 };
         private const double RunwayX = -120;
         private const double RunwayHalf = 14;
+        /// <summary>Sân đỗ phía tây đường băng (TS: APRON): không cây, cỏ, hố bom; nền san phẳng.</summary>
+        private static bool OnApron(double x, double z) => x > -164 && x < -134 && z > -80 && z < 18;
 
         // Đồi dựng địa hình giải tích (TS: HILLS); phải khai báo trước Sites vì Sites gọi Raw.
         private static readonly (double x, double z, double r, double h)[] Hills =
@@ -56,6 +58,8 @@ namespace TenTides.Core.MapGen
             SiteTerrain.Make("f", 60, -155, 20, 18, 0.2, Raw),
             SiteTerrain.Make("g", -150, -120, 20, 18, -0.5, Raw),
         };
+
+        private static readonly Site[] ApronPad = { new Site("apron", -149, -31, 15, 49, 0) { H = 2 } };
 
         public static readonly Emplacement[] Emplacements =
         {
@@ -103,7 +107,7 @@ namespace TenTides.Core.MapGen
         /// <summary>Độ cao trước khi khoét hào: san khu, lòng sông sâu hai khúc cạn, bờ thoải (TS: ground).</summary>
         public static double Ground(double x, double z)
         {
-            double h = SiteTerrain.FlattenSites(Sites, x, z, Raw(x, z));
+            double h = SiteTerrain.FlattenSites(ApronPad, x, z, SiteTerrain.FlattenSites(Sites, x, z, Raw(x, z)), 6);
             if (x > -40 && x < 90)
             {
                 double d = Geo.PolyDist(River, x, z);
@@ -117,10 +121,10 @@ namespace TenTides.Core.MapGen
         }
 
         /// <summary>Độ cao giải tích đầy đủ (TS: height): nền − hào + hố bom.</summary>
-        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + Craters.Offset(x, z);
+        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + (OnApron(x, z) ? 0 : Craters.Offset(x, z));
 
         private static bool Open(double x, double z) =>
-            Geo.PolyDist(River, x, z) > RiverBank + 3 && !TF.Inside(x, z) && Math.Abs(x - RunwayX) > RunwayHalf + 8;
+            Geo.PolyDist(River, x, z) > RiverBank + 3 && !TF.Inside(x, z) && Math.Abs(x - RunwayX) > RunwayHalf + 8 && !OnApron(x, z);
 
         public static List<MapTree> Trees(Rand rand, IScatterWorld world)
         {
@@ -151,6 +155,6 @@ namespace TenTides.Core.MapGen
 
         public static List<GrassPatch> Grass(Rand rand, IScatterWorld world) =>
             WarKit.GrassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) =>
-                BasinE(x, z) < 0.9 && Geo.PolyDist(River, x, z) > RiverBank && Math.Abs(x - RunwayX) > RunwayHalf + 6 && !TF.Inside(x, z));
+                BasinE(x, z) < 0.9 && Geo.PolyDist(River, x, z) > RiverBank && Math.Abs(x - RunwayX) > RunwayHalf + 6 && !TF.Inside(x, z) && !OnApron(x, z));
     }
 }

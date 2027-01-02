@@ -50,10 +50,10 @@ namespace TenTides.FxEditor
             Configure(TexPath, normal: false);
             Configure(NormalPath, normal: true);
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Lit");
+            Shader shader = Shader.Find("TenTides/Fx/SmokeLit");
             if (shader == null)
             {
-                Debug.LogError("[SmokeLit] thiếu shader Particles/Lit");
+                Debug.LogError("[SmokeLit] thiếu shader TenTides/Fx/SmokeLit");
                 return;
             }
             if (AssetDatabase.LoadAssetAtPath<Material>(MatPath) == null && AssetDatabase.LoadAssetAtPath<Material>(OldMatPath) != null)

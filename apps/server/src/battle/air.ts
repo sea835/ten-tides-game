@@ -35,6 +35,9 @@ import type { Vehicles } from "./vehicles.ts";
 interface Flying extends MissileState {
   id: string;
   owner: string;
+  /** Tên vũ khí (bảng hạ gục) và xe của chính người phóng (ngòi cận đích bỏ qua). */
+  weapon: string;
+  skip: string;
   sendLeft: number;
   sx: number;
   sy: number;
@@ -156,7 +159,7 @@ export class Air {
     const p = s.players.get(pid);
     const vid = p?.vehicle ?? "";
     const v = vid ? s.vehicles.get(vid) : undefined;
-    if (!p || !p.alive || !v || v.kind !== "heli" || v.driver !== pid || v.hp <= 0 || v.flares <= 0 || !this.room.fighting()) return;
+    if (!p || !p.alive || !v || (v.kind !== "heli" && v.kind !== "jet") || v.driver !== pid || v.hp <= 0 || v.flares <= 0 || !this.room.fighting()) return;
     const now = Date.now();
     if (now < (this.flareAt.get(vid) ?? 0) + HELI.flareCooldown * 1000) return;
     this.flareAt.set(vid, now);
@@ -197,7 +200,9 @@ export class Air {
     const s = this.room.state;
     const p = s.players.get(pid);
     const v = s.vehicles.get(vid);
-    if (!p || !p.alive || p.vehicle || !v || v.kind !== "heli" || v.hp <= 0 || !this.room.fighting()) return false;
+    if (!p || !p.alive || !v || (v.kind !== "heli" && v.kind !== "jet") || v.hp <= 0 || !this.room.fighting()) return false;
+    // Phi công máy bay khoá bằng radar mũi (jets.ts).
+    if (p.vehicle) return !!this.vehicles?.jets?.canLock(pid, vid) && (this.flareBurn.get(vid) ?? 0) <= 0;
     const kit = p.kit as unknown as Record<string, string>;
     if (kit[p.kit.active] !== "igla") return false;
     if ((this.flareBurn.get(vid) ?? 0) > 0) return false;
@@ -221,7 +226,7 @@ export class Air {
   }
 
   /** Bắn IGLA (đã qua kiểm tra súng, đạn ở BattleRoom.fire): khoá chín thì tên lửa đuổi theo, không thì bay thẳng. */
-  fireMissile(pid: string, o: [number, number, number], dir: [number, number, number]) {
+  fireMissile(pid: string, o: [number, number, number], dir: [number, number, number], weapon = "igla", skip = "") {
     const now = Date.now();
     const lock = this.locks.get(pid) ?? null;
     this.locks.delete(pid);
@@ -230,6 +235,8 @@ export class Air {
     const m: Flying = {
       id: `m${++this.seq}`,
       owner: pid,
+      weapon,
+      skip,
       x: o[0],
       y: o[1],
       z: o[2],
@@ -273,6 +280,11 @@ export class Air {
       else this.flareBurn.set(vid, left - dt);
     }
     for (const [vid, v] of s.vehicles) {
+      // Máy bay: rơi, nạp do jets.ts lo; ở đây chỉ báo động khoá.
+      if (v.kind === "jet") {
+        this.updateAlert(vid, v, now);
+        continue;
+      }
       if (v.kind !== "heli") continue;
       if (v.hp <= 0) {
         // Xác trực thăng rơi thẳng xuống đất.
@@ -333,7 +345,7 @@ export class Air {
     for (const m of this.missiles) {
       const tv = m.target ? s.vehicles.get(m.target) : undefined;
       if (m.target && (!tv || tv.hp <= 0)) m.target = "";
-      const aim = m.decoy ?? (tv && m.target ? { x: tv.x, y: tv.y + 1.2, z: tv.z } : null);
+      const aim = m.decoy ?? (tv && m.target ? { x: tv.x, y: tv.y + (tv.kind === "jet" ? 1 : 1.2), z: tv.z } : null);
       if (m.decoy) m.decoy.y -= 3 * dt;
       const o: [number, number, number] = [m.x, m.y, m.z];
       const len = missileStep(m, aim, dt);
@@ -344,9 +356,9 @@ export class Air {
       // Ngòi cận đích: trực thăng nào (trừ khi vừa rời ống) có tâm gần đoạn bay này.
       if (m.age > MISSILE.arm)
         for (const [vid, v] of s.vehicles) {
-          if (v.kind !== "heli" || v.hp <= 0) continue;
+          if ((v.kind !== "heli" && v.kind !== "jet") || vid === m.skip || v.hp <= 0) continue;
           const cx = v.x - o[0];
-          const cy = v.y + 1.2 - o[1];
+          const cy = v.y + (v.kind === "jet" ? 1 : 1.2) - o[1];
           const cz = v.z - o[2];
           const t = clamp(cx * d[0] + cy * d[1] + cz * d[2], 0, len);
           const miss = Math.hypot(cx - d[0] * t, cy - d[1] * t, cz - d[2] * t);
@@ -362,8 +374,8 @@ export class Air {
         const y = o[1] + d[1] * t;
         const z = o[2] + d[2] * t;
         this.room.broadcast(Messages.airFx, { kind: "end", id: m.id, x, y, z, px: m.sx, py: m.sy, pz: m.sz, speed: m.speed } satisfies AirFxMessage);
-        if (hitVid) this.vehicles.damage(hitVid, MISSILE.armor, m.owner, "igla");
-        this.room.explode(x, y, z, "shell", m.owner, MISSILE.radius, MISSILE.damage, "igla", hitVid);
+        if (hitVid) this.vehicles.damage(hitVid, MISSILE.armor, m.owner, m.weapon);
+        this.room.explode(x, y, z, "shell", m.owner, MISSILE.radius, MISSILE.damage, m.weapon, hitVid);
         continue;
       }
       m.sendLeft -= dt;

@@ -123,6 +123,9 @@ namespace TenTides.Core.Protocol
         /// <summary>Kiểm InteractMessage (message "interact").</summary>
         public static string Validate(InteractMessage m) => Check_InteractMessage(m, "interact");
 
+        /// <summary>Kiểm JetFireMessage (message "jetFire").</summary>
+        public static string Validate(JetFireMessage m) => Check_JetFireMessage(m, "jetFire");
+
         /// <summary>Kiểm KickMessage (message "kick").</summary>
         public static string Validate(KickMessage m) => Check_KickMessage(m, "kick");
 
@@ -625,6 +628,27 @@ namespace TenTides.Core.Protocol
             if (m == null) return WireUtil.Err(p, "payload missing");
             if (!(m.targetId != null)) return WireUtil.Err(p + ".targetId", "required");
             if (WireUtil.CpLength(m.targetId) > 64) return WireUtil.Err(p + ".targetId", "length must be <= 64");
+            return null;
+        }
+
+        private static string Check_JetFireMessage(JetFireMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            if (m.w == null) return WireUtil.Err(p + ".w", "required");
+            switch (m.w)
+            {
+                case JetFireMessage.WValues.Bomb:
+                {
+                    break;
+                }
+                case JetFireMessage.WValues.Missile:
+                {
+                    if (!(m.target != null)) return WireUtil.Err(p + ".target", "required");
+                    if (WireUtil.CpLength(m.target) > 64) return WireUtil.Err(p + ".target", "length must be <= 64");
+                    break;
+                }
+                default: return WireUtil.Err(p + ".w", "not one of the allowed values");
+            }
             return null;
         }
 
@@ -1151,8 +1175,8 @@ namespace TenTides.Core.Protocol
             if (m.roll.HasValue)
             {
                 if (double.IsNaN(m.roll.Value) || double.IsInfinity(m.roll.Value)) return WireUtil.Err(p + ".roll", "must be a finite number");
-                if (m.roll.Value < (-1)) return WireUtil.Err(p + ".roll", "must be >= -1");
-                if (m.roll.Value > 1) return WireUtil.Err(p + ".roll", "must be <= 1");
+                if (m.roll.Value < (-1.3)) return WireUtil.Err(p + ".roll", "must be >= -1.3");
+                if (m.roll.Value > 1.3) return WireUtil.Err(p + ".roll", "must be <= 1.3");
             }
             if (m.impact.HasValue)
             {

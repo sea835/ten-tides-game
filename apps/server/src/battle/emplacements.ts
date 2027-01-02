@@ -236,7 +236,7 @@ export class Emplacements {
       if (!v || v.hp <= 0 || v.driver) continue;
       for (const [id, p] of s.players) {
         if (!p.bot || !p.alive || p.vehicle || p.role === "tanker" || p.role === "sniper" || this.room.wounding.oneHanded(id, p)) continue;
-        if (Math.hypot(p.x - v.x, p.z - v.z) > BOT_MAN_RANGE || Math.random() < 0.5) continue;
+        if (Math.hypot(p.x - v.x, p.z - v.z) > BOT_MAN_RANGE || this.room.bots.outsideOrder(id, v.x, v.z) || Math.random() < 0.5) continue;
         this.vehicles.board(id, slot.vid);
         v.team = p.team;
         this.gunners.set(id, { target: "", scan: 0, idle: 0, burst: 0, pause: 0.6 });
@@ -253,6 +253,12 @@ export class Emplacements {
     const s = this.room.state;
     if (v.kind !== "hmg_nest" || s.phase !== "battle") {
       if (v.kind !== "hmg_nest") this.vehicles.exit(id);
+      return;
+    }
+    // Nhận lệnh đi chỗ khác thì rời ghế.
+    if (this.room.bots.outsideOrder(id, v.x, v.z)) {
+      this.gunners.delete(id);
+      this.vehicles.exit(id);
       return;
     }
     let g = this.gunners.get(id);

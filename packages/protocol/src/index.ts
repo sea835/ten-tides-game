@@ -576,6 +576,8 @@ export const VehicleState = schema(
     jam: t.boolean().default(false),
     heat2: t.uint8().default(0),
     jam2: t.boolean().default(false),
+    /** Máy bay phản lực: bom còn lại (tên lửa dùng `rockets`, pháo sáng `flares`, chúc mũi `tilt`, nghiêng `roll`). */
+    bombs: t.uint8().default(0),
   },
   "VehicleState",
 );
@@ -1083,7 +1085,7 @@ export const VehicleMoveMessage = z.object({
   moving: z.boolean(),
   /** Trực thăng: góc chúc mũi, nghiêng cánh, tốc độ va chạm máy phi công vừa tính (m/s, 0 là không va chạm). */
   tilt: z.number().min(-1).max(1).optional(),
-  roll: z.number().min(-1).max(1).optional(),
+  roll: z.number().min(-1.3).max(1.3).optional(),
   impact: z.number().min(0).max(200).optional(),
 });
 export type VehicleMoveMessage = z.infer<typeof VehicleMoveMessage>;
@@ -1354,6 +1356,10 @@ export type AidMessage = z.infer<typeof AidMessage>;
 export const DragMessage = z.object({ target: id });
 export type DragMessage = z.infer<typeof DragMessage>;
 
+/** Phi công máy bay phản lực thả một quả bom, hay phóng tên lửa vào xe bay địch đang khoá (pháo dùng `vehicleGun`). */
+export const JetFireMessage = z.discriminatedUnion("w", [z.object({ w: z.literal("bomb") }), z.object({ w: z.literal("missile"), target: id })]);
+export type JetFireMessage = z.infer<typeof JetFireMessage>;
+
 export const Messages = {
   move: "move",
   correct: "correct",
@@ -1431,6 +1437,7 @@ export const Messages = {
   /** Trực thăng: phi công thả pháo sáng; người cầm IGLA báo đang ngắm khoá; server báo hiệu ứng trên không. */
   heliFlare: "heliFlare",
   aaLock: "aaLock",
+  jetFire: "jetFire",
   airFx: "airFx",
   /** Vũ khí cố định: pháo thủ cối bắn; server báo hiệu ứng đạn cối. */
   mortarFire: "mortarFire",

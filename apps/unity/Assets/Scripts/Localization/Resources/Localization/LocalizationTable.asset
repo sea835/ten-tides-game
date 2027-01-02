@@ -5140,3 +5140,94 @@ MonoBehaviour:
     vi: "\u0110ang l\u1EAFp th\xEC b\u1ECB ng\u1EAFt."
     en: Fitting was interrupted.
     source: apps/server/src/battle/rejects.ts:27
+  - key: hud.jet.speed
+    vi: "T\u1ED0C \u0110\u1ED8"
+    en: SPEED
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:112
+  - key: hud.jet.altitude
+    vi: "\u0110\u1ED8 CAO"
+    en: ALTITUDE
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:113
+  - key: hud.jet.throttleBoost
+    vi: "GA {0}% \xB7 T\u0102NG L\u1EF0C"
+    en: "THROTTLE {0}% \xB7 AFTERBURNER"
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:118
+  - key: hud.jet.throttle
+    vi: GA {0}%
+    en: THROTTLE {0}%
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:118
+  - key: hud.jet.ammo
+    vi: "Bom {0} \xB7 T\xEAn l\u1EEDa {1} \xB7 Ph\xE1o s\xE1ng {2}"
+    en: "Bombs {0} \xB7 Missiles {1} \xB7 Flares {2}"
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:122
+  - key: hud.jet.hp
+    vi: "Th\xE2n {0}%"
+    en: Airframe {0}%
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:126
+  - key: hud.jet.hintFly
+    vi: "Chu\u1ED9t: l\xE1i theo t\xE2m ng\u1EAFm \xB7 W/S: ga \xB7 Shift: \u0111\u1ED1t
+      t\u0103ng l\u1EF1c \xB7 A/D: l\u01B0\u1EE3n nh\u1EB9"
+    en: "Mouse: fly toward the reticle \xB7 W/S: throttle \xB7 Shift: afterburner
+      \xB7 A/D: gentle turn"
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:164
+  - key: hud.jet.hintWeapons
+    vi: "LMB: ph\xE1o \xB7 Space: bom \xB7 RMB: t\xEAn l\u1EEDa (khi \u0111\xE3 kho\xE1)
+      \xB7 X: ph\xE1o s\xE1ng \xB7 V: khoang l\xE1i \xB7 F: r\u1EDDi m\xE1y bay"
+    en: "LMB: cannon \xB7 Space: bomb \xB7 RMB: missile (when locked) \xB7 X: flares
+      \xB7 V: cockpit \xB7 F: leave the jet"
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:165
+  - key: hud.jet.hintPad
+    vi: "Tay c\u1EA7m: c\u1EA7n ph\u1EA3i l\xE1i \xB7 LT/c\u1EA7n tr\xE1i ga \xB7
+      L3 t\u0103ng l\u1EF1c \xB7 RT ph\xE1o \xB7 X bom \xB7 RB t\xEAn l\u1EEDa \xB7
+      LB ph\xE1o s\xE1ng \xB7 R3 camera \xB7 Y r\u1EDDi"
+    en: "Gamepad: right stick flies \xB7 LT/left stick throttle \xB7 L3 afterburner
+      \xB7 RT cannon \xB7 X bomb \xB7 RB missile \xB7 LB flares \xB7 R3 camera \xB7
+      Y leave"
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:166
+  - key: hud.jet.hintTakeoff
+    vi: "C\u1EA5t c\xE1nh: gi\u1EEF W, \u0111\u1EE7 180 km/h th\xEC \u0111\u01B0a
+      chu\u1ED9t l\xEAn"
+    en: 'Take-off: hold W, at 180 km/h move the mouse up'
+    source: apps/unity/Assets/Scripts/Air/JetHud.cs:167
+  - key: hud.jet.board
+    vi: "[E / F] L\xEAn ti\xEAm k\xEDch"
+    en: '[E / F] Board the jet'
+    source: apps/unity/Assets/Scripts/Air/JetController.cs:169
+  - key: hud.jet.pullUp
+    vi: "K\xC9O L\xCAN!"
+    en: PULL UP!
+    source: apps/unity/Assets/Scripts/Air/JetController.cs:629
+  - key: hud.jet.outOfBounds
+    vi: "NGO\xC0I V\xD9NG TR\u1EDCI \u2014 T\u1EF0 QUAY \u0110\u1EA6U"
+    en: "OUT OF AIRSPACE \u2014 TURNING BACK"
+    source: apps/unity/Assets/Scripts/Air/JetController.cs:630
+  - key: hud.jet.boundsWarn
+    vi: "S\u1EAFp ra ngo\xE0i v\xF9ng tr\u1EDDi \u2014 quay l\u1EA1i"
+    en: "Leaving the airspace \u2014 turn back"
+    source: apps/unity/Assets/Scripts/Air/JetController.cs:631
+  - key: hud.jet.rotate
+    vi: "\u0110\u1EE7 t\u1ED1c \u0111\u1ED9 \u2014 \u0111\u01B0a chu\u1ED9t l\xEAn
+      \u0111\u1EC3 c\u1EA5t c\xE1nh"
+    en: "Take-off speed \u2014 move the mouse up"
+    source: apps/unity/Assets/Scripts/Air/JetController.cs:632
+  - key: hud.weapon.jetbomb
+    vi: "bom m\xE1y bay"
+    en: aircraft bomb
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:245
+  - key: hud.weapon.jetmissile
+    vi: "t\xEAn l\u1EEDa m\xE1y bay"
+    en: aircraft missile
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:246
+  - key: hud.weapon.jetcannon
+    vi: "ph\xE1o m\xE1y bay"
+    en: aircraft cannon
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:247
+  - key: hud.air.aimHintAir
+    vi: "Ng\u1EAFm (chu\u1ED9t ph\u1EA3i) gi\u1EEF t\xE2m l\xEAn m\xE1y bay \u0111\u1ECBch
+      \u0111\u1EC3 kho\xE1"
+    en: Aim (right mouse) and hold the reticle on an enemy aircraft to lock
+    source: apps/unity/Assets/Scripts/Air/AirHudController.cs:363
+  - key: hud.weapon.fueltank
+    vi: "b\u1ED3n nhi\xEAn li\u1EC7u"
+    en: fuel tank
+    source: apps/unity/Assets/Scripts/Game/MatchRules.cs:245

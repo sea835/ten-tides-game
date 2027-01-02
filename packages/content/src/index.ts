@@ -20,6 +20,7 @@ export * from "./skins.ts";
 export * from "./airdrop.ts";
 export * from "./vehicles.ts";
 export * from "./aircraft.ts";
+export * from "./warJet.ts";
 export * from "./emplacements.ts";
 export * from "./progression.ts";
 export * from "./loadout.ts";

@@ -60,6 +60,8 @@ namespace TenTides.AtmosphereView
         public const float MaxCameraFar = 700f;
         /// <summary>Hệ số tầm sương → mặt phẳng xa: ở đó sương đã ≈ 98 % khi nhìn ngang.</summary>
         public const float FarFactor = 1.45f;
+        public const float FlightRange = 3f;
+        public const float FlightCameraFar = 2600f;
         /// <summary>Khoảng cách (m) để màu xa ngả hẳn về màu phối cảnh không khí.</summary>
         public const float AerialDistance = 450f;
         /// <summary>Phần FogNear của web làm khoảng trong quanh camera (trước 0,35: sương bám sát chân quá dày).</summary>
@@ -189,6 +191,15 @@ namespace TenTides.AtmosphereView
             float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
             var grey = new Color(lum * 0.96f, lum * 1.0f, lum * 1.1f, 1f);
             return AtmosphereMath.Mix(c, grey, k);
+        }
+
+        /// <summary>Ngồi máy bay: tầm sương và mặt phẳng xa nhân FlightRange (k 0..1) để thấy vành núi xa.</summary>
+        public static void Widen(ref FogSettings f, float k)
+        {
+            float range = Mathf.Lerp(1f, FlightRange, k);
+            f.Density /= range;
+            f.InvSpan /= range;
+            f.CameraFar = Mathf.Max(f.CameraFar, Mathf.Min(FlightCameraFar, f.CameraFar * range));
         }
 
         /// <summary>

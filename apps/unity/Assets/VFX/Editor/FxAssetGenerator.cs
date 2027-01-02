@@ -118,7 +118,7 @@ namespace TenTides.VFX.Editor
             Debug.Log("[VFX] Generated all FX textures, meshes, and materials.");
         }
 
-        private const string LitParticleShader = "Universal Render Pipeline/Particles/Lit";
+        private const string LitParticleShader = "TenTides/Fx/SmokeLit";
 
         /// <summary>Texture khói mềm (atlas 4×4 mép trong suốt) do <c>SmokeLitGenerator</c> sinh; trùng <c>SmokeLitGenerator.TexPath</c> (có test đối chiếu).</summary>
         public const string SoftSmokeTexPath = TexDir + "/fx_smoke_billow.png";

@@ -141,6 +141,7 @@ namespace TenTides.TerrainView
             {
                 Release(old);
             }
+            FarTerrain.Build(map);
             NotifyApplied(map);
         }
 
@@ -230,7 +231,7 @@ namespace TenTides.TerrainView
             _material.SetFloat("_HeightTransition", heightTransition);
             _material.EnableKeyword("_TERRAIN_BLEND_HEIGHT");
             terrain.materialTemplate = _material;
-            terrain.basemapDistance = basemapDistance;
+            terrain.basemapDistance = Mathf.Max(basemapDistance, 4000f); // basemap của shader này hiện thành mảng tối vuông cạnh khi nhìn từ máy bay
             Release(old);
         }
     }

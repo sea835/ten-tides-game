@@ -1,3 +1,4 @@
+import { AIRFIELD_BOMB_CART, AIRFIELD_COCKPIT_LADDER, AIRFIELD_CONTROL_TOWER, AIRFIELD_CRATE_STACK, AIRFIELD_EXTINGUISHER, AIRFIELD_FUEL_TANK, AIRFIELD_HANGAR, type AirfieldBox } from "./airfieldBoxes.ts";
 import { outside, tower, type Builder } from "./battle.ts";
 import type { World } from "./worldgen.ts";
 import {
@@ -74,6 +75,11 @@ function riverFloor(z: number): number {
 
 /** Đường băng sân bay Mường Thanh (bắc nam). */
 const RUNWAY = { x: -120, z0: -140, z1: 100, half: 14 } as const;
+/** Sân đỗ phía tây đường băng (nền công trình): không cây, cỏ, hố bom. */
+const APRON = { x0: -164, x1: -134, z0: -80, z1: 18 } as const;
+const onApron = (x: number, z: number) => x > APRON.x0 && x < APRON.x1 && z > APRON.z0 && z < APRON.z1;
+/** Chiều cao vỏ bồn nhiên liệu còn lại sau khi nổ. */
+const FUEL_WRECK = 3.2;
 
 function basinE(x: number, z: number): number {
   return Math.hypot(x / BASIN.ax, z / BASIN.az);
@@ -100,8 +106,8 @@ const SITES = [
   S({ id: "a", name: "Đồi Him Lam", x: 175, z: 120, rx: 20, rz: 18, rot: 0.4, flag: { u: 0, v: 0, r: 14, letter: "A" }, fort: "ring", build: hillFort }),
   S({ id: "b", name: "Đồi Độc Lập", x: -60, z: 150, rx: 20, rz: 18, rot: -0.3, flag: { u: 0, v: 0, r: 14, letter: "B" }, fort: "ring", build: hillFort }),
   S({ id: "c", name: "Đồi A1", ground: "dirt", x: 70, z: -15, rx: 22, rz: 20, rot: 0.15, flag: { u: 0, v: -4, r: 15, letter: "C" }, fort: "ring", build: buildA1 }),
-  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, flag: { u: 22, v: -33, r: 15, letter: "D" }, fort: "pole", build: buildCommand, supplies: [[14, 12]] }),
-  S({ id: "e", name: "Sân bay Mường Thanh", kind: "armory", ground: "concrete", x: RUNWAY.x, z: -30, rx: 18, rz: 34, rot: 0, flag: { u: 0, v: 0, r: 16, letter: "E" }, fort: "ring", build: buildAirfield }),
+  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, flag: { u: -2, v: -27, r: 15, letter: "D" }, fort: "pole", build: buildCommand, supplies: [[14, 12]] }),
+  S({ id: "e", name: "Sân bay Mường Thanh", kind: "armory", ground: "concrete", x: RUNWAY.x, z: -30, rx: 18, rz: 34, rot: 0, flag: { u: -28, v: 0, r: 16, letter: "E" }, fort: "ring", build: buildAirfield }),
   S({ id: "f", name: "Cứ điểm Hồng Cúm", x: 60, z: -155, rx: 20, rz: 18, rot: 0.2, flag: { u: 0, v: 0, r: 14, letter: "F" }, build: hamletFort }),
   S({ id: "g", name: "Đồi Bản Kéo", x: -150, z: -120, rx: 20, rz: 18, rot: -0.5, flag: { u: 0, v: 0, r: 14, letter: "G" }, build: hamletFort }),
 ];
@@ -117,6 +123,8 @@ function ring(cx: number, cz: number, r: number, n: number, zig: number): Pt[] {
   pts.push(pts[0]!);
   return pts;
 }
+
+const APRON_PAD = [S({ id: "apron", name: "", h: 2, x: (APRON.x0 + APRON.x1) / 2, z: (APRON.z0 + APRON.z1) / 2, rx: (APRON.x1 - APRON.x0) / 2, rz: (APRON.z1 - APRON.z0) / 2, rot: 0, build: () => {} })];
 
 const TRENCHES: Trench[] = [
   { pts: ring(-30, 10, 34, 16, 2.2) },
@@ -143,7 +151,8 @@ const CRATERS = new CraterField(
 
 /** Độ cao trước khi khoét chiến hào (để đặt bao cát trên mép hào). */
 function ground(x: number, z: number): number {
-  let h = flattenSites(SITES, x, z, raw(x, z));
+  // Sân đỗ san phẳng bằng nền sân bay để sàn công trình không bị đất đội lên.
+  let h = flattenSites(APRON_PAD, x, z, flattenSites(SITES, x, z, raw(x, z)), 6);
   // Sông: lòng sâu cho thuyền chạy, hai khúc cạn lội được, bờ thoải; ra xa hẳn thì thôi.
   if (x > -40 && x < 90) {
     const d = polyDist(RIVER, x, z);
@@ -156,7 +165,7 @@ function ground(x: number, z: number): number {
 }
 
 function height(x: number, z: number): number {
-  return ground(x, z) - TF.cut(x, z) + CRATERS.offset(x, z);
+  return ground(x, z) - TF.cut(x, z) + (onApron(x, z) ? 0 : CRATERS.offset(x, z));
 }
 
 // ---------------------------------------------------------------------------- công trình
@@ -235,17 +244,41 @@ function buildCommand(b: Builder) {
 }
 
 /** Sân bay Mường Thanh: đường băng bê tông (nền khu), máy bay vận tải C-47 bị bắn hỏng, ụ đất che máy bay, nhà kho. */
+/**
+ * Đặt một công trình theo bảng khối riêng của nó tại (u, v) của khu, quay `rot`. Khối `tank` là thân bồn nhiên liệu: tách
+ * phần trên (nổ thì mất) khỏi phần vỏ cháy cao 3,2 m còn lại làm chỗ nấp.
+ */
+function place(b: Builder, u: number, v: number, rot: number, table: readonly AirfieldBox[], tank?: number) {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  for (const [x, y, z, w, h, d, brot, pitch, mat, tint, part] of table) {
+    const at = (cy: number, ch: number) => b.add(u + x * c + z * s, cy, v - x * s + z * c, w, ch, d, mat, { rot: rot + brot, pitch, tint, part });
+    if (tank === undefined || h < 5) {
+      at(y, h);
+      continue;
+    }
+    at(FUEL_WRECK / 2, FUEL_WRECK);
+    b.boxes[b.boxes.length - 1]!.fuel = tank;
+    at((FUEL_WRECK + h) / 2, h - FUEL_WRECK);
+    Object.assign(b.boxes[b.boxes.length - 1]!, { fuel: tank, fuelTop: true });
+  }
+}
+
+/**
+ * Sân bay: đường băng và dải ±7 m quanh tim để trống cho máy bay chạy đà. Công trình nằm ở sân đỗ phía tây (`APRON`), xác
+ * C-47 ở lề đông. Vị trí ghi theo toạ độ riêng của khu (tâm khu ở tim đường băng, z = −30).
+ */
 function buildAirfield(b: Builder) {
-  // Máy bay vận tải hỏng nằm nghiêng (thân, cánh, đuôi).
+  // Máy bay vận tải hỏng nằm nghiêng (thân, cánh, đuôi): mốc nhìn thấy, sải cánh 28 m không chạm dải chạy đà.
   for (const [u, v, rot] of [
-    [-7, 16, 0.3],
-    [8, -18, -2.6],
+    [25, -22, 0.3],
+    [25, 30, -2.6],
   ] as const) {
     const p = b.local(u, v, rot);
-    p(0, 1.4, 0, 2.6, 2.4, 19, "metal", { tint: "#7a7d72" });
-    p(0, 1.6, 2, 28, 0.35, 3.4, "metal", { tint: "#6f7268" });
-    p(0, 3.1, -8.6, 0.3, 3, 2.6, "metal", { tint: "#6f7268" });
-    p(0, 1.8, -8.6, 9, 0.3, 2, "metal", { tint: "#6f7268" });
+    p(0, 1.2, 0, 2.6, 2.4, 19, "metal", { tint: "#7a7d72" });
+    p(0, 1.4, 2, 28, 0.35, 3.4, "metal", { tint: "#6f7268" });
+    p(0, 2.9, -8.6, 0.3, 3, 2.6, "metal", { tint: "#6f7268" });
+    p(0, 1.6, -8.6, 9, 0.3, 2, "metal", { tint: "#6f7268" });
   }
   // Ụ đất hình chữ U che máy bay (bao cát).
   for (const side of [-1, 1]) {
@@ -254,10 +287,20 @@ function buildAirfield(b: Builder) {
     rv(0, 0.9, 6, 0.9, 1.8, 10, "sandbag");
     rv(side * 4, 0.9, 0, 8, 1.8, 0.9, "sandbag");
   }
-  // Nhà kho mái tôn, tháp chỉ huy bay gỗ.
-  tower(b, -12, -26, Math.PI / 2, { floors: 1, w: 12, d: 9, mat: "metal", tint: "#7b7f74", tier: 2 });
-  woodTower(b, 12, 26, 7, 2);
-  heavyLoot(b, 0, 0.05, -4);
+  // Nhà chứa cửa quay ra đường băng, đài chỉ huy, bồn nhiên liệu, đồ lặt vặt.
+  place(b, -28, 34, Math.PI / 2, AIRFIELD_HANGAR);
+  place(b, -30, -26, -Math.PI / 2, AIRFIELD_CONTROL_TOWER);
+  // Nhà kho mái tôn cũ (nhà có cầu thang lên sân thượng) cạnh đài.
+  tower(b, -17, -26, Math.PI / 2, { floors: 1, w: 12, d: 9, mat: "metal", tint: "#7b7f74", tier: 2 });
+  place(b, -26, -42, 0, AIRFIELD_FUEL_TANK, 0);
+  place(b, -10, 26, 0, AIRFIELD_BOMB_CART);
+  place(b, -11, 40, 0, AIRFIELD_COCKPIT_LADDER);
+  place(b, -16, -18, 0, AIRFIELD_CRATE_STACK);
+  place(b, -15, 42, 0, AIRFIELD_EXTINGUISHER);
+  b.lootAt(-30, 7.65, -26, 3);
+  b.lootAt(-32, 0.05, 34, 2);
+  woodTower(b, 28, 8, 7, 2);
+  heavyLoot(b, -24, 0.05, -4);
 }
 
 /** Cứ điểm làng bản: nhà sàn gỗ, hàng rào tre, lô cốt bao cát. */
@@ -385,7 +428,7 @@ export function dienBienRoute(x: number, z: number, tx: number, tz: number, deck
 }
 
 function trees(rand: () => number, world: World) {
-  const open = (x: number, z: number) => polyDist(RIVER, x, z) > RIVER_BANK + 3 && !TF.inside(x, z) && Math.abs(x - RUNWAY.x) > RUNWAY.half + 8;
+  const open = (x: number, z: number) => polyDist(RIVER, x, z) > RIVER_BANK + 3 && !TF.inside(x, z) && Math.abs(x - RUNWAY.x) > RUNWAY.half + 8 && !onApron(x, z);
   // Rừng già trên vòng núi và sườn đồi, rừng thưa trong lòng chảo, chuối dừa quanh bản.
   const forest = groveTrees(rand, world, { n: 900, groves: 70, spread: 70, x0: -HALF, z0: -HALF, x1: HALF, z1: HALF, kind: "broadleaf", height: [7, 12], lean: [0.95, 1.4], gap: 4.2, ok: (x, z) => Math.abs(x) < HALF - 6 && Math.abs(z) < HALF - 6 && basinE(x, z) > 0.9 && open(x, z) });
   const valley = groveTrees(rand, world, { n: 220, groves: 30, spread: 40, x0: -240, z0: -140, x1: 240, z1: 140, kind: "broadleaf", height: [5, 9], lean: [0.85, 1.25], gap: 5, ok: (x, z) => basinE(x, z) < 0.92 && open(x, z), idFrom: forest.length });
@@ -405,7 +448,7 @@ export const DIENBIEN: WarMapDef = {
   ground: (x, z) => (Math.abs(x - RUNWAY.x) < RUNWAY.half && z > RUNWAY.z0 && z < RUNWAY.z1 ? "concrete" : TF.inside(x, z) ? "dirt" : undefined),
   extra,
   trees,
-  grass: (rand, world) => grassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) => basinE(x, z) < 0.9 && polyDist(RIVER, x, z) > RIVER_BANK && Math.abs(x - RUNWAY.x) > RUNWAY.half + 6 && !TF.inside(x, z)),
+  grass: (rand, world) => grassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) => basinE(x, z) < 0.9 && polyDist(RIVER, x, z) > RIVER_BANK && Math.abs(x - RUNWAY.x) > RUNWAY.half + 6 && !TF.inside(x, z) && !onApron(x, z)),
   region: (x, z) => {
     if (HARBORS.some((h) => Math.hypot(x - h.x, z - h.z) < 12)) return "Bến thuyền";
     if (polyDist(RIVER, x, z) < RIVER_BANK) return "Sông Nậm Rốm";
@@ -415,13 +458,14 @@ export const DIENBIEN: WarMapDef = {
     return "Lòng chảo Mường Thanh";
   },
   harbors: HARBORS,
+  airfield: { flag: "E", x: RUNWAY.x, z0: RUNWAY.z0, z1: RUNWAY.z1 },
   route: dienBienRoute,
   // Đầu trận mở D (Đờ Cát, bờ tây) và C (đồi A1, bờ đông): một cờ mỗi bờ sông. Ba cờ thì một phe luôn được hai cờ
   // bên bờ mình và thắng áp đảo.
   front: { order: ["G", "E", "B", "D", "C", "F", "A"], width: 2, start: 3 },
   fixedDecks: true,
   // Chỗ hồi sinh ở căn cứ: tây lùi, đông tiến cho hai phe tới D gần bằng nhau và thắng thua cân (đo bằng tools/pace --swap).
-  ahead: { blue: 19, red: 66 },
+  ahead: { blue: 19, red: 52 },
   emplacements: [
     { kind: "mortar", x: 160, z: 104, rotY: -2.2 },
     { kind: "mortar", x: -46, z: 136, rotY: 2.6 },

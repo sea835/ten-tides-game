@@ -30,6 +30,7 @@ namespace TenTides.Game
         public bool Vehicles = true;
         /// <summary>Số giây đo sau khi bản đồ nạp xong; hết thì thoát app.</summary>
         public float MeasureSeconds = 30f;
+        public int SmokeWall;
         /// <summary>Khoá fps như người chơi (mặc định game 60); 0 = không khoá.</summary>
         public int FpsCap;
         /// <summary>Tiền tố tệp ảnh chụp (rỗng = không chụp). Ghi ra {prefix}_{giây}s.png.</summary>
@@ -138,6 +139,7 @@ namespace TenTides.Game
                         if (next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int st)) o.Stress = Mathf.Clamp(st, 0, 40);
                         if (next != null) i++;
                         break;
+                    case "-tt-smokewall": if (next != null) { int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out o.SmokeWall); i++; } break;
                     case "-tt-wound": if (next != null) { o.Wound = next.ToLowerInvariant(); i++; } break;
                     case "-tt-soldiers": if (next != null) { o.Soldiers = next.ToLowerInvariant(); i++; } break;
                     case "-tt-wounds": if (next != null) { int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out o.Wounds); i++; } break;
@@ -175,6 +177,8 @@ namespace TenTides.Game
     /// </summary>
     public sealed class BuildSmoke : MonoBehaviour
     {
+        private SmokeWall _wall;
+
         private enum Step { WaitNet, WaitConnect, Settings, WaitStart, Measure, Done }
 
         /// <summary>Cửa sổ "vào trận": từ lúc gửi thiết lập (bản đồ nạp, 40 người xuất hiện) đến hết giây này.</summary>
@@ -550,6 +554,12 @@ namespace TenTides.Game
         private void TickExtras(float t)
         {
             if (SmokeStress.Count > 0) SmokeStress.Tick(Time.timeAsDouble);
+            if (_opt.SmokeWall > 0 && _viewSet)
+            {
+                _wall ??= new SmokeWall(_opt.SmokeWall, _viewPos, _viewLook, _maps.CurrentMap.Terrain);
+                string census = _wall.Tick(t);
+                if (census != null) Log(census);
+            }
 
             if (!_terrainLogged && _maps.CurrentMap != null && t >= 10f)
             {

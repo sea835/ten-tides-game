@@ -166,6 +166,7 @@ namespace TenTides.Core.Vehicles
                 case "jeep": return JeepStep(map, t, th, steer, speed, dt);
                 case "boat": return BoatStep(map, t, th, steer, speed, dt, BoatSpec.Boat);
                 case "rhib": return BoatStep(map, t, th, steer, speed, dt, RhibSpec.Rhib);
+                case "jet": throw new NotSupportedException("jet bay bằng Air.WarJet");
                 case "heli": throw new NotSupportedException("heli thuộc Air (aircraft.ts), chưa port");
                 default: return TankStep(map, t, th, steer, drive ? speed : 0, dt);
             }

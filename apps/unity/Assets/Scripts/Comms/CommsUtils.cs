@@ -26,6 +26,10 @@ namespace TenTides.CommsView
             ["frag"] = "lựu đạn",
             ["knife"] = "dao", // Loc.Tr ở WeaponLabel
             ["tank"] = "pháo xe tăng",
+            ["fueltank"] = "bồn nhiên liệu",
+            ["jetbomb"] = "bom máy bay",
+            ["jetmissile"] = "tên lửa máy bay",
+            ["jetcannon"] = "pháo máy bay",
             ["collapse"] = "nhà sập",
             ["artillery"] = "mưa pháo",
         };

@@ -112,6 +112,9 @@ namespace TenTides.AtmosphereView
         private float _windTime;
         private WindSample _wind;
         private FogSettings _fog;
+        /// <summary>Người chơi mình đang ngồi máy bay: nới sương và mặt phẳng xa.</summary>
+        public static bool FlightView { get; set; }
+        private float _flight;
 
         // Trạng thái sét: thời điểm đánh gần nhất, lần kế tiếp, độ mạnh, và tia gần có hiện lưới không.
         private float _flashAt = -10f;
@@ -504,6 +507,8 @@ namespace TenTides.AtmosphereView
             RenderSettings.fogColor = _fog.FogColor.gamma;
             _fog.SunScatter = SkyPaintMath.FogSunScatter(_fog.SunScatter, in _paint, in w)
                 + _paint.EveningSun * (0.2f * _paint.Evening);
+            _flight = Mathf.MoveTowards(_flight, FlightView ? 1f : 0f, Time.deltaTime);
+            if (_flight > 0f) AtmosphereFog.Widen(ref _fog, _flight);
             bool heightFog = HeightFogActive;
             AtmosphereFog.PushGlobals(in _fog, heightFog);
 

@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { TANK, WAR_MAP_LIST, makeRand, warMapId } from "@tentides/content";
+import { TANK, WAR_MAP_LIST, WEAPON, makeRand, warMapId } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import { BattleRoom } from "../battle/BattleRoom.ts";
 import { Bots } from "../battle/bots.ts";
@@ -12,7 +12,7 @@ import { Openness } from "../battle/danger.ts";
 import { BARE, GAP } from "../battle/squadTactics.ts";
 import { clampBots } from "../battle/settings.ts";
 import { Vehicles } from "../battle/vehicles.ts";
-import { War } from "../battle/war.ts";
+import { WAR_TICKETS, War } from "../battle/war.ts";
 import {
   FlagTracker,
   GridHeatmap,
@@ -99,6 +99,22 @@ function swapSides(room: BattleRoom) {
     if (o) Object.assign(o, { blue: o.red, red: o.blue });
 }
 
+/** Nguồn hạ gục / mất chi để cân bằng. */
+const SOURCES = ["nổ", "bắn tỉa", "shotgun", "súng máy", "đại liên", "jet", "heli", "xe tăng", "khác"] as const;
+function sourceOf(room: BattleRoom, weapon: string, by: string): (typeof SOURCES)[number] {
+  if (weapon.startsWith("jet")) return "jet";
+  const ride = room.state.vehicles.get(room.state.players.get(by)?.vehicle ?? "")?.kind;
+  if (weapon === "hydra" || ride === "heli") return "heli";
+  if (weapon === "tank") return "xe tăng";
+  if (weapon === "hmg") return "đại liên";
+  const def = WEAPON.get(weapon);
+  if (def?.explosive || /frag|mine|shell|mortar|c4|claymore|tow|artillery|cruise|grenade|igla/.test(weapon)) return "nổ";
+  if (def?.class === "sniper") return "bắn tỉa";
+  if (def?.class === "shotgun") return "shotgun";
+  if (def?.class === "lmg") return "súng máy";
+  return "khác";
+}
+
 function eyeOf(room: BattleRoom, p: PlayerState): [number, number, number] {
   if (p.vehicle) {
     const v = room.state.vehicles.get(p.vehicle);
@@ -129,7 +145,24 @@ function hasEnemyInLos(room: BattleRoom, selfId: string, self: PlayerState): boo
   return false;
 }
 
+/** Thống kê theo phía bản đồ (W: căn cứ phía tây, x < 0; E: phía đông), để tìm nguyên nhân lệch bất kể tên phe. */
+interface SideStats {
+  /** Vé còn lại; vé mất vì gục (phần còn lại là vì ít cờ hơn). */
+  tickets: number;
+  deaths: number;
+  /** Theo cờ: giây giữ, số lần chiếm được, số lần gục của phe này trong 40 m. */
+  hold: Record<string, number>;
+  captures: Record<string, number>;
+  deathsAt: Record<string, number>;
+  /** Hạ gục do phe này, theo nguồn (SOURCES). */
+  killsBy: Record<string, number>;
+  /** Tổng giây từ hồi sinh tới phát bắn đầu, và số lượt có bắn. */
+  shotWait: number;
+  shots: number;
+}
+
 interface RunResult {
+  sides: Record<"W" | "E", SideStats>;
   runIndex: number;
   seed: number;
   durationMinutes: number;
@@ -137,6 +170,7 @@ interface RunResult {
   winner: string;
   ticketsBlue: number;
   ticketsRed: number;
+  startTickets: number;
   wallMs: number;
   livesSummary: LivesSummary;
   flags: FlagTrackerSummary;
@@ -156,6 +190,9 @@ interface RunResult {
   tickMs: number[];
   /** Vết thương: lần trúng (mỗi lần một tin `wound`), còn sống, mất chi; số tin nhiều nhất trong một giây. */
   wounds: { hits: number; survived: number; severed: number; peakPerSec: number };
+  /** Hạ gục và mất chi theo nguồn (SOURCES). */
+  killsBy: Record<string, number>;
+  severedBy: Record<string, number>;
 }
 
 /** Máy đang làm gì (để thấy mắc ở đâu): trong vòng cờ mở, ngoài vòng thì đi / đứng bắn / nấp chờ / đứng không. */
@@ -247,16 +284,28 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     }) as typeof room.shootRays;
 
     const origLaunch = room.vehicles.launch.bind(room.vehicles);
-    room.vehicles.launch = ((owner, o, d, velocity, spec, weapon, skip, boost) => {
-      if (room.state.phase === "battle") firedThisTick.add(owner);
-      return origLaunch(owner, o, d, velocity, spec, weapon, skip, boost);
+    room.vehicles.launch = ((...args) => {
+      if (room.state.phase === "battle") firedThisTick.add(args[0]);
+      return origLaunch(...args);
     }) as typeof room.vehicles.launch;
 
     const origFireMissile = room.vehicles.air.fireMissile.bind(room.vehicles.air);
-    room.vehicles.air.fireMissile = ((pid, o, dir) => {
-      if (room.state.phase === "battle") firedThisTick.add(pid);
-      return origFireMissile(pid, o, dir);
+    room.vehicles.air.fireMissile = ((...args) => {
+      if (room.state.phase === "battle") firedThisTick.add(args[0]);
+      return origFireMissile(...args);
     }) as typeof room.vehicles.air.fireMissile;
+
+    const killsBy: Record<string, number> = {};
+    const severedBy: Record<string, number> = {};
+    const origHit = room.wounding.hit.bind(room.wounding);
+    room.wounding.hit = ((id, h) => {
+      const before = room.wounding.stats.severed;
+      origHit(id, h);
+      if (room.wounding.stats.severed > before) {
+        const k = sourceOf(room, h.weapon, h.by);
+        severedBy[k] = (severedBy[k] ?? 0) + 1;
+      }
+    }) as typeof room.wounding.hit;
 
     // Ghi nhận sát thương từ địch (lính và xe có người ngồi).
     let woundSec = 0;
@@ -302,10 +351,18 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
       for (const [id, p] of room.state.players) {
         if (p.alive && !tracker.isActive(id)) {
           tracker.onSpawn(id, simTime, p.x, p.z);
+          spawnedAt.set(id, simTime);
         }
       }
     }) as typeof room.war.tick;
 
+    const blueWest = room.war.base("blue").x < 0;
+    const sideOf = (team: string) => ((team === "blue") === blueWest ? "W" : "E");
+    const blank = (): SideStats => ({ tickets: 0, deaths: 0, hold: {}, captures: {}, deathsAt: {}, killsBy: {}, shotWait: 0, shots: 0 });
+    const sides: RunResult["sides"] = { W: blank(), E: blank() };
+    const add = (o: Record<string, number>, k: string, n = 1) => (o[k] = (o[k] ?? 0) + n);
+    const owners = new Map([...room.state.flags].map(([id, f]) => [id, f.owner]));
+    const spawnedAt = new Map<string, number>([...room.state.players.keys()].map((id) => [id, 0]));
     let deaths = 0;
     let deathsNearOpen = 0;
     const open: RunResult["open"] = {};
@@ -322,6 +379,14 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         tracker.onStep(id, simTime, TICK_DT, p.x, p.z, { onFoot: !p.vehicle, inContact });
         tracker.onDeath(id, simTime, p.x, p.z);
         deaths++;
+        const own = sides[sideOf(p.team)];
+        own.deaths++;
+        for (const [fid, f] of room.state.flags) if (Math.hypot(f.x - p.x, f.z - p.z) < 40) add(own.deathsAt, fid);
+        if (atk && atk.team !== p.team) add(sides[sideOf(atk.team)].killsBy, sourceOf(room, weapon, killer));
+        if (killer && killer !== id) {
+          const k = sourceOf(room, weapon, killer);
+          killsBy[k] = (killsBy[k] ?? 0) + 1;
+        }
         if ([...room.state.flags.values()].some((f) => f.open && Math.hypot(f.x - p.x, f.z - p.z) < 40)) deathsNearOpen++;
         steppedThisTick.add(id);
       }
@@ -350,7 +415,20 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
 
       if (room.state.phase !== "battle") break;
 
-      for (const id of firedThisTick) firedAt.set(id, simTime);
+      for (const id of firedThisTick) {
+        firedAt.set(id, simTime);
+        const t = spawnedAt.get(id);
+        const q = room.state.players.get(id);
+        if (t === undefined || !q) continue;
+        spawnedAt.delete(id);
+        sides[sideOf(q.team)].shotWait += simTime - t;
+        sides[sideOf(q.team)].shots++;
+      }
+      for (const [fid, f] of room.state.flags) {
+        if (f.owner) add(sides[sideOf(f.owner)].hold, fid, TICK_DT);
+        if (f.owner && f.owner !== owners.get(fid)) add(sides[sideOf(f.owner)].captures, fid);
+        owners.set(fid, f.owner);
+      }
       // Mỗi 0,5 s: đoạn đi liền không vật che dài hơn 20 m tính là một lượt băng chỗ trống.
       if (tickIdx % 10 === 0)
         for (const [id, p] of room.state.players) {
@@ -428,9 +506,12 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     const wallMs = performance.now() - t0;
     const endedEarly = room.state.phase !== "battle";
     tracker.closeRemaining(simTime, Math.min(15, simTime * 0.25));
+    sides[sideOf("blue")].tickets = room.state.ticketsBlue;
+    sides[sideOf("red")].tickets = room.state.ticketsRed;
 
     return {
       result: {
+        sides,
         runIndex: runIndex + 1,
         seed: runSeed,
         durationMinutes: simTime / 60,
@@ -438,6 +519,7 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         winner: room.state.winner,
         ticketsBlue: room.state.ticketsBlue,
         ticketsRed: room.state.ticketsRed,
+        startTickets: room.state.settings.warTickets || WAR_TICKETS,
         wallMs,
         livesSummary: summarizeLives(tracker.lives),
         flags: flagTracker.summary(),
@@ -449,6 +531,8 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         crossingsCovered,
         tickMs,
         wounds: { ...room.wounding.stats, peakPerSec: woundPeak },
+        killsBy,
+        severedBy,
         leader: room.state.winner || (room.state.ticketsBlue === room.state.ticketsRed ? "" : room.state.ticketsBlue > room.state.ticketsRed ? "blue" : "red"),
       },
       tracker,
@@ -576,6 +660,18 @@ async function main() {
   const w = (k: "hits" | "survived" | "severed") => runResults.reduce((n, r) => n + r.wounds[k], 0);
   const simSec = runResults.reduce((n, r) => n + r.durationMinutes * 60, 0);
   console.log(`  Mất chi: ${w("severed")}/${w("survived")} lần trúng còn sống (${fmt((w("severed") * 100) / (w("survived") || 1), 2)}%) · tin wound ${fmt(w("hits") / (simSec || 1), 1)}/s, đỉnh ${Math.max(...runResults.map((r) => r.wounds.peakPerSec))}/s`);
+  for (const [title, key] of [["Hạ gục", "killsBy"], ["Mất chi", "severedBy"]] as const) {
+    const total = SOURCES.map((s) => [s, runResults.reduce((n, r) => n + (r[key][s] ?? 0), 0)] as const);
+    const sum = total.reduce((n, [, v]) => n + v, 0);
+    console.log(`  ${title} theo nguồn (${sum}): ${total.map(([s, v]) => `${s} ${v} (${fmt(sum ? (v * 100) / sum : 0, 1)}%)`).join(" · ")}`);
+  }
+  console.log("\n=== THEO PHÍA BẢN ĐỒ (trung bình mỗi trận; Tây | Đông) ===");
+  const pair = (get: (s: SideStats) => number) => (["W", "E"] as const).map((k) => fmt(mean((r) => get(r.sides[k])))).join(" | ");
+  const start = runResults[0]!.startTickets;
+  console.log(`  Vé còn: ${pair((s) => s.tickets)} · mất vì gục: ${pair((s) => s.deaths)} · mất vì ít cờ: ${pair((s) => Math.max(0, start - s.tickets - s.deaths))}`);
+  console.log(`  Giây từ hồi sinh tới phát bắn đầu: ${pair((s) => s.shotWait / (s.shots || 1))}`);
+  for (const { id } of flagsRef) console.log(`  Cờ ${id}: % thời gian giữ ${pair((s) => s.hold[id] ?? 0).split(" | ").map((v) => fmt((Number(v) * 100) / mean((r) => r.durationMinutes * 60))).join(" | ")} · chiếm ${pair((s) => s.captures[id] ?? 0)} · gục trong 40 m ${pair((s) => s.deathsAt[id] ?? 0)}`);
+  for (const k of SOURCES) console.log(`  Hạ gục bằng ${k}: ${pair((s) => s.killsBy[k] ?? 0)}`);
   console.log("\n=== 7. MÁY ĐANG LÀM GÌ (% mẫu máy còn sống) ===");
   for (const side of ["blue", "red"]) {
     const total: Record<string, number> = {};

@@ -137,7 +137,7 @@ namespace TenTides.Player
                 VehicleState v = kv.Value;
                 if (v == null || v.hp <= 0) continue;
                 // shortcut: một tầm chung cho mọi loại xe; tra VehicleSpecs nếu kéo bị chặn oan cạnh ụ súng.
-                double reach = v.kind == "heli" ? 6.0 : 4.5, dx = v.x - me.x, dz = v.z - me.z;
+                double reach = v.kind == "heli" ? 6.0 : v.kind == "jet" ? 8.0 : 4.5, dx = v.x - me.x, dz = v.z - me.z;
                 if (dx * dx + dz * dz <= reach * reach) return true;
             }
             return false;

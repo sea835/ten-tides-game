@@ -1,6 +1,6 @@
 import { Room, matchMaker, type Client } from "@colyseus/core";
 import { ADRENALINE, AT_MINE, JUGGERNAUT, TEAMKILL, breakDamage, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
-import { AaLockMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
+import { AaLockMessage, JetFireMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
@@ -123,7 +123,7 @@ import { applyProgress, applySkins, refreshSkins, resolveIdentity, type Identity
 import { MoveBudget, isPlausibleMove, sanitizeGait } from "../movement.ts";
 import { randomRoomCode } from "../roomCode.ts";
 import { Airdrops } from "./airdrops.ts";
-import { Destruction } from "./destruction.ts";
+import { Destruction, FUEL_TANK } from "./destruction.ts";
 import { Bots } from "./bots.ts";
 import { MatchRewards } from "./rewards.ts";
 import { MatchStats } from "./mvp.ts";
@@ -275,6 +275,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       },
       broadcast: (type, message) => room.broadcast(type, message),
       dynamic: (i, left) => room.gadgets.sandbagHit(i, left),
+      fuelBoom: (tank, by) => room.fuelBoom(tank, by),
       crush: (id, amount, by) => {
         const dealt = room.damage(id, amount, "blast", by, "collapse");
         const q = room.state.players.get(id);
@@ -550,6 +551,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.onMessage(Messages.heliFlare, (client) => {
       const id = this.playerOf(client);
       if (id) this.vehicles.air.flare(id);
+    });
+    this.onMessage(Messages.jetFire, JetFireMessage, (client, m) => {
+      const id = this.playerOf(client);
+      if (id) this.vehicles.jets.fire(id, m);
     });
     this.onMessage(Messages.aaLock, AaLockMessage, (client, m) => {
       const id = this.playerOf(client);
@@ -2032,6 +2037,17 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       const seconds = FLASH.seconds * near * facing;
       if (seconds > 0.3) p.blind = Math.max(p.blind, seconds);
     }
+  }
+
+  /** Bồn nhiên liệu nổ: vỏ cháy còn lại không che sức nổ của chính nó. */
+  fuelBoom(tank: number, by: string) {
+    const dead = this.map.index.dead!;
+    const shell = this.map.index.boxes.flatMap((b, i) => (b.fuel === tank && !dead[i] ? [i] : []));
+    if (!shell.length) return;
+    const b = this.map.index.boxes[shell[0]!]!;
+    for (const i of shell) dead[i] = 1;
+    this.explode(b.x, b.y, b.z, "shell", by, FUEL_TANK.radius, FUEL_TANK.damage, "fueltank");
+    for (const i of shell) dead[i] = 0;
   }
 
   explode(x: number, y: number, z: number, kind: "frag" | "mine" | "shell", owner: string, radius: number, maxDamage: number, weapon: string = kind, skipVehicle = "") {

@@ -1218,3 +1218,23 @@ server.bag.oneHand,Một tay thì không lắp được phụ kiện.,You cannot
 server.bag.cannot,Không lắp được món này ở đó.,That part cannot go there.,apps/server/src/battle/rejects.ts:25
 server.bag.full,Túi đã đầy.,Your bag is full.,apps/server/src/battle/rejects.ts:26
 server.bag.interrupted,Đang lắp thì bị ngắt.,Fitting was interrupted.,apps/server/src/battle/rejects.ts:27
+hud.jet.speed,TỐC ĐỘ,SPEED,apps/unity/Assets/Scripts/Air/JetHud.cs:112
+hud.jet.altitude,ĐỘ CAO,ALTITUDE,apps/unity/Assets/Scripts/Air/JetHud.cs:113
+hud.jet.throttleBoost,GA {0}% · TĂNG LỰC,THROTTLE {0}% · AFTERBURNER,apps/unity/Assets/Scripts/Air/JetHud.cs:118
+hud.jet.throttle,GA {0}%,THROTTLE {0}%,apps/unity/Assets/Scripts/Air/JetHud.cs:118
+hud.jet.ammo,Bom {0} · Tên lửa {1} · Pháo sáng {2},Bombs {0} · Missiles {1} · Flares {2},apps/unity/Assets/Scripts/Air/JetHud.cs:122
+hud.jet.hp,Thân {0}%,Airframe {0}%,apps/unity/Assets/Scripts/Air/JetHud.cs:126
+hud.jet.hintFly,Chuột: lái theo tâm ngắm · W/S: ga · Shift: đốt tăng lực · A/D: lượn nhẹ,Mouse: fly toward the reticle · W/S: throttle · Shift: afterburner · A/D: gentle turn,apps/unity/Assets/Scripts/Air/JetHud.cs:164
+hud.jet.hintWeapons,LMB: pháo · Space: bom · RMB: tên lửa (khi đã khoá) · X: pháo sáng · V: khoang lái · F: rời máy bay,LMB: cannon · Space: bomb · RMB: missile (when locked) · X: flares · V: cockpit · F: leave the jet,apps/unity/Assets/Scripts/Air/JetHud.cs:165
+hud.jet.hintPad,Tay cầm: cần phải lái · LT/cần trái ga · L3 tăng lực · RT pháo · X bom · RB tên lửa · LB pháo sáng · R3 camera · Y rời,Gamepad: right stick flies · LT/left stick throttle · L3 afterburner · RT cannon · X bomb · RB missile · LB flares · R3 camera · Y leave,apps/unity/Assets/Scripts/Air/JetHud.cs:166
+hud.jet.hintTakeoff,"Cất cánh: giữ W, đủ 180 km/h thì đưa chuột lên","Take-off: hold W, at 180 km/h move the mouse up",apps/unity/Assets/Scripts/Air/JetHud.cs:167
+hud.jet.board,[E / F] Lên tiêm kích,[E / F] Board the jet,apps/unity/Assets/Scripts/Air/JetController.cs:169
+hud.jet.pullUp,KÉO LÊN!,PULL UP!,apps/unity/Assets/Scripts/Air/JetController.cs:629
+hud.jet.outOfBounds,NGOÀI VÙNG TRỜI — TỰ QUAY ĐẦU,OUT OF AIRSPACE — TURNING BACK,apps/unity/Assets/Scripts/Air/JetController.cs:630
+hud.jet.boundsWarn,Sắp ra ngoài vùng trời — quay lại,Leaving the airspace — turn back,apps/unity/Assets/Scripts/Air/JetController.cs:631
+hud.jet.rotate,Đủ tốc độ — đưa chuột lên để cất cánh,Take-off speed — move the mouse up,apps/unity/Assets/Scripts/Air/JetController.cs:632
+hud.weapon.jetbomb,bom máy bay,aircraft bomb,apps/unity/Assets/Scripts/Game/MatchRules.cs:245
+hud.weapon.jetmissile,tên lửa máy bay,aircraft missile,apps/unity/Assets/Scripts/Game/MatchRules.cs:246
+hud.weapon.jetcannon,pháo máy bay,aircraft cannon,apps/unity/Assets/Scripts/Game/MatchRules.cs:247
+hud.air.aimHintAir,Ngắm (chuột phải) giữ tâm lên máy bay địch để khoá,Aim (right mouse) and hold the reticle on an enemy aircraft to lock,apps/unity/Assets/Scripts/Air/AirHudController.cs:363
+hud.weapon.fueltank,bồn nhiên liệu,fuel tank,apps/unity/Assets/Scripts/Game/MatchRules.cs:245

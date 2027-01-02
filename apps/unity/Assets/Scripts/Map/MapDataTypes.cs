@@ -75,6 +75,17 @@ namespace TenTides.Map
     }
 
     [Serializable]
+    public class SitePlacement
+    {
+        public float x;
+        public float z;
+        public float rx;
+        public float rz;
+        public float rot;
+        public string ground;
+    }
+
+    [Serializable]
     public class BoxPlacement
     {
         public float x;
@@ -168,6 +179,7 @@ namespace TenTides.Map
         public string mapId;
         public int seed;
         public BoxPlacement[] boxes;
+        public SitePlacement[] sites;
         public FlagPlacement[] flags;
         public BasesPlacement bases;
         public TreePlacement[] trees;

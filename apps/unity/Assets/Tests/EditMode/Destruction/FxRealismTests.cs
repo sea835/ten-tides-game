@@ -283,7 +283,7 @@ namespace TenTides.Tests.EditMode.Destruction
             var fx = Track(new GameObject("SmokeFxTest")).AddComponent<SmokeFx>();
             Assert.IsTrue(fx.EnsureBuilt(), "Resources/DestructionFxLibrary + Mat_Fx_SmokeLit phải có");
             Material mat = fx.Blast.GetComponent<ParticleSystemRenderer>().sharedMaterial;
-            Assert.AreEqual("Universal Render Pipeline/Particles/Lit", mat.shader.name);
+            Assert.AreEqual("TenTides/Fx/SmokeLit", mat.shader.name);
             Assert.IsTrue(mat.IsKeywordEnabled("_SOFTPARTICLES_ON"), "soft particles");
             Assert.NotNull(mat.GetTexture("_BumpMap"), "normal map flipbook");
 
@@ -312,7 +312,7 @@ namespace TenTides.Tests.EditMode.Destruction
             {
                 var m = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
                 Assert.NotNull(m, path);
-                Assert.AreEqual("Universal Render Pipeline/Particles/Lit", m.shader.name, path);
+                Assert.AreEqual("TenTides/Fx/SmokeLit", m.shader.name, path);
                 Assert.IsTrue(m.IsKeywordEnabled("_SOFTPARTICLES_ON"), path);
             }
         }
