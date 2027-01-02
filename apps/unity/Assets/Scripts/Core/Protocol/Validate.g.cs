@@ -129,6 +129,9 @@ namespace TenTides.Core.Protocol
         /// <summary>Kiểm KickMessage (message "kick").</summary>
         public static string Validate(KickMessage m) => Check_KickMessage(m, "kick");
 
+        /// <summary>Kiểm LightMessage (message "light").</summary>
+        public static string Validate(LightMessage m) => Check_LightMessage(m, "light");
+
         /// <summary>Kiểm MeleeMessage (message "melee").</summary>
         public static string Validate(MeleeMessage m) => Check_MeleeMessage(m, "melee");
 
@@ -188,6 +191,9 @@ namespace TenTides.Core.Protocol
 
         /// <summary>Kiểm RationMessage (message "ration").</summary>
         public static string Validate(RationMessage m) => Check_RationMessage(m, "ration");
+
+        /// <summary>Kiểm RepairPowerMessage (message "repairPower").</summary>
+        public static string Validate(RepairPowerMessage m) => Check_RepairPowerMessage(m, "repairPower");
 
         /// <summary>Kiểm RespawnMessage (message "respawn").</summary>
         public static string Validate(RespawnMessage m) => Check_RespawnMessage(m, "respawn");
@@ -660,6 +666,12 @@ namespace TenTides.Core.Protocol
             return null;
         }
 
+        private static string Check_LightMessage(LightMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            return null;
+        }
+
         private static string Check_MeleeMessage(MeleeMessage m, string p)
         {
             if (m == null) return WireUtil.Err(p, "payload missing");
@@ -939,6 +951,12 @@ namespace TenTides.Core.Protocol
             if (m == null) return WireUtil.Err(p, "payload missing");
             if (!(m.choice != null)) return WireUtil.Err(p + ".choice", "required");
             if (System.Array.IndexOf(RationMessage.ChoiceValues.All, m.choice) < 0) return WireUtil.Err(p + ".choice", "not one of the allowed values");
+            return null;
+        }
+
+        private static string Check_RepairPowerMessage(RepairPowerMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
             return null;
         }
 

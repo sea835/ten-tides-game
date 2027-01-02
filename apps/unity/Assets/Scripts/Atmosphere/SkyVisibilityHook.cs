@@ -80,6 +80,7 @@ namespace TenTides.AtmosphereView
         {
             if (Mode == SkyVisMode.Off || GameSettings.Current.quality == GraphicsQuality.Low) map = null;
             if (map != _map) Begin(map);
+            TenTides.Map.Lab.LabStructure.ScreenDark = _texture != null;
             if (_grid == null) return;
 
             if (_task != null)
@@ -216,6 +217,7 @@ namespace TenTides.AtmosphereView
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             ReleaseTextures();
+            TenTides.Map.Lab.LabStructure.ScreenDark = false;
             CoreUtils.Destroy(_material);
         }
 

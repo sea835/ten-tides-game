@@ -420,6 +420,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Light",
+                    "type": "Button",
+                    "id": "7b0c1d52-7a51-4f0e-9d6c-0a1f32c00001",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "SquadMove",
                     "type": "Button",
                     "id": "a1000001-0001-4000-8000-00000000002b",
@@ -1393,6 +1402,50 @@
                     "action": "ToggleStats",
                     "isComposite": false,
                     "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7b0c1d52-7a51-4f0e-9d6c-0a1f32c00010",
+                    "path": "<Keyboard>/n",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "Light",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7b0c1d52-7a51-4f0e-9d6c-0a1f32c00011",
+                    "path": "OneModifier",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "Light",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier",
+                    "id": "7b0c1d52-7a51-4f0e-9d6c-0a1f32c00012",
+                    "path": "<Gamepad>/leftShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "Light",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "7b0c1d52-7a51-4f0e-9d6c-0a1f32c00013",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "Light",
+                    "isComposite": false,
+                    "isPartOfComposite": true
                 },
                 {
                     "name": "",

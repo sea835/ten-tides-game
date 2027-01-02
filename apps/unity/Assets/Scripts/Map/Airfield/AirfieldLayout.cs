@@ -25,7 +25,8 @@ namespace TenTides.Map.Airfield
         };
 
         /// <summary>Dựng hình và đánh dấu propPlaced cho khối đã có hình. Trả số công trình đặt được.</summary>
-        public static int Place(Transform parent, string mapId, BoxPlacement[] boxes, bool[] propPlaced, LoadedMap loaded)
+        public static int Place(Transform parent, string mapId, BoxPlacement[] boxes, bool[] propPlaced, LoadedMap loaded,
+            IReadOnlyDictionary<string, Material> surfaceMaterials = null)
         {
             if (mapId != "dienbien" || boxes == null) return 0;
             var root = new GameObject("AirfieldStructures").transform;
@@ -42,11 +43,11 @@ namespace TenTides.Map.Airfield
                 holder.SetParent(root, false);
                 holder.localPosition = AirfieldMeshBuilder.ContentToUnity(item.x, GroundY, item.z);
                 holder.localRotation = MapLoader.BoxRotation(AirfieldMeshBuilder.Box(0f, 0f, 0f, 1f, 1f, 1f, "metal", rot: item.rot));
-                GameObject intact = Build(item.name, holder, loaded);
+                GameObject intact = Build(item.name, holder, surfaceMaterials, loaded);
                 GameObject wreck = null;
                 if (item.name == "FuelTank")
                 {
-                    wreck = AirfieldFuelTank.Build(holder, true, null, loaded);
+                    wreck = AirfieldFuelTank.Build(holder, true, surfaceMaterials, loaded);
                     wreck.SetActive(false);
                 }
 
@@ -54,26 +55,26 @@ namespace TenTides.Map.Airfield
                 foreach (int i in owned) propPlaced[i] = true;
                 placed++;
             }
-            Lights(root, loaded);
+            Lights(root, surfaceMaterials, loaded);
             return placed;
         }
 
-        private static GameObject Build(string name, Transform holder, LoadedMap loaded)
+        private static GameObject Build(string name, Transform holder, IReadOnlyDictionary<string, Material> mats, LoadedMap loaded)
         {
             switch (name)
             {
-                case "Hangar": return AirfieldHangar.Build(holder, null, loaded);
-                case "ControlTower": return AirfieldControlTower.Build(holder, null, loaded);
-                case "FuelTank": return AirfieldFuelTank.Build(holder, false, null, loaded);
-                case "BombCart": return AirfieldBombCart.Build(holder, null, loaded);
-                case "CockpitLadder": return AirfieldCockpitLadder.Build(holder, null, loaded);
-                case "CrateStack": return AirfieldCrateStack.Build(holder, null, loaded);
-                default: return AirfieldExtinguisher.Build(holder, null, loaded);
+                case "Hangar": return AirfieldHangar.Build(holder, mats, loaded);
+                case "ControlTower": return AirfieldControlTower.Build(holder, mats, loaded);
+                case "FuelTank": return AirfieldFuelTank.Build(holder, false, mats, loaded);
+                case "BombCart": return AirfieldBombCart.Build(holder, mats, loaded);
+                case "CockpitLadder": return AirfieldCockpitLadder.Build(holder, mats, loaded);
+                case "CrateStack": return AirfieldCrateStack.Build(holder, mats, loaded);
+                default: return AirfieldExtinguisher.Build(holder, mats, loaded);
             }
         }
 
         /// <summary>Tìm trong placements các khối sinh từ bảng (cùng phép quay như place() bên content).</summary>
-        private static void Match(BoxPlacement[] boxes, float x, float z, float rot, IReadOnlyList<BoxPlacement> table, List<int> owned, List<int> tankTop)
+        internal static void Match(BoxPlacement[] boxes, float x, float z, float rot, IReadOnlyList<BoxPlacement> table, List<int> owned, List<int> tankTop, float groundY = GroundY)
         {
             float c = Mathf.Cos(rot), s = Mathf.Sin(rot);
             foreach (BoxPlacement t in table)
@@ -90,14 +91,14 @@ namespace TenTides.Map.Airfield
                         if (Mathf.Abs(Mathf.DeltaAngle(b.rot * Mathf.Rad2Deg, (rot + t.rot) * Mathf.Rad2Deg)) > 1f) continue;
                         if (b.h < 2f) tankTop.Add(i);
                     }
-                    else if (Mathf.Abs(b.y - GroundY - t.y) > 0.06f || Mathf.Abs(b.h - t.h) > 0.06f) continue;
+                    else if (Mathf.Abs(b.y - groundY - t.y) > 0.06f || Mathf.Abs(b.h - t.h) > 0.06f) continue;
                     if (!owned.Contains(i)) owned.Add(i);
                 }
             }
         }
 
         /// <summary>Đèn mép x = đường băng ±14, đèn đầu/cuối băng chừa ±7 m, cột gió ngoài mép (không va chạm).</summary>
-        private static void Lights(Transform root, LoadedMap loaded)
+        private static void Lights(Transform root, IReadOnlyDictionary<string, Material> mats, LoadedMap loaded)
         {
             var edge = new List<Vector3>();
             for (float z = -80f; z <= 100f; z += 20f)
@@ -111,8 +112,8 @@ namespace TenTides.Map.Airfield
                 ends.Add((new Vector3(RunwayX + dx, GroundY, -80f), Quaternion.Euler(0f, 180f, 0f)));
                 ends.Add((new Vector3(RunwayX + dx, GroundY, 100f), Quaternion.identity));
             }
-            AirfieldRunwayLights.BuildLightingCluster(root, edge, ends, null, loaded);
-            AirfieldRunwayLights.BuildWindsock(root, null, loaded).transform.localPosition = new Vector3(RunwayX + 18f, GroundY, 92f);
+            AirfieldRunwayLights.BuildLightingCluster(root, edge, ends, mats, loaded);
+            AirfieldRunwayLights.BuildWindsock(root, mats, loaded).transform.localPosition = new Vector3(RunwayX + 18f, GroundY, 92f);
         }
     }
 }

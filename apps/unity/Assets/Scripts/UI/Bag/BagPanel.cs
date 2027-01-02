@@ -6,9 +6,9 @@ using UnityEngine.UIElements;
 namespace TenTides.UI.Bag
 {
     /// <summary>
-    /// Lớp phủ túi đồ: năm nhãn điểm lắp có đường chỉ tới súng thật, túi 12 ô bên phải, khung so sánh dưới súng.
+    /// Lớp phủ túi đồ: sáu nhãn điểm lắp có đường chỉ tới súng thật, túi 12 ô bên phải, khung so sánh dưới súng.
     /// Nửa trên và hai mép màn hình để trống cho người chơi canh địch. Không biết gì về luật: chỉ hiện và báo thao tác.
-    /// Chỉ số ô: 0..4 điểm lắp, 5..16 túi; <see cref="TabTarget"/>+0..2 là ba khẩu súng.
+    /// Chỉ số ô: 0..5 điểm lắp, 6..17 túi; <see cref="TabTarget"/>+0..2 là ba khẩu súng.
     /// </summary>
     public sealed class BagPanel : VisualElement
     {
@@ -21,19 +21,19 @@ namespace TenTides.UI.Bag
         public static readonly Color Better = new Color(0.50f, 0.85f, 0.55f);
         public static readonly Color Worse = new Color(1f, 0.60f, 0.52f);
 
-        // Vị trí nhãn (phần trăm màn hình), theo thứ tự BagRules.Parts: ngắm, nòng, tay cầm, băng, báng. Nòng súng chỉ sang trái.
+        // Vị trí nhãn (phần trăm màn hình), theo thứ tự BagRules.Parts: ngắm, nòng, tay cầm, băng, báng, đèn. Nòng súng chỉ sang trái.
         // Đặt xa điểm lắp trên mô hình để nhãn không che đầu đường chỉ.
         private static readonly Vector2[] ChipAt =
         {
-            new Vector2(25f, 43f), new Vector2(6f, 47f), new Vector2(10f, 76f), new Vector2(24f, 85f), new Vector2(54f, 43f),
+            new Vector2(25f, 43f), new Vector2(6f, 47f), new Vector2(10f, 76f), new Vector2(24f, 85f), new Vector2(54f, 43f), new Vector2(39f, 88f),
         };
 
-        private readonly Label[] _chipTitle = new Label[5], _chipItem = new Label[5];
+        private readonly Label[] _chipTitle = new Label[6], _chipItem = new Label[6];
         private readonly Label[] _cellName = new Label[12], _cellNote = new Label[12];
         private readonly Label[] _tabs = new Label[3];
-        private readonly VisualElement[] _cells = new VisualElement[17];
+        private readonly VisualElement[] _cells = new VisualElement[18];
         private readonly BagIcon[] _icons = new BagIcon[12];
-        private readonly Vector2?[] _anchors = new Vector2?[5];
+        private readonly Vector2?[] _anchors = new Vector2?[6];
         private readonly VisualElement _lines, _compare, _fill, _bar;
         private readonly Label _message, _hint, _compareTitle, _header, _ghost;
 
@@ -61,7 +61,7 @@ namespace TenTides.UI.Bag
             _lines.generateVisualContent += DrawLines;
             Add(_lines);
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
                 VisualElement chip = MakeBox(this, i);
                 chip.style.position = Position.Absolute;
@@ -97,7 +97,7 @@ namespace TenTides.UI.Bag
             grid.style.flexWrap = Wrap.Wrap;
             for (int i = 0; i < 12; i++)
             {
-                VisualElement cell = MakeBox(grid, 5 + i);
+                VisualElement cell = MakeBox(grid, 6 + i);
                 cell.style.width = 136f; // 3 cột (BagRules.Columns) phải lọt trong 450 trừ lề khung
                 cell.style.height = 70f;
                 cell.style.marginRight = 4f;
@@ -162,7 +162,7 @@ namespace TenTides.UI.Bag
             _cellName[i].text = name;
             _cellName[i].style.color = usable ? Text : Dim;
             _cellNote[i].text = note;
-            Highlight(_cells[5 + i], focused);
+            Highlight(_cells[6 + i], focused);
         }
 
         public void SetTab(int i, string text, bool active)
@@ -242,7 +242,7 @@ namespace TenTides.UI.Bag
         {
             Painter2D p = ctx.painter2D;
             float w = _lines.layout.width, h = _lines.layout.height;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
                 if (!_anchors[i].HasValue) continue;
                 var end = new Vector2(_anchors[i].Value.x * w, _anchors[i].Value.y * h);
@@ -293,7 +293,7 @@ namespace TenTides.UI.Bag
                 if (!_dragging && index >= TabTarget) return;
                 _dragging = true;
                 Vector2 local = this.WorldToLocal(ev.position);
-                _ghost.text = index < 5 ? _chipItem[index].text : _cellName[index - 5].text;
+                _ghost.text = index < 6 ? _chipItem[index].text : _cellName[index - 6].text;
                 _ghost.style.left = local.x + 12f;
                 _ghost.style.top = local.y + 6f;
                 _ghost.style.display = DisplayStyle.Flex;

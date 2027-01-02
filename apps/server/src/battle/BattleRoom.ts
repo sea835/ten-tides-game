@@ -1,6 +1,10 @@
 import { Room, matchMaker, type Client } from "@colyseus/core";
 import { ADRENALINE, AT_MINE, JUGGERNAUT, TEAMKILL, breakDamage, isSoldierClass, squadSlots, withDynamicSlots } from "@tentides/content";
-import { AaLockMessage, JetFireMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage } from "@tentides/protocol";
+import { AaLockMessage, JetFireMessage, GadgetMessage, PickClassMessage, PingMessage, RadioMessage, SquadBoardMessage, StreakMessage, TowSteerMessage,
+  GAIT,
+  LightMessage,
+  RepairPowerMessage,
+} from "@tentides/protocol";
 import { Comms } from "./comms.ts";
 import { LAG_FIRE_BURST, LagComp } from "./lagComp.ts";
 import { Streaks } from "./streaks.ts";
@@ -124,6 +128,7 @@ import { MoveBudget, isPlausibleMove, sanitizeGait } from "../movement.ts";
 import { randomRoomCode } from "../roomCode.ts";
 import { Airdrops } from "./airdrops.ts";
 import { Destruction, FUEL_TANK } from "./destruction.ts";
+import { Power } from "./power.ts";
 import { Bots } from "./bots.ts";
 import { MatchRewards } from "./rewards.ts";
 import { MatchStats } from "./mvp.ts";
@@ -276,6 +281,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       broadcast: (type, message) => room.broadcast(type, message),
       dynamic: (i, left) => room.gadgets.sandbagHit(i, left),
       fuelBoom: (tank, by) => room.fuelBoom(tank, by),
+      generatorDown: () => room.power.cut(),
       crush: (id, amount, by) => {
         const dealt = room.damage(id, amount, "blast", by, "collapse");
         const q = room.state.players.get(id);
@@ -293,6 +299,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   /** Vết thương, mất chi, garô, kéo (wounds.ts) và túi đồ (bag.ts). */
   wounding = new Wounding(this);
   bagSync = new BagSync(this);
+  /** Điện của khu và đèn gắn súng (power.ts). */
+  power = new Power(this);
 
   async onCreate() {
     this.roomId = await this.uniqueRoomCode();
@@ -354,7 +362,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       // Nghiêng người: lượng tử 1/8 cho khỏi đồng bộ từng chút; nằm sấp, đang bơi thì không nghiêng.
       p.lean = p.prone || p.swimming ? 0 : Math.round((move.lean ?? 0) * 8) / 8;
       // Dáng nhất thời (trượt, lao người, trên không) chỉ để máy khác diễn lại; lao người phải kèm nằm sấp.
-      p.gait = sanitizeGait(move.gait ?? 0, p.prone);
+      p.gait = sanitizeGait(move.gait ?? 0, p.prone) | (p.gait & GAIT.light);
     });
 
     this.onMessage(Messages.start, (client) => {
@@ -504,6 +512,15 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.onMessage(Messages.drag, DragMessage, (client, { target }) => {
       const id = this.playerOf(client);
       if (id) this.wounding.drag(id, target);
+    });
+
+    this.onMessage(Messages.light, LightMessage, (client, { on }) => {
+      const id = this.playerOf(client);
+      if (id) this.power.light(id, on);
+    });
+    this.onMessage(Messages.repairPower, RepairPowerMessage, (client, { hold }) => {
+      const id = this.playerOf(client);
+      if (id) this.power.repair(id, hold);
     });
 
     this.onMessage(Messages.vehicleEnter, (client) => {
@@ -1274,6 +1291,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (smoke.timeLeft <= 0) s.smokes.delete(key);
     }
     this.bots.tick(dt);
+    this.power.tick(dt);
     if (s.phase === "prep" || s.phase === "battle") this.vehicles.tick(dt);
     this.bagSync.tick();
   }
@@ -1294,6 +1312,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.gadgets.clear();
     this.streaks.clear();
     this.destruction.reset();
+    this.power.reset();
     s.flags.clear();
     for (const [id, p] of s.players) {
       p.alive = true;

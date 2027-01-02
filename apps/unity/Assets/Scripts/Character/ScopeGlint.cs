@@ -139,6 +139,18 @@ namespace TenTides.Character
             if (_renderer != null) _renderer.enabled = false;
         }
 
+        /// <summary>Tấm vuông và vật liệu cộng sáng dùng chung với đèn gắn súng (SoldierFlashlight).</summary>
+        internal static Mesh Quad() => _quad != null ? _quad : _quad = BuildQuad();
+
+        /// <summary>Bản vật liệu cộng sáng riêng; <paramref name="texture"/> null = hình chớp tia.</summary>
+        internal static Material Additive(Texture2D texture)
+        {
+            if (_mat == null) _mat = BuildMaterial();
+            var m = new Material(_mat) { name = "Additive_Lamp", hideFlags = HideFlags.DontSave };
+            if (texture != null) m.mainTexture = texture;
+            return m;
+        }
+
         private void EnsureQuad()
         {
             if (_quadTr != null) return;

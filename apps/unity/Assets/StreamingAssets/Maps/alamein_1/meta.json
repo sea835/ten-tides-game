@@ -34,8 +34,8 @@
     "sourceGridStep": 2
   },
   "minHeight": -9.600000381469727,
-  "maxHeight": 18.614583373069763,
-  "quantStep": 0.0004305269513166932,
+  "maxHeight": 11.5,
+  "quantStep": 0.0003219653678411494,
   "seaLevel": 0,
   "unity": {
     "convention": "Khuyến nghị lật trục X như glTFast (glTF tay phải → Unity tay trái): Ux = −x, Uy = y, Uz = z.",
@@ -47,7 +47,7 @@
     },
     "terrainSize": {
       "x": 672,
-      "y": 28.21458375453949,
+      "y": 21.100000381469727,
       "z": 672
     },
     "heightmapResolution": 1025,
@@ -69,15 +69,15 @@
     "mines": true
   },
   "counts": {
-    "boxes": 2775,
-    "buildings": 5,
+    "boxes": 2848,
+    "buildings": 3,
     "trees": 136,
     "tallGrass": 14,
-    "clutter": 180,
+    "clutter": 169,
     "flags": 7,
     "sites": 9,
     "emplacements": 28,
-    "loot": 45,
+    "loot": 40,
     "supplies": 2
   }
 }

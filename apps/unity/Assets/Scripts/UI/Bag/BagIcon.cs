@@ -59,6 +59,12 @@ namespace TenTides.UI.Bag
                     Box(p, 2, 5, 40, 10);
                     Box(p, 42, 7, 5, 6);
                     break;
+                case "flashlight":
+                    Box(p, 16, 6, 22, 8); // thân
+                    Shape(p, 16, 6, 8, 3, 8, 17, 16, 14);
+                    Box(p, 38, 8, 5, 4);
+                    Box(p, 22, 14, 10, 4); // kẹp ray
+                    break;
                 case "choke":
                     Shape(p, 10, 4, 38, 7, 38, 13, 10, 16);
                     Box(p, 38, 6, 6, 8);

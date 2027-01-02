@@ -28,7 +28,7 @@ namespace TenTides.EditorTools.AirfieldShots
         private const int Height = 900;
         private const float EyeHeight = 1.7f;
 
-        private sealed class Rig
+        public sealed class Rig
         {
             public RoomMapLoader Loader;
             public AtmosphereController Atmo;
@@ -217,7 +217,7 @@ namespace TenTides.EditorTools.AirfieldShots
             return go;
         }
 
-        private static Vector3 Ground(LoadedMap map, float x, float z)
+        public static Vector3 Ground(LoadedMap map, float x, float z)
         {
             float y = map.Terrain != null
                 ? map.Terrain.SampleHeight(new Vector3(x, 0f, z)) + map.Terrain.transform.position.y
@@ -225,7 +225,7 @@ namespace TenTides.EditorTools.AirfieldShots
             return new Vector3(x, y, z);
         }
 
-        private static void LogStats(StringBuilder log, string name, GameObject go)
+        public static void LogStats(StringBuilder log, string name, GameObject go)
         {
             int tris = 0, dc = 0;
             foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
@@ -237,7 +237,7 @@ namespace TenTides.EditorTools.AirfieldShots
             log.AppendLine($"[stats] {name}: tris={tris}, drawCalls={dc}");
         }
 
-        private static GameObject CreateWireOverlay(Transform target, IReadOnlyList<BoxPlacement> boxes, Material wireMat, List<Object> tracked)
+        public static GameObject CreateWireOverlay(Transform target, IReadOnlyList<BoxPlacement> boxes, Material wireMat, List<Object> tracked)
         {
             var verts = new List<Vector3>(boxes.Count * 8);
             var indices = new List<int>(boxes.Count * 24);
@@ -276,7 +276,7 @@ namespace TenTides.EditorTools.AirfieldShots
             return go;
         }
 
-        private static Rig Setup(string mapId, uint seed)
+        public static Rig Setup(string mapId, uint seed)
         {
             var rig = new Rig
             {
@@ -310,7 +310,7 @@ namespace TenTides.EditorTools.AirfieldShots
             return rig;
         }
 
-        private static void Teardown(Rig rig)
+        public static void Teardown(Rig rig)
         {
             if (rig == null) return;
             if (rig.Cam != null) rig.Cam.targetTexture = null;
@@ -321,13 +321,13 @@ namespace TenTides.EditorTools.AirfieldShots
             if (rig.Readback != null) Object.DestroyImmediate(rig.Readback);
         }
 
-        private static void Pose(Rig rig, Vector3 pos, Vector3 lookAt)
+        public static void Pose(Rig rig, Vector3 pos, Vector3 lookAt)
         {
             rig.Cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(lookAt - pos, Vector3.up));
             rig.Cam.fieldOfView = 62f;
         }
 
-        private static void Shot(Rig rig, string dir, string name, double clock, string weather, StringBuilder log)
+        public static void Shot(Rig rig, string dir, string name, double clock, string weather, StringBuilder log)
         {
             rig.Atmo.Snap(clock, weather, rig.Biome);
             for (int i = 0; i < 4; i++) rig.Cam.Render();

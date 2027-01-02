@@ -1,5 +1,6 @@
 import { AIRFIELD_BOMB_CART, AIRFIELD_COCKPIT_LADDER, AIRFIELD_CONTROL_TOWER, AIRFIELD_CRATE_STACK, AIRFIELD_EXTINGUISHER, AIRFIELD_FUEL_TANK, AIRFIELD_HANGAR, type AirfieldBox } from "./airfieldBoxes.ts";
 import { outside, tower, type Builder } from "./battle.ts";
+import { SCHOOL_BOXES } from "./siteBoxes.ts";
 import type { World } from "./worldgen.ts";
 import {
   CraterField,
@@ -13,6 +14,7 @@ import {
   lerp,
   lineTrench,
   markDeck,
+  placeTable,
   pillbox,
   polyDist,
   scatterCraters,
@@ -106,11 +108,17 @@ const SITES = [
   S({ id: "a", name: "Đồi Him Lam", x: 175, z: 120, rx: 20, rz: 18, rot: 0.4, flag: { u: 0, v: 0, r: 14, letter: "A" }, fort: "ring", build: hillFort }),
   S({ id: "b", name: "Đồi Độc Lập", x: -60, z: 150, rx: 20, rz: 18, rot: -0.3, flag: { u: 0, v: 0, r: 14, letter: "B" }, fort: "ring", build: hillFort }),
   S({ id: "c", name: "Đồi A1", ground: "dirt", x: 70, z: -15, rx: 22, rz: 20, rot: 0.15, flag: { u: 0, v: -4, r: 15, letter: "C" }, fort: "ring", build: buildA1 }),
-  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, flag: { u: -2, v: -27, r: 15, letter: "D" }, fort: "pole", build: buildCommand, supplies: [[14, 12]] }),
+  S({ id: "d", name: "Hầm chỉ huy Đờ Cát", ground: "dirt", x: -30, z: 10, rx: 22, rz: 20, rot: 0, build: buildCommand, supplies: [[14, 12]] }),
   S({ id: "e", name: "Sân bay Mường Thanh", kind: "armory", ground: "concrete", x: RUNWAY.x, z: -30, rx: 18, rz: 34, rot: 0, flag: { u: -28, v: 0, r: 16, letter: "E" }, fort: "ring", build: buildAirfield }),
   S({ id: "f", name: "Cứ điểm Hồng Cúm", x: 60, z: -155, rx: 20, rz: 18, rot: 0.2, flag: { u: 0, v: 0, r: 14, letter: "F" }, build: hamletFort }),
   S({ id: "g", name: "Đồi Bản Kéo", x: -150, z: -120, rx: 20, rz: 18, rot: -0.5, flag: { u: 0, v: 0, r: 14, letter: "G" }, build: hamletFort }),
+  // Sân trường bao quanh cứ điểm D, ngay nam hầm chỉ huy; nền cao bằng khu hầm.
+  // Quay 180°: ở góc 0 phe đứng phía đông lợi hẳn ở sân D.
+  S({ id: "school", name: "Trường học", x: -32, z: -17, rx: 20, rz: 18, rot: Math.PI, h: Math.max(2, Math.round(raw(-30, 10) * 2) / 2), flag: { u: 0, v: 0, r: 15, letter: "D" }, fort: "none", build: buildSchool }),
 ];
+
+/** Nền trường (nới 2 m): không hố bom, cây, cỏ, bao cát hào. */
+const inSchool = (x: number, z: number) => Math.abs(x + 32) < 22 && Math.abs(z + 17) < 20;
 
 /** Chiến hào: bao quanh các cứ điểm, đường tiến từ hai căn cứ, đường giao thông hào nối cứ điểm. */
 function ring(cx: number, cz: number, r: number, n: number, zig: number): Pt[] {
@@ -126,8 +134,18 @@ function ring(cx: number, cz: number, r: number, n: number, zig: number): Pt[] {
 
 const APRON_PAD = [S({ id: "apron", name: "", h: 2, x: (APRON.x0 + APRON.x1) / 2, z: (APRON.z0 + APRON.z1) / 2, rx: (APRON.x1 - APRON.x0) / 2, rz: (APRON.z1 - APRON.z0) / 2, rot: 0, build: () => {} })];
 
+/** Vòng hào quanh hầm chỉ huy, cắt cung nam đi ngang sân trường. */
+const COMMAND_RING = ring(-30, 10, 34, 16, 2.2);
+/** Hai đầu hào cắt nông dần về phía sân: lối đi vào. */
+const ENTRIES: Trench[] = [
+  { pts: [COMMAND_RING[14]!, [-9.1, -13.8]], depth: 1 },
+  { pts: [[-9.1, -13.8], [-10.7, -15]], depth: 0.5 },
+  { pts: [[-56, -9.8], [-54.4, -11]], depth: 1 },
+  { pts: [[-54.4, -11], [-52.8, -12.3]], depth: 0.5 },
+];
+
 const TRENCHES: Trench[] = [
-  { pts: ring(-30, 10, 34, 16, 2.2) },
+  { pts: [COMMAND_RING[14]!, COMMAND_RING[15]!, ...COMMAND_RING.slice(0, 10), [-56, -9.8]] },
   { pts: ring(70, -15, 27, 14, 2), depth: 1.4 },
   { pts: ring(175, 120, 23, 12, 1.8), depth: 1.3 },
   { pts: ring(-150, -120, 23, 12, 1.8), depth: 1.3 },
@@ -142,11 +160,11 @@ const TRENCHES: Trench[] = [
   { pts: zigzag([-200, -40], [-150, -100], 2.5, 7) },
   { pts: zigzag([195, 40], [175, 96], 2.5, 7) },
 ];
-const TF = new TrenchField(TRENCHES);
+const TF = new TrenchField([...TRENCHES, ...ENTRIES]);
 
 /** Hố đạn pháo quanh đồi A1, hầm Đờ Cát và sân bay. */
 const CRATERS = new CraterField(
-  scatterCraters(makeRand(1954), 70, -110, -90, 140, 80, 1.6, 4.2, (x, z) => polyDist(RIVER, x, z) < RIVER_BANK + 4 || Math.abs(x - RUNWAY.x) < RUNWAY.half + 4 || SITES.some((s) => Math.hypot(s.x - x, s.z - z) < 14)),
+  scatterCraters(makeRand(1954), 70, -110, -90, 140, 80, 1.6, 4.2, (x, z) => polyDist(RIVER, x, z) < RIVER_BANK + 4 || Math.abs(x - RUNWAY.x) < RUNWAY.half + 4 || SITES.some((s) => s.id !== "school" && Math.hypot(s.x - x, s.z - z) < 14)),
 );
 
 /** Độ cao trước khi khoét chiến hào (để đặt bao cát trên mép hào). */
@@ -165,7 +183,7 @@ function ground(x: number, z: number): number {
 }
 
 function height(x: number, z: number): number {
-  return ground(x, z) - TF.cut(x, z) + (onApron(x, z) ? 0 : CRATERS.offset(x, z));
+  return ground(x, z) - TF.cut(x, z) + (onApron(x, z) || inSchool(x, z) ? 0 : CRATERS.offset(x, z));
 }
 
 // ---------------------------------------------------------------------------- công trình
@@ -232,15 +250,21 @@ function buildCommand(b: Builder) {
   add(-3, 0.45, 2, 3, 0.9, 1.6, "wood", { tint: "#5e4a32" });
   b.lootAt(-3, 0.05, 6.5, 3);
   b.lootAt(4, 0.05, 1, 3);
-  // Xe tăng M24 Chaffee hỏng (thân, tháp, nòng).
-  const tank = b.local(-14, -10, 0.6);
+  // Xe tăng M24 Chaffee hỏng (thân, tháp, nòng), ngoài góc tây bắc sân trường.
+  const tank = b.local(-17, -2, 0.6);
   tank(0, 0.8, 0, 3, 1.4, 5.2, "metal", { tint: "#4b5032" });
   tank(0, 1.95, -0.2, 2, 0.9, 2.4, "metal", { tint: "#545a38" });
   tank(0, 2, 2.4, 0.22, 0.22, 3, "metal", { tint: "#3a3d2b" });
   // Bao cát quanh sân, hòm đạn.
   for (let k = 0; k < 6; k++) b.add(-16 + k * 6.4, 0.45, 15, 3.2, 0.9, 0.9, "sandbag");
   ammoCrates(b, 14, 12, 0);
-  woodTower(b, 15, -12, 6, 2);
+  woodTower(b, 25, -6, 6, 2);
+}
+
+/** Trường học đã sơ tán: dãy lớp hai tầng quanh sân cờ. */
+function buildSchool(b: Builder) {
+  placeTable(b, SCHOOL_BOXES);
+  b.lootAt(0, 0.05, 6, 2);
 }
 
 /** Sân bay Mường Thanh: đường băng bê tông (nền khu), máy bay vận tải C-47 bị bắn hỏng, ụ đất che máy bay, nhà kho. */
@@ -318,6 +342,8 @@ function hamletFort(b: Builder) {
 
 function extra(b: Builder) {
   for (const t of TRENCHES) lineTrench(b, t, height, { mat: "sandbag", sides: [1] });
+  // Bao cát mép hào không lấn vào sân trường.
+  for (let i = b.boxes.length - 1; i >= 0; i--) if (inSchool(b.boxes[i]!.x, b.boxes[i]!.z)) b.boxes.splice(i, 1);
   // Dây thép gai trước các cứ điểm trên đồi và quanh sân bay.
   for (const [cx, cz, r] of [
     [175, 120, 30],
@@ -433,7 +459,7 @@ function trees(rand: () => number, world: World) {
   const forest = groveTrees(rand, world, { n: 900, groves: 70, spread: 70, x0: -HALF, z0: -HALF, x1: HALF, z1: HALF, kind: "broadleaf", height: [7, 12], lean: [0.95, 1.4], gap: 4.2, ok: (x, z) => Math.abs(x) < HALF - 6 && Math.abs(z) < HALF - 6 && basinE(x, z) > 0.9 && open(x, z) });
   const valley = groveTrees(rand, world, { n: 220, groves: 30, spread: 40, x0: -240, z0: -140, x1: 240, z1: 140, kind: "broadleaf", height: [5, 9], lean: [0.85, 1.25], gap: 5, ok: (x, z) => basinE(x, z) < 0.92 && open(x, z), idFrom: forest.length });
   const palms = groveTrees(rand, world, { n: 70, groves: 10, spread: 30, x0: -240, z0: -160, x1: 240, z1: 160, kind: "palm", height: [6, 9], lean: [-0.2, 0.2], gap: 4, ok: (x, z) => basinE(x, z) < 0.95 && open(x, z) });
-  return [...forest, ...valley, ...palms];
+  return [...forest, ...valley, ...palms].filter((t) => !inSchool(t.x, t.z));
 }
 
 export const DIENBIEN: WarMapDef = {
@@ -448,7 +474,7 @@ export const DIENBIEN: WarMapDef = {
   ground: (x, z) => (Math.abs(x - RUNWAY.x) < RUNWAY.half && z > RUNWAY.z0 && z < RUNWAY.z1 ? "concrete" : TF.inside(x, z) ? "dirt" : undefined),
   extra,
   trees,
-  grass: (rand, world) => grassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) => basinE(x, z) < 0.9 && polyDist(RIVER, x, z) > RIVER_BANK && Math.abs(x - RUNWAY.x) > RUNWAY.half + 6 && !TF.inside(x, z) && !onApron(x, z)),
+  grass: (rand, world) => grassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) => basinE(x, z) < 0.9 && polyDist(RIVER, x, z) > RIVER_BANK && Math.abs(x - RUNWAY.x) > RUNWAY.half + 6 && !TF.inside(x, z) && !onApron(x, z) && !inSchool(x, z)),
   region: (x, z) => {
     if (HARBORS.some((h) => Math.hypot(x - h.x, z - h.z) < 12)) return "Bến thuyền";
     if (polyDist(RIVER, x, z) < RIVER_BANK) return "Sông Nậm Rốm";

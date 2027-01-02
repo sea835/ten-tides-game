@@ -55,10 +55,10 @@ namespace TenTides.Core.Tests
         [Test]
         public void CursorStaysInsidePartsAndGrid()
         {
-            Assert.That(BagRules.Move(0, 0, -1), Is.EqualTo(4));
-            Assert.That(BagRules.Move(4, 1, 0), Is.EqualTo(5 + 3 * 3));
-            Assert.That(BagRules.Move(5, -1, 0), Is.EqualTo(0));
-            Assert.That(BagRules.Move(16, 1, 1), Is.EqualTo(16));
+            Assert.That(BagRules.Move(0, 0, -1), Is.EqualTo(5));
+            Assert.That(BagRules.Move(5, 1, 0), Is.EqualTo(6 + 3 * 3));
+            Assert.That(BagRules.Move(6, -1, 0), Is.EqualTo(0));
+            Assert.That(BagRules.Move(17, 1, 1), Is.EqualTo(17));
         }
     }
 }

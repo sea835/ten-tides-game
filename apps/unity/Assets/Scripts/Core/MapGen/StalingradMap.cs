@@ -48,6 +48,7 @@ namespace TenTides.Core.MapGen
             SiteTerrain.Make("e", 70, -175, 26, 22, 0, Raw),
             SiteTerrain.Make("f", -165, 165, 30, 24, 0.15, Raw),
             SiteTerrain.Make("g", -165, -160, 26, 22, -0.2, Raw),
+            SiteTerrain.Make("lab", -20, -38, 20, 12, 0, Raw),
         };
 
         public static readonly Emplacement[] Emplacements =
@@ -78,6 +79,9 @@ namespace TenTides.Core.MapGen
         });
 
         /// <summary>Ô phố: lưới 50 m, mỗi ô vài nhà đổ nát, trừ chỗ có khu, đồi, khe, đường sắt (TS: BLOCKS).</summary>
+        /// <summary>Nền viện nghiên cứu (nới 2 m): không hố bom, cây.</summary>
+        private static bool InLab(double x, double z) => Math.Abs(x + 20) < 24 && Math.Abs(z + 38) < 17;
+
         private static readonly List<Pt> Blocks = BuildBlocks();
 
         private static List<Pt> BuildBlocks()
@@ -91,7 +95,7 @@ namespace TenTides.Core.MapGen
                     if (Geo.PolyDist(Balka, x, z) < 26) continue;
                     bool nearSite = false;
                     foreach (var s in Sites)
-                        if (Math.Abs(s.X - x) < s.Rx + 22 && Math.Abs(s.Z - z) < s.Rz + 22) nearSite = true;
+                        if (s.Id != "lab" && Math.Abs(s.X - x) < s.Rx + 22 && Math.Abs(s.Z - z) < s.Rz + 22) nearSite = true;
                     if (nearSite) continue;
                     output.Add(new Pt(x, z));
                 }
@@ -120,7 +124,7 @@ namespace TenTides.Core.MapGen
         /// <summary>Hố bom trong phố và thảo nguyên (TS: CRATERS, makeRand(1942)).</summary>
         private static readonly CraterField Craters = new CraterField(CraterField.Scatter(new Rand(1942), 140, -240, -300, 250, 300, 1.4, 4,
             (x, z, r) => Blocks.Exists(b => Math.Abs(b.X - x) < 20 + r && Math.Abs(b.Z - z) < 20 + r)
-                || Array.Exists(Sites, s => Math.Abs(s.X - x) < s.Rx + 6 && Math.Abs(s.Z - z) < s.Rz + 6) || Math.Abs(x - RailX) < 8));
+                || Array.Exists(Sites, s => s.Id != "lab" && Math.Abs(s.X - x) < s.Rx + 6 && Math.Abs(s.Z - z) < s.Rz + 6) || Math.Abs(x - RailX) < 8));
 
         /// <summary>Độ cao trước khi khoét hào: san khu, khe Tsaritsa, đường sắt đắp cao 1,2 m (TS: ground).</summary>
         public static double Ground(double x, double z)
@@ -132,7 +136,7 @@ namespace TenTides.Core.MapGen
         }
 
         /// <summary>Độ cao giải tích đầy đủ (TS: height).</summary>
-        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + Craters.Offset(x, z);
+        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + (InLab(x, z) ? 0 : Craters.Offset(x, z));
 
         public static List<MapTree> Trees(Rand rand, IScatterWorld world)
         {
@@ -156,6 +160,7 @@ namespace TenTides.Core.MapGen
             });
             var all = new List<MapTree>(city);
             all.AddRange(steppe);
+            all.RemoveAll(t => InLab(t.X, t.Z));
             return all;
         }
 

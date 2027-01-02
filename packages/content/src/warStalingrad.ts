@@ -26,7 +26,9 @@ import {
   type Pt,
   type Trench,
   type WarMapDef,
+  placeTable,
 } from "./warKit.ts";
+import { LAB_BOXES } from "./siteBoxes.ts";
 
 // Stalingrad (Liên Xô, mùa đông 1942): thành phố đổ nát phủ tuyết bên bờ tây sông Volga. Phe Đỏ bám bờ sông (căn cứ
 // sát bến phà), phe Xanh tiến từ thảo nguyên phía tây. Đồi Mamayev Kurgan (A) nhìn xuống cả thành phố, nhà máy Tháng
@@ -81,12 +83,18 @@ const SITES = [
   S({ id: "hqr", name: "Căn cứ Đỏ (bến phà Volga)", kind: "armory", ground: "concrete", x: 228, z: 0, rx: 30, rz: 26, rot: Math.PI, build: buildHq }),
   S({ id: "a", name: "Đồi Mamayev Kurgan", x: KURGAN.x, z: KURGAN.z, rx: 18, rz: 16, rot: 0, flag: { u: 0, v: 0, r: 15, letter: "A" }, fort: "ring", build: buildKurgan }),
   S({ id: "b", name: "Nhà máy Tháng Mười Đỏ", kind: "city", ground: "concrete", x: 160, z: 205, rx: 40, rz: 30, rot: 0, flag: { u: 0, v: -18, r: 15, letter: "B" }, fort: "pole", build: buildFactory }),
-  S({ id: "c", name: "Ga Stalingrad-1", kind: "city", ground: "asphalt", x: RAIL_X + 22, z: 10, rx: 22, rz: 26, rot: 0, flag: { u: 2, v: -14, r: 15, letter: "C" }, fort: "pole", build: buildStation }),
+  S({ id: "c", name: "Ga Stalingrad-1", kind: "city", ground: "asphalt", x: RAIL_X + 22, z: 10, rx: 22, rz: 26, rot: 0, build: buildStation }),
   S({ id: "d", name: "Nhà Pavlov", kind: "city", ground: "asphalt", x: 105, z: 30, rx: 26, rz: 24, rot: 0, flag: { u: 0, v: -14, r: 15, letter: "D" }, fort: "pole", build: buildPavlov }),
   S({ id: "e", name: "Kho thóc khổng lồ", kind: "city", ground: "concrete", x: 70, z: -175, rx: 26, rz: 22, rot: 0, flag: { u: -12, v: -10, r: 15, letter: "E" }, fort: "pole", build: buildElevator }),
   S({ id: "f", name: "Nhà máy Máy kéo", kind: "city", ground: "concrete", x: -165, z: 165, rx: 30, rz: 24, rot: 0.15, flag: { u: 0, v: -12, r: 15, letter: "F" }, fort: "pole", build: buildTractor }),
   S({ id: "g", name: "Sân bay Gumrak", kind: "armory", ground: "concrete", x: -165, z: -160, rx: 26, rz: 22, rot: -0.2, flag: { u: 0, v: 0, r: 15, letter: "G" }, build: buildGumrak }),
+  S({ id: "lab", name: "Viện nghiên cứu", kind: "city", ground: "concrete", x: -20, z: -38, rx: 20, rz: 12, rot: 0, flag: { u: 0, v: 0, r: 15, letter: "C" }, fort: "none", build: buildLab }),
 ];
+
+/** Nền viện (cả bậc, dốc quanh nhà, nới 2 m): không hố bom, cây, cỏ. */
+const inLab = (x: number, z: number) => Math.abs(x + 20) < 24 && Math.abs(z + 38) < 17;
+/** Khu có trước viện: ô phố, hố bom tính theo các khu này (viện đặt trên đất trống, không xê dịch phố). */
+const OLD_SITES = SITES.filter((s) => s.id !== "lab");
 
 const TRENCHES: Trench[] = [
   // Vòng hào trên đỉnh và sườn Mamayev Kurgan.
@@ -122,7 +130,7 @@ const BLOCKS: readonly { x: number; z: number }[] = (() => {
       if (Math.abs(x - RAIL_X) < 22) continue;
       if (Math.hypot(x - KURGAN.x, z - KURGAN.z) < KURGAN.r - 6) continue;
       if (polyDist(BALKA, x, z) < 26) continue;
-      if (SITES.some((s) => Math.abs(s.x - x) < s.rx + 22 && Math.abs(s.z - z) < s.rz + 22)) continue;
+      if (OLD_SITES.some((s) => Math.abs(s.x - x) < s.rx + 22 && Math.abs(s.z - z) < s.rz + 22)) continue;
       out.push({ x, z });
     }
   return out;
@@ -136,7 +144,7 @@ function onStreet(x: number, z: number): boolean {
 }
 
 const CRATERS = new CraterField(
-  scatterCraters(makeRand(1942), 140, -240, -300, 250, 300, 1.4, 4, (x, z, r) => BLOCKS.some((b) => Math.abs(b.x - x) < 20 + r && Math.abs(b.z - z) < 20 + r) || SITES.some((s) => Math.abs(s.x - x) < s.rx + 6 && Math.abs(s.z - z) < s.rz + 6) || Math.abs(x - RAIL_X) < 8),
+  scatterCraters(makeRand(1942), 140, -240, -300, 250, 300, 1.4, 4, (x, z, r) => BLOCKS.some((b) => Math.abs(b.x - x) < 20 + r && Math.abs(b.z - z) < 20 + r) || OLD_SITES.some((s) => Math.abs(s.x - x) < s.rx + 6 && Math.abs(s.z - z) < s.rz + 6) || Math.abs(x - RAIL_X) < 8),
 );
 
 function ground(x: number, z: number): number {
@@ -148,7 +156,7 @@ function ground(x: number, z: number): number {
 }
 
 function height(x: number, z: number): number {
-  return ground(x, z) - TF.cut(x, z) + CRATERS.offset(x, z);
+  return ground(x, z) - TF.cut(x, z) + (inLab(x, z) ? 0 : CRATERS.offset(x, z));
 }
 
 // ---------------------------------------------------------------------------- công trình
@@ -190,6 +198,13 @@ function buildStation(b: Builder) {
     w(0, 0.4, 0, 2.4, 0.8, 9, "metal", { tint: "#2f2f2c" });
   }
   heavyLoot(b, 8, 0.05, -4);
+}
+
+/** Viện nghiên cứu: tầng trệt kín không cửa sổ, tầng trên văn phòng; máy phát sát tường tây (khối cuối bảng). */
+function buildLab(b: Builder) {
+  placeTable(b, LAB_BOXES);
+  b.boxes[b.boxes.length - 1]!.generator = true;
+  b.lootAt(0, 0.05, 3, 3);
 }
 
 /** Nhà Pavlov: nhà bốn tầng hình chữ L, bao cát bịt cửa sổ tầng trệt, ổ súng máy tầng thượng, quảng trường 9/1. */
@@ -311,7 +326,7 @@ function trees(rand: () => number, world: World) {
   // Hàng cây trụi lá dọc phố, rừng bạch dương ven thảo nguyên.
   const city = groveTrees(rand, world, { n: 160, groves: 40, spread: 30, x0: -130, z0: -300, x1: 250, z1: 300, kind: "broadleaf", height: [6, 9], lean: [0.6, 0.85], gap: 5, ok });
   const steppe = groveTrees(rand, world, { n: 260, groves: 18, spread: 50, x0: -320, z0: -320, x1: -140, z1: 320, kind: "broadleaf", height: [7, 11], lean: [0.75, 1.05], gap: 4.5, ok, idFrom: city.length });
-  return [...city, ...steppe];
+  return [...city, ...steppe].filter((t) => !inLab(t.x, t.z));
 }
 
 export const STALINGRAD: WarMapDef = {
@@ -321,6 +336,7 @@ export const STALINGRAD: WarMapDef = {
   biome: "snow",
   layoutSeed: 19420823,
   sites: SITES,
+  power: { flag: "C", gen: { x: -40.9, z: -34 }, dark: { x: -20, z: -38, hx: 20, hz: 12 } },
   height,
   inland,
   ground: (x, z) => (onStreet(x, z) ? "asphalt" : TF.inside(x, z) || balkaCut(x, z) > 1 ? "dirt" : Math.abs(x - RAIL_X) < 4 ? "stone" : undefined),

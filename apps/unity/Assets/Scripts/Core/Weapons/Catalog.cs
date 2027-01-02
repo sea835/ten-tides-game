@@ -9,7 +9,7 @@ namespace TenTides.Core.Weapons
     {
         public string Id;
         public string Name;
-        /// <summary>muzzle | grip | mag | stock</summary>
+        /// <summary>muzzle | grip | mag | stock | light</summary>
         public string Slot;
         public int Price;
         public double? RecoilV;
@@ -41,6 +41,7 @@ namespace TenTides.Core.Weapons
         {
             "comp", "suppressor", "flashhider", "choke", "vgrip", "agrip", "halfgrip", "bipod",
             "extmag", "quickmag", "extquick", "dualmag", "tacstock", "cheekpad",
+            "flashlight",
         };
 
         /// <summary>Thứ tự id ống ngắm của battleItems.ts (SIGHT_IDS).</summary>

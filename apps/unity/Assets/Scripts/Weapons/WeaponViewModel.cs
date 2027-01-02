@@ -151,11 +151,14 @@ namespace TenTides.Weapons
         /// </summary>
         public void LateSyncToCamera()
         {
-            if (_root == null || mainCamera == null || !_root.gameObject.activeSelf) return;
-            Transform camT = mainCamera.transform;
-            _root.SetPositionAndRotation(camT.position, camT.rotation);
-            RefreshAnchors();
-            LateSyncCount++;
+            if (_root != null && mainCamera != null && _root.gameObject.activeSelf)
+            {
+                Transform camT = mainCamera.transform;
+                _root.SetPositionAndRotation(camT.position, camT.rotation);
+                RefreshAnchors();
+                LateSyncCount++;
+            }
+            UpdateLamp(); // WeaponViewModel.Light.cs
         }
 
         public void Initialize(WeaponDatabase db, WeaponTables tables, Camera mainCam)
@@ -790,6 +793,8 @@ namespace TenTides.Weapons
 
             // Gắn phụ kiện đầu nòng (comp / flashhider / suppressor / choke).
             AttachMuzzleDevice(_gunVisualRoot, muzzleBase, _atts, _weaponClass == "pistol");
+
+            BuildLamp(spec, muzzleBase); // WeaponViewModel.Light.cs
 
             // Gắn ống ngắm trên ray và tính độ cao đường ngắm cho ADS.
             // Số đo ray ở GunSpecs.RailSeatOf (đo từ mesh thân; anchor "rail" của manifest lệch tới 7 cm ở AKM, UMP45, SCAR).

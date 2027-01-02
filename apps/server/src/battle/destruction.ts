@@ -1,4 +1,4 @@
-import { boxDurability, floorBelow, treeDurability, trunkRadius, type BattleBox, type BattleMap } from "@tentides/content";
+import { boxDurability, floorBelow, treeDurability, trunkRadius, type BattleBox, type BattleMap, POWER } from "@tentides/content";
 import { Messages, type CollapseMessage, type FxMessage, type IslandState } from "@tentides/protocol";
 
 // Phá huỷ công trình và cây trong trận: tường, vách, bao cát mất độ bền khi trúng đạn, trúng nổ; hết độ bền thì vỡ
@@ -24,6 +24,8 @@ export interface DestructionHost {
   dynamic?(i: number, left: number): void;
   /** Bồn nhiên liệu số `tank` hết máu: nổ. */
   fuelBoom?(tank: number, by: string): void;
+  /** Máy phát điện của khu hết máu. */
+  generatorDown?(): void;
 }
 
 export const FUEL_TANK = { hp: 300, radius: 7, damage: 110 } as const;
@@ -41,6 +43,7 @@ export class Destruction {
   private full = new Float32Array(0);
   private treeHp = new Float32Array(0);
   private fuel = new Map<number, number>();
+  private generator = 0;
   private buildings = new Map<number, Building>();
   constructor(private readonly host: DestructionHost) {}
 
@@ -53,9 +56,10 @@ export class Destruction {
     this.full = new Float32Array(boxes.length);
     this.buildings.clear();
     this.fuel.clear();
+    this.repair();
     boxes.forEach((b, i) => {
       if (b.fuel !== undefined) this.fuel.set(b.fuel, FUEL_TANK.hp);
-      const hp = b.fuel !== undefined ? FUEL_TANK.hp : b.deck && map.war?.fixedDecks ? 0 : boxDurability(b);
+      const hp = b.generator ? POWER.generatorHp : b.fuel !== undefined ? FUEL_TANK.hp : b.deck && map.war?.fixedDecks ? 0 : boxDurability(b);
       this.hp[i] = hp;
       this.full[i] = hp;
       if (b.building === undefined) return;
@@ -73,6 +77,11 @@ export class Destruction {
     this.host.state.stumps.clear();
   }
 
+  /** Máy phát về lại đầy máu (đầu trận, sửa xong). */
+  repair() {
+    this.generator = POWER.generatorHp;
+  }
+
   /** Công sự vừa dựng ở chỗ trống `i`: đặt độ bền mới (đầy). */
   setDurability(i: number, hp: number) {
     if (i < 0 || i >= this.hp.length) return;
@@ -87,6 +96,12 @@ export class Destruction {
 
   /** Khối `i` chịu `amount` sát thương (đạn, nổ). `by`: người gây ra (để tính công khi nhà sập đè người). */
   hitBox(i: number, amount: number, by = "") {
+    if (this.host.map.index.boxes[i]?.generator) {
+      if (this.generator <= 0 || amount <= 0) return;
+      this.generator -= amount;
+      if (this.generator <= 0) this.host.generatorDown?.();
+      return;
+    }
     // Thân bồn: mọi khối chung một bình máu (nổ trúng nhiều khối thì cộng dồn, bom hay lựu đạn sát là nổ luôn).
     const tank = this.host.map.index.boxes[i]?.fuel;
     if (tank !== undefined) {

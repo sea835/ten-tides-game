@@ -49,13 +49,15 @@ namespace TenTides.Core.MapGen
             double off = CoastZ(x) - z;
             if (off < 0) return -1.6 * Geo.Smooth(0, 10, -off) - 8 * Geo.Smooth(10, 70, -off);
             double h = 1.6 * Geo.Smooth(0, 30, off) + 2.2 * Geo.Smooth(30, 90, off);
+            // Nửa đông soi gương nửa tây: địa hình lệch thì phe đứng phía tây thắng gần hết.
+            double ax = -Math.Abs(x);
             // Đụn cát gợn sóng chạy chéo đông bắc – tây nam (đỉnh tròn, chân thoải).
-            double dune = Math.Sin((x * 0.55 + z) * 0.034 + 0.8 * Math.Sin(x * 0.011));
+            double dune = Math.Sin((ax * 0.55 + z) * 0.034 + 0.8 * Math.Sin(ax * 0.011));
             h += 3.4 * Math.Pow(Math.Max(0, dune), 1.6) * Geo.Smooth(40, 110, off);
-            h += 0.9 * Math.Sin(x * 0.05 + z * 0.02) * Geo.Smooth(20, 60, off);
-            // Sống núi đá Ruweisat, đồi Kidney, đồi Tel el Eisa.
-            double dr = Geo.PolyDist(Ridge, x, z);
-            if (dr < 40) h += 11 * Geo.Smooth(40, 8, dr) * Geo.Smooth(-150, -110, x) * (1 - Geo.Smooth(150, 175, x));
+            h += 0.9 * Math.Sin(ax * 0.05 + z * 0.02) * Geo.Smooth(20, 60, off);
+            // Gò đá Ruweisat (quanh cờ C), đồi Kidney, đồi Tel el Eisa.
+            double dr = Geo.PolyDist(Ridge, ax, z);
+            if (dr < 40) h += 5 * Geo.Smooth(40, 8, dr) * (1 - Geo.Smooth(20, 45, -ax));
             foreach (var hl in Hills)
             {
                 double d = JsMath.Hypot(x - hl.x, z - hl.z);

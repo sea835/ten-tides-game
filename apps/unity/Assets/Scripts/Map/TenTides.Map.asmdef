@@ -3,6 +3,7 @@
     "rootNamespace": "TenTides.Map",
     "references": [
         "TenTides.Net",
+        "ColyseusSDK",
         "TenTides.Core",
         "TenTides.Settings",
         "TenTides.FxGuards",

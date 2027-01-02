@@ -4,7 +4,8 @@
 import { ATTACHMENTS, SIGHTS, SIGHT_IDS, ATTACHMENT_IDS, WEAPON, attachmentFits, sightFits, type AttachmentSlot } from "./battleItems.ts";
 import { SKIN_WEAPON_IDS } from "./skins.ts";
 
-export type LoadoutSlot = AttachmentSlot | "sight";
+/** Đèn gắn súng không lưu trong Gunsmith: mua ở cửa hàng hay nhặt. */
+export type LoadoutSlot = Exclude<AttachmentSlot, "light"> | "sight";
 
 /** Thứ tự các ô trong Gunsmith. */
 export const LOADOUT_SLOTS: readonly LoadoutSlot[] = ["muzzle", "grip", "mag", "stock", "sight"];

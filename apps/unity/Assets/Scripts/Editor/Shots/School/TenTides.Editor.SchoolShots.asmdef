@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.Editor.SchoolShots",
+    "rootNamespace": "TenTides.EditorTools.SchoolShots",
+    "references": [
+        "TenTides.AtmosphereView",
+        "TenTides.Core",
+        "TenTides.GrassView",
+        "TenTides.Map",
+        "TenTides.Settings",
+        "TenTides.TerrainView",
+        "TenTides.Editor.AirfieldShots",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

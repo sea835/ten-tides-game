@@ -202,7 +202,7 @@ namespace TenTides.Game
                 _matchXpRank = 0;
             }
 
-            HandleMusicKey(); // A10: phím N bật/tắt nhạc nền
+            HandleMusicKey(); // A10: Alt+N bật/tắt nhạc nền
 
             if (_keys.Player.Pause.WasPressedThisFrame() && MatchRules.CanPause(_screen))
             {
@@ -258,11 +258,11 @@ namespace TenTides.Game
             }
         }
 
-        /// <summary>N bật/tắt nhạc nền (web: Soundscape.tsx dòng 548). Ghi GameSettings.musicEnabled nên AudioEngine và màn Cài đặt tự theo. Không bắt phím khi đang gõ chữ hay gán phím.</summary>
+        /// <summary>Alt+N bật/tắt nhạc nền (web: Soundscape.tsx dòng 548). Ghi GameSettings.musicEnabled nên AudioEngine và màn Cài đặt tự theo. Không bắt phím khi đang gõ chữ hay gán phím.</summary>
         private void HandleMusicKey()
         {
             Keyboard kb = Keyboard.current;
-            if (kb == null || !kb.nKey.wasPressedThisFrame) return;
+            if (kb == null || !kb.nKey.wasPressedThisFrame || !kb.altKey.isPressed) return; // N trơn là đèn súng
             if (SettingsMenuBridge.IsOpen || SettingsMenuBridge.IsRebinding) return;
             if (_comms == null) _comms = FindFirstObjectByType<CommsController>();
             if (_comms != null && _comms.IsChatOpen) return;

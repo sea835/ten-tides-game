@@ -3,7 +3,7 @@ using TenTides.Core.Combat;
 namespace TenTides.Core.Movement
 {
     /// <summary>Việc mà phím E (giữ) đang làm cho vết thương.</summary>
-    public enum WoundAct { None, AidSelf, AidMate, Drag }
+    public enum WoundAct { None, AidSelf, AidMate, Drag, Repair }
 
     /// <summary>Đọc bit wounds cho dáng và cho phím E. Bên: +1 trái, -1 phải (cùng quy ước Limp), 0 là không.</summary>
     public static class WoundActRules
@@ -24,13 +24,13 @@ namespace TenTides.Core.Movement
         public static bool CanFire(string weaponClass, int bits, bool dragging) =>
             weaponClass == "pistol" || (WoundState.CanTwoHand(bits) && !dragging);
 
-        /// <summary>Ưu tiên: garô mình &gt; lên xe &gt; garô đồng đội &gt; kéo.</summary>
-        public static WoundAct Pick(bool selfBleeding, bool vehicleNear, bool mateToAid, bool mateToDrag)
+        /// <summary>Ưu tiên: garô mình &gt; lên xe &gt; garô đồng đội &gt; kéo &gt; sửa máy phát.</summary>
+        public static WoundAct Pick(bool selfBleeding, bool vehicleNear, bool mateToAid, bool mateToDrag, bool generatorNear = false)
         {
             if (selfBleeding) return WoundAct.AidSelf;
             if (vehicleNear) return WoundAct.None;
             if (mateToAid) return WoundAct.AidMate;
-            return mateToDrag ? WoundAct.Drag : WoundAct.None;
+            return mateToDrag ? WoundAct.Drag : generatorNear ? WoundAct.Repair : WoundAct.None;
         }
     }
 }

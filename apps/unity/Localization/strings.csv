@@ -1238,3 +1238,9 @@ hud.weapon.jetmissile,tên lửa máy bay,aircraft missile,apps/unity/Assets/Scr
 hud.weapon.jetcannon,pháo máy bay,aircraft cannon,apps/unity/Assets/Scripts/Game/MatchRules.cs:247
 hud.air.aimHintAir,Ngắm (chuột phải) giữ tâm lên máy bay địch để khoá,Aim (right mouse) and hold the reticle on an enemy aircraft to lock,apps/unity/Assets/Scripts/Air/AirHudController.cs:363
 hud.weapon.fueltank,bồn nhiên liệu,fuel tank,apps/unity/Assets/Scripts/Game/MatchRules.cs:245
+core.weapons.flashlight,Đèn gắn súng,Weapon light,apps/unity/Assets/Data/Tables/attachments.json:79
+battle.shop.light,Đèn,Light,apps/unity/Assets/Scripts/UI/BuyCatalog.cs:181
+battle.light.none,Súng chưa gắn đèn,No light on this gun,apps/unity/Assets/Scripts/Weapons/WeaponController.Light.cs:31
+battle.power.repairHint,Giữ E: sửa máy phát,Hold E: repair the generator,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:89
+battle.power.repairing,Đang sửa máy phát…,Repairing the generator…,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:89
+settings.keys.light,Bật / tắt đèn súng,Toggle gun light,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:103

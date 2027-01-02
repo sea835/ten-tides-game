@@ -32,6 +32,9 @@ namespace TenTides.Core.Weapons
             if (k == "launcher") return false;
             switch (a.Slot)
             {
+                // Ray riêng: khẩu nào cũng kẹp được đèn.
+                case "light":
+                    return true;
                 case "muzzle":
                     if (a.Id == "choke") return k == "shotgun";
                     if (k == "shotgun" || k == "lmg") return false;
@@ -158,8 +161,8 @@ namespace TenTides.Core.Weapons
         public const double FitSeconds = Combat.WoundState.AttachSeconds;
         public const double SightSeconds = Combat.WoundState.SightSeconds;
 
-        /// <summary>Năm điểm lắp, đúng tên `part` trên dây.</summary>
-        public static readonly string[] Parts = { "sight", "muzzle", "grip", "mag", "stock" };
+        /// <summary>Sáu điểm lắp, đúng tên `part` trên dây.</summary>
+        public static readonly string[] Parts = { "sight", "muzzle", "grip", "mag", "stock", "light" };
 
         public static double Seconds(string part) => part == "sight" ? SightSeconds : FitSeconds;
 
@@ -245,7 +248,7 @@ namespace TenTides.Core.Weapons
         }
 
         /// <summary>
-        /// Di con trỏ bằng phím mũi tên / dpad. 0..4 là năm điểm lắp (cột bên trái), 5..16 là lưới túi 3 cột.
+        /// Di con trỏ bằng phím mũi tên / dpad. 0..5 là sáu điểm lắp (cột bên trái), 6..17 là lưới túi 3 cột.
         /// </summary>
         public static int Move(int focus, int dx, int dy)
         {

@@ -86,7 +86,8 @@ namespace TenTides.Weapons
             }
 
             bool doing = aid.Progress > 0f;
-            string text = aid.Act == WoundAct.AidSelf ? Loc.Tr("Đang garô…")
+            string text = aid.Act == WoundAct.Repair ? (doing ? Loc.Tr("Đang sửa máy phát…") : Loc.Tr("Giữ E: sửa máy phát"))
+                : aid.Act == WoundAct.AidSelf ? Loc.Tr("Đang garô…")
                 : aid.Act == WoundAct.AidMate ? (doing ? Loc.Tr("Đang garô đồng đội…") : Loc.Tr("Giữ E để garô đồng đội"))
                 : doing ? Loc.Tr("Đang kéo đồng đội") : Loc.Tr("Giữ E để kéo đồng đội");
             _woundHud.Model.SetAction(text, aid.Progress);
