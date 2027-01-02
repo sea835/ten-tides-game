@@ -1173,3 +1173,48 @@ match.spawn.noMate,"Không còn đồng đội",No squadmate alive,apps/unity/As
 match.spawn.blocked,"Không có chỗ đứng",No room to stand,apps/unity/Assets/Scripts/Game/MatchRules.cs:110
 match.spawn.mate,"Cạnh đồng đội",Beside squadmate,apps/unity/Assets/Scripts/Game/MatchFlow.cs:690
 match.spawn.beside,"Cạnh {0}",Beside {0},apps/unity/Assets/Scripts/Game/MatchFlow.cs:690
+ui.bag.noArm,"Mất tay, không lắp được phụ kiện.",You lost an arm and cannot fit attachments.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:160
+ui.bag.noOther,Không khẩu nào khác lắp được món này.,No other gun takes this item.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:449
+ui.bag.noReply,"Máy chủ không phản hồi, đồ vẫn ở chỗ cũ.","No reply from the server, nothing changed.",apps/unity/Assets/Scripts/UI/Bag/BagController.cs:512
+ui.bag.fittingSight,Đang lắp ống ngắm,Fitting sight,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:517
+ui.bag.fitting,Đang lắp phụ kiện,Fitting attachment,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:518
+ui.bag.launcher,Súng phóng không lắp phụ kiện.,Launchers take no attachments.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:563
+ui.bag.maxZoom,{0}: ống tối đa {1}x.,{0}: scopes up to {1}x.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:565
+ui.bag.notThisGun,Không lắp được lên {0}.,Does not fit the {0}.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:568
+ui.bag.onlyFor,Chỉ lắp cho: {0}.,Only fits: {0}.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:572
+ui.bag.noFit,Không vừa,Won't fit,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:618
+ui.bag.noGun,"Cầm một khẩu súng (1, 2, 3).","Hold a gun (1, 2, 3).",apps/unity/Assets/Scripts/UI/Bag/BagController.cs:623
+ui.bag.title,TÚI ĐỒ {0}/{1},BAG {0}/{1},apps/unity/Assets/Scripts/UI/Bag/BagController.cs:625
+ui.bag.hintPad,A lắp/tháo · X sang súng khác · RB vứt · B đóng,A fit/remove · X other gun · RB drop · B close,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:628
+ui.bag.hintKeys,Enter lắp/tháo · R sang súng khác · Del vứt · J đóng,Enter fit/remove · R other gun · Del drop · J close,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:629
+ui.bag.spread,Độ tản,Spread,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:666
+ui.bag.mag,Số đạn,Magazine,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:667
+ui.bag.zoom,Độ phóng,Zoom,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:674
+ui.bag.ifRemoved,Tháo {0},Remove {0},apps/unity/Assets/Scripts/UI/Bag/BagController.cs:681
+ui.bag.ifFitted,Lắp {0},Fit {0},apps/unity/Assets/Scripts/UI/Bag/BagController.cs:682
+ui.bag.keybind,Túi đồ,Bag,apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:100
+hud.wound.tourniquetHint,Giữ E để garô,Hold E to apply a tourniquet,apps/unity/Assets/Scripts/UI/HudView.Context.cs:79
+settings.access.limbLossHidden,Ẩn phần cụt chi,Hide limb loss,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:572
+settings.access.limbLossHiddenDesc,Không vẽ mỏm cụt và chi rơi; luật chơi không đổi,No stumps or severed limbs are drawn; game rules are unchanged,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:573
+wound.aid.self,Đang garô…,Applying tourniquet…,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:73
+wound.aid.mate,Đang garô đồng đội…,Applying tourniquet to teammate…,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:74
+wound.aid.mateHint,Giữ E để garô đồng đội,Hold E to tourniquet teammate,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:74
+wound.drag.doing,Đang kéo đồng đội,Dragging teammate,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:75
+wound.drag.hint,Giữ E để kéo đồng đội,Hold E to drag teammate,apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:75
+wound.key.aid,Garô (giữ),Tourniquet (hold),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:79
+wound.key.drag,Kéo đồng đội (giữ),Drag teammate (hold),apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:80
+ui.bag.noChange,Không đổi chỉ số bắn.,No change to firing stats.,apps/unity/Assets/Scripts/UI/Bag/BagController.cs:697
+settings.minimap.head,BẢN ĐỒ NHỎ,MINIMAP,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:581
+settings.minimap.northUp,Hướng bắc cố định,North always up,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:585
+settings.minimap.northUpDesc,Tắt thì bản đồ nhỏ xoay theo hướng nhìn; trong trận đổi bằng phím gạch chéo ngược,Off: the minimap turns with your view; press backslash in a match to switch,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:586
+settings.minimap.zoom,Mức phóng bản đồ nhỏ,Minimap zoom,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:596
+settings.minimap.zoomDesc,Trong trận đổi bằng phím - và =; lên xe tự nhìn rộng hơn,Change in a match with - and =; vehicles zoom out automatically,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:597
+settings.minimap.zoomFar,Xa,Far,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:600
+settings.minimap.zoomMid,Vừa,Medium,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:601
+settings.minimap.zoomNear,Gần,Near,apps/unity/Assets/UI/Settings/SettingsMenu.uxml:602
+server.bag.unavailable,Lúc này không dùng túi đồ được.,You cannot use the bag right now.,apps/server/src/battle/rejects.ts:22
+server.bag.busy,Đang lắp món khác.,Still fitting another part.,apps/server/src/battle/rejects.ts:23
+server.bag.oneHand,Một tay thì không lắp được phụ kiện.,You cannot fit attachments with one hand.,apps/server/src/battle/rejects.ts:24
+server.bag.cannot,Không lắp được món này ở đó.,That part cannot go there.,apps/server/src/battle/rejects.ts:25
+server.bag.full,Túi đã đầy.,Your bag is full.,apps/server/src/battle/rejects.ts:26
+server.bag.interrupted,Đang lắp thì bị ngắt.,Fitting was interrupted.,apps/server/src/battle/rejects.ts:27

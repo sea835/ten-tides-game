@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,7 @@ namespace TenTides.UI
 
     /// <summary>
     /// Renders the tactical minimap (flags, safe zone, teammates, and player heading arrow) using UI Toolkit Painter2D.
+    /// Nền (địa hình, nhà, sông…) là texture vẽ sẵn nằm ngay dưới phần tử này, chỉ dời / xoay; ở đây chỉ vẽ biểu tượng.
     /// Màu phe / đồng đội / mũi tên người chơi lấy từ <see cref="ColorblindPalette.Current"/>; ngoài màu còn có hình
     /// (<see cref="GlyphFor"/>) ở tâm mỗi cờ để người mù màu phân biệt phe mình và địch.
     /// </summary>
@@ -25,6 +27,26 @@ namespace TenTides.UI
 
         private readonly List<Label> _flagLabels = new List<Label>(HudModel.MaxFlags);
         private readonly string[] _cachedFlagTexts = new string[HudModel.MaxFlags];
+
+        private static readonly ProfilerMarker SyncMarker = new ProfilerMarker("TT.Minimap.Sync");
+        private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("TT.Minimap.Draw");
+        private const float RepaintInterval = 1f / 30f;
+        private const float EdgeMargin = 11f;
+
+        private VisualElement _background;
+        private VisualElement _outside;
+        private Label _distanceLabel;
+        private readonly Vector2[] _obstacles = new Vector2[HudModel.MaxFlags + 48];
+        private int _distanceShown = -1;
+        private const float EdgeDotSize = 10f, EdgeDotGap = 26f;
+        private readonly Vector2[] _flagPos = new Vector2[HudModel.MaxFlags];
+        private readonly bool[] _flagOff = new bool[HudModel.MaxFlags];
+        private readonly Vector2[] _edgePos = new Vector2[HudModel.MaxFlags];
+        private float _nextSync;
+        private bool _lastNorthUp = true;
+
+        // Khung nhìn của lần Sync này (dùng chung cho nhãn, nền và biểu tượng).
+        private float _scale, _centerX, _centerZ, _rotation, _width, _height;
 
         private HudModel _model;
         private int _lastVersion = -1;
@@ -80,15 +102,18 @@ namespace TenTides.UI
 
             float w = contentRect.width;
             float h = contentRect.height;
+            bool resized = !Mathf.Approximately(w, _lastWidth) || !Mathf.Approximately(h, _lastHeight);
+            if (Application.isPlaying && !resized && Time.unscaledTime < _nextSync) return;
+
             bool changed =
+                resized ||
                 _model.MinimapVersion != _lastVersion ||
+                _model.MinimapNorthUp != _lastNorthUp ||
                 !Mathf.Approximately(_model.PlayerX, _lastPlayerX) ||
                 !Mathf.Approximately(_model.PlayerZ, _lastPlayerZ) ||
                 !Mathf.Approximately(_model.PlayerYawRad, _lastPlayerYaw) ||
                 !Mathf.Approximately(_model.MinimapSpan, _lastSpan) ||
                 !Mathf.Approximately(_model.ZoneRadius, _lastZoneR) ||
-                !Mathf.Approximately(w, _lastWidth) ||
-                !Mathf.Approximately(h, _lastHeight) ||
                 _lastPaletteVersion != ColorblindPalette.Version ||
                 _lastMySide != _model.MySide;
 
@@ -97,7 +122,10 @@ namespace TenTides.UI
                 return;
             }
 
+            using var mark = SyncMarker.Auto();
+            _nextSync = Time.unscaledTime + RepaintInterval;
             _lastVersion = _model.MinimapVersion;
+            _lastNorthUp = _model.MinimapNorthUp;
             _lastPlayerX = _model.PlayerX;
             _lastPlayerZ = _model.PlayerZ;
             _lastPlayerYaw = _model.PlayerYawRad;
@@ -108,19 +136,138 @@ namespace TenTides.UI
             _lastPaletteVersion = ColorblindPalette.Version;
             _lastMySide = _model.MySide;
 
-            SyncFlagLabels(w > 1f ? w : 240f, h > 1f ? h : 240f);
+            UpdateView(w > 1f ? w : 240f, h > 1f ? h : 240f);
+            SyncBackground();
+            SyncFlagLabels();
             MarkDirtyRepaint();
         }
 
-        private void SyncFlagLabels(float width, float height)
+        private void UpdateView(float width, float height)
         {
+            _width = width;
+            _height = height;
             float span = GetEffectiveSpan(_model);
-            float scale = Mathf.Min(width, height) / span;
-            float cx = GetCenterX(_model, span);
-            float cz = GetCenterZ(_model, span);
-            float halfW = width * 0.5f;
-            float halfH = height * 0.5f;
+            _scale = Mathf.Min(width, height) / span;
+            // Xoay theo hướng nhìn thì luôn lấy mình làm tâm.
+            _centerX = _model.MinimapNorthUp ? GetCenterX(_model, span) : _model.PlayerX;
+            _centerZ = _model.MinimapNorthUp ? GetCenterZ(_model, span) : _model.PlayerZ;
+            _rotation = MinimapMath.MapRotationRad(_model.PlayerYawRad, _model.MinimapNorthUp);
+        }
 
+        /// <summary>Điểm (x, z) web → toạ độ trong khung.</summary>
+        public Vector2 Project(float worldX, float worldZ)
+        {
+            var d = new Vector2((worldX - _centerX) * _scale, (worldZ - _centerZ) * _scale);
+            return new Vector2(_width * 0.5f, _height * 0.5f) + MinimapMath.Rotate(d, _rotation);
+        }
+
+        /// <summary>Nền "ngoài bản đồ": gạch chéo mờ trên xám tối của khung, nằm dưới cả texture bản đồ.</summary>
+        private void EnsureOutside()
+        {
+            if (hierarchy.parent == null) return;
+            if (_outside == null)
+            {
+                _outside = new VisualElement { name = "minimap-outside", pickingMode = PickingMode.Ignore };
+                _outside.style.position = Position.Absolute;
+                _outside.style.left = 0f;
+                _outside.style.right = 0f;
+                _outside.style.top = 0f;
+                _outside.style.bottom = 0f;
+                _outside.generateVisualContent += DrawHatch;
+            }
+
+            if (_outside.hierarchy.parent != hierarchy.parent) hierarchy.parent.Insert(0, _outside);
+        }
+
+        private static void DrawHatch(MeshGenerationContext mgc)
+        {
+            Rect r = mgc.visualElement.contentRect;
+            if (r.width <= 1f || r.height <= 1f) return;
+            Painter2D p = mgc.painter2D;
+            p.strokeColor = new Color(1f, 1f, 1f, 0.05f);
+            p.lineWidth = 3f;
+            p.BeginPath();
+            for (float x = 10f; x < r.width + r.height; x += 10f)
+            {
+                p.MoveTo(new Vector2(Mathf.Min(x, r.width), Mathf.Max(0f, x - r.width)));
+                p.LineTo(new Vector2(Mathf.Max(0f, x - r.height), Mathf.Min(x, r.height)));
+            }
+
+            p.Stroke();
+        }
+
+        private void SyncBackground()
+        {
+            EnsureOutside();
+            MinimapBackground map = _model.MapBackground;
+            if (map == null || map.Texture == null || hierarchy.parent == null)
+            {
+                if (_background != null) _background.style.display = DisplayStyle.None;
+                return;
+            }
+
+            if (_background == null)
+            {
+                _background = new VisualElement { name = "minimap-background", pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+                _background.style.position = Position.Absolute;
+                _background.style.left = 0f;
+                _background.style.top = 0f;
+            }
+
+            if (_background.hierarchy.parent != hierarchy.parent) hierarchy.parent.Insert(1, _background); // trên "ngoài bản đồ"
+            float side = map.Half * 2f * _scale;
+            float u = (_centerX + map.Half) * _scale, v = (_centerZ + map.Half) * _scale;
+            IStyle s = _background.style;
+            s.display = DisplayStyle.Flex;
+            s.backgroundImage = map.Texture;
+            s.width = side;
+            s.height = side;
+            s.transformOrigin = new TransformOrigin(u, v);
+            s.translate = new Translate(_width * 0.5f - u, _height * 0.5f - v);
+            s.rotate = new Rotate(Angle.Radians(_rotation));
+        }
+
+        /// <summary>Vị trí cờ trong khung; cờ ngoài khung nằm trên mép và được dồn để không đè nhau.</summary>
+        private void LayoutFlags(float width, float height)
+        {
+            int count = Mathf.Min(_model.Flags.Count, HudModel.MaxFlags);
+            int edge = 0;
+            for (int i = 0; i < count; i++)
+            {
+                _flagPos[i] = Project(_model.Flags[i].WorldX, _model.Flags[i].WorldZ);
+                _flagOff[i] = MinimapMath.ClampToFrame(ref _flagPos[i], width, height, EdgeMargin);
+                if (_flagOff[i]) _edgePos[edge++] = _flagPos[i];
+            }
+
+            MinimapMath.SpreadOnEdge(_edgePos, edge, width, height, EdgeMargin, EdgeDotGap);
+            for (int i = 0, k = 0; i < count; i++)
+                if (_flagOff[i]) _flagPos[i] = _edgePos[k++];
+        }
+
+        /// <summary>Cờ được ghi khoảng cách: cờ đang chiếm; không có thì cờ ngoài khung gần nhất. −1 nếu không cần ghi.</summary>
+        private int DistanceFlag()
+        {
+            int count = Mathf.Min(_model.Flags.Count, HudModel.MaxFlags);
+            int best = -1;
+            float bestSqr = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                FlagState f = _model.Flags[i];
+                if (_model.Capture.Active && f.Id == _model.Capture.FlagId) return _flagOff[i] ? i : -1;
+                float dx = f.WorldX - _model.PlayerX, dz = f.WorldZ - _model.PlayerZ;
+                if (_flagOff[i] && dx * dx + dz * dz < bestSqr)
+                {
+                    bestSqr = dx * dx + dz * dz;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        private void SyncFlagLabels()
+        {
+            LayoutFlags(_width, _height);
             int flagCount = Mathf.Min(_model.Flags.Count, _flagLabels.Count);
             for (int i = 0; i < _flagLabels.Count; i++)
             {
@@ -134,34 +281,66 @@ namespace TenTides.UI
                     continue;
                 }
 
-                FlagState flag = _model.Flags[i];
-                float px = halfW + (flag.WorldX - cx) * scale;
-                float py = halfH + (flag.WorldZ - cz) * scale;
-
-                if (px < -14f || px > width + 14f || py < -14f || py > height + 14f)
-                {
-                    if (label.style.display != DisplayStyle.None)
-                    {
-                        label.style.display = DisplayStyle.None;
-                    }
-                    continue;
-                }
-
                 if (label.style.display != DisplayStyle.Flex)
                 {
                     label.style.display = DisplayStyle.Flex;
                 }
 
-                string idText = flag.Id ?? string.Empty;
+                string idText = _model.Flags[i].Id ?? string.Empty;
                 if (!string.Equals(_cachedFlagTexts[i], idText, System.StringComparison.Ordinal))
                 {
                     _cachedFlagTexts[i] = idText;
                     label.text = idText;
                 }
 
-                label.style.left = px - 10f;
-                label.style.top = py - 9f;
+                // Ngoài khung: chữ nằm thẳng trên chấm (vẽ ở OnGenerateVisualContent): trắng trên phe, đen trên cờ chưa ai giữ.
+                bool neutral = _model.Flags[i].Owner == TeamSide.None;
+                label.EnableInClassList("edge", _flagOff[i]);
+                label.EnableInClassList("neutral", _flagOff[i] && neutral);
+                label.style.left = Mathf.Clamp(_flagPos[i].x - 10f, 0f, Mathf.Max(0f, _width - 20f));
+                // Tam giác có trọng tâm thấp hơn tâm chấm.
+                float drop = _flagOff[i] && GlyphFor(_model.Flags[i].Owner, _model.MySide) == MinimapGlyph.Triangle ? 2f : 0f;
+                label.style.top = Mathf.Clamp(_flagPos[i].y - 9f + drop, 0f, Mathf.Max(0f, _height - 18f));
             }
+
+            SyncDistanceLabel();
+        }
+
+        /// <summary>Khoảng cách nằm cạnh chấm, lệch vào trong khung; là phần tử anh em để không lẫn với nhãn cờ.</summary>
+        private void SyncDistanceLabel()
+        {
+            if (hierarchy.parent == null) return;
+            if (_distanceLabel == null)
+            {
+                _distanceLabel = new Label { name = "minimap-flag-distance", pickingMode = PickingMode.Ignore };
+                _distanceLabel.AddToClassList("bm-flag-letter");
+                _distanceLabel.style.width = 40f;
+            }
+
+            if (_distanceLabel.hierarchy.parent != hierarchy.parent) hierarchy.parent.Add(_distanceLabel);
+            int i = DistanceFlag();
+            _distanceLabel.style.display = i < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            if (i < 0) return;
+
+            // Làm tròn 10 m để không dựng chuỗi liên tục.
+            int metres = Mathf.RoundToInt(Vector2.Distance(new Vector2(_model.Flags[i].WorldX, _model.Flags[i].WorldZ),
+                new Vector2(_model.PlayerX, _model.PlayerZ)) / 10f) * 10;
+            if (metres != _distanceShown)
+            {
+                _distanceShown = metres;
+                _distanceLabel.text = metres.ToString();
+            }
+
+            int count = 0;
+            for (int k = 0; k < Mathf.Min(_model.Flags.Count, HudModel.MaxFlags); k++)
+                if (k != i) _obstacles[count++] = _flagPos[k];
+            List<MinimapMate> mates = _model.Allies.Count > 0 ? _model.Allies : _model.Teammates;
+            for (int k = 0; k < mates.Count && count < _obstacles.Length; k++)
+                _obstacles[count++] = Project(mates[k].WorldX, mates[k].WorldZ);
+
+            Vector2 p = MinimapMath.PlaceBeside(_flagPos[i], _width, _height, EdgeMargin, _obstacles, count);
+            _distanceLabel.style.left = p.x - 20f;
+            _distanceLabel.style.top = p.y - 9f;
         }
 
         private void OnGenerateVisualContent(MeshGenerationContext mgc)
@@ -178,60 +357,69 @@ namespace TenTides.UI
                 return;
             }
 
+            using var mark = DrawMarker.Auto();
+            UpdateView(width, height);
             Painter2D painter = mgc.painter2D;
             PaletteColors pal = ColorblindPalette.Current;
-            float span = GetEffectiveSpan(_model);
-            float scale = Mathf.Min(width, height) / span;
-            float cx = GetCenterX(_model, span);
-            float cz = GetCenterZ(_model, span);
-            float halfW = width * 0.5f;
-            float halfH = height * 0.5f;
 
-            // Subtle tactical grid (50m intervals)
-            DrawGrid(painter, width, height, cx, cz, scale, halfW, halfH);
+            // Chưa có nền vẽ sẵn thì giữ lưới 50 m.
+            if (_model.MapBackground == null && _model.MinimapNorthUp)
+                DrawGrid(painter, width, height, _centerX, _centerZ, _scale, width * 0.5f, height * 0.5f);
 
             // Safe zone & next zone
             if (_model.ZoneRadius > 0f)
             {
-                float zx = halfW + (_model.ZoneX - cx) * scale;
-                float zy = halfH + (_model.ZoneZ - cz) * scale;
-                DrawCircleStroke(painter, zx, zy, _model.ZoneRadius * scale, ZoneStrokeColor, 2f);
+                Vector2 z = Project(_model.ZoneX, _model.ZoneZ);
+                DrawCircleStroke(painter, z.x, z.y, _model.ZoneRadius * _scale, ZoneStrokeColor, 2f);
             }
 
             if (_model.NextZoneRadius > 0f)
             {
-                float nzx = halfW + (_model.NextZoneX - cx) * scale;
-                float nzy = halfH + (_model.NextZoneZ - cz) * scale;
-                DrawCircleStroke(painter, nzx, nzy, _model.NextZoneRadius * scale, NextZoneStrokeColor, 1.5f);
+                Vector2 z = Project(_model.NextZoneX, _model.NextZoneZ);
+                DrawCircleStroke(painter, z.x, z.y, _model.NextZoneRadius * _scale, NextZoneStrokeColor, 1.5f);
             }
 
+            List<MinimapMate> mates = _model.Allies.Count > 0 ? _model.Allies : _model.Teammates;
+            DrawCones(painter, mates, pal.Squad);
+
             // Capture flags
-            for (int i = 0; i < _model.Flags.Count; i++)
+            LayoutFlags(width, height);
+            for (int i = 0; i < Mathf.Min(_model.Flags.Count, HudModel.MaxFlags); i++)
             {
                 FlagState flag = _model.Flags[i];
-                float fx = halfW + (flag.WorldX - cx) * scale;
-                float fy = halfH + (flag.WorldZ - cz) * scale;
-                float r = Mathf.Clamp(flag.Radius * scale, 10f, 34f);
-
+                Vector2 f = _flagPos[i];
                 Color baseCol = pal.TeamColor(flag.Owner);
+                if (_flagOff[i])
+                {
+                    // Chấm ở mép, vẫn giữ hình theo phe (mù màu); khoá thì nhạt hơn.
+                    Color dot = flag.Owner == TeamSide.None ? baseCol : MinimapMath.DotFill(pal.TeamColor(flag.Owner));
+                    DrawGlyph(painter, GlyphFor(flag.Owner, _model.MySide), f.x, f.y, EdgeDotSize, dot);
+                    continue;
+                }
+
+                float r = Mathf.Clamp(flag.Radius * _scale, 10f, 34f);
                 if (flag.Locked) baseCol.a = 0.5f;
                 Color fillCol = new Color(baseCol.r, baseCol.g, baseCol.b, flag.Locked ? 0.08f : 0.30f);
 
                 painter.BeginPath();
-                painter.Arc(new Vector2(fx, fy), r, 0f, 360f);
+                painter.Arc(f, r, 0f, 360f);
                 painter.ClosePath();
                 painter.fillColor = fillCol;
                 painter.Fill();
+                // Viền tối dưới viền màu để cờ tách khỏi nền.
+                painter.strokeColor = new Color(0f, 0f, 0f, 0.8f);
+                painter.lineWidth = flag.Locked ? 3f : 6f;
+                painter.Stroke();
                 painter.strokeColor = baseCol;
                 painter.lineWidth = flag.Locked ? 1f : 3f;
                 painter.Stroke();
 
-                if (flag.Locked) DrawLock(painter, fx + r * 0.75f, fy + r * 0.45f, 4f);
+                if (flag.Locked) DrawLock(painter, f.x + r * 0.75f, f.y + r * 0.45f, 4f);
                 else
                 {
                     // Vòng ngoài trắng: cờ đang mở.
                     painter.BeginPath();
-                    painter.Arc(new Vector2(fx, fy), r + 3f, 0f, 360f);
+                    painter.Arc(f, r + 3f, 0f, 360f);
                     painter.ClosePath();
                     painter.strokeColor = new Color(1f, 1f, 1f, 0.85f);
                     painter.lineWidth = 1.5f;
@@ -239,37 +427,147 @@ namespace TenTides.UI
                 }
 
                 // Huy hiệu hình ở mép trên vòng cờ (tâm cờ đã có chữ cái).
-                DrawGlyph(painter, GlyphFor(flag.Owner, _model.MySide), fx, fy - r, 5.5f, baseCol);
+                DrawGlyph(painter, GlyphFor(flag.Owner, _model.MySide), f.x, f.y - r, 5.5f, baseCol);
+                if (_model.MapBackground?.Height != null)
+                    DrawLevel(painter, f + new Vector2(r, 0f), MinimapMath.Level(_model.MapBackground.Height(flag.WorldX, flag.WorldZ), _model.PlayerY));
             }
 
-            // Teammate dots
-            for (int i = 0; i < _model.Teammates.Count; i++)
+            // Teammate dots: gom một đường cho cả đội.
+            painter.BeginPath();
+            for (int i = 0; i < mates.Count; i++)
             {
-                MinimapMate mate = _model.Teammates[i];
-                float mx = halfW + (mate.WorldX - cx) * scale;
-                float my = halfH + (mate.WorldZ - cz) * scale;
-                if (mx < -8f || mx > width + 8f || my < -8f || my > height + 8f)
-                {
-                    continue;
-                }
-
-                painter.BeginPath();
-                painter.Arc(new Vector2(mx, my), 5f, 0f, 360f);
+                Vector2 m = Project(mates[i].WorldX, mates[i].WorldZ);
+                if (m.x < -8f || m.x > width + 8f || m.y < -8f || m.y > height + 8f) continue;
+                painter.MoveTo(m + new Vector2(4.5f, 0f));
+                painter.Arc(m, 4.5f, 0f, 360f);
                 painter.ClosePath();
-                painter.fillColor = pal.Squad;
-                painter.Fill();
-                painter.strokeColor = Color.white;
-                painter.lineWidth = 1.5f;
-                painter.Stroke();
             }
+
+            painter.fillColor = pal.Squad;
+            painter.Fill();
+            painter.strokeColor = Color.white;
+            painter.lineWidth = 1.5f;
+            painter.Stroke();
+
+            for (int i = 0; i < mates.Count; i++)
+            {
+                MinimapMate mate = mates[i];
+                if (!mate.HasPose) continue;
+                Vector2 m = Project(mate.WorldX, mate.WorldZ);
+                bool off = mate.NeedsAid && MinimapMath.ClampToFrame(ref m, width, height, EdgeMargin);
+                if (!off && (m.x < 0f || m.x > width || m.y < 0f || m.y > height)) continue;
+                if (mate.NeedsAid) DrawAid(painter, m, pal.Kill);
+                DrawLevel(painter, m + new Vector2(7f, 0f), MinimapMath.Level(mate.Y, _model.PlayerY));
+            }
+
+            for (int i = 0; i < _model.Shots.Count; i++)
+            {
+                ShotPing shot = _model.Shots[i];
+                Vector2 p = Project(shot.WorldX, shot.WorldZ);
+                MinimapMath.ClampToFrame(ref p, width, height, 7f);
+                DrawShot(painter, p, pal.Enemy, MinimapMath.ShotAlpha(shot.Age));
+            }
+
+            if (!_model.MinimapNorthUp) DrawNorth(painter, width, height);
 
             // Local player arrow
             if (_model.IsAlive)
             {
-                float px = halfW + (_model.PlayerX - cx) * scale;
-                float py = halfH + (_model.PlayerZ - cz) * scale;
-                DrawPlayerArrow(painter, px, py, ArrowAngleRad(_model.PlayerYawRad), pal.Accent);
+                Vector2 p = Project(_model.PlayerX, _model.PlayerZ);
+                DrawPlayerArrow(painter, p.x, p.y, ArrowAngleRad(_model.PlayerYawRad) + _rotation, pal.Accent);
             }
+        }
+
+        /// <summary>Nón nhìn ±30° của đồng đội.</summary>
+        private void DrawCones(Painter2D painter, List<MinimapMate> mates, Color color)
+        {
+            const float length = 17f, half = 30f * Mathf.Deg2Rad;
+            painter.BeginPath();
+            for (int i = 0; i < mates.Count; i++)
+            {
+                if (!mates[i].HasPose) continue;
+                Vector2 m = Project(mates[i].WorldX, mates[i].WorldZ);
+                if (m.x < 0f || m.x > _width || m.y < 0f || m.y > _height) continue;
+                float a = ArrowAngleRad(mates[i].YawRad) + _rotation;
+                painter.MoveTo(m);
+                painter.LineTo(m + new Vector2(Mathf.Sin(a - half), -Mathf.Cos(a - half)) * length);
+                painter.LineTo(m + new Vector2(Mathf.Sin(a + half), -Mathf.Cos(a + half)) * length);
+                painter.ClosePath();
+            }
+
+            painter.fillColor = new Color(color.r, color.g, color.b, 0.35f);
+            painter.Fill();
+        }
+
+        /// <summary>Đồng đội cần garô: ô trắng chữ thập, khác hẳn chấm tròn.</summary>
+        private static void DrawAid(Painter2D painter, Vector2 p, Color cross)
+        {
+            DrawGlyph(painter, MinimapGlyph.Square, p.x, p.y, 9f, Color.white);
+            painter.strokeColor = cross;
+            painter.lineWidth = 3.5f;
+            painter.BeginPath();
+            painter.MoveTo(p + new Vector2(-5f, 0f));
+            painter.LineTo(p + new Vector2(5f, 0f));
+            painter.MoveTo(p + new Vector2(0f, -5f));
+            painter.LineTo(p + new Vector2(0f, 5f));
+            painter.Stroke();
+        }
+
+        /// <summary>Mũi tên cao / thấp hơn mình.</summary>
+        private static void DrawLevel(Painter2D painter, Vector2 p, int level)
+        {
+            if (level == 0) return;
+            float tip = -4f * level;
+            painter.BeginPath();
+            painter.MoveTo(p + new Vector2(0f, tip));
+            painter.LineTo(p + new Vector2(4.5f, -tip));
+            painter.LineTo(p + new Vector2(-4.5f, -tip));
+            painter.ClosePath();
+            painter.fillColor = Color.white;
+            painter.Fill();
+            painter.strokeColor = Color.black;
+            painter.lineWidth = 1f;
+            painter.Stroke();
+        }
+
+        /// <summary>Tiếng súng địch: sao bốn cánh.</summary>
+        private static void DrawShot(Painter2D painter, Vector2 p, Color color, float alpha)
+        {
+            const float outer = 8f, inner = 2.6f;
+            painter.BeginPath();
+            painter.MoveTo(p + new Vector2(0f, -outer));
+            painter.LineTo(p + new Vector2(inner, -inner));
+            painter.LineTo(p + new Vector2(outer, 0f));
+            painter.LineTo(p + new Vector2(inner, inner));
+            painter.LineTo(p + new Vector2(0f, outer));
+            painter.LineTo(p + new Vector2(-inner, inner));
+            painter.LineTo(p + new Vector2(-outer, 0f));
+            painter.LineTo(p + new Vector2(-inner, -inner));
+            painter.ClosePath();
+            painter.fillColor = new Color(color.r, color.g, color.b, alpha);
+            painter.Fill();
+            painter.strokeColor = new Color(1f, 1f, 1f, alpha);
+            painter.lineWidth = 1.2f;
+            painter.Stroke();
+        }
+
+        /// <summary>Tam giác đỏ trên mép chỉ hướng bắc (không dùng chữ "B" để khỏi lẫn cờ B).</summary>
+        private void DrawNorth(Painter2D painter, float width, float height)
+        {
+            Vector2 dir = MinimapMath.Rotate(new Vector2(0f, -1f), _rotation);
+            Vector2 p = new Vector2(width * 0.5f, height * 0.5f) + dir * (width + height);
+            MinimapMath.ClampToFrame(ref p, width, height, 8f);
+            var side = new Vector2(-dir.y, dir.x);
+            painter.BeginPath();
+            painter.MoveTo(p + dir * 7f);
+            painter.LineTo(p - dir * 5f + side * 5.5f);
+            painter.LineTo(p - dir * 5f - side * 5.5f);
+            painter.ClosePath();
+            painter.fillColor = new Color32(255, 84, 64, 255);
+            painter.Fill();
+            painter.strokeColor = Color.white;
+            painter.lineWidth = 1.2f;
+            painter.Stroke();
         }
 
         private static void DrawGrid(Painter2D painter, float width, float height, float cx, float cz, float scale, float halfW, float halfH)

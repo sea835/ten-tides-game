@@ -35,7 +35,9 @@ namespace TenTides.Character
         private void SolveTriggerArm(Vector3 shoulderWeb, Vector3 poleWeb)
         {
             TriggerGripWorld = _activeGunGo.transform.TransformPoint(GunLocal(_activeWeaponSpec.Grip));
-            PlaceRightPalm(shoulderWeb, poleWeb, BoltPalm(TriggerGripWorld));
+            Vector3 palm = BoltPalm(TriggerGripWorld);
+            if (_lostArm == 1) palm = ReloadPalm(palm); // tay cò tự thay đạn
+            PlaceRightPalm(shoulderWeb, poleWeb, palm);
         }
 
         private Quaternion TriggerHandRotation(Transform gun)
@@ -96,7 +98,7 @@ namespace TenTides.Character
             Quaternion handRot = SupportHandRotation(gun);
 
             // Đang ném: súng nằm trong tay trái, nắm ở tay cầm.
-            bool carried = _throwW > 0.5f && _activeWeaponSpec.IsPistol;
+            bool carried = (_throwW > 0.5f || _lostArm == -1) && _activeWeaponSpec.IsPistol;
             Vector3 palm = default;
             for (int i = 0; i <= 6; i++)
             {

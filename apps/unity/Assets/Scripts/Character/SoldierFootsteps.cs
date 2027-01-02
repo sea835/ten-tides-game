@@ -39,13 +39,15 @@ namespace TenTides.Character
         /// Gọi mỗi khung từ SoldierAnimator.Step. <paramref name="stepping"/>: đang đi trên đất (không bơi, leo, ngồi, trượt, lao,
         /// ở trên không). <paramref name="speed"/> là tốc độ ngang (m/s) đã làm mượt.
         /// </summary>
-        public void Feed(double phase, float speed, bool crouching, bool prone, bool stepping, string team)
+        public void Feed(double phase, float speed, bool crouching, bool prone, bool stepping, string team, int lostLeg = 0)
         {
             bool fired = _foot.Advance(phase);
             if (!fired || !stepping || speed < FootstepPlanner.MinSpeed)
             {
                 return;
             }
+            // Chân đã mất (+1 trái, -1 phải) không có tiếng bước; bước chẵn là chân trái.
+            if (lostLeg != 0 && ((int)_foot.Index & 1) == (lostLeg > 0 ? 0 : 1)) return;
 
             AudioEngine engine = Engine;
             if (engine == null) return;

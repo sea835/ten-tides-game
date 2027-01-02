@@ -212,7 +212,7 @@ namespace TenTides.AirView
                 ExitLocalState();
                 int nearSeat = 0;
                 string nearId = string.IsNullOrEmpty(vid) ? FindNearestEnterableHeli(state, me, out nearSeat) : "";
-                if (input.EnterPressed && !input.Typing && !string.IsNullOrEmpty(nearId))
+                if (input.EnterPressed && !input.Typing && !(playerMotor != null && playerMotor.WoundKeyBusy) && !string.IsNullOrEmpty(nearId))
                 {
                     SendEnterVehicle();
                 }

@@ -102,6 +102,8 @@ namespace TenTides.Audio.Footsteps
             _phase += dt * rate;
             if (_foot.Advance(_phase))
             {
+                int lost = WoundActRules.LostLegSide(_motor.Wounds); // chân đã mất không có tiếng bước
+                if (lost != 0 && ((int)_foot.Index & 1) == (lost > 0 ? 0 : 1)) return;
                 FootstepKind kind = FootstepPlanner.KindFor(hSpeed, st.Crouching, st.Prone);
                 FootstepSurface surface = FootstepSurfaceProbe.Shared.Sample(feet);
                 _engine.PlayFootstep(SelfEmitterId, feet, kind, surface, FootstepRelation.Self, (int)_foot.Index);

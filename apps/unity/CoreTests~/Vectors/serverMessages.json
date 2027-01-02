@@ -3,6 +3,7 @@
  "note": "Mô tả và một mẫu cho mỗi payload server → client. sample là đúng thứ server gửi (JSON, khớp msgpack). root array: sample là mảng và class là lớp phần tử. Sinh từ kiểu TS, mẫu đã kiểm với mô tả.",
  "names": {
   "AirFx": "airFx",
+  "Bag": "bag",
   "Boom": "boom",
   "Chat": "chat",
   "Collapse": "collapse",
@@ -29,6 +30,7 @@
   "Starred": "starred",
   "StreakFx": "streakFx",
   "VehicleFx": "vehicleFx",
+  "Wound": "wound",
   "Xp": "xp",
   "Volcano": "volcano",
   "Signal": "voiceSignal",
@@ -119,6 +121,27 @@
     "py": 1.5,
     "pz": -3,
     "speed": 3.2
+   }
+  },
+  "bag": {
+   "class": "BagMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "items",
+     "kind": "array",
+     "item": {
+      "kind": "string",
+      "csharp": "string"
+     },
+     "optional": false,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "items": [
+     "mẫu"
+    ]
    }
   },
   "boom": {
@@ -2359,6 +2382,109 @@
     "y": 3.2081709312345,
     "z": -19.63824242947917,
     "flight": 3.2
+   }
+  },
+  "wound": {
+   "class": "WoundMessage",
+   "root": "object",
+   "fields": [
+    {
+     "name": "id",
+     "kind": "string",
+     "csharp": "string",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "z",
+     "kind": "enum",
+     "csharp": "string",
+     "values": [
+      "head",
+      "neck",
+      "chest",
+      "stomach",
+      "arm",
+      "leg"
+     ],
+     "valuesClass": "ZValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "s",
+     "kind": "enum",
+     "csharp": "int",
+     "values": [
+      0,
+      1,
+      -1
+     ],
+     "valuesClass": "SValues",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "p",
+     "kind": "array",
+     "item": {
+      "kind": "number",
+      "csharp": "double"
+     },
+     "tuple": 3,
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "d",
+     "kind": "array",
+     "item": {
+      "kind": "number",
+      "csharp": "double"
+     },
+     "tuple": 3,
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "n",
+     "kind": "int",
+     "csharp": "int",
+     "optional": false,
+     "nullable": false
+    },
+    {
+     "name": "a",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    },
+    {
+     "name": "lost",
+     "kind": "int",
+     "csharp": "int",
+     "optional": true,
+     "nullable": false
+    }
+   ],
+   "sample": {
+    "id": "b1",
+    "z": "head",
+    "s": 0,
+    "p": [
+     1.5,
+     2,
+     -3.25
+    ],
+    "d": [
+     1.5,
+     2,
+     -3.25
+    ],
+    "n": 1,
+    "a": 1,
+    "lost": 1
    }
   },
   "xp": {

@@ -164,5 +164,11 @@ namespace TenTides.Net.Schema {
 
 		[global::Colyseus.Schema.Type(50, "ref", typeof(GearState))]
 		public GearState gear = null;
+
+		[global::Colyseus.Schema.Type(51, "uint16")]
+		public ushort wounds = 0;
+
+		[global::Colyseus.Schema.Type(52, "string")]
+		public string dragBy = "";
 	}
 }

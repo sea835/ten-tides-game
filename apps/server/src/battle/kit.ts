@@ -7,6 +7,7 @@ import {
   DUAL_MAG_RELOAD,
   OUTFITS,
   SIGHTS,
+  WOUND,
   attachmentFits,
   withAttachments,
   type AttachmentId,
@@ -27,6 +28,48 @@ export const GUN_SLOTS: readonly GunSlot[] = ["primary1", "primary2", "pistol"];
 
 export function isGunSlot(slot: string): slot is GunSlot {
   return (GUN_SLOTS as readonly string[]).includes(slot);
+}
+
+/** Túi đồ (W30): phụ kiện, ống ngắm dư. Đi theo hành trang nên reset, chép, rơi đồ đều mang theo; ngoài KitState. */
+const bags = new WeakMap<KitState, string[]>();
+
+export function bagOf(kit: KitState): string[] {
+  let bag = bags.get(kit);
+  if (!bag) bags.set(kit, (bag = []));
+  return bag;
+}
+
+/** Cất vào túi; đầy thì false. */
+function stash(kit: KitState, code: string): boolean {
+  const bag = bagOf(kit);
+  if (bag.length >= WOUND.bagSize) return false;
+  bag.push(code);
+  return true;
+}
+
+export type Part = "sight" | "muzzle" | "grip" | "mag" | "stock";
+
+/** Mã món đang lắp ở chỗ `part` của khẩu ô `slot` ("sight:x4", "att:comp"; rỗng là trống). */
+export function partOf(kit: KitState, slot: GunSlot, part: Part): string {
+  if (part === "sight") return sightOf(kit, slot) && `sight:${sightOf(kit, slot)}`;
+  const id = attOf(kit, slot).split(",").find((a) => ATTACHMENTS[a as AttachmentId]?.slot === part);
+  return id ? `att:${id}` : "";
+}
+
+/** Đặt món `code` (rỗng là tháo) vào chỗ `part`; trả về món cũ. */
+export function setPart(kit: KitState, slot: GunSlot, part: Part, code: string): string {
+  const old = partOf(kit, slot, part);
+  if (part === "sight") setSight(kit, slot, code.slice(6));
+  else {
+    const keep = attOf(kit, slot)
+      .split(",")
+      .filter((a) => a && ATTACHMENTS[a as AttachmentId]?.slot !== part);
+    if (code) keep.push(code.slice(4));
+    setAtt(kit, slot, keep.join(","));
+    resetFlip(kit, slot);
+    fitMag(kit, slot);
+  }
+  return old;
 }
 
 export function weaponIn(kit: KitState, slot: GunSlot): WeaponDef | undefined {
@@ -150,6 +193,8 @@ export function attachPart(kit: KitState, att: AttachmentId, dropped: Dropped): 
   if (!fits.length) return false;
   const has = (slot: GunSlot) => attOf(kit, slot).split(",").some((id) => ATTACHMENTS[id as AttachmentId]?.slot === a.slot);
   const slot = fits.find((sl) => sl === kit.active && !has(sl)) ?? fits.find((sl) => !has(sl)) ?? fits.find((sl) => sl === kit.active) ?? fits[0]!;
+  // Chỗ lắp đã có món khác: món mới vào túi (túi đầy thì thay như cũ, món cũ rơi).
+  if (has(slot) && stash(kit, `att:${att}`)) return true;
   const list = attOf(kit, slot)
     .split(",")
     .filter((id) => {
@@ -178,9 +223,11 @@ export function attachSight(kit: KitState, sight: string, dropped: Dropped): boo
   });
   if (!fits.length) return false;
   const zoom = (id: string) => (id in SIGHTS ? SIGHTS[id as keyof typeof SIGHTS].zoom : 0);
+  const empty = fits.find((sl) => sl === kit.active && !sightOf(kit, sl)) ?? fits.find((sl) => !sightOf(kit, sl));
+  if (!empty && stash(kit, `sight:${sight}`)) return true;
   const slot =
+    empty ??
     fits.find((sl) => sl === kit.active) ??
-    fits.find((sl) => !sightOf(kit, sl)) ??
     [...fits].sort((a, b) => zoom(sightOf(kit, a)) - zoom(sightOf(kit, b)))[0]!;
   const old = sightOf(kit, slot);
   if (old) dropped.push(`sight:${old}`);
@@ -197,6 +244,7 @@ export function addAmmo(kit: KitState, ammo: string, n: number) {
 }
 
 export function resetKit(kit: KitState, money: number) {
+  bags.delete(kit);
   kit.money = money;
   kit.primary1 = kit.primary2 = kit.pistol = "";
   kit.mag1 = kit.mag2 = kit.magP = 0;
@@ -364,6 +412,7 @@ export function everything(kit: KitState): string[] {
   if (kit.armor) out.push(`armor:${kit.armor}`);
   if (kit.helmet) out.push(`helmet:${kit.helmet}`);
   for (const t of ["frag", "smoke", "flash", "mine", "bandage", "medkit"] as const) for (let k = 0; k < kit[t]; k++) out.push(t);
+  out.push(...bagOf(kit));
   if (kit.money >= 100) out.push(`money:${Math.floor(kit.money / 2)}`);
   return out;
 }
@@ -380,6 +429,10 @@ export function copyKit(from: KitState, to: KitState) {
   to.sight1 = from.sight1;
   to.sight2 = from.sight2;
   to.sightP = from.sightP;
+  to.att1 = from.att1;
+  to.att2 = from.att2;
+  to.attP = from.attP;
+  bags.set(to, [...bagOf(from)]);
   to.active = from.active;
   to.ammo.clear();
   for (const [k, n] of from.ammo) to.ammo.set(k, n);

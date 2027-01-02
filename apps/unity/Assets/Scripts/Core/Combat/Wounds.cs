@@ -80,6 +80,25 @@ namespace TenTides.Core.Combat
             return HitZone.Leg;
         }
 
+        /// <summary>Bên trúng: -1 trái, 0 giữa, 1 phải (của người bị trúng); tay, chân không bao giờ 0 (TS: hitSide).</summary>
+        public static int HitSideOf(V3 p, BodyPose b, HitZone zone)
+        {
+            var (rx, rz) = HitBody.RightOf(b.RotY);
+            double x;
+            if (b.Prone)
+            {
+                var (_, _, c) = HitBody.ProneParts(b);
+                x = (p.X - c.X) * rx + (p.Z - c.Z) * rz;
+            }
+            else
+            {
+                V3 sh = HitBody.LeanShift(b.RotY, b.Lean, b.Crouch, p.Y - b.Y);
+                x = (p.X - b.X - sh.X) * rx + (p.Z - b.Z - sh.Z) * rz;
+            }
+            if (zone != HitZone.Arm && zone != HitZone.Leg && Math.Abs(x) <= WoundState.CenterHalf) return 0;
+            return x < 0 ? -1 : 1;
+        }
+
         /// <summary>Súng bắn tỉa: tay, chân luôn mất chừng này máu trong tầm hiệu quả (TS: SNIPER_LIMB).</summary>
         public const double SniperLimb = 90;
 
@@ -113,5 +132,75 @@ namespace TenTides.Core.Combat
         /// <summary>Sát thương một viên trúng bộ phận zone ở quãng s, qua các lớp xuyên còn through (TS: shotDamage).</summary>
         public static double ShotDamage(WeaponDef def, double s, HitZone zone, double through = 1) =>
             def.Damage * DamageAt(def, s) * ZoneMult(def, zone) * through;
+    }
+
+    /// <summary>Luật vết thương theo bit của PlayerState.wounds (TS: wounds.ts WOUND, WOUND_BITS, woundSpeed...).</summary>
+    public static class WoundState
+    {
+        /// <summary>TS: WOUND_BITS. Trái / phải là của chính người bị trúng.</summary>
+        public static class Bits
+        {
+            public const int ArmL = 1 << 0;
+            public const int ArmR = 1 << 1;
+            public const int LegL = 1 << 2;
+            public const int LegR = 1 << 3;
+            public const int Torso = 1 << 4;
+            public const int Tourniquet = 1 << 5;
+            public const int LostArmL = 1 << 6;
+            public const int LostArmR = 1 << 7;
+            public const int LostLegL = 1 << 8;
+            public const int LostLegR = 1 << 9;
+            public const int BleedShift = 10;
+            public const int BleedMask = 3 << 10;
+        }
+
+        // TS: wounds.ts WOUND.
+        public const double ArmSway = 1.35;
+        public const double ArmReload = 1.25;
+        public const double LegSpeed = 0.8;
+        public const double BothLegsSpeed = 0.65;
+        public const double LostLegSpeed = 0.45;
+        public const double TorsoBleed = 1;
+        public const double TorsoBleedMax = 25;
+        public const double TorsoFloor = 1;
+        public const double LimbBleed = 3;
+        public const double SeverDamage = 60;
+        public const double SeverBlast = 40;
+        public const double SeverShotgunRange = 8;
+        public const double BlastWound = 15;
+        public const double KnockdownDamage = 8;
+        public const double KnockdownSeconds = 2;
+        public const double TourniquetSelf = 3;
+        public const double TourniquetMate = 1.5;
+        public const double AidRange = 2;
+        public const double DragSpeed = 0.5;
+        public const double DragRange = 2;
+        public const double DragBreak = 3;
+        public const int BagSize = 12;
+        public const double AttachSeconds = 1.2;
+        public const double SightSeconds = 1.8;
+        public const double MoveGrace = 0.4;
+        public const double CenterHalf = 0.08;
+
+        private const int Arms = Bits.ArmL | Bits.ArmR | Bits.LostArmL | Bits.LostArmR;
+        private const int LostArms = Bits.LostArmL | Bits.LostArmR;
+        private const int LostLegs = Bits.LostLegL | Bits.LostLegR;
+        private const int Legs = Bits.LegL | Bits.LegR | LostLegs;
+
+        public static int BleedLevel(int bits) => (bits & Bits.BleedMask) >> Bits.BleedShift;
+
+        public static double WoundSpeed(int bits)
+        {
+            if ((bits & LostLegs) != 0) return LostLegSpeed;
+            if ((bits & Bits.LegL) != 0 && (bits & Bits.LegR) != 0) return BothLegsSpeed;
+            return (bits & (Bits.LegL | Bits.LegR)) != 0 ? LegSpeed : 1;
+        }
+
+        public static double WoundSway(int bits) => (bits & Arms) != 0 ? ArmSway : 1;
+        public static double WoundReload(int bits) => (bits & Arms) != 0 ? ArmReload : 1;
+        public static bool CanSprint(int bits) => (bits & Legs) == 0;
+        public static bool CanJump(int bits) => (bits & LostLegs) == 0;
+        public static bool CanTwoHand(int bits) => (bits & LostArms) == 0;
+        public static bool CanClimb(int bits) => (bits & LostArms) == 0;
     }
 }

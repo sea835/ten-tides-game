@@ -27,13 +27,15 @@ export function isPlausibleMove(
   boost = 1,
   /** Tốc độ (m/s) của tàu, xe đang chở người này đi (hải chiến: đứng trên boong tàu đang chạy). */
   carry = 0,
+  /** Hệ số chậm vì vết thương, kéo người (≤ 1). */
+  wound = 1,
 ): boolean {
   if (Math.abs(to.x) > half || Math.abs(to.z) > half) return false;
   if (to.y < ground(to.x, to.z) - 2) return false;
 
   const seconds = Math.max(elapsedMs, MIN_WINDOW_MS) / 1000;
   const horizontal = Math.hypot(to.x - from.x, to.z - from.z);
-  return horizontal <= (MAX_RUN_SPEED * MAX_SPEED_BOOST * SPEED_TOLERANCE * Math.max(1, boost) + carry * 1.5) * seconds + (carry > 0 ? 1.5 : 0);
+  return horizontal <= (MAX_RUN_SPEED * MAX_SPEED_BOOST * SPEED_TOLERANCE * Math.max(1, boost) * wound + carry * 1.5) * seconds + (carry > 0 ? 1.5 : 0);
 }
 
 /** Trần ngân sách (m): đủ cho gói bị nghẽn hơn 1 s rồi tới dồn cục. */
@@ -60,6 +62,8 @@ export interface Pace {
   boost: number;
   /** Tốc độ (m/s) của tàu đang chở. */
   carry: number;
+  /** Hệ số vết thương, kéo người (thiếu là 1). */
+  wound?: number;
 }
 
 /**
@@ -79,7 +83,7 @@ export class MoveBudget {
     if (s.gait & (GAIT.kind | GAIT.air)) this.momentumUntil = now + MOMENTUM_MS;
     const momentum = now < this.momentumUntil;
     const stance = s.swimming ? SWIM : momentum ? RUN * s.gun * HOP : s.prone ? PRONE : s.crouching ? CROUCH * HOP * s.gun : RUN * s.gun;
-    const rate = stance * s.boost * BUDGET_MARGIN + s.carry * 1.5;
+    const rate = stance * s.boost * (s.wound ?? 1) * BUDGET_MARGIN + s.carry * 1.5;
     if (!(Math.hypot(from.x - this.x, from.z - this.z) <= 0.05)) this.left = BUDGET_CAP;
     else if (this.left < BUDGET_CAP) this.left = Math.min(BUDGET_CAP, this.left + (rate * Math.max(0, now - this.at)) / 1000);
     this.at = now;

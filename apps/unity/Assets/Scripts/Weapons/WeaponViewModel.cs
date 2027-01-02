@@ -339,6 +339,7 @@ namespace TenTides.Weapons
             if (_root == null) EnsureHierarchy();
             if (viewCamera == null || mainCamera == null) EnsureOverlayCamera();
             ApplyShowcase(nowMs, ref def, ref sightId, ref atts, ref magCount, ref fireState, ref stance); // WeaponViewModel.Showcase.cs
+            ApplyFittingPreview(ref sightId, ref atts); // WeaponViewModel.Fitting.cs
 
             _flashless = flashless;
             float dt = Mathf.Min(rawDt, 0.05f);
@@ -550,6 +551,7 @@ namespace TenTides.Weapons
             _gunG.localRotation = Quaternion.AngleAxis(-rx * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis(-ry * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis(rz * Mathf.Rad2Deg, Vector3.forward);
+            ApplyBagPose(nowMs, dt, raise); // WeaponViewModel.Fitting.cs
 
             // Hoạt ảnh băng đạn và tay trái (WeaponViewModel.Reload.cs; mốc ở Core/Combat/GunActTimeline).
             Vector3 hand = _supportOffset;
@@ -574,12 +576,13 @@ namespace TenTides.Weapons
             hand.z += _inspectPose.Hand * insW;
             hand.y += _inspectPose.Hand * insW * 0.12f;
 
+            FittingHands(ref hand, ref magOffset, ref leftHold); // WeaponViewModel.Fitting.cs
             SettlePose(dt, reloadingNow, swapT < 1f, swapAtMs, ref hand, ref magOffset);
             _holdShown = Mathf.MoveTowards(_holdShown, leftHold, dt / 0.1f);
             _armsRig?.SetLeftHold(_holdShown);
             Quaternion unroll = Quaternion.Inverse(_gunG.localRotation);
             _viewShown = Mathf.MoveTowards(_viewShown, view, dt / SettleSeconds); // bị ngắt thì khuỷu cũng về dần
-            _armsRig?.SetElbows(unroll * ViewElbowL, unroll * ViewElbowR, _boltReach > 0f ? 0f : _viewShown); // đang kéo khoá thì tay phải thuộc về khoá
+            _armsRig?.SetElbows(unroll * ViewElbowL, unroll * ViewElbowR, _boltReach > 0f ? 0f : Mathf.Max(_viewShown, _bagK)); // đang kéo khoá thì tay phải thuộc về khoá
             if (_leftG != null) _leftG.localPosition = hand;
             PlaceMag(magOffset, magShown, magCount, reloadingNow, rProg);
 

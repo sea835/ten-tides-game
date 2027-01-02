@@ -215,6 +215,26 @@ namespace TenTides.Input
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Aid"",
+                    ""type"": ""Button"",
+                    ""id"": ""a1000001-0030-4000-8000-000000000001"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Drag"",
+                    ""type"": ""Button"",
+                    ""id"": ""a1000001-0030-4000-8000-000000000002"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Inspect"",
                     ""type"": ""Button"",
                     ""id"": ""a1000001-0001-4000-8000-00000000000c"",
@@ -398,6 +418,16 @@ namespace TenTides.Input
                     ""name"": ""CameraView"",
                     ""type"": ""Button"",
                     ""id"": ""a1000001-0001-4000-8000-00000000001e"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Bag"",
+                    ""type"": ""Button"",
+                    ""id"": ""a1000001-0001-4000-8000-0000000000ba"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -976,6 +1006,50 @@ namespace TenTides.Input
                 },
                 {
                     ""name"": """",
+                    ""id"": ""b1000001-0030-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Aid"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-0030-4000-8000-000000000002"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Aid"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-0030-4000-8000-000000000003"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Drag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-0030-4000-8000-000000000004"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Drag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""b1000001-000c-4000-8000-000000000001"",
                     ""path"": ""<Keyboard>/f"",
                     ""interactions"": """",
@@ -1248,6 +1322,50 @@ namespace TenTides.Input
                     ""action"": ""CameraView"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b1000001-00ba-4000-8000-000000000001"",
+                    ""path"": ""<Keyboard>/j"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Bag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""Pad"",
+                    ""id"": ""b1000001-00ba-4000-8000-000000000002"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Bag"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""b1000001-00ba-4000-8000-000000000003"",
+                    ""path"": ""<Gamepad>/select"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Bag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""b1000001-00ba-4000-8000-000000000004"",
+                    ""path"": ""<Gamepad>/buttonNorth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Bag"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
                 },
                 {
                     ""name"": """",
@@ -2325,6 +2443,8 @@ namespace TenTides.Input
             m_Player_Dive = m_Player.FindAction("Dive", throwIfNotFound: true);
             m_Player_Lean = m_Player.FindAction("Lean", throwIfNotFound: true);
             m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
+            m_Player_Aid = m_Player.FindAction("Aid", throwIfNotFound: true);
+            m_Player_Drag = m_Player.FindAction("Drag", throwIfNotFound: true);
             m_Player_Inspect = m_Player.FindAction("Inspect", throwIfNotFound: true);
             m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
             m_Player_Melee = m_Player.FindAction("Melee", throwIfNotFound: true);
@@ -2344,6 +2464,7 @@ namespace TenTides.Input
             m_Player_ZeroUp = m_Player.FindAction("ZeroUp", throwIfNotFound: true);
             m_Player_ZeroDown = m_Player.FindAction("ZeroDown", throwIfNotFound: true);
             m_Player_CameraView = m_Player.FindAction("CameraView", throwIfNotFound: true);
+            m_Player_Bag = m_Player.FindAction("Bag", throwIfNotFound: true);
             m_Player_BuyMenu = m_Player.FindAction("BuyMenu", throwIfNotFound: true);
             m_Player_StreakMenu = m_Player.FindAction("StreakMenu", throwIfNotFound: true);
             m_Player_Ping = m_Player.FindAction("Ping", throwIfNotFound: true);
@@ -2478,6 +2599,8 @@ namespace TenTides.Input
         private readonly InputAction m_Player_Dive;
         private readonly InputAction m_Player_Lean;
         private readonly InputAction m_Player_Interact;
+        private readonly InputAction m_Player_Aid;
+        private readonly InputAction m_Player_Drag;
         private readonly InputAction m_Player_Inspect;
         private readonly InputAction m_Player_Drop;
         private readonly InputAction m_Player_Melee;
@@ -2497,6 +2620,7 @@ namespace TenTides.Input
         private readonly InputAction m_Player_ZeroUp;
         private readonly InputAction m_Player_ZeroDown;
         private readonly InputAction m_Player_CameraView;
+        private readonly InputAction m_Player_Bag;
         private readonly InputAction m_Player_BuyMenu;
         private readonly InputAction m_Player_StreakMenu;
         private readonly InputAction m_Player_Ping;
@@ -2571,6 +2695,14 @@ namespace TenTides.Input
             /// Provides access to the underlying input action "Player/Interact".
             /// </summary>
             public InputAction @Interact => m_Wrapper.m_Player_Interact;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Aid".
+            /// </summary>
+            public InputAction @Aid => m_Wrapper.m_Player_Aid;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Drag".
+            /// </summary>
+            public InputAction @Drag => m_Wrapper.m_Player_Drag;
             /// <summary>
             /// Provides access to the underlying input action "Player/Inspect".
             /// </summary>
@@ -2647,6 +2779,10 @@ namespace TenTides.Input
             /// Provides access to the underlying input action "Player/CameraView".
             /// </summary>
             public InputAction @CameraView => m_Wrapper.m_Player_CameraView;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Bag".
+            /// </summary>
+            public InputAction @Bag => m_Wrapper.m_Player_Bag;
             /// <summary>
             /// Provides access to the underlying input action "Player/BuyMenu".
             /// </summary>
@@ -2769,6 +2905,12 @@ namespace TenTides.Input
                 @Interact.started += instance.OnInteract;
                 @Interact.performed += instance.OnInteract;
                 @Interact.canceled += instance.OnInteract;
+                @Aid.started += instance.OnAid;
+                @Aid.performed += instance.OnAid;
+                @Aid.canceled += instance.OnAid;
+                @Drag.started += instance.OnDrag;
+                @Drag.performed += instance.OnDrag;
+                @Drag.canceled += instance.OnDrag;
                 @Inspect.started += instance.OnInspect;
                 @Inspect.performed += instance.OnInspect;
                 @Inspect.canceled += instance.OnInspect;
@@ -2826,6 +2968,9 @@ namespace TenTides.Input
                 @CameraView.started += instance.OnCameraView;
                 @CameraView.performed += instance.OnCameraView;
                 @CameraView.canceled += instance.OnCameraView;
+                @Bag.started += instance.OnBag;
+                @Bag.performed += instance.OnBag;
+                @Bag.canceled += instance.OnBag;
                 @BuyMenu.started += instance.OnBuyMenu;
                 @BuyMenu.performed += instance.OnBuyMenu;
                 @BuyMenu.canceled += instance.OnBuyMenu;
@@ -2918,6 +3063,12 @@ namespace TenTides.Input
                 @Interact.started -= instance.OnInteract;
                 @Interact.performed -= instance.OnInteract;
                 @Interact.canceled -= instance.OnInteract;
+                @Aid.started -= instance.OnAid;
+                @Aid.performed -= instance.OnAid;
+                @Aid.canceled -= instance.OnAid;
+                @Drag.started -= instance.OnDrag;
+                @Drag.performed -= instance.OnDrag;
+                @Drag.canceled -= instance.OnDrag;
                 @Inspect.started -= instance.OnInspect;
                 @Inspect.performed -= instance.OnInspect;
                 @Inspect.canceled -= instance.OnInspect;
@@ -2975,6 +3126,9 @@ namespace TenTides.Input
                 @CameraView.started -= instance.OnCameraView;
                 @CameraView.performed -= instance.OnCameraView;
                 @CameraView.canceled -= instance.OnCameraView;
+                @Bag.started -= instance.OnBag;
+                @Bag.performed -= instance.OnBag;
+                @Bag.canceled -= instance.OnBag;
                 @BuyMenu.started -= instance.OnBuyMenu;
                 @BuyMenu.performed -= instance.OnBuyMenu;
                 @BuyMenu.canceled -= instance.OnBuyMenu;
@@ -3585,6 +3739,20 @@ namespace TenTides.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnInteract(InputAction.CallbackContext context);
             /// <summary>
+            /// Method invoked when associated input action "Aid" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAid(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Drag" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDrag(InputAction.CallbackContext context);
+            /// <summary>
             /// Method invoked when associated input action "Inspect" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -3717,6 +3885,13 @@ namespace TenTides.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnCameraView(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Bag" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnBag(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "BuyMenu" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

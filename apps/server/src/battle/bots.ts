@@ -1,7 +1,13 @@
-import { ADRENALINE, FRAG, HELI, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
+import {
+  WOUND,
+  canSprint,
+  canTwoHand,
+  woundSpeed,
+  woundSway, ADRENALINE, FRAG, HELI, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, isGunSlot, magOf, receive, resetKit, weaponIn } from "./kit.ts";
+import { hurtBits, unstanched } from "./wounds.ts";
 import { NavGrid, type NavPoint } from "./nav.ts";
 import { coverNear, coverSpot, lookOut, mgSpot, overwatch, type TacticsHost } from "./tactics.ts";
 import { HeliPilots } from "./heliPilot.ts";
@@ -1305,10 +1311,17 @@ export class Bots {
       return;
     }
 
+    // Vết thương (W30): đang garô hay được garô thì ngồi yên.
+    if (room.wounding.aiding(id) || room.wounding.aidedBy(id)) {
+      p.moving = p.aiming = false;
+      p.crouching = !p.prone;
+      return;
+    }
+
     // Có RPG: thấy xe tăng địch trong tầm thì đổi sang RPG, ngắm (bù đạn rơi) rồi bắn; không thì cầm lại súng chính.
-    if (this.antiTank(id, p, b, eye, dt, target)) return;
+    if (canTwoHand(p.wounds) && this.antiTank(id, p, b, eye, dt, target)) return;
     // Có IGLA: thấy trực thăng địch đang bay thì ngắm giữ khoá rồi phóng tên lửa đuổi theo.
-    if (this.antiAir(id, p, b, eye, dt, target)) return;
+    if (canTwoHand(p.wounds) && this.antiAir(id, p, b, eye, dt, target)) return;
 
     let mx = 0;
     let mz = 0;
@@ -1566,6 +1579,19 @@ export class Bots {
     // Đột Kích: chạy xa qua chỗ vừa thấy địch (5 s qua), hay máu dưới 50 lúc đang đánh: bơm Adrenaline.
     if (war && battle && p.role === "rifle" && p.gear.boost <= 0 && ((goal && speed > 5 && Math.hypot(goal.x - p.x, goal.z - p.z) > 30 && this.time - b.lostAt < 5) || (b.sees && p.hp < 50)) && room.gadgets.ready(p, id, "syringe"))
       room.gadgets.botUse(id, { use: "syringe" });
+    // Vừa mất chi: vào chỗ nấp rồi garô; không thì đồng đội rảnh gần đó tới buộc giúp.
+    const care = battle && !dodge ? this.care(id, p, b) : null;
+    if (care === "aid") {
+      p.moving = p.aiming = false;
+      p.crouching = !p.prone;
+      return;
+    }
+    if (care) {
+      goal = care;
+      mx = mz = 0;
+      speed = 6.5;
+      faceMove = true;
+    }
     if (p.gear.boost > 0) speed *= ADRENALINE.speed;
     if (b.supp > 0) speed = Math.min(speed, 3.5);
     if (goal) {
@@ -1576,7 +1602,15 @@ export class Bots {
         if (faceMove) p.rotY = Math.atan2(mx, mz);
       }
     }
+    if (!canSprint(p.wounds)) speed = Math.min(speed, 5.6);
+    speed *= woundSpeed(p.wounds);
+    if (room.wounding.down(p)) {
+      p.prone = true;
+      p.crouching = false;
+    }
     if (p.prone) speed = Math.min(speed, 1.2);
+    // Đang bị kéo: server đặt chỗ, máy chỉ còn bắn.
+    if (p.dragBy) return;
     const ox = p.x;
     const oz = p.z;
     this.stepMove(p, b, mx, mz, speed, dt);
@@ -1587,7 +1621,7 @@ export class Bots {
       if (b.nade <= 0) b.nade = 1;
     }
     // Máu thấp mà không ai bắn thì băng bó.
-    if (!target && p.hp < 60 && kit.bandage > 0 && !kit.healing) this.heal(id);
+    if (!target && (p.hp < 60 || hurtBits(p.wounds)) && kit.bandage > 0 && !kit.healing) this.heal(id);
   }
 
   /**
@@ -1604,6 +1638,11 @@ export class Bots {
   /** Súng lục khi địch sát bên: bắn tỉa (<25 m), hay hết đạn trong băng mà địch <10 m (khỏi nạp); xa ra thì cầm lại súng chính. */
   private pickGun(p: PlayerState, b: Brain, td: number) {
     const kit = p.kit;
+    // Mất tay: chỉ còn súng lục.
+    if (!canTwoHand(p.wounds)) {
+      kit.active = kit.pistol ? "pistol" : "";
+      return;
+    }
     if (!isGunSlot(kit.active) && kit.primary1) kit.active = "primary1";
     if (!kit.pistol || !kit.primary1) return;
     const close = b.sees && td < (p.role === "sniper" ? 25 : 10);
@@ -2257,6 +2296,32 @@ export class Bots {
     const p = this.room.state.players.get(id)!;
     p.kit.bandage -= 1;
     p.hp = Math.min(75, p.hp + 15);
+    this.room.wounding.bandage(p);
+  }
+
+  /** "aid": đang bắt đầu garô; toạ độ: phải đi tới đó; null: không có việc. */
+  private care(id: string, p: PlayerState, b: Brain): { x: number; z: number } | "aid" | null {
+    const room = this.room;
+    if (unstanched(p.wounds)) {
+      // Còn thấy địch thì tìm chỗ nấp trước; không có chỗ nấp thì buộc tại chỗ.
+      if (b.sees || this.time - b.hurtAt < 2) {
+        const c = this.coverToward(p, b, b.lx, b.lz, 0);
+        if (c && Math.hypot(c.x - p.x, c.z - p.z) > 0.8) return c;
+      }
+      room.wounding.aid(id, id);
+      return room.wounding.aiding(id) ? "aid" : null;
+    }
+    if (b.sees || b.target || !p.team) return null;
+    for (const [mid, m] of room.state.players) {
+      if (mid === id || m.team !== p.team || !m.alive || m.vehicle || !unstanched(m.wounds) || room.wounding.aiding(mid)) continue;
+      const d = Math.hypot(m.x - p.x, m.z - p.z);
+      const helper = room.wounding.aidedBy(mid);
+      if (d > 12 || Math.abs(m.y - p.y) > 2 || (helper && helper !== id)) continue;
+      if (d > WOUND.aidRange - 0.4) return { x: m.x, z: m.z };
+      room.wounding.aid(id, mid);
+      return room.wounding.aiding(id) ? "aid" : null;
+    }
+    return null;
   }
 
   /** Tia nhìn từ mắt tới điểm: không bị khói, nhà, xe tăng, đồi che. */
@@ -2340,6 +2405,7 @@ export class Bots {
     // Vừa chạy vừa bắn thì kém đi.
     if (me.moving) chance *= 0.7;
     if (b.supp > 0) chance *= SUPPRESSED_AIM;
+    chance /= woundSway(me.wounds);
     // Đổi mục tiêu, hay nghỉ bắn lâu: dò đạn lại. Súng phát một dò nhanh hơn (mỗi phát ngắm kỹ tính bằng hai).
     if (b.zeroOn !== targetId || this.time - b.zeroAt > ZERO.forget) b.zero = 0;
     chance *= zeroFactor(b.zero, d);

@@ -342,6 +342,7 @@ export class Naval {
   private equip(p: PlayerState) {
     const outfit = p.kit.outfit;
     resetKit(p.kit, 0);
+    this.room.wounding.reset(p);
     p.kit.outfit = outfit;
     const gun = p.bot ? "ump45" : "m416";
     const def = WEAPON.get(gun)!;
@@ -1532,6 +1533,7 @@ export class Naval {
           const cy = p.y + (p.prone ? 0.3 : p.crouching ? 0.8 : 1.1);
           if (segPointDist(from, to, [p.x, cy, p.z]) > 0.55) continue;
           const dealt = this.room.damage(pid, (f.jet ? NAVAL_WEAPONS.jetGun : NAVAL_WEAPONS.aa).damage * 2.4, "body", f.owner, f.jet ? "jetGun" : "aa", [from[0], from[2]]);
+          if (dealt) this.room.wounding.strike(pid, [from[0], from[1], from[2]], f.owner, f.jet ? "jetGun" : "aa", dealt.amount, dealt.armor);
           if (dealt && f.owner) this.room.clientOf(f.owner)?.send(Messages.hit, { kind: dealt.killed ? "kill" : "body", armor: dealt.armor, amount: Math.round(dealt.amount) });
           done = true;
           break;

@@ -107,6 +107,11 @@ namespace TenTides.Core.Protocol
         public const string NavalUnit = "navalUnit";
         public const string NavalAct = "navalAct";
         public const string NavalFx = "navalFx";
+        public const string Wound = "wound";
+        public const string Bag = "bag";
+        public const string BagAct = "bagAct";
+        public const string Aid = "aid";
+        public const string Drag = "drag";
     }
 
     /// <summary>Tên message: VoiceMessages.</summary>
@@ -135,6 +140,23 @@ namespace TenTides.Core.Protocol
         {
             var w = new Dictionary<string, object>();
             w["vid"] = this.vid;
+            return w;
+        }
+    }
+
+    /// <summary>Bắt đầu garô cho mình (id của mình) hay đồng đội cạnh bên.</summary>
+    /// <remarks>Message "aid" (zod AidMessage). Gửi: Room.Send(MessageNames.Aid, m.ToWire()).</remarks>
+    [Serializable]
+    public sealed class AidMessage
+    {
+        /// <summary>target (zod: length &lt;= 64)</summary>
+        public string target;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["target"] = this.target;
             return w;
         }
     }
@@ -173,6 +195,86 @@ namespace TenTides.Core.Protocol
             w["yaw"] = this.yaw;
             w["pitch"] = this.pitch;
             return w;
+        }
+    }
+
+    /// <summary>Thao tác túi đồ: lắp món trong túi, tháo về túi, đổi giữa hai súng, vứt.</summary>
+    /// <remarks>Message "bagAct" (zod BagActMessage). Gửi: Room.Send(MessageNames.BagAct, m.ToWire()). Union theo "op".</remarks>
+    [Serializable]
+    public sealed class BagActMessage
+    {
+        /// <summary>op (zod: one of "equip", "unequip", "swap", "drop")</summary>
+        public string op;
+        /// <summary>i (zod: integer, &gt;= 0, &lt;= 11, optional (bỏ khi rỗng))</summary>
+        public int? i;
+        /// <summary>slot (zod: one of "primary1", "primary2", "pistol", optional (bỏ khi rỗng))</summary>
+        public string slot;
+        /// <summary>part (zod: one of "sight", "muzzle", "grip", "mag", "stock", optional (bỏ khi rỗng))</summary>
+        public string part;
+        /// <summary>from (zod: one of "primary1", "primary2", "pistol", optional (bỏ khi rỗng))</summary>
+        public string from;
+        /// <summary>to (zod: one of "primary1", "primary2", "pistol", optional (bỏ khi rỗng))</summary>
+        public string to;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["op"] = this.op;
+            if (this.i.HasValue) w["i"] = this.i.Value;
+            if (this.slot != null) w["slot"] = this.slot;
+            if (this.part != null) w["part"] = this.part;
+            if (this.from != null) w["from"] = this.from;
+            if (this.to != null) w["to"] = this.to;
+            return w;
+        }
+
+        /// <summary>Giá trị hợp lệ của field Op (zod enum/literal).</summary>
+        public static class OpValues
+        {
+            public const string Equip = "equip";
+            public const string Unequip = "unequip";
+            public const string Swap = "swap";
+            public const string Drop = "drop";
+            public static readonly string[] All = { Equip, Unequip, Swap, Drop };
+        }
+
+        /// <summary>Giá trị hợp lệ của field Slot (zod enum/literal).</summary>
+        public static class SlotValues
+        {
+            public const string Primary1 = "primary1";
+            public const string Primary2 = "primary2";
+            public const string Pistol = "pistol";
+            public static readonly string[] All = { Primary1, Primary2, Pistol };
+        }
+
+        /// <summary>Giá trị hợp lệ của field Part (zod enum/literal).</summary>
+        public static class PartValues
+        {
+            public const string Sight = "sight";
+            public const string Muzzle = "muzzle";
+            public const string Grip = "grip";
+            public const string Mag = "mag";
+            public const string Stock = "stock";
+            public static readonly string[] All = { Sight, Muzzle, Grip, Mag, Stock };
+        }
+
+        /// <summary>Giá trị hợp lệ của field From (zod enum/literal).</summary>
+        public static class FromValues
+        {
+            public const string Primary1 = "primary1";
+            public const string Primary2 = "primary2";
+            public const string Pistol = "pistol";
+            public static readonly string[] All = { Primary1, Primary2, Pistol };
+        }
+
+        /// <summary>Giá trị hợp lệ của field To (zod enum/literal).</summary>
+        public static class ToValues
+        {
+            public const string Primary1 = "primary1";
+            public const string Primary2 = "primary2";
+            public const string Pistol = "pistol";
+            public static readonly string[] All = { Primary1, Primary2, Pistol };
         }
     }
 
@@ -548,6 +650,23 @@ namespace TenTides.Core.Protocol
                 w["nerve"] = this.nerve;
                 return w;
             }
+        }
+    }
+
+    /// <summary>Bắt đầu kéo đồng đội; `target` rỗng là thả.</summary>
+    /// <remarks>Message "drag" (zod DragMessage). Gửi: Room.Send(MessageNames.Drag, m.ToWire()).</remarks>
+    [Serializable]
+    public sealed class DragMessage
+    {
+        /// <summary>target (zod: length &lt;= 64)</summary>
+        public string target;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["target"] = this.target;
+            return w;
         }
     }
 

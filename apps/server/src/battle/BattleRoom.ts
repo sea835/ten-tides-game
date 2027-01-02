@@ -32,6 +32,8 @@ import {
   checkBodyPoint,
   damageAt,
   hitZone,
+  hitSide,
+  woundReload,
   shotDamage,
   zoneArmor,
   type HitZone,
@@ -55,6 +57,11 @@ import {
   type LootSpot,
 } from "@tentides/content";
 import {
+  AidMessage,
+  BagActMessage,
+  DragMessage,
+  type BagMessage,
+  type WoundMessage,
   BattleBuyMessage,
   BATTLE_TIMES,
   BATTLE_WEATHERS,
@@ -125,6 +132,8 @@ import { DEFAULT_BOTS, applyBattleSettings, clampBots } from "./settings.ts";
 import { War, type Side } from "./war.ts";
 import { Naval, parseSeat } from "./naval.ts";
 import { VoiceRelay } from "./voice.ts";
+import { Wounding, hurtBits, severingGun } from "./wounds.ts";
+import { BagSync, bagAct } from "./bag.ts";
 import { addAmmo, ammoOf, attOf, copyKit, dropActive, everything, isGunSlot, magOf, magSize, priceOf, receive, reloadStep, reloadTime, resetKit, setMag, weaponIn, type GunSlot } from "./kit.ts";
 
 // Phòng Battleground: ai cũng xuất phát ở một chỗ ngẫu nhiên trên đảo, bấm B mua súng, giáp, lựu đạn bằng tiền
@@ -198,7 +207,10 @@ interface Mine {
 }
 
 interface Timed {
-  kind: "reload" | "heal";
+  kind: "reload" | "heal" | "bag";
+  run?: () => void;
+  /** Lắp phụ kiện bị ngắt trước khi xong. */
+  cancel?: () => void;
   left: number;
   slot?: GunSlot;
   heal?: "bandage" | "medkit";
@@ -265,6 +277,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       dynamic: (i, left) => room.gadgets.sandbagHit(i, left),
       crush: (id, amount, by) => {
         const dealt = room.damage(id, amount, "blast", by, "collapse");
+        const q = room.state.players.get(id);
+        if (dealt && q) room.wounding.blast(id, [q.x, q.y + 3, q.z], by, "collapse", dealt.amount, dealt.armor);
         if (dealt && by && by !== id) room.clientOf(by)?.send(Messages.hit, { kind: dealt.killed ? "kill" : "body", armor: dealt.armor, amount: Math.round(dealt.amount) } satisfies HitMessage);
       },
     }))(this);
@@ -275,6 +289,9 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   gadgets = new Gadgets(this);
   /** Điểm chi viện chiến thuật: UAV, mưa pháo, thùng chi viện, Juggernaut, TOW (streaks.ts). */
   streaks = new Streaks(this);
+  /** Vết thương, mất chi, garô, kéo (wounds.ts) và túi đồ (bag.ts). */
+  wounding = new Wounding(this);
+  bagSync = new BagSync(this);
 
   async onCreate() {
     this.roomId = await this.uniqueRoomCode();
@@ -294,6 +311,16 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       // Đang ngồi xe tăng: vị trí đi theo xe (gói vehicleMove), bỏ qua gói đi bộ.
       if (p.vehicle) return;
       const now = Date.now();
+      // Đang bị kéo: chỗ đứng do server đặt, chỉ nhận hướng nhìn và tư thế ngắm.
+      if (p.dragBy) {
+        this.lastMoveAt.set(id, now);
+        p.rotY = move.rotY;
+        p.crouching = move.crouching ?? false;
+        p.prone = (move.prone ?? false) && !p.crouching;
+        p.aiming = move.aiming ?? false;
+        p.aimPitch = move.aimPitch ?? 0;
+        return;
+      }
       const elapsed = now - (this.lastMoveAt.get(id) ?? now);
       // Hải chiến: đứng trên tàu đang chạy thì đi nhanh hơn được đúng bằng tốc độ tàu; báo chỗ trên boong theo toạ độ
       // riêng của tàu thì đặt theo tàu của server.
@@ -304,9 +331,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       let budget = this.budgets.get(id);
       if (!budget) this.budgets.set(id, (budget = new MoveBudget()));
       const gun = isGunSlot(p.kit.active) ? (weaponIn(p.kit, p.kit.active)?.speed ?? 1) : 1;
-      const pace = { crouching: move.crouching ?? false, prone: move.prone ?? false, swimming: move.swimming ?? false, gait: move.gait ?? 0, gun, boost: boost * (p.gear.jugg ? JUGGERNAUT.speed : 1), carry };
+      const wound = this.wounding.speed(id, p, now);
+      const pace = { wound, crouching: move.crouching ?? false, prone: move.prone ?? false, swimming: move.swimming ?? false, gait: move.gait ?? 0, gun, boost: boost * (p.gear.jugg ? JUGGERNAUT.speed : 1), carry };
       // Luật cũ chặn nhảy vọt / ra ngoài / chui đất; ngân sách chặn chạy nhanh kéo dài.
-      if (!p.alive || !isPlausibleMove(p, move, elapsed, this.map.world.heightAt, this.map.half, boost, carry) || !budget.allows(p, move, now, pace)) {
+      if (!p.alive || !isPlausibleMove(p, move, elapsed, this.map.world.heightAt, this.map.half, boost, carry, wound) || !budget.allows(p, move, now, pace)) {
         client.send(Messages.correct, naval ? this.naval.correctOf(p) : ({ x: p.x, y: p.y, z: p.z } satisfies CorrectMessage));
         return;
       }
@@ -385,6 +413,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (!id || !p || !p.alive || p.vehicle) return;
       const kit = p.kit;
       if (isGunSlot(slot) && !kit[slot]) return;
+      if (slot !== "pistol" && slot !== "" && this.wounding.oneHanded(id, p)) return;
       if ((slot === "frag" || slot === "smoke" || slot === "mine") && kit[slot] <= 0) return;
       if ((slot === "gadget1" || slot === "gadget2") && !this.gadgets.canHold(p, slot)) return;
       kit.active = slot;
@@ -440,7 +469,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.onMessage(Messages.heal, HealMessage, (client, { kind }) => {
       const id = this.playerOf(client);
       const p = id && this.state.players.get(id);
-      if (!id || !p || !p.alive || p.vehicle || p.kit[kind] <= 0 || p.hp >= HEALS[kind].cap) return;
+      if (!id || !p || !p.alive || p.vehicle || p.kit[kind] <= 0 || (p.hp >= HEALS[kind].cap && !hurtBits(p.wounds))) return;
       this.cancelTimer(id);
       this.timers.set(id, { kind: "heal", left: HEALS[kind].seconds, heal: kind });
       p.kit.healing = kind;
@@ -460,6 +489,20 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.onMessage(Messages.pickup, PickupMessage, (client, { id: itemKey }) => {
       const id = this.playerOf(client);
       if (id) this.pickup(id, itemKey);
+    });
+
+    // W30: đã kiểm dữ liệu vào, chưa có luật nên bỏ qua (chặng 2).
+    this.onMessage(Messages.bagAct, BagActMessage, (client, m) => {
+      const id = this.playerOf(client);
+      if (id) bagAct(this, id, m);
+    });
+    this.onMessage(Messages.aid, AidMessage, (client, { target }) => {
+      const id = this.playerOf(client);
+      if (id) this.wounding.aid(id, target);
+    });
+    this.onMessage(Messages.drag, DragMessage, (client, { target }) => {
+      const id = this.playerOf(client);
+      if (id) this.wounding.drag(id, target);
     });
 
     this.onMessage(Messages.vehicleEnter, (client) => {
@@ -742,6 +785,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       else if (this.state.battleMode === "naval") this.naval.assign(playerId);
     }
     this.sessions.set(client.sessionId, playerId);
+    this.bagSync.forget(playerId);
     this.lastMoveAt.set(playerId, Date.now());
     this.stats.track(playerId);
     this.resendSummary(client);
@@ -768,6 +812,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (!id || !p) return;
     p.connected = true;
     this.lastMoveAt.set(id, Date.now());
+    this.bagSync.forget(id);
     this.sendMines(id);
     this.resendSummary(client);
   }
@@ -785,6 +830,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const p = id && this.state.players.get(id);
     if (!id || !p || p.sessionId !== client.sessionId) return;
     this.voice.drop(id);
+    this.wounding.leave(id);
     if (p.vehicle) this.vehicles.exit(id);
     this.bots.orders.delete(id);
     if (this.state.phase === "lobby" || this.state.phase === "ended" || !p.alive) {
@@ -838,6 +884,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.mines = [];
     this.field = null;
     this.timers.clear();
+    this.bagSync.clear();
     this.vehicles.clear();
     this.airdrops.clear();
     this.gadgets.clear();
@@ -866,6 +913,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       p.crouching = p.aiming = p.prone = false;
       p.gait = 0;
       p.lean = 0;
+      this.wounding.leave(this.playerIdOf(p));
+      this.wounding.reset(p);
       const outfit = p.kit.outfit;
       resetKit(p.kit, START_MONEY);
       p.kit.outfit = outfit;
@@ -995,6 +1044,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const b = s.players.get(botId);
     if (!p || p.alive || p.bot || !p.team || !b || !b.bot || !b.alive || b.team !== p.team || !this.fighting() || this.state.battleMode === "war") return;
     const money = p.kit.money;
+    this.wounding.transfer(botId, id);
     copyKit(b.kit, p.kit);
     p.kit.money = money;
     p.x = b.x;
@@ -1017,6 +1067,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       p.vehicle = vid;
       v.driver = id;
     } else p.vehicle = "";
+    this.bagSync.forget(id);
     this.lastMoveAt.set(id, Date.now());
     this.clientOf(id)?.send(Messages.correct, { x: p.x, y: p.y, z: p.z } satisfies CorrectMessage);
     this.updateAlive();
@@ -1207,6 +1258,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (s.battleMode === "war") this.war.tick(dt);
     if (s.battleMode === "naval") this.naval.tick(dt);
     this.tickTimers(dt);
+    this.wounding.tick(dt);
     this.gadgets.tick(dt);
     this.tickThrown(dt);
     this.tickMines(dt);
@@ -1218,6 +1270,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     }
     this.bots.tick(dt);
     if (s.phase === "prep" || s.phase === "battle") this.vehicles.tick(dt);
+    this.bagSync.tick();
   }
 
   private backToLobby() {
@@ -1245,7 +1298,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (s.battleMode === "war") p.role = p.vehicle = "";
       else if (s.battleMode === "naval") p.vehicle = "";
       else p.team = p.role = p.vehicle = "";
-      void id;
+      this.wounding.leave(id);
+      this.wounding.reset(p);
       p.prone = p.crouching = false;
       p.gait = 0;
       p.lean = 0;
@@ -1280,6 +1334,14 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (!isGunSlot(slot) || kit[slot] !== weaponId) return;
     const def = WEAPON.get(weaponId);
     if (!def) return;
+    if (slot !== "pistol" && this.wounding.oneHanded(id, p)) {
+      // Mất tay, đang kéo người: không bắn súng dài, tự đổi sang súng lục.
+      this.cancelTimer(id);
+      kit.active = kit.pistol ? "pistol" : "";
+      return;
+    }
+    this.wounding.stopAid(id);
+    if (this.busyWithBag(id)) this.cancelTimer(id);
     // Đang thay đạn thì không bắn được, trừ súng nạp từng viên (S1897): bắn là dừng nạp, giữ các viên đã nhét.
     if (kit.reloading && !def.shell) return;
     const now = Date.now();
@@ -1386,7 +1448,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       }
       return maxRange;
     });
-    const dealt = new Map<string, { amount: number; head: boolean; d: number; zones: Map<HitZone, number> }>();
+    type Pellet = { amount: number; p: [number, number, number]; d: [number, number, number]; side: -1 | 0 | 1; dist: number };
+    const dealt = new Map<string, { amount: number; head: boolean; d: number; zones: Map<HitZone, number>; best: Map<HitZone, Pellet> }>();
     const hitRay = new Map<number, number>();
     for (const h of hits) {
       const d = dirs[h.ray];
@@ -1426,7 +1489,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       // Nhiều viên (shotgun) vào nhiều bộ phận: giáp tính theo phần nhận nhiều sát thương nhất.
       const zones = prev?.zones ?? new Map<HitZone, number>();
       zones.set(zone, (zones.get(zone) ?? 0) + amount);
-      dealt.set(h.target, { amount: (prev?.amount ?? 0) + amount, head: (prev?.head ?? false) || head, d: h.d, zones });
+      // Viên nặng nhất mỗi vùng: điểm và hướng của tin `wound`.
+      const best = prev?.best ?? new Map<HitZone, Pellet>();
+      if (amount > (best.get(zone)?.amount ?? -1)) best.set(zone, { amount, p: pt, d: bounce < 1 ? rico!.d : d, side: hitSide(pt, body, zone), dist: h.d });
+      dealt.set(h.target, { amount: (prev?.amount ?? 0) + amount, head: (prev?.head ?? false) || head, d: h.d, zones, best });
     }
     dirs.forEach((d, i) => {
       const t = hitRay.get(i) ?? walls[i]!;
@@ -1460,6 +1526,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       for (const [z, a] of hit.zones) if (a > most) [zone, most] = [z, a];
       if (hit.head) zone = "head";
       const result = this.damage(target, hit.amount, zone, id, weaponId, [p.x, p.z], hit.head);
+      if (result) {
+        const b = hit.best.get(zone) ?? [...hit.best.values()][0]!;
+        this.wounding.hit(target, { by: id, weapon: weaponId, zone, side: b.side, p: b.p, d: b.d, amount: result.amount, armor: result.armor, limb: hit.zones.get(zone) ?? 0, sever: severingGun(def, b.dist) });
+      }
       if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : hit.head ? "head" : "body", armor: result.armor, amount: Math.round(result.amount), ...(result.killed && hit.head ? { head: 1 as const } : {}), ...(this.friend(id, target) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
       this.bots.onHurt(target, id);
     }
@@ -1487,7 +1557,22 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (!def || magOf(kit, slot) >= magSize(kit, slot) || ammoOf(kit, def.ammo) <= 0) return;
     this.cancelTimer(id);
     kit.reloading = true;
-    this.timers.set(id, { kind: "reload", left: reloadTime(kit, slot), slot });
+    this.timers.set(id, { kind: "reload", left: reloadTime(kit, slot) * woundReload(p.wounds), slot });
+  }
+
+  busyWithBag(id: string): boolean {
+    return this.timers.get(id)?.kind === "bag";
+  }
+
+  /** Hẹn giờ lắp phụ kiện: huỷ chung với thay đạn, băng bó (đổi súng, gục). */
+  startBagTimer(id: string, seconds: number, run: () => void, cancel: () => void) {
+    this.cancelTimer(id);
+    this.timers.set(id, { kind: "bag", left: seconds, run, cancel });
+  }
+
+  rejectPlayer(id: string, def: RejectDef) {
+    const client = this.clientOf(id);
+    if (client) this.reject(client, def);
   }
 
   private cancelHeal(id: string) {
@@ -1495,8 +1580,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (t?.kind === "heal") this.cancelTimer(id);
   }
 
-  private cancelTimer(id: string) {
+  cancelTimer(id: string) {
+    const t = this.timers.get(id);
     this.timers.delete(id);
+    t?.cancel?.();
     const p = this.state.players.get(id);
     if (p) {
       p.kit.reloading = false;
@@ -1521,14 +1608,17 @@ export class BattleRoom extends Room<{ state: IslandState }> {
         const next = reloadStep(kit, t.slot);
         if (next > 0) {
           kit.reloading = true;
-          again.push([id, { kind: "reload", left: next, slot: t.slot }]);
+          again.push([id, { kind: "reload", left: next * woundReload(p.wounds), slot: t.slot }]);
         }
+      } else if (t.kind === "bag") {
+        t.run?.();
       } else if (t.kind === "heal" && t.heal) {
         kit.healing = "";
         const h = HEALS[t.heal];
         if (kit[t.heal] <= 0) continue;
         kit[t.heal] -= 1;
         p.hp = Math.min(Math.max(p.hp, Math.min(h.cap, p.hp + h.amount)), MAX_HP);
+        this.wounding.bandage(p);
       }
     }
     for (const [id, t] of again) this.timers.set(id, t);
@@ -1572,6 +1662,10 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     const hurt: HurtMessage = { x: from?.[0] ?? p.x, z: from?.[1] ?? p.z, amount: Math.round(amount), armor, ...(part === "head" ? { head: 1 as const } : {}) };
     this.clientOf(id)?.send(Messages.hurt, hurt);
     this.cancelHeal(id);
+    if (part !== "zone") {
+      this.wounding.stopAid(id);
+      if (this.busyWithBag(id)) this.cancelTimer(id);
+    }
     this.stats.onDamage(id, attacker);
     // Chiến trường: người đang bị địch bắn thì không cho đồng đội hồi sinh cạnh.
     if (attacker && attacker !== id && !this.friend(attacker, id)) this.war?.noteHurt(id);
@@ -1603,7 +1697,8 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     p.gait = 0;
     p.lean = 0;
     this.uncook(p);
-    this.timers.delete(id);
+    this.cancelTimer(id);
+    this.wounding.leave(id);
     // Đồ rơi quanh chỗ gục.
     // Chiến trường: hàng trăm lần gục mỗi trận, không rải đồ (chỉ chút đạn), hồi sinh lại có đồ mới. Hải chiến: không rải.
     if (this.state.battleMode === "naval") {
@@ -1680,6 +1775,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // Mua súng được tặng kèm một hộp đạn.
     if (weapon) addAmmo(p.kit, weapon.ammo, weapon.mag * 2);
     this.cancelTimer(id);
+    this.bagSync.forget(id);
     this.dropAround(dropped, p.x, p.y, p.z);
   }
 
@@ -1694,10 +1790,11 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (jugg === null || (jugg === undefined && !receive(p.kit, item.itemId, dropped))) return;
     this.state.groundItems.delete(key);
     this.cancelTimer(id);
+    this.bagSync.forget(id);
     this.dropAround(dropped, p.x, p.y, p.z);
   }
 
-  private dropAround(items: string[], x: number, y: number, z: number) {
+  dropAround(items: string[], x: number, y: number, z: number) {
     items.forEach((itemId, i) => {
       const a = (i / Math.max(1, items.length)) * Math.PI * 2 + this.rand();
       const r = 0.6 + (i % 3) * 0.35;
@@ -1787,6 +1884,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     if (now - (this.lastMeleeAt.get(id) ?? 0) < MELEE.cooldown * 1000 * 0.85) return;
     this.lastMeleeAt.set(id, now);
     this.cancelHeal(id);
+    this.wounding.stopAid(id);
     p.act = "stab";
     p.actN = (p.actN + 1) % 65536;
     if (!targetId || this.state.phase !== "battle") return;
@@ -1806,6 +1904,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     // Người bị đâm quay lưng lại (mặt họ cùng hướng với hướng đâm) thì là đâm lén.
     const back = Math.sin(t.rotY) * dir[0] + Math.cos(t.rotY) * dir[2] > 0.5;
     const result = this.damage(targetId, MELEE.damage * (back ? MELEE.backstab : 1), "body", id, "knife", [p.x, p.z]);
+    if (result) this.wounding.strike(targetId, eye, id, "knife", result.amount, result.armor);
     if (result) this.clientOf(id)?.send(Messages.hit, { kind: result.killed ? "kill" : "body", armor: result.armor, amount: Math.round(result.amount), melee: 1 as const, ...(this.friend(id, targetId) ? { friendly: 1 as const } : {}) } satisfies HitMessage);
     this.bots.onHurt(targetId, id);
   }
@@ -1813,13 +1912,13 @@ export class BattleRoom extends Room<{ state: IslandState }> {
   /** Rút chốt: chỉ khi đang cầm đúng loại đó và còn quả. Chỉ đổi dáng cho người khác thấy, ngòi vẫn tính từ lúc ném. */
   cook(id: string, kind: "frag" | "smoke" | "flash") {
     const p = this.state.players.get(id);
-    if (!p || !p.alive || p.vehicle || p.kit.active !== kind || p.kit[kind] <= 0 || !this.fighting() || p.act === "cook") return;
+    if (!p || !p.alive || p.vehicle || p.kit.active !== kind || p.kit[kind] <= 0 || !this.fighting() || p.act === "cook" || this.wounding.oneHanded(id, p)) return;
     p.act = "cook";
     p.actN = (p.actN + 1) % 65536;
   }
 
   /** Bỏ dáng rút chốt (đổi đồ, lên xe, gục). */
-  private uncook(p: PlayerState) {
+  uncook(p: PlayerState) {
     if (p.act !== "cook") return;
     p.act = "";
     p.actN = (p.actN + 1) % 65536;
@@ -1827,7 +1926,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
   throwGrenade(id: string, kind: "frag" | "smoke" | "flash", o: [number, number, number], v: [number, number, number]) {
     const p = this.state.players.get(id);
-    if (!p || !p.alive || p.vehicle || p.kit[kind] <= 0 || !this.fighting()) return;
+    if (!p || !p.alive || p.vehicle || p.kit[kind] <= 0 || !this.fighting() || this.wounding.oneHanded(id, p)) return;
     if (Math.hypot(o[0] - p.x, o[2] - p.z) > 3 || Math.abs(o[1] - p.y - 1.4) > 1.5) return;
     const speed = Math.hypot(...v);
     const k = speed > 24 ? 24 / speed : 1;
@@ -1960,6 +2059,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
       if (d > 0.5 && raycastBoxes(this.map.index, [x, y + 0.3, z], dir, d - 0.3) < d - 0.3 - 1e-3) continue;
       const k = Math.pow(1 - d / radius, 1.3);
       const dealt = this.damage(id, maxDamage * k, "blast", owner, weapon, [x, z]);
+      if (dealt) this.wounding.blast(id, [x, y, z], owner, weapon, dealt.amount, dealt.armor);
       const knock: KnockMessage = { dx: dir[0], dz: dir[2], force: 14 * k };
       this.clientOf(id)?.send(Messages.knock, knock);
       this.budgets.get(id)?.grant(knock.force * 0.5);
@@ -1969,7 +2069,7 @@ export class BattleRoom extends Room<{ state: IslandState }> {
 
   private placeMine(id: string) {
     const p = this.state.players.get(id);
-    if (!p || !p.alive || p.vehicle || p.kit.mine <= 0 || !this.fighting()) return;
+    if (!p || !p.alive || p.vehicle || p.kit.mine <= 0 || !this.fighting() || this.wounding.oneHanded(id, p)) return;
     const y = this.mineY(p.x, p.y, p.z);
     if (y === null) return;
     p.kit.mine -= 1;
@@ -1992,6 +2092,14 @@ export class BattleRoom extends Room<{ state: IslandState }> {
     this.mines.push({ x, y: floor, z, owner, armIn: at ? AT_MINE.arm : MINE.arm, fuse: -1, at });
     this.sendMines(owner);
     return true;
+  }
+
+  sendWound(m: WoundMessage) {
+    this.broadcast(Messages.wound, m);
+  }
+
+  sendBag(id: string, m: BagMessage) {
+    this.clientOf(id)?.send(Messages.bag, m);
   }
 
   private sendMines(id: string) {

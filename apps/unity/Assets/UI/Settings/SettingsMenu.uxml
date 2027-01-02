@@ -566,6 +566,42 @@
                             <ui:Label name="acc-blood-reduced-val" text="Tắt" class="st-toggle-state" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Ẩn phần cụt chi" class="st-row-title" />
+                            <ui:Label text="Không vẽ mỏm cụt và chi rơi; luật chơi không đổi" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-limb-hidden" class="st-toggle" />
+                            <ui:Label name="acc-limb-hidden-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Label text="BẢN ĐỒ NHỎ" class="st-section-head" />
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Hướng bắc cố định" class="st-row-title" />
+                            <ui:Label text="Tắt thì bản đồ nhỏ xoay theo hướng nhìn; trong trận đổi bằng phím gạch chéo ngược" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Toggle name="acc-minimap-north" class="st-toggle" />
+                            <ui:Label name="acc-minimap-north-val" text="Tắt" class="st-toggle-state" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="st-row">
+                        <ui:VisualElement class="st-row-label-col">
+                            <ui:Label text="Mức phóng bản đồ nhỏ" class="st-row-title" />
+                            <ui:Label text="Trong trận đổi bằng phím - và =; lên xe tự nhìn rộng hơn" class="st-row-desc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="st-row-ctrl">
+                            <ui:Button name="acc-minimap-zoom-0" text="Xa" class="st-chip" />
+                            <ui:Button name="acc-minimap-zoom-1" text="Vừa" class="st-chip" />
+                            <ui:Button name="acc-minimap-zoom-2" text="Gần" class="st-chip" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
             <ui:Instance template="GeneralTab" /></ui:ScrollView>
 

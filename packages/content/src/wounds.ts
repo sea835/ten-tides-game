@@ -79,6 +79,104 @@ export function hitZone(p: V3, b: BodyPose, head: boolean): HitZone {
   return "leg";
 }
 
+// ---------------------------------------------------------------- vết thương (W30, docs/W30-PLAN.md mục 3)
+
+/** Mọi con số của luật vết thương. Core/Combat/Wounds.cs (`WoundState`) chép y hệt, vector combat.json đối chiếu. */
+export const WOUND = {
+  /** Tay bị thương hay mất: hệ số rung tâm, hệ số thời gian thay đạn. */
+  armSway: 1.35,
+  armReload: 1.25,
+  /** Tốc độ: một chân bị thương, hai chân, mất chân. */
+  legSpeed: 0.8,
+  bothLegsSpeed: 0.65,
+  lostLegSpeed: 0.45,
+  /** Thân chảy máu: máu mất mỗi giây, tối đa mỗi vết, không xuống dưới `torsoFloor`. */
+  torsoBleed: 1,
+  torsoBleedMax: 25,
+  torsoFloor: 1,
+  /** Mất chi: máu mất mỗi giây (chết được). */
+  limbBleed: 3,
+  /** Mất chi khi sát thương sau giáp vào tay / chân từ mức này: đạn (shotgun chỉ trong `severShotgunRange` m), nổ. */
+  severDamage: 60,
+  severBlast: 40,
+  severShotgunRange: 8,
+  /** Nổ gây từ mức này mới làm chi bị thương. */
+  blastWound: 15,
+  /** Đã mất chân mà đang đi, trúng thêm đòn từ mức này thì ngã sấp (người chơi do máy khách, máy do server). */
+  knockdownDamage: 8,
+  knockdownSeconds: 2,
+  /** Garô: giây tự buộc, giây đồng đội buộc, tầm với (m). */
+  tourniquetSelf: 3,
+  tourniquetMate: 1.5,
+  aidRange: 2,
+  /** Kéo: hệ số tốc độ người kéo, tầm nắm (m), xa quá thì tuột (m). */
+  dragSpeed: 0.5,
+  dragRange: 2,
+  dragBreak: 3,
+  /** Túi: số ô, giây lắp phụ kiện, giây lắp ống ngắm. */
+  bagSize: 12,
+  attachSeconds: 1.2,
+  sightSeconds: 1.8,
+  /** Giây nới kiểm tốc độ ngay sau khi trúng (máy khách chưa kịp biết mình bị chậm). */
+  moveGrace: 0.4,
+  /** Lệch ngang khỏi trục thân không quá chừng này (m) thì đầu, cổ, ngực, bụng tính là giữa. */
+  centerHalf: 0.08,
+} as const;
+
+/** Bit của `PlayerState.wounds`. Trái / phải là của chính người bị trúng. */
+export const WOUND_BITS = {
+  armL: 1 << 0,
+  armR: 1 << 1,
+  legL: 1 << 2,
+  legR: 1 << 3,
+  torso: 1 << 4,
+  tourniquet: 1 << 5,
+  lostArmL: 1 << 6,
+  lostArmR: 1 << 7,
+  lostLegL: 1 << 8,
+  lostLegR: 1 << 9,
+  /** Mức chảy máu 0–3: `bleedLevel`. */
+  bleedShift: 10,
+  bleedMask: 3 << 10,
+} as const;
+
+const B = WOUND_BITS;
+const ARMS = B.armL | B.armR | B.lostArmL | B.lostArmR;
+const LOST_ARMS = B.lostArmL | B.lostArmR;
+const LOST_LEGS = B.lostLegL | B.lostLegR;
+const LEGS = B.legL | B.legR | LOST_LEGS;
+
+export const bleedLevel = (bits: number): number => (bits & B.bleedMask) >> B.bleedShift;
+export function woundSpeed(bits: number): number {
+  if (bits & LOST_LEGS) return WOUND.lostLegSpeed;
+  if (bits & B.legL && bits & B.legR) return WOUND.bothLegsSpeed;
+  return bits & (B.legL | B.legR) ? WOUND.legSpeed : 1;
+}
+export const woundSway = (bits: number): number => (bits & ARMS ? WOUND.armSway : 1);
+export const woundReload = (bits: number): number => (bits & ARMS ? WOUND.armReload : 1);
+export const canSprint = (bits: number): boolean => (bits & LEGS) === 0;
+export const canJump = (bits: number): boolean => (bits & LOST_LEGS) === 0;
+export const canTwoHand = (bits: number): boolean => (bits & LOST_ARMS) === 0;
+export const canClimb = (bits: number): boolean => (bits & LOST_ARMS) === 0;
+
+/** Lệch ngang (m) của điểm `p` khỏi trục thân, dương là bên phải người bị trúng. */
+function lateral(p: V3, b: BodyPose): number {
+  const [rx, rz] = rightOf(b.rotY);
+  if (b.prone) {
+    const { c } = proneParts(b);
+    return (p[0] - c[0]) * rx + (p[2] - c[2]) * rz;
+  }
+  const sh = leanShift(b.rotY, b.lean ?? 0, b.crouch, p[1] - b.y);
+  return (p[0] - b.x - sh[0]) * rx + (p[2] - b.z - sh[2]) * rz;
+}
+
+/** Bên trúng: -1 trái, 0 giữa, 1 phải. Tay, chân luôn có bên (không bao giờ 0). */
+export function hitSide(p: V3, b: BodyPose, zone: HitZone): -1 | 0 | 1 {
+  const x = lateral(p, b);
+  if (zone !== "arm" && zone !== "leg" && Math.abs(x) <= WOUND.centerHalf) return 0;
+  return x < 0 ? -1 : 1;
+}
+
 /** Súng bắn tỉa: tay, chân luôn mất chừng này máu (trong tầm hiệu quả), bất kể sát thương thân. */
 export const SNIPER_LIMB = 90;
 

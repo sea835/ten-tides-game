@@ -58,17 +58,22 @@ namespace TenTides.Core.Weapons
         {
             if (!c.Sights.TryGetValue(sight, out SightDef s)) return false;
             if (def.Class == "launcher") return false;
-            double max;
+            return s.Zoom <= MaxSightZoom(def);
+        }
+
+        /// <summary>Độ phóng lớn nhất của ống lắp được lên loại súng này.</summary>
+        public static double MaxSightZoom(WeaponDef def)
+        {
             switch (def.Class)
             {
-                case "pistol": max = 1.5; break;
-                case "shotgun": max = 2; break;
-                case "smg": max = 4; break;
-                case "sniper": max = 20; break;
-                case "dmr": max = 15; break;
-                default: max = 8; break;
+                case "pistol": return 1.5;
+                case "shotgun": return 2;
+                case "smg": return 4;
+                case "sniper": return 20;
+                case "dmr": return 15;
+                case "launcher": return 0;
+                default: return 8;
             }
-            return s.Zoom <= max;
         }
 
         /// <summary>Phóng đại khi ngắm: theo ống đang lắp, không có thì theo thước ngắm sắt.</summary>
@@ -135,6 +140,127 @@ namespace TenTides.Core.Weapons
                 r.DualMag |= a.DualMag;
             }
             return r;
+        }
+    }
+
+    /// <summary>Số của một khẩu đã lắp, để so sánh trước → sau trong túi đồ (góc tính bằng độ).</summary>
+    public struct GunNumbers
+    {
+        public double RecoilV, RecoilH, Spread, Reload;
+        public int Mag;
+    }
+
+    /// <summary>Luật phía máy khách của túi đồ (W30): mã món như cửa hàng (`att:comp`, `sight:x4`). Server vẫn là nơi quyết.</summary>
+    public static class BagRules
+    {
+        public const int Capacity = Combat.WoundState.BagSize;
+        public const int Columns = 3;
+        public const double FitSeconds = Combat.WoundState.AttachSeconds;
+        public const double SightSeconds = Combat.WoundState.SightSeconds;
+
+        /// <summary>Năm điểm lắp, đúng tên `part` trên dây.</summary>
+        public static readonly string[] Parts = { "sight", "muzzle", "grip", "mag", "stock" };
+
+        public static double Seconds(string part) => part == "sight" ? SightSeconds : FitSeconds;
+
+        public static bool TryParse(string code, WeaponCatalog c, out string part, out string id)
+        {
+            part = id = "";
+            if (string.IsNullOrEmpty(code)) return false;
+            if (code.StartsWith("sight:", StringComparison.Ordinal))
+            {
+                id = code.Substring(6);
+                part = "sight";
+                return c.Sights.ContainsKey(id);
+            }
+
+            if (!code.StartsWith("att:", StringComparison.Ordinal)) return false;
+            id = code.Substring(4);
+            if (!c.Attachments.TryGetValue(id, out AttachmentDef a)) return false;
+            part = a.Slot;
+            return true;
+        }
+
+        public static bool Fits(string code, WeaponDef def, WeaponCatalog c)
+        {
+            if (def == null || !TryParse(code, c, out string part, out string id)) return false;
+            return part == "sight" ? Fitting.SightFits(id, def, c) : Fitting.AttachmentFits(id, def, c);
+        }
+
+        /// <summary>Khẩu này có điểm lắp `part` không (có ít nhất một món lắp vừa).</summary>
+        public static bool HasPart(WeaponDef def, string part, WeaponCatalog c)
+        {
+            if (def == null) return false;
+            if (part == "sight")
+            {
+                foreach (string id in c.Sights.Keys)
+                    if (Fitting.SightFits(id, def, c)) return true;
+                return false;
+            }
+
+            foreach (AttachmentDef a in c.Attachments.Values)
+                if (a.Slot == part && Fitting.AttachmentFits(a.Id, def, c)) return true;
+            return false;
+        }
+
+        /// <summary>Các loại súng lắp được món này (để nói lý do khi mờ).</summary>
+        public static List<string> ClassesFor(string code, WeaponCatalog c)
+        {
+            var list = new List<string>();
+            foreach (WeaponDef w in c.Weapons.Values)
+                if (!list.Contains(w.Class) && Fits(code, w, c)) list.Add(w.Class);
+            return list;
+        }
+
+        /// <summary>Phụ kiện đang ngồi ở ô `part` trong chuỗi "comp,vgrip" ("" nếu trống).</summary>
+        public static string Fitted(string atts, string part, WeaponCatalog c)
+        {
+            foreach (AttachmentDef a in Fitting.ParseAttachments(atts, c))
+                if (a.Slot == part) return a.Id;
+            return "";
+        }
+
+        /// <summary>Chuỗi phụ kiện sau khi thay ô `part` bằng `id` ("" là tháo).</summary>
+        public static string With(string atts, string part, string id, WeaponCatalog c)
+        {
+            var ids = new List<string>();
+            foreach (AttachmentDef a in Fitting.ParseAttachments(atts, c))
+                if (a.Slot != part) ids.Add(a.Id);
+            if (!string.IsNullOrEmpty(id)) ids.Add(id);
+            return string.Join(",", ids);
+        }
+
+        public static GunNumbers Numbers(WeaponDef def, string atts, WeaponCatalog c)
+        {
+            AttachmentStats s = Fitting.WithAttachments(def, atts, c);
+            const double deg = 180 / Math.PI;
+            return new GunNumbers
+            {
+                RecoilV = def.Recoil * Recoil.RecoilScale * s.RecoilV * deg,
+                RecoilH = def.RecoilSide * Recoil.RecoilScale * s.RecoilH * deg,
+                Spread = def.AdsSpread * s.Spread * deg,
+                Mag = s.Mag,
+                Reload = s.Reload,
+            };
+        }
+
+        /// <summary>
+        /// Di con trỏ bằng phím mũi tên / dpad. 0..4 là năm điểm lắp (cột bên trái), 5..16 là lưới túi 3 cột.
+        /// </summary>
+        public static int Move(int focus, int dx, int dy)
+        {
+            int parts = Parts.Length;
+            if (focus < parts)
+            {
+                if (dx > 0) return parts + Math.Min(focus, Capacity / Columns - 1) * Columns;
+                return (focus + dy + parts) % parts;
+            }
+
+            int col = (focus - parts) % Columns, row = (focus - parts) / Columns;
+            if (dx < 0 && col == 0) return row;
+            col = Math.Max(0, Math.Min(Columns - 1, col + dx));
+            row = Math.Max(0, Math.Min(Capacity / Columns - 1, row + dy));
+            return parts + row * Columns + col;
         }
     }
 }

@@ -73,6 +73,7 @@ namespace TenTides.Weapons
             bool ok = FireTrigger.TryReload(_fireState, _rlSlot, def, eff, _rlServerMag, _rlReserve, _rlNowMs);
             if (ok)
             {
+                WoundScaleReload(_rlNowMs); // WeaponController.Wounds.cs
                 StartReloadAudio(def, eff); // AUD-GUNS: nạp đạn theo pha (WeaponController.Audio.cs)
                 if (_rlConnected)
                 {

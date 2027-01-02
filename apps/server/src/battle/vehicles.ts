@@ -338,6 +338,8 @@ export class Vehicles {
     const best = this.nearestEnterable(pid);
     if (!best) return;
     const v = s.vehicles.get(best)!;
+    // Ổ đại liên, cối cần đủ hai tay.
+    if (isEmplacement(v.kind) && this.room.wounding.oneHanded(pid, p)) return;
     if (v.kind === "tank") {
       if (v.driver) this.exit(v.driver);
       this.seat(pid, best);
@@ -465,7 +467,7 @@ export class Vehicles {
     const p = s.players.get(pid);
     const vid = p?.vehicle ?? "";
     const v = vid ? s.vehicles.get(vid) : undefined;
-    if (!p || !v || !p.alive || v.hp <= 0 || v.kind === "tank" || v.kind === "mortar" || !this.room.fighting()) return;
+    if (!p || !v || !p.alive || v.hp <= 0 || v.kind === "tank" || v.kind === "mortar" || !this.room.fighting() || this.room.wounding.oneHanded(pid, p)) return;
     const seat = this.seatOf(v, pid);
     if (!isGunnerSeat(v.kind, seat)) return;
     const second = seat !== gunnerSeat(v.kind);

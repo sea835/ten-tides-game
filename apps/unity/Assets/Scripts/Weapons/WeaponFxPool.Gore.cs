@@ -8,7 +8,7 @@ namespace TenTides.Weapons
     /// <summary>Máu W24 gore: vệt trên bề mặt (GoreDirector), giọt rỉ và phun do nổ (dùng lại hai hệ hạt máu).</summary>
     public sealed partial class WeaponFxPool
     {
-        private static readonly Color BloodDark = new Color(0.55f, 0.006f, 0.008f, 0.97f);
+        private static readonly Color BloodDark = new Color(0.42f, 0.03f, 0.022f, 0.97f);
 
         private static Material _dropMat;
 
@@ -67,6 +67,23 @@ namespace TenTides.Weapons
                     away * Random.Range(2f, 4f + 5f * strength) + Random.insideUnitSphere * 1.8f + Vector3.up * Random.Range(0f, 2f),
                     Random.Range(0.035f, 0.085f), Random.Range(0.5f, 1.1f));
             EmitDarkMist(center, away, 2 + Mathf.RoundToInt(3f * strength), 0.3f, 0.6f);
+        }
+
+        /// <summary>Đạn bị giáp chặn: bụi vải màu ka-ki bật ra, không máu.</summary>
+        public void SpawnClothPuff(Vector3 point, Vector3 back)
+        {
+            if (!_prewarmed) Prewarm();
+            if (_bloodMistPs == null) return;
+            for (int i = 0; i < 3; i++)
+            {
+                _emitParams.position = point + Random.insideUnitSphere * 0.03f;
+                _emitParams.velocity = back * Random.Range(0.4f, 1.2f) + Random.insideUnitSphere * 0.4f;
+                _emitParams.startSize = Random.Range(0.12f, 0.22f);
+                _emitParams.startLifetime = Random.Range(0.25f, 0.4f);
+                _emitParams.rotation = Random.Range(0f, 360f);
+                _emitParams.startColor = Lit(new Color(0.55f, 0.48f, 0.36f, 0.8f));
+                _bloodMistPs.Emit(_emitParams, 1);
+            }
         }
 
         // Hạt máu không nhận sáng: tự tối theo ambient, không thì ban đêm đỏ rực như phát sáng.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KitState } from "@tentides/protocol";
-import { dropActive, everything, giveWeapon, magSize, priceOf, receive, reloadStep, reloadTime, resetKit } from "./kit.ts";
+import { dropActive, everything, giveWeapon, magSize, priceOf, receive, reloadStep, reloadTime, resetKit, bagOf } from "./kit.ts";
 import { DUAL_MAG_RELOAD, WEAPON } from "@tentides/content";
 
 function kit() {
@@ -8,6 +8,8 @@ function kit() {
   resetKit(k, 4000);
   return k;
 }
+
+const fillBag = (k: Parameters<typeof bagOf>[0]) => void bagOf(k).push(...Array<string>(12).fill("att:choke"));
 
 describe("hành trang Battleground", () => {
   it("súng vào ô trống trước, hết ô thì thay khẩu đang cầm và rơi khẩu cũ", () => {
@@ -79,6 +81,7 @@ describe("hành trang Battleground", () => {
     expect(receive(k, "sight:x4", dropped)).toBe(true);
     expect(k.sight1).toBe("x4");
     k.active = "primary1";
+    fillBag(k); // W30: chỉ khi túi đầy mới thay và rơi món cũ (còn chỗ thì vào túi, xem wounds.test.ts).
     receive(k, "sight:x8", dropped);
     expect(k.sight1).toBe("x8");
     expect(dropped).toEqual(["sight:x4"]);
@@ -101,6 +104,7 @@ describe("hành trang Battleground", () => {
     expect(k.sight2).toBe("x15");
     receive(k, "awm", dropped);
     k.active = "primary2";
+    fillBag(k);
     expect(receive(k, "sight:x20", dropped)).toBe(true);
     expect(k.sight2).toBe("x20");
   });
@@ -108,6 +112,7 @@ describe("hành trang Battleground", () => {
   it("phụ kiện: lắp đúng khẩu hợp, thay món cùng chỗ (món cũ rơi), băng mở rộng thêm đạn, tháo thì trả đạn thừa", () => {
     const k = kit();
     const dropped: string[] = [];
+    fillBag(k);
     expect(receive(k, "att:comp", dropped)).toBe(false);
     receive(k, "p92", dropped);
     expect(receive(k, "att:comp", dropped)).toBe(false);

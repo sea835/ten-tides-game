@@ -212,6 +212,10 @@ export const PlayerState = schema(
     badge: t.ref(BadgeState).default(() => new BadgeState()),
     /** Lớp lính, số lượt khí tài, Adrenaline (GearState). */
     gear: t.ref(GearState).default(() => new GearState()),
+    /** Vết thương và chi đã mất (bit `WOUND_BITS` trong content/wounds.ts). */
+    wounds: t.uint16().default(0),
+    /** Id người đang kéo mình (rỗng là không). */
+    dragBy: t.string().default(""),
   },
   "PlayerState",
 );
@@ -1305,6 +1309,51 @@ export interface BoomMessage {
   z: number;
 }
 
+// ---------------------------------------------------------------------------- Vết thương, túi đồ (W30)
+
+/** Server báo mọi người: một người vừa trúng. Toạ độ thế giới web. */
+export interface WoundMessage {
+  id: string;
+  /** Bộ phận (HitZone trong content). */
+  z: "head" | "neck" | "chest" | "stomach" | "arm" | "leg";
+  /** Bên trúng: -1 trái, 0 giữa, 1 phải (của người bị trúng). */
+  s: -1 | 0 | 1;
+  /** Điểm trúng. */
+  p: [number, number, number];
+  /** Hướng đạn (đơn vị). */
+  d: [number, number, number];
+  /** Sát thương sau giáp, 0–255. */
+  n: number;
+  /** 1: giáp chặn. */
+  a?: 1;
+  /** 1: phát này làm mất chi. */
+  lost?: 1;
+}
+
+/** Server báo riêng chủ túi: đồ trong túi, mã như cửa hàng (`att:comp`, `sight:x4`), tối đa 12 món. */
+export interface BagMessage {
+  items: string[];
+}
+
+const bagSlot = z.enum(["primary1", "primary2", "pistol"]);
+const bagPart = z.enum(["sight", "muzzle", "grip", "mag", "stock"]);
+/** Chỉ số trong túi. */
+const bagIndex = z.int().min(0).max(11);
+/** Thao tác túi đồ: lắp món trong túi, tháo về túi, đổi giữa hai súng, vứt. */
+export const BagActMessage = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("equip"), i: bagIndex, slot: bagSlot }),
+  z.object({ op: z.literal("unequip"), slot: bagSlot, part: bagPart }),
+  z.object({ op: z.literal("swap"), from: bagSlot, to: bagSlot, part: bagPart }),
+  z.object({ op: z.literal("drop"), i: bagIndex }),
+]);
+export type BagActMessage = z.infer<typeof BagActMessage>;
+/** Bắt đầu garô cho mình (id của mình) hay đồng đội cạnh bên. */
+export const AidMessage = z.object({ target: id });
+export type AidMessage = z.infer<typeof AidMessage>;
+/** Bắt đầu kéo đồng đội; `target` rỗng là thả. */
+export const DragMessage = z.object({ target: id });
+export type DragMessage = z.infer<typeof DragMessage>;
+
 export const Messages = {
   move: "move",
   correct: "correct",
@@ -1428,6 +1477,12 @@ export const Messages = {
   navalUnit: "navalUnit",
   navalAct: "navalAct",
   navalFx: "navalFx",
+  /** Vết thương và túi đồ: WoundMessage, BagMessage (server); BagActMessage, AidMessage, DragMessage (client). */
+  wound: "wound",
+  bag: "bag",
+  bagAct: "bagAct",
+  aid: "aid",
+  drag: "drag",
 } as const;
 
 /** Sảnh hải chiến: chọn lớp tàu (`side`: chủ phòng chọn cho phe toàn máy), chọn vị trí trên tàu. */

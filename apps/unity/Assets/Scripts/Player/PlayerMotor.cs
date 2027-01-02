@@ -90,6 +90,19 @@ namespace TenTides.Player
         private float _camDipVel;
         private float _camRoll;
 
+        private readonly WoundActions _woundActions = new WoundActions();
+        private int _woundHp = -1;
+
+        /// <summary>PlayerState.wounds của mình (0 khi lành, gục hay ngoài mạng).</summary>
+        public int Wounds { get; private set; }
+        /// <summary>Đang bị đồng đội kéo (server đặt vị trí).</summary>
+        public bool IsDragged { get; private set; }
+        public WoundActions WoundAid => _woundActions;
+        private UnityEngine.InputSystem.InputAction _aidAction, _dragAction;
+        /// <summary>Phím đang bấm thuộc về vết thương (garô / kéo): chỗ khác cùng phím thì bỏ qua. Không phụ thuộc thứ tự Update.</summary>
+        public bool WoundKeyBusy => _woundActions.Act != WoundAct.None
+            && (_aidAction?.IsPressed() == true || _dragAction?.IsPressed() == true);
+
         public KinematicState State => _state;
         public bool InVehicle
         {
@@ -143,6 +156,8 @@ namespace TenTides.Player
             {
                 _input = new TenTidesInput();
                 InputRebindStore.ApplySavedOverrides(_input);
+                _aidAction = _input.asset.FindAction("Player/Aid");
+                _dragAction = _input.asset.FindAction("Player/Drag");
             }
             _input.Player.Enable();
 
@@ -193,6 +208,7 @@ namespace TenTides.Player
                     DestroyImmediate(_input.asset);
                 }
                 _input = null;
+                _aidAction = _dragAction = null;
             }
         }
 
@@ -375,6 +391,8 @@ namespace TenTides.Player
                 _scriptedCrouchDown = false;
                 _scriptedProneDown = false;
                 ApplyVisualVisibility();
+                _woundActions.Reset();
+                IsDragged = false;
                 return;
             }
 
@@ -396,7 +414,19 @@ namespace TenTides.Player
                 return;
             }
 
+            bool hurt = StepWounds(out PlayerState me);
+            if (IsDragged)
+            {
+                StepDragged(me);
+                return;
+            }
+
             MoveInput input = BuildMoveInput();
+            input.Wounds = Wounds;
+            input.Dragging = _woundActions.Dragging;
+            if (_woundActions.ClaimsKey) input.LeanRight = false;
+            // Mất chân mà trúng thêm khi đang đi: ngã sấp (như bấm Z).
+            if (hurt && !_state.Prone && WoundActRules.LostLegSide(Wounds) != 0 && (input.Forward != 0 || input.Strafe != 0)) input.ZKeyDown = true;
             bool wasGrounded = _state.Grounded;
             double prevVy = _state.Vy;
             EnsureWorld().SetPosition(_state.Pos);
@@ -410,7 +440,64 @@ namespace TenTides.Player
 
             ApplyBodyTransform(res.Next, _state.Facing);
             ApplyVisualVisibility();
+            SubmitMove(res);
+        }
 
+        /// <summary>Đọc bit vết thương và chạy việc giữ E. Trả true nếu vừa trúng đạn.</summary>
+        private bool StepWounds(out PlayerState me)
+        {
+            me = null;
+            netClient?.TryGetMyServerPlayer(out me);
+            bool alive = me != null && me.alive;
+            Wounds = alive ? me.wounds : 0;
+            IsDragged = alive && !string.IsNullOrEmpty(me.dragBy);
+            bool hurt = alive && _woundHp >= 0 && _woundHp - me.hp >= WoundActions.HitHp;
+            _woundHp = alive ? me.hp : -1;
+
+            bool busy = _input != null && (_input.Player.Move.ReadValue<Vector2>().sqrMagnitude > 0.06f || _input.Player.Jump.IsPressed() || _input.Player.Fire.IsPressed());
+            float yaw = lookController != null ? lookController.SmoothedYawDeg : _fallbackYawDeg;
+            _woundActions.Tick(netClient, me, _aidAction, _dragAction,
+                busy, hurt, Math.PI - yaw * Mathf.Deg2Rad, Time.deltaTime, Time.realtimeSinceStartupAsDouble);
+            return hurt;
+        }
+
+        /// <summary>Bị kéo: nằm ngửa, đi theo vị trí server, vẫn nhìn và bắn được.</summary>
+        private void StepDragged(PlayerState me)
+        {
+            var target = new V3(me.x, me.y + LocalKinematics.FEET_OFFSET, me.z);
+            double k = 1.0 - Math.Exp(-Time.deltaTime * 12.0);
+            _state.Pos = new V3(_state.Pos.X + (target.X - _state.Pos.X) * k, _state.Pos.Y + (target.Y - _state.Pos.Y) * k, _state.Pos.Z + (target.Z - _state.Pos.Z) * k);
+            _state.Vx = _state.Vy = _state.Vz = 0;
+            _state.Slide = null;
+            _state.Dive = null;
+            _state.Vault = null;
+            _state.Crouching = false;
+            _state.Sitting = false;
+            _state.Prone = true;
+            _state.Lean = 0;
+            _state.Grounded = true;
+            float yaw = lookController != null ? lookController.SmoothedYawDeg : _fallbackYawDeg;
+            _state.Facing = Math.PI - yaw * Mathf.Deg2Rad + Math.PI;
+            _scriptedCrouchDown = false;
+            _scriptedProneDown = false;
+            _currentAiming = ReadAimIntent();
+            _currentHoldFire = ReadFireHeld();
+            EnsureWorld().SetPosition(_state.Pos);
+            ApplyBodyTransform(_state.Pos, _state.Facing);
+            ApplyVisualVisibility();
+            SubmitMove(new StepResult
+            {
+                Next = _state.Pos,
+                Msg = new Core.Movement.MoveMessage
+                {
+                    X = _state.Pos.X, Y = _state.Pos.Y - LocalKinematics.FEET_OFFSET, Z = _state.Pos.Z, RotY = _state.Facing,
+                    Prone = true, Aiming = IsAiming,
+                },
+            });
+        }
+
+        private void SubmitMove(StepResult res)
+        {
             if (netClient != null && netClient.IsConnected)
             {
                 float pitchDeg = lookController != null ? lookController.SmoothedPitchDeg : _fallbackPitchDeg;
@@ -592,7 +679,7 @@ namespace TenTides.Player
 
                 float eyeSpeed = (_state.Prone || eyeWant > _eyeHeight) ? 5f : 9f;
                 _eyeHeight += (eyeWant - _eyeHeight) * Mathf.Min(1f, dt * eyeSpeed);
-                _eyeForward += ((_state.Prone ? EyeForwardProne : 0f) - _eyeForward) * Mathf.Min(1f, dt * 5f);
+                _eyeForward += ((_state.Prone && !IsDragged ? EyeForwardProne : 0f) - _eyeForward) * Mathf.Min(1f, dt * 5f);
 
                 float eyeY = feet.y + _eyeHeight - Mathf.Abs(leanNow) * LeanDrop + _camDip + bobY;
                 Vector3 camPos = new Vector3(feet.x, eyeY, feet.z) + right * (leanNow * LeanSide + bobX) + forward * _eyeForward;

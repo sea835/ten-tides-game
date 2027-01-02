@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Diagnostics;
 using TenTides.Core.Combat;
 using TenTides.Map;
@@ -58,10 +59,15 @@ namespace TenTides.Weapons.Impacts
         }
 
         // Vật thể sinh sau khi nạp bản đồ (xe, mảnh vỡ): gắn lớp khi máu bắn tới nó.
+        private static readonly List<MeshRenderer> s_hit = new List<MeshRenderer>();
+
+        // Mỗi giọt của vệt máu đều tới đây: dùng lại một danh sách, renderer đã gắn thì thôi (không cấp phát).
         private static void TagHit(Collider c)
         {
             if (c is TerrainCollider) return;
-            foreach (MeshRenderer r in c.GetComponentsInChildren<MeshRenderer>()) Tag(r);
+            c.GetComponentsInChildren(false, s_hit);
+            for (int i = 0; i < s_hit.Count; i++)
+                if ((s_hit[i].renderingLayerMask & ReceiverLayer) == 0) Tag(s_hit[i]);
         }
     }
 }

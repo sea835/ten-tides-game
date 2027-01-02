@@ -154,6 +154,8 @@ interface RunResult {
   crossingsCovered: number;
   /** Thời gian mỗi bước server (ms). */
   tickMs: number[];
+  /** Vết thương: lần trúng (mỗi lần một tin `wound`), còn sống, mất chi; số tin nhiều nhất trong một giây. */
+  wounds: { hits: number; survived: number; severed: number; peakPerSec: number };
 }
 
 /** Máy đang làm gì (để thấy mắc ở đâu): trong vòng cờ mở, ngoài vòng thì đi / đứng bắn / nấp chờ / đứng không. */
@@ -257,6 +259,16 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
     }) as typeof room.vehicles.air.fireMissile;
 
     // Ghi nhận sát thương từ địch (lính và xe có người ngồi).
+    let woundSec = 0;
+    let woundNow = 0;
+    let woundPeak = 0;
+    const origWound = room.sendWound.bind(room);
+    room.sendWound = ((m) => {
+      if (Math.floor(simTime) !== woundSec) [woundSec, woundNow] = [Math.floor(simTime), 0];
+      woundPeak = Math.max(woundPeak, ++woundNow);
+      origWound(m);
+    }) as typeof room.sendWound;
+
     const origDamage = room.damage.bind(room);
     room.damage = ((id, raw, part, attacker, weapon, from, headKill) => {
       const res = origDamage(id, raw, part, attacker, weapon, from, headKill);
@@ -436,6 +448,7 @@ function runSingleMatch(cfg: CliConfig, runIndex: number): {
         crossings,
         crossingsCovered,
         tickMs,
+        wounds: { ...room.wounding.stats, peakPerSec: woundPeak },
         leader: room.state.winner || (room.state.ticketsBlue === room.state.ticketsRed ? "" : room.state.ticketsBlue > room.state.ticketsRed ? "blue" : "red"),
       },
       tracker,
@@ -560,6 +573,9 @@ async function main() {
   console.log(`  Trung bình số người đứng trong vòng mỗi cờ mở (hai phe): ${fmt(openSec ? inRing.reduce((n, o) => n + o.blue + o.red, 0) / openSec : 0, 2)}`);
   const ticks = runResults.flatMap((r) => r.tickMs).sort((a, b) => a - b);
   console.log(`  Bước server: p95 ${fmt(ticks[Math.floor(ticks.length * 0.95)] ?? 0, 2)} ms · trung bình ${fmt(ticks.reduce((n, t) => n + t, 0) / (ticks.length || 1), 2)} ms`);
+  const w = (k: "hits" | "survived" | "severed") => runResults.reduce((n, r) => n + r.wounds[k], 0);
+  const simSec = runResults.reduce((n, r) => n + r.durationMinutes * 60, 0);
+  console.log(`  Mất chi: ${w("severed")}/${w("survived")} lần trúng còn sống (${fmt((w("severed") * 100) / (w("survived") || 1), 2)}%) · tin wound ${fmt(w("hits") / (simSec || 1), 1)}/s, đỉnh ${Math.max(...runResults.map((r) => r.wounds.peakPerSec))}/s`);
   console.log("\n=== 7. MÁY ĐANG LÀM GÌ (% mẫu máy còn sống) ===");
   for (const side of ["blue", "red"]) {
     const total: Record<string, number> = {};

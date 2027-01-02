@@ -47,6 +47,8 @@ namespace TenTides.UI
         public string KillerName;
         public string VictimName;
         public string WeaponLabel;
+        /// <summary>Giờ của <see cref="HudModel.Clock"/> lúc đẩy vào (để dòng tự ẩn).</summary>
+        public float PushedAt;
         public bool IsHeadshot;
         public bool IsLocalInvolved;
         /// <summary>Hạ nhầm đồng đội (killer và victim cùng đội): dòng tô đỏ, ghi chú "nhầm đồng đội".</summary>
@@ -87,6 +89,21 @@ namespace TenTides.UI
     {
         public float WorldX;
         public float WorldZ;
+        /// <summary>Độ cao (web y); chỉ dùng khi <see cref="HasPose"/>.</summary>
+        public float Y;
+        /// <summary>Yaw web (rotY): nhìn về (sin, cos).</summary>
+        public float YawRad;
+        public bool HasPose;
+        public bool NeedsAid;
+    }
+
+    /// <summary>Tiếng súng địch nghe được (từ tin "shot" máy đã nhận).</summary>
+    public struct ShotPing
+    {
+        public string Id;
+        public float WorldX;
+        public float WorldZ;
+        public float Age;
     }
 
     public struct SquadMemberState
@@ -221,6 +238,53 @@ namespace TenTides.UI
         public readonly List<MinimapMate> Teammates = new List<MinimapMate>(64);
         public int MinimapVersion { get; private set; }
 
+        // --- W30: bản đồ nhỏ ---
+        public bool MinimapNorthUp = true;
+        public float PlayerY;
+        /// <summary>Đồng đội kèm hướng nhìn, độ cao (MinimapFeed ghi); rỗng thì vẽ <see cref="Teammates"/>.</summary>
+        public readonly List<MinimapMate> Allies = new List<MinimapMate>(64);
+        public readonly List<ShotPing> Shots = new List<ShotPing>(32);
+        /// <summary>Nền bản đồ đã vẽ sẵn (null khi chưa nạp).</summary>
+        public MinimapBackground MapBackground;
+
+        /// <summary>Một người bắn chỉ có một dấu: bắn tiếp thì dời dấu và đếm lại.</summary>
+        public void AddShot(string id, float x, float z)
+        {
+            var ping = new ShotPing { Id = id, WorldX = x, WorldZ = z };
+            for (int i = 0; i < Shots.Count; i++)
+            {
+                if (Shots[i].Id != id) continue;
+                Shots[i] = ping;
+                MinimapVersion++;
+                return;
+            }
+
+            Shots.Add(ping);
+            MinimapVersion++;
+        }
+
+        // --- W30: vết thương, thanh hành động, HUD theo ngữ cảnh ---
+        /// <summary>Bit <c>wounds</c> của mình (hợp đồng W30).</summary>
+        public int Wounds;
+        /// <summary>Đang giữ Tab: hiện mọi khung.</summary>
+        public bool ShowAll;
+        /// <summary>Đồng hồ HUD (giây), tăng trong <see cref="TickTimers"/>.</summary>
+        public float Clock;
+        public string ActionText { get; private set; } = string.Empty;
+        /// <summary>0..1; âm là ẩn.</summary>
+        public float ActionProgress { get; private set; } = -1f;
+
+        /// <summary>
+        /// Vòng tiến độ garô / kéo / lắp (W30-move, W30-bag). <paramref name="progress"/> âm là ẩn: chỉ gọi lúc việc của mình kết thúc,
+        /// đừng gọi mỗi khung khi rảnh vì sẽ xoá vòng của hệ khác.
+        /// </summary>
+        public void SetAction(string text, float progress)
+        {
+            bool on = progress >= 0f;
+            ActionText = on ? text ?? string.Empty : string.Empty;
+            ActionProgress = on ? Mathf.Clamp01(progress) : -1f;
+        }
+
         // --- Squad ---
         public string SquadTitle = string.Empty;
         public readonly List<SquadMemberState> SquadMembers = new List<SquadMemberState>(MaxSquadMembers);
@@ -250,6 +314,7 @@ namespace TenTides.UI
                 entry.SequenceId = _nextKillSeq++;
             }
 
+            entry.PushedAt = Clock;
             _killfeed.Add(entry);
             TrimKillfeed();
             KillfeedVersion++;
@@ -292,6 +357,16 @@ namespace TenTides.UI
             if (deltaTime <= 0f)
             {
                 return;
+            }
+
+            Clock += deltaTime;
+            for (int i = Shots.Count - 1; i >= 0; i--)
+            {
+                ShotPing s = Shots[i];
+                s.Age += deltaTime;
+                if (s.Age >= MinimapMath.ShotSeconds) Shots.RemoveAt(i);
+                else Shots[i] = s;
+                MinimapVersion++;
             }
 
             if (HitmarkerRemaining > 0f)

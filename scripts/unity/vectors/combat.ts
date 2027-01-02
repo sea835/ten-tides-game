@@ -60,7 +60,7 @@ import {
   weaponDrop,
   type Boost,
 } from "../../../packages/content/src/battleItems.ts";
-import { ENERGY_FULL, HIT_ZONES, ZONE_GEOMETRY, ZONE_MULT, damageAt, energyFactor, hitZone, shotDamage, zoneArmor, zoneMult } from "../../../packages/content/src/wounds.ts";
+import { ENERGY_FULL, HIT_ZONES, ZONE_GEOMETRY, ZONE_MULT, damageAt, energyFactor, hitZone, shotDamage, zoneArmor, zoneMult, bleedLevel, canClimb, canJump, canSprint, canTwoHand, hitSide, woundReload, woundSpeed, woundSway, WOUND } from "../../../packages/content/src/wounds.ts";
 import type { BodyPose } from "../../../packages/content/src/squad.ts";
 
 type V3 = [number, number, number];
@@ -536,8 +536,15 @@ for (let n = 0; n < 160; n++) {
   const head = rnd() < 0.15;
   const z = hitZone(p, b, head);
   note("hitZone:" + z, true);
-  cases.push({ fn: "hitZone", p, pose: b, head, expect: z });
+  cases.push({ fn: "hitZone", p, pose: b, head, expect: z, side: hitSide(p, b, z) });
 }
+
+// Vết thương: mọi tổ hợp 12 bit → [tốc độ, rung, thay đạn, chạy, nhảy, hai tay, leo, mức chảy máu].
+cases.push({
+  fn: "woundState",
+  wound: WOUND,
+  expect: Array.from({ length: 4096 }, (_, b) => [woundSpeed(b), woundSway(b), woundReload(b), +canSprint(b), +canJump(b), +canTwoHand(b), +canClimb(b), bleedLevel(b)]),
+});
 
 // ---------------------------------------------------------------- hệ số bộ phận, năng lượng, sát thương (wounds.ts)
 const weaponJson = (d: (typeof WEAPON_LIST)[number]) => ({ id: d.id, class: d.class, ammo: d.ammo, pellets: d.pellets, headshot: d.headshot, damage: d.damage, range: d.range, velocity: d.velocity });

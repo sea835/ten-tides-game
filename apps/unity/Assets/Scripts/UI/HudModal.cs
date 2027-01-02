@@ -9,7 +9,9 @@ namespace TenTides.UI
     {
         public static bool BuyMenuOpen { get; set; }
 
+        public static bool BagOpen { get; set; }
+
         /// <summary>Có bảng nổi nào đang chặn điều khiển nhân vật không.</summary>
-        public static bool BlocksGameplayInput => BuyMenuOpen;
+        public static bool BlocksGameplayInput => BuyMenuOpen || BagOpen;
     }
 }

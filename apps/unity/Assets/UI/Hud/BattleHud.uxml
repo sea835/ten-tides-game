@@ -160,12 +160,12 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement class="b-items" picking-mode="Ignore">
-                    <ui:Label name="item-frag" text="4 NỔ ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
-                    <ui:Label name="item-smoke" text="5 KHÓI ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
-                    <ui:Label name="item-flash" text="6 CHOÁNG ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
-                    <ui:Label name="item-mine" text="7 MÌN ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
-                    <ui:Label name="item-bandage" text="8 BĂNG ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
-                    <ui:Label name="item-medkit" text="9 TÚI Y TẾ ×0" class="b-item-pill tt-frame" picking-mode="Ignore" />
+                    <ui:Label name="item-frag" text="4 NỔ ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-smoke" text="5 KHÓI ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-flash" text="6 CHOÁNG ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-mine" text="7 MÌN ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-bandage" text="8 BĂNG ×0" class="b-item-pill" picking-mode="Ignore" />
+                    <ui:Label name="item-medkit" text="9 TÚI Y TẾ ×0" class="b-item-pill" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

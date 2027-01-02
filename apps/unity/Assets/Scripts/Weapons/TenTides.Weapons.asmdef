@@ -12,6 +12,7 @@
         "TenTides.Audio",
         "TenTides.AccountView",
         "TenTides.UI",
+        "TenTides.Localization",
         "TenTides.FxGuards",
         "TenTides.AtmosphereView",
         "ColyseusSDK",

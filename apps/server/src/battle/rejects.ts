@@ -19,6 +19,12 @@ export const REJECTS = {
   streakTooClose: { code: "streak.tooClose", reason: "Quá gần vị trí của mình (tối thiểu {0} m)." },
   streakDropTooFar: { code: "streak.dropTooFar", reason: "Chỗ thả quá xa (tối đa {0} m)." },
   streakNoDropSpace: { code: "streak.noDropSpace", reason: "Không có chỗ trống để thả dù ở đó." },
+  bagUnavailable: { code: "bag.unavailable", reason: "Lúc này không dùng túi đồ được." },
+  bagBusy: { code: "bag.busy", reason: "Đang lắp món khác." },
+  bagOneHand: { code: "bag.oneHand", reason: "Một tay thì không lắp được phụ kiện." },
+  bagCannot: { code: "bag.cannot", reason: "Không lắp được món này ở đó." },
+  bagFull: { code: "bag.full", reason: "Túi đã đầy." },
+  bagInterrupted: { code: "bag.interrupted", reason: "Đang lắp thì bị ngắt." },
 } as const;
 
 export type RejectDef = { readonly code: string; readonly reason: string };

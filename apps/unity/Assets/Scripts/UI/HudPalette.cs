@@ -118,6 +118,26 @@ namespace TenTides.UI
         private static PaletteSet _current = PaletteSet.Default();
         private static readonly PaletteSet DefaultSet = PaletteSet.Default();
 
+        /// <summary>Nền khung HUD (phải khớp --tt-fill trong BattleHud.uss).</summary>
+        public static readonly Color PanelFill = new Color(8f / 255f, 11f / 255f, 14f / 255f, 0.99f);
+        /// <summary>Chữ chính và chữ phụ trên khung.</summary>
+        public static readonly Color TextMain = new Color32(238, 240, 234, 255);
+        public static readonly Color TextDim = new Color32(184, 190, 180, 255);
+
+        /// <summary>
+        /// Tỉ số tương phản WCAG của chữ <paramref name="text"/> trên <paramref name="fill"/> phủ lên <paramref name="behind"/>.
+        /// Dự án dùng không gian tuyến tính nên UI trộn alpha theo ánh sáng tuyến tính: nền mờ trên trời sáng sáng hơn nhiều so với nhìn số alpha.
+        /// </summary>
+        public static float Contrast(Color text, Color fill, Color behind)
+        {
+            float bg = Mathf.Lerp(Luminance(behind), Luminance(fill), fill.a);
+            float fg = Luminance(text);
+            return (Mathf.Max(fg, bg) + 0.05f) / (Mathf.Min(fg, bg) + 0.05f);
+        }
+
+        private static float Luminance(Color c) => 0.2126f * Linear(c.r) + 0.7152f * Linear(c.g) + 0.0722f * Linear(c.b);
+        private static float Linear(float v) => v <= 0.04045f ? v / 12.92f : Mathf.Pow((v + 0.055f) / 1.055f, 2.4f);
+
         /// <summary>Phát khi bộ màu đổi (HudView tô lại cây HUD).</summary>
         public static event Action Changed;
 

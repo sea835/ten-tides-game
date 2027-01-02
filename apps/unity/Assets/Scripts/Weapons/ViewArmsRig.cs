@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TenTides.Core.Movement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -289,6 +290,22 @@ namespace TenTides.Weapons
             return weaponClass == "lmg" || weaponClass == "launcher" ? SpecLeftWide : SpecLeft;
         }
 
+        private int _lostArm; // +1 mất tay trái, -1 mất tay phải
+
+        /// <summary>PlayerState.wounds: mất tay trái thì ẩn tay trái; mất tay phải thì tay trái cầm tay cầm.</summary>
+        public int Wounds
+        {
+            set
+            {
+                int side = WoundActRules.LostArmSide(value);
+                if (side == _lostArm) return;
+                _lostArm = side;
+                if (_smr == null || _class == null) return;
+                PlaceRight(RightArm(_class, _weapon));
+                PlaceLeft();
+            }
+        }
+
         public void ApplyPose(string weaponClass, string atts, bool showLeft = true, string weaponId = null)
         {
             if (_smr == null) return;
@@ -316,6 +333,12 @@ namespace TenTides.Weapons
 
         private void PlaceRight(ArmSpec spec)
         {
+            if (_lostArm == -1)
+            {
+                PlaceArm("R", null);
+                return;
+            }
+
             ArmPose p = spec.Pose;
             if (_class != "pistol") p = new ArmPose(p.Wrist, p.Elbow + AdsElbowR * _aim, p.Axis, p.Palm);
             p = new ArmPose(p.Wrist, Elbow(p, _elbowR), p.Axis, p.Palm);
@@ -335,7 +358,17 @@ namespace TenTides.Weapons
 
         private void PlaceLeft()
         {
-            if (!_leftShown)
+            if (_lostArm == -1 && _leftParent != null)
+            {
+                // Soi gương tư thế tay cò: cùng chỗ trên tay cầm, khuỷu bên trái.
+                ArmSpec grip1 = RightArm(_class, _weapon);
+                ArmPose r = grip1.Pose;
+                var mirrored = new ArmPose(Mirror(r.Wrist), Elbow(new ArmPose(Mirror(r.Wrist), ElbowL, r.Axis, r.Palm), _elbowL), Mirror(r.Axis), Mirror(r.Palm));
+                PlaceArm("L", new ArmSpec(mirrored, grip1.Grip));
+                return;
+            }
+
+            if (!_leftShown || _lostArm == 1)
             {
                 PlaceArm("L", null);
                 return;
@@ -380,6 +413,8 @@ namespace TenTides.Weapons
             PlaceLeft();
         }
 
+        private static Vector3 Mirror(Vector3 v) => new Vector3(-v.x, v.y, v.z);
+
         private Vector3 Elbow(ArmPose p, Vector3 dir) => Vector3.Lerp(p.Elbow, p.Wrist + dir, _elbowW);
 
         private Vector3 _elbowL, _elbowR;
@@ -391,8 +426,8 @@ namespace TenTides.Weapons
         public void AimShoulders(Transform viewRoot)
         {
             if (viewRoot == null) return;
-            AimUpper("R", viewRoot.TransformPoint(ShoulderRight));
-            if (_leftShown) AimUpper("L", viewRoot.TransformPoint(ShoulderLeft));
+            if (_lostArm != -1) AimUpper("R", viewRoot.TransformPoint(ShoulderRight));
+            if (_lostArm == -1 || (_leftShown && _lostArm == 0)) AimUpper("L", viewRoot.TransformPoint(ShoulderLeft));
         }
 
         private void AimUpper(string side, Vector3 shoulder)
@@ -429,7 +464,7 @@ namespace TenTides.Weapons
         /// </summary>
         public void PoseRightBolt(string weaponClass, Vector3 knobWrist, float reach)
         {
-            if (_smr == null) return;
+            if (_smr == null || _lostArm == -1) return;
             ArmSpec rest = RightArm(weaponClass, _weapon);
             Vector3 gltfKnob = new Vector3(-knobWrist.x, knobWrist.y, knobWrist.z); // Unity → glTF: đảo X
             Vector3 elbow = Vector3.Lerp(ElbowR, ElbowR + new Vector3(0.02f, 0.05f, 0.1f), reach);

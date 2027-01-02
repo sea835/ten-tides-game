@@ -158,7 +158,12 @@ namespace TenTides.UI.Settings
         private Toggle _noShakeToggle;
         private Label _noShakeVal;
         private Toggle _bloodToggle;
+        private Toggle _minimapNorthToggle;
+        private Label _minimapNorthVal;
+        private readonly Button[] _minimapZoomBtns = new Button[3];
         private Label _bloodVal;
+        private Toggle _limbToggle;
+        private Label _limbVal;
 
         // General tab (ngôn ngữ)
         private Button _langViBtn;
@@ -518,6 +523,9 @@ namespace TenTides.UI.Settings
                         cur.hudFontScale = d.hudFontScale;
                         cur.screenShakeDisabled = d.screenShakeDisabled;
                         cur.bloodReduced = d.bloodReduced;
+                        cur.limbLossHidden = d.limbLossHidden;
+                        cur.minimapNorthUp = d.minimapNorthUp;
+                        cur.minimapZoom = d.minimapZoom;
                     });
                     break;
                 case SettingsTab.General:
@@ -839,6 +847,8 @@ namespace TenTides.UI.Settings
             _noShakeVal = _overlay.Q<Label>("acc-no-shake-val");
             _bloodToggle = _overlay.Q<Toggle>("acc-blood-reduced");
             _bloodVal = _overlay.Q<Label>("acc-blood-reduced-val");
+            _limbToggle = _overlay.Q<Toggle>("acc-limb-hidden");
+            _limbVal = _overlay.Q<Label>("acc-limb-hidden-val");
 
             RegisterToggle(_colorblindToggle, (ref GameSettingsData d, bool v) => d.colorblindMode = v);
             RegisterToggle(_captionsToggle, (ref GameSettingsData d, bool v) => d.captionsEnabled = v);
@@ -850,6 +860,17 @@ namespace TenTides.UI.Settings
             RegisterFloatSlider(_hudFontScaleSlider, 0.05f, (ref GameSettingsData d, float v) => d.hudFontScale = v);
             RegisterToggle(_noShakeToggle, (ref GameSettingsData d, bool v) => d.screenShakeDisabled = v);
             RegisterToggle(_bloodToggle, (ref GameSettingsData d, bool v) => d.bloodReduced = v);
+            RegisterToggle(_limbToggle, (ref GameSettingsData d, bool v) => d.limbLossHidden = v);
+
+            _minimapNorthToggle = _overlay.Q<Toggle>("acc-minimap-north");
+            _minimapNorthVal = _overlay.Q<Label>("acc-minimap-north-val");
+            RegisterToggle(_minimapNorthToggle, (ref GameSettingsData d, bool v) => d.minimapNorthUp = v);
+            for (int i = 0; i < _minimapZoomBtns.Length; i++)
+            {
+                int zoom = i;
+                _minimapZoomBtns[i] = _overlay.Q<Button>("acc-minimap-zoom-" + i);
+                if (_minimapZoomBtns[i] != null) _minimapZoomBtns[i].clicked += () => GameSettings.Update((ref GameSettingsData d) => d.minimapZoom = zoom);
+            }
         }
 
         private void BindGeneralTab()
@@ -1006,6 +1027,9 @@ namespace TenTides.UI.Settings
                 }
                 SetToggle(_noShakeToggle, _noShakeVal, data.screenShakeDisabled);
                 SetToggle(_bloodToggle, _bloodVal, data.bloodReduced);
+                SetToggle(_limbToggle, _limbVal, data.limbLossHidden);
+                SetToggle(_minimapNorthToggle, _minimapNorthVal, data.minimapNorthUp);
+                for (int i = 0; i < _minimapZoomBtns.Length; i++) _minimapZoomBtns[i]?.EnableInClassList("on", data.minimapZoom == i);
             }
             finally
             {
