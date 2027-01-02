@@ -30,7 +30,8 @@
   "extquick",
   "dualmag",
   "tacstock",
-  "cheekpad"
+  "cheekpad",
+  "flashlight"
  ],
  "sightIds": [
   "reddot",
@@ -2497,7 +2498,8 @@
     "extquick": true,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2539,7 +2541,8 @@
     "extquick": true,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2581,7 +2584,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2624,7 +2628,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2667,7 +2672,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2710,7 +2716,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2753,7 +2760,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2796,7 +2804,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2839,7 +2848,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2882,7 +2892,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2925,7 +2936,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -2968,7 +2980,8 @@
     "extquick": true,
     "dualmag": true,
     "tacstock": false,
-    "cheekpad": true
+    "cheekpad": true,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -3011,7 +3024,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": true
+    "cheekpad": true,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -3054,7 +3068,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": false
    },
    "sights": {
     "reddot": false,
@@ -3097,7 +3112,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": false
    },
    "sights": {
     "reddot": false,
@@ -3140,7 +3156,8 @@
     "extquick": true,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": true
+    "cheekpad": true,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -3183,7 +3200,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": true,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": true
    },
    "sights": {
     "reddot": true,
@@ -3226,7 +3244,8 @@
     "extquick": false,
     "dualmag": false,
     "tacstock": false,
-    "cheekpad": false
+    "cheekpad": false,
+    "flashlight": false
    },
    "sights": {
     "reddot": false,
@@ -3257,7 +3276,7 @@
  "withAttachments": [
   {
    "weapon": "p92",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 20,
     "reload": 0.7839999999999999,
@@ -3272,7 +3291,8 @@
      "suppressor",
      "extmag",
      "quickmag",
-     "extquick"
+     "extquick",
+     "flashlight"
     ]
    }
   },
@@ -3310,7 +3330,7 @@
   },
   {
    "weapon": "vector",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 33,
     "reload": 0.9309999999999998,
@@ -3332,18 +3352,19 @@
      "quickmag",
      "extquick",
      "dualmag",
-     "tacstock"
+     "tacstock",
+     "flashlight"
     ]
    }
   },
   {
    "weapon": "m416",
-   "list": "bipod,cheekpad,cheekpad,tacstock",
+   "list": "bipod,flashlight,cheekpad,cheekpad",
    "out": {
     "mag": 30,
     "reload": 2.3,
-    "recoilV": 0.9,
-    "recoilH": 0.9,
+    "recoilV": 1,
+    "recoilH": 1,
     "spread": 1,
     "suppressed": false,
     "flashless": false,
@@ -3351,35 +3372,34 @@
     "dualMag": false,
     "atts": [
      "bipod",
-     "tacstock"
+     "flashlight"
     ]
    }
   },
   {
    "weapon": "akm",
-   "list": "quickmag,flashhider,suppressor,quickmag,quickmag",
+   "list": "extquick,choke,suppressor,extquick,extquick",
    "out": {
-    "mag": 30,
+    "mag": 40,
     "reload": 0.8574999999999998,
-    "recoilV": 0.855,
-    "recoilH": 0.9,
+    "recoilV": 0.95,
+    "recoilH": 1,
     "spread": 1,
     "suppressed": true,
     "flashless": true,
     "proneRecoil": 1,
     "dualMag": false,
     "atts": [
-     "quickmag",
-     "flashhider",
+     "extquick",
      "suppressor",
-     "quickmag",
-     "quickmag"
+     "extquick",
+     "extquick"
     ]
    }
   },
   {
    "weapon": "scar",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 40,
     "reload": 1.176,
@@ -3402,7 +3422,8 @@
      "quickmag",
      "extquick",
      "dualmag",
-     "tacstock"
+     "tacstock",
+     "flashlight"
     ]
    }
   },
@@ -3440,7 +3461,7 @@
   },
   {
    "weapon": "s686",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 2,
     "reload": 2.2,
@@ -3452,7 +3473,8 @@
     "proneRecoil": 1,
     "dualMag": false,
     "atts": [
-     "choke"
+     "choke",
+     "flashlight"
     ]
    }
   },
@@ -3490,7 +3512,7 @@
   },
   {
    "weapon": "kar98k",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 5,
     "reload": 3.8,
@@ -3506,7 +3528,8 @@
      "suppressor",
      "flashhider",
      "bipod",
-     "cheekpad"
+     "cheekpad",
+     "flashlight"
     ]
    }
   },
@@ -3528,7 +3551,7 @@
   },
   {
    "weapon": "igla",
-   "list": "bogus,bipod,extmag,agrip",
+   "list": "bogus,bipod,quickmag,agrip",
    "out": {
     "mag": 1,
     "reload": 6.5,
@@ -3544,7 +3567,7 @@
   },
   {
    "weapon": "awm",
-   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad",
+   "list": "comp,suppressor,flashhider,choke,vgrip,agrip,halfgrip,bipod,extmag,quickmag,extquick,dualmag,tacstock,cheekpad,flashlight",
    "out": {
     "mag": 7,
     "reload": 2.058,
@@ -3563,7 +3586,8 @@
      "extmag",
      "quickmag",
      "extquick",
-     "cheekpad"
+     "cheekpad",
+     "flashlight"
     ]
    }
   },
@@ -3585,7 +3609,7 @@
   },
   {
    "weapon": "tow",
-   "list": "choke,bipod,dualmag",
+   "list": "vgrip,bipod,tacstock",
    "out": {
     "mag": 1,
     "reload": 4,
@@ -3851,13 +3875,13 @@
  "reloadTime": [
   {
    "weapon": "p92",
-   "atts": "vgrip,bipod,quickmag,quickmag",
+   "atts": "agrip,extmag,extquick,quickmag",
    "flipped": false,
    "out": 0.7839999999999999
   },
   {
    "weapon": "p92",
-   "atts": "flashhider,extmag,extquick,agrip",
+   "atts": "flashhider,quickmag,dualmag,agrip",
    "flipped": true,
    "out": 1.1199999999999999
   },
@@ -3875,15 +3899,15 @@
   },
   {
    "weapon": "ump45",
-   "atts": "agrip,extquick,choke",
+   "atts": "agrip,dualmag,choke",
    "flipped": false,
-   "out": 1.68
+   "out": 2.4
   },
   {
    "weapon": "ump45",
-   "atts": "dualmag,choke,extquick",
+   "atts": "tacstock,vgrip,extquick",
    "flipped": true,
-   "out": 0.84
+   "out": 1.68
   },
   {
    "weapon": "vector",
@@ -3893,13 +3917,13 @@
   },
   {
    "weapon": "vector",
-   "atts": "extmag,agrip",
+   "atts": "extmag,halfgrip",
    "flipped": true,
    "out": 1.9
   },
   {
    "weapon": "m416",
-   "atts": "tacstock,extquick,suppressor,flashhider",
+   "atts": "cheekpad,extquick,suppressor,flashhider",
    "flipped": false,
    "out": 1.6099999999999999
   },
@@ -3917,9 +3941,9 @@
   },
   {
    "weapon": "akm",
-   "atts": "bipod,extmag,bipod",
+   "atts": "bipod,quickmag,bipod",
    "flipped": true,
-   "out": 2.5
+   "out": 1.75
   },
   {
    "weapon": "scar",
@@ -3935,7 +3959,7 @@
   },
   {
    "weapon": "m249",
-   "atts": "tacstock,quickmag,dualmag,comp",
+   "atts": "cheekpad,quickmag,dualmag,comp",
    "flipped": false,
    "out": 5.5
   },
@@ -3947,13 +3971,13 @@
   },
   {
    "weapon": "dp28",
-   "atts": "quickmag,tacstock,extmag,bipod,quickmag",
+   "atts": "quickmag,cheekpad,extmag,extmag,quickmag",
    "flipped": false,
    "out": 4.4
   },
   {
    "weapon": "dp28",
-   "atts": "suppressor,dualmag",
+   "atts": "suppressor,tacstock",
    "flipped": true,
    "out": 4.4
   },
@@ -3971,19 +3995,19 @@
   },
   {
    "weapon": "s1897",
-   "atts": "halfgrip,choke,dualmag",
+   "atts": "bipod,choke,tacstock",
    "flipped": false,
    "out": 0.9
   },
   {
    "weapon": "s1897",
-   "atts": "extmag",
+   "atts": "quickmag",
    "flipped": true,
    "out": 0.9
   },
   {
    "weapon": "sks",
-   "atts": "choke,vgrip,comp",
+   "atts": "choke,agrip,comp",
    "flipped": false,
    "out": 2.9
   },
@@ -4007,13 +4031,13 @@
   },
   {
    "weapon": "rpg7",
-   "atts": "flashhider,bogus,agrip,bogus",
+   "atts": "choke,bogus,halfgrip,bogus",
    "flipped": false,
    "out": 3.4
   },
   {
    "weapon": "rpg7",
-   "atts": "flashhider",
+   "atts": "choke",
    "flipped": true,
    "out": 3.4
   },
@@ -4025,7 +4049,7 @@
   },
   {
    "weapon": "igla",
-   "atts": "extmag,choke,bogus,halfgrip",
+   "atts": "extmag,vgrip,bogus,halfgrip",
    "flipped": true,
    "out": 6.5
   },
@@ -4037,9 +4061,9 @@
   },
   {
    "weapon": "awm",
-   "atts": "tacstock,extquick,flashhider,tacstock",
+   "atts": "cheekpad,dualmag,flashhider,cheekpad",
    "flipped": true,
-   "out": 2.94
+   "out": 4.2
   },
   {
    "weapon": "minigun",
@@ -4061,7 +4085,7 @@
   },
   {
    "weapon": "tow",
-   "atts": "bipod",
+   "atts": "extmag",
    "flipped": true,
    "out": 4
   }
@@ -4069,7 +4093,7 @@
  "reloadStep": [
   {
    "weapon": "p92",
-   "atts": "halfgrip,cheekpad,extquick,dualmag",
+   "atts": "halfgrip,flashlight,extquick,dualmag",
    "mag": 11,
    "reserve": 10,
    "flipped": false,
@@ -4103,7 +4127,7 @@
   },
   {
    "weapon": "deagle",
-   "atts": "extquick,comp,extquick",
+   "atts": "dualmag,comp,extquick",
    "mag": 7,
    "reserve": 33,
    "flipped": false,
@@ -4113,31 +4137,31 @@
      "delay": 0,
      "mag": 10,
      "reserve": 30,
-     "timeAfter": 0.9309999999999998
+     "timeAfter": 1.3299999999999998
     },
     {
      "delay": 0,
      "mag": 10,
      "reserve": 30,
-     "timeAfter": 0.9309999999999998
+     "timeAfter": 1.3299999999999998
     },
     {
      "delay": 0,
      "mag": 10,
      "reserve": 30,
-     "timeAfter": 0.9309999999999998
+     "timeAfter": 1.3299999999999998
     },
     {
      "delay": 0,
      "mag": 10,
      "reserve": 30,
-     "timeAfter": 0.9309999999999998
+     "timeAfter": 1.3299999999999998
     }
    ]
   },
   {
    "weapon": "ump45",
-   "atts": "agrip,agrip",
+   "atts": "halfgrip,halfgrip",
    "mag": 3,
    "reserve": 1,
    "flipped": true,
@@ -4239,7 +4263,7 @@
   },
   {
    "weapon": "akm",
-   "atts": "cheekpad,cheekpad",
+   "atts": "flashlight,flashlight",
    "mag": 15,
    "reserve": 30,
    "flipped": true,
@@ -4273,7 +4297,7 @@
   },
   {
    "weapon": "scar",
-   "atts": "agrip,dualmag,agrip,cheekpad",
+   "atts": "agrip,dualmag,halfgrip,flashlight",
    "mag": 17,
    "reserve": 13,
    "flipped": false,
@@ -4307,7 +4331,7 @@
   },
   {
    "weapon": "m249",
-   "atts": "bipod,agrip,quickmag",
+   "atts": "bipod,halfgrip,extquick",
    "mag": 19,
    "reserve": 31,
    "flipped": false,
@@ -4341,7 +4365,7 @@
   },
   {
    "weapon": "dp28",
-   "atts": "quickmag",
+   "atts": "extquick",
    "mag": 20,
    "reserve": 38,
    "flipped": true,
@@ -4375,7 +4399,7 @@
   },
   {
    "weapon": "s686",
-   "atts": "bogus,vgrip,vgrip",
+   "atts": "bogus,vgrip,agrip",
    "mag": 0,
    "reserve": 59,
    "flipped": false,
@@ -4409,7 +4433,7 @@
   },
   {
    "weapon": "s1897",
-   "atts": "agrip,suppressor,extmag,extmag",
+   "atts": "halfgrip,suppressor,quickmag,quickmag",
    "mag": 3,
    "reserve": 45,
    "flipped": true,
@@ -4443,7 +4467,7 @@
   },
   {
    "weapon": "sks",
-   "atts": "cheekpad,suppressor,cheekpad,bogus",
+   "atts": "flashlight,suppressor,flashlight,bogus",
    "mag": 8,
    "reserve": 38,
    "flipped": true,
@@ -4477,7 +4501,7 @@
   },
   {
    "weapon": "kar98k",
-   "atts": "extmag,halfgrip",
+   "atts": "quickmag,halfgrip",
    "mag": 0,
    "reserve": 38,
    "flipped": true,
@@ -4545,7 +4569,7 @@
   },
   {
    "weapon": "igla",
-   "atts": "extmag,dualmag,extmag",
+   "atts": "quickmag,dualmag,quickmag",
    "mag": 1,
    "reserve": 29,
    "flipped": false,
@@ -4613,7 +4637,7 @@
   },
   {
    "weapon": "minigun",
-   "atts": "choke,vgrip,flashhider",
+   "atts": "vgrip,vgrip,choke",
    "mag": 68,
    "reserve": 23,
    "flipped": false,
@@ -4647,7 +4671,7 @@
   },
   {
    "weapon": "tow",
-   "atts": "choke,comp,vgrip,agrip",
+   "atts": "choke,comp,agrip,agrip",
    "mag": 1,
    "reserve": 11,
    "flipped": true,

@@ -127,8 +127,9 @@ namespace TenTides.Tests.EditMode.Hud
             StringAssert.Contains(Tables.Catalog.Weapons["kar98k"].Name, Find(c.Items(BuyTab.Sights), "sight:x20").Sub);
             StringAssert.DoesNotContain(Tables.Catalog.Weapons["m416"].Name, Find(c.Items(BuyTab.Sights), "sight:x20").Sub);
 
-            // Phụ kiện có giá: 14 loại trừ extquick (giá 0).
-            Assert.AreEqual(13, c.Items(BuyTab.Attachments).Count);
+            // Phụ kiện có giá: 15 loại trừ extquick (giá 0).
+            Assert.AreEqual(14, c.Items(BuyTab.Attachments).Count);
+            Assert.AreEqual(300, Find(c.Items(BuyTab.Attachments), "att:flashlight").Price);
             Assert.IsNull(FindOrNull(c.Items(BuyTab.Attachments), "att:extquick"));
             Assert.AreEqual("Đầu nòng", c.Items(BuyTab.Attachments)[0].Section);
 

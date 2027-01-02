@@ -318,8 +318,8 @@ export function sightFits(sight: string, def: WeaponDef): boolean {
 
 // ---------------------------------------------------------------------------- phụ kiện khác (như PUBG)
 
-export type AttachmentSlot = "muzzle" | "grip" | "mag" | "stock";
-export type AttachmentId = "comp" | "suppressor" | "flashhider" | "choke" | "vgrip" | "agrip" | "halfgrip" | "extmag" | "quickmag" | "extquick" | "dualmag" | "tacstock" | "cheekpad" | "bipod";
+export type AttachmentSlot = "muzzle" | "grip" | "mag" | "stock" | "light";
+export type AttachmentId = "comp" | "suppressor" | "flashhider" | "choke" | "vgrip" | "agrip" | "halfgrip" | "extmag" | "quickmag" | "extquick" | "dualmag" | "tacstock" | "cheekpad" | "bipod" | "flashlight";
 
 export interface AttachmentDef {
   id: AttachmentId;
@@ -361,13 +361,14 @@ export const ATTACHMENTS: Record<AttachmentId, AttachmentDef> = {
   dualmag: { id: "dualmag", name: "Hộp đạn kép", slot: "mag", price: 450, dualMag: true, desc: "hai băng dán nhau: cứ cách một lần thay thì chỉ lật băng, nhanh gấp đôi" },
   tacstock: { id: "tacstock", name: "Báng chiến thuật", slot: "stock", price: 400, recoilV: 0.9, recoilH: 0.9, desc: "giảm 10% giật, ngắm vững hơn" },
   cheekpad: { id: "cheekpad", name: "Đệm má", slot: "stock", price: 400, recoilV: 0.85, desc: "súng bắn tỉa: giảm 15% giật, ngắm vững" },
+  flashlight: { id: "flashlight", name: "Đèn gắn súng", slot: "light", price: 300, desc: "soi chỗ tối; đang bật thì địch thấy bạn từ xa hơn" },
 };
 export const ATTACHMENT_IDS = Object.keys(ATTACHMENTS) as AttachmentId[];
 
 /** Hộp đạn kép: lần thay "lật băng" mất chừng này phần thời gian thay thường. */
 export const DUAL_MAG_RELOAD = 0.5;
 
-/** Phụ kiện nào lắp được lên súng nào (giống PUBG: súng lục chỉ giảm thanh + băng; shotgun chỉ choke; M249 chỉ báng). */
+/** Phụ kiện nào lắp được lên súng nào (giống PUBG: súng lục chỉ giảm thanh + băng + đèn; shotgun chỉ choke + đèn; M249 chỉ báng + đèn). */
 export function attachmentFits(att: string, def: WeaponDef): boolean {
   const a = ATTACHMENTS[att as AttachmentId];
   if (!a) return false;
@@ -375,6 +376,9 @@ export function attachmentFits(att: string, def: WeaponDef): boolean {
   // Súng phóng rocket không lắp phụ kiện.
   if (c === "launcher") return false;
   switch (a.slot) {
+    // Ray riêng: không chiếm chỗ tay cầm, khẩu nào cũng kẹp được.
+    case "light":
+      return true;
     case "muzzle":
       if (a.id === "choke") return c === "shotgun";
       if (c === "shotgun" || c === "lmg") return false;

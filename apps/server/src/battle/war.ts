@@ -446,6 +446,8 @@ export class War {
     addAmmo(p.kit, def.ammo, def.mag * (def.class === "lmg" ? 2 : 4));
     // SKS mang ống 4x, Kar98k / AWM ống 8x.
     if (spec.sight) receive(p.kit, `sight:${gun === "sks" ? "x4" : spec.sight}`, []);
+    // Bản đồ có khu mất điện được: máy mang sẵn đèn.
+    if (p.bot && this.room.map.war?.power) receive(p.kit, "att:flashlight", []);
     receive(p.kit, "p92", []);
     addAmmo(p.kit, "9mm", 30);
     receive(p.kit, "armor:2", []);

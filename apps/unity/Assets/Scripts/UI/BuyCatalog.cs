@@ -178,6 +178,7 @@ namespace TenTides.UI
                 case "grip": return Loc.Tr("Tay cầm");
                 case "mag": return Loc.Tr("Băng đạn");
                 case "stock": return Loc.Tr("Báng");
+                case "light": return Loc.Tr("Đèn");
                 default: return slot ?? string.Empty;
             }
         }
@@ -293,7 +294,7 @@ namespace TenTides.UI
         private void BuildAttachments(WeaponCatalog catalog, List<WeaponDef> main)
         {
             List<BuyItem> list = ListOf(BuyTab.Attachments);
-            foreach (string slot in new[] { "muzzle", "grip", "mag", "stock" })
+            foreach (string slot in new[] { "muzzle", "grip", "mag", "stock", "light" })
             {
                 foreach (string id in catalog.AttachmentOrder)
                 {

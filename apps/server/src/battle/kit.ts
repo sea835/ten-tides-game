@@ -47,7 +47,7 @@ function stash(kit: KitState, code: string): boolean {
   return true;
 }
 
-export type Part = "sight" | "muzzle" | "grip" | "mag" | "stock";
+export type Part = "sight" | "muzzle" | "grip" | "mag" | "stock" | "light";
 
 /** Mã món đang lắp ở chỗ `part` của khẩu ô `slot` ("sight:x4", "att:comp"; rỗng là trống). */
 export function partOf(kit: KitState, slot: GunSlot, part: Part): string {

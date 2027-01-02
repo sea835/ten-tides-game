@@ -93,6 +93,7 @@ namespace TenTides.Character
         // Trạng thái hoạt ảnh.
         private double _phase;
         private SoldierFootsteps _footsteps; // AUD-STEPS: tiếng bước chân (Character/SoldierFootsteps.cs)
+        private SoldierFlashlight _flashlight;
         private ScopeGlint _glint; // B-GUN-6: chớp kính ống địch (Character/ScopeGlint.cs)
         private float _amount;
         private float _spdS;
@@ -1154,6 +1155,8 @@ namespace TenTides.Character
             {
                 (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch
             }
+            if (_flashlight != null || SoldierFlashlight.LampOnGait(_motion.Gait) || (_motion.Atts != null && _motion.Atts.Contains("flashlight")))
+                (_flashlight ??= SoldierFlashlight.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // W32 đèn gắn súng
         }
 
         /// <summary>

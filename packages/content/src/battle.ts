@@ -54,6 +54,8 @@ export interface BattleBox {
   /** Thân bồn nhiên liệu số mấy: chung một bình máu, hết thì nổ; `fuelTop` là phần trên bị mất khi nổ. */
   fuel?: number;
   fuelTop?: boolean;
+  /** Máy phát điện của khu (`war.power`): bắn, nổ thì mất điện, sửa lại được; khối không bao giờ vỡ mất. */
+  generator?: boolean;
 }
 
 export type BoxPart = "base" | "wall" | "floor" | "roof" | "prop";
@@ -134,6 +136,20 @@ export interface WarInfo {
   front?: { order: readonly string[]; width: number; start: number };
   /** Mặt cầu không phá được (cầu gãy làm hỏng trận trên bản đồ này). */
   fixedDecks?: boolean;
+  /**
+   * Khu có điện: cứ điểm `flag` mang trạng thái điện, `gen` là chỗ máy phát (để sửa; khối đánh dấu `generator` do
+   * công trình của khu tự dựng), `dark` là hộp (tâm, nửa cạnh) tối om khi mất điện.
+   */
+  power?: { flag: string; gen: { x: number; z: number }; dark: { x: number; z: number; hx: number; hz: number } };
+}
+
+/** Luật điện và đèn: giữ E `repairSeconds` giây trong `reach` m; tầm thấy của máy nhân `dark` (trong tối) / `lit` (người bật đèn). */
+export const POWER = { generatorHp: 250, repairSeconds: 4, reach: 2.5, toggleMs: 300, dark: 0.5, lit: 1.25 } as const;
+
+/** (x, z) nằm trong vùng tối của khu (chỉ tối khi mất điện). */
+export function inDark(war: WarInfo | undefined, x: number, z: number): boolean {
+  const d = war?.power?.dark;
+  return !!d && Math.abs(x - d.x) <= d.hx && Math.abs(z - d.z) <= d.hz;
 }
 
 /** Một điểm trước căn cứ, cách tâm `d` mét theo hướng ra mặt trận (lệch ngang `side` mét). */

@@ -44,5 +44,8 @@ namespace TenTides.Net.Schema {
 
 		[global::Colyseus.Schema.Type(10, "uint8")]
 		public byte opensIn = 0;
+
+		[global::Colyseus.Schema.Type(11, "boolean")]
+		public bool power = true;
 	}
 }

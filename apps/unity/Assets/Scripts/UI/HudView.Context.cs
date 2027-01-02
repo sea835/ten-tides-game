@@ -90,6 +90,7 @@ namespace TenTides.UI
 
             _body?.Set(m.Wounds);
             UpdateAction(m);
+            UpdateLight(m); // W32 (HudView.Light.cs)
         }
 
         private void UpdateAction(HudModel m)

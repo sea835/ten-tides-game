@@ -57,6 +57,7 @@ namespace TenTides.Core.MapGen
             SiteTerrain.Make("e", RunwayX, -30, 18, 34, 0, Raw),
             SiteTerrain.Make("f", 60, -155, 20, 18, 0.2, Raw),
             SiteTerrain.Make("g", -150, -120, 20, 18, -0.5, Raw),
+            SiteTerrain.Make("school", -32, -17, 20, 18, Math.PI, Raw, Math.Max(2, JsMath.Round(Raw(-30, 10) * 2) / 2)),
         };
 
         private static readonly Site[] ApronPad = { new Site("apron", -149, -31, 15, 49, 0) { H = 2 } };
@@ -72,9 +73,27 @@ namespace TenTides.Core.MapGen
             new Emplacement("hmg_nest", -8, 30, Math.PI / 2),
         };
 
+        /// <summary>Nền trường (nới 2 m): không hố bom, cây, cỏ.</summary>
+        private static bool InSchool(double x, double z) => Math.Abs(x + 32) < 22 && Math.Abs(z + 17) < 20;
+
+        /// <summary>Vòng hào quanh hầm chỉ huy, cắt cung nam đi ngang sân trường (TS: TRENCHES[0]).</summary>
+        private static Pt[] CommandRing()
+        {
+            var r = Geo.Ring(-30, 10, 34, 16, 2.2);
+            var output = new List<Pt> { r[14], r[15] };
+            for (int i = 0; i < 10; i++) output.Add(r[i]);
+            output.Add(new Pt(-56, -9.8));
+            return output.ToArray();
+        }
+
         private static readonly TrenchField TF = new TrenchField(new[]
         {
-            new Trench(Geo.Ring(-30, 10, 34, 16, 2.2)),
+            new Trench(CommandRing()),
+            // Hai đầu hào cắt nông dần về phía sân: lối đi vào (TS: ENTRIES).
+            new Trench(new[] { Geo.Ring(-30, 10, 34, 16, 2.2)[14], new Pt(-9.1, -13.8) }, depth: 1),
+            new Trench(new[] { new Pt(-9.1, -13.8), new Pt(-10.7, -15) }, depth: 0.5),
+            new Trench(new[] { new Pt(-56, -9.8), new Pt(-54.4, -11) }, depth: 1),
+            new Trench(new[] { new Pt(-54.4, -11), new Pt(-52.8, -12.3) }, depth: 0.5),
             new Trench(Geo.Ring(70, -15, 27, 14, 2), depth: 1.4),
             new Trench(Geo.Ring(175, 120, 23, 12, 1.8), depth: 1.3),
             new Trench(Geo.Ring(-150, -120, 23, 12, 1.8), depth: 1.3),
@@ -94,7 +113,7 @@ namespace TenTides.Core.MapGen
 
         /// <summary>Hố bom quanh đồi A1, hầm Đờ Cát và sân bay (TS: CRATERS, makeRand(1954)).</summary>
         private static readonly CraterField Craters = new CraterField(CraterField.Scatter(new Rand(1954), 70, -110, -90, 140, 80, 1.6, 4.2,
-            (x, z, r) => Geo.PolyDist(River, x, z) < RiverBank + 4 || Math.Abs(x - RunwayX) < RunwayHalf + 4 || Array.Exists(Sites, s => JsMath.Hypot(s.X - x, s.Z - z) < 14)));
+            (x, z, r) => Geo.PolyDist(River, x, z) < RiverBank + 4 || Math.Abs(x - RunwayX) < RunwayHalf + 4 || Array.Exists(Sites, s => s.Id != "school" && JsMath.Hypot(s.X - x, s.Z - z) < 14)));
 
         /// <summary>Độ cao đáy sông theo z (TS: riverFloor): hai khúc cạn -0,7 m, đoạn còn lại -2,6 m.</summary>
         private static double RiverFloorAt(double z)
@@ -121,7 +140,7 @@ namespace TenTides.Core.MapGen
         }
 
         /// <summary>Độ cao giải tích đầy đủ (TS: height): nền − hào + hố bom.</summary>
-        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + (OnApron(x, z) ? 0 : Craters.Offset(x, z));
+        public static double Height(double x, double z) => Ground(x, z) - TF.Cut(x, z) + (OnApron(x, z) || InSchool(x, z) ? 0 : Craters.Offset(x, z));
 
         private static bool Open(double x, double z) =>
             Geo.PolyDist(River, x, z) > RiverBank + 3 && !TF.Inside(x, z) && Math.Abs(x - RunwayX) > RunwayHalf + 8 && !OnApron(x, z);
@@ -150,11 +169,12 @@ namespace TenTides.Core.MapGen
             var all = new List<MapTree>(forest);
             all.AddRange(valley);
             all.AddRange(palms);
+            all.RemoveAll(t => InSchool(t.X, t.Z));
             return all;
         }
 
         public static List<GrassPatch> Grass(Rand rand, IScatterWorld world) =>
             WarKit.GrassPatches(rand, world, 90, -250, -150, 250, 150, (x, z) =>
-                BasinE(x, z) < 0.9 && Geo.PolyDist(River, x, z) > RiverBank && Math.Abs(x - RunwayX) > RunwayHalf + 6 && !TF.Inside(x, z) && !OnApron(x, z));
+                BasinE(x, z) < 0.9 && Geo.PolyDist(River, x, z) > RiverBank && Math.Abs(x - RunwayX) > RunwayHalf + 6 && !TF.Inside(x, z) && !OnApron(x, z) && !InSchool(x, z));
     }
 }

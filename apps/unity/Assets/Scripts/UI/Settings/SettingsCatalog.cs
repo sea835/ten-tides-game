@@ -100,6 +100,7 @@ namespace TenTides.UI.Settings
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "CameraView", "Đổi góc nhìn 1P / 3P"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "BuyMenu", "Mở cửa hàng"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Bag", "Túi đồ"),
+            new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Light", "Bật / tắt đèn súng"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "StreakMenu", "Chi viện chiến thuật"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Map", "Bản đồ lớn"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Scoreboard", "Bảng điểm"),

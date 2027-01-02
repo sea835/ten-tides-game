@@ -555,6 +555,16 @@ namespace TenTides.Input
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Light"",
+                    ""type"": ""Button"",
+                    ""id"": ""7b0c1d52-7a51-4f0e-9d6c-0a1f32c00001"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""SquadMove"",
                     ""type"": ""Button"",
                     ""id"": ""a1000001-0001-4000-8000-00000000002b"",
@@ -1534,6 +1544,50 @@ namespace TenTides.Input
                 },
                 {
                     ""name"": """",
+                    ""id"": ""7b0c1d52-7a51-4f0e-9d6c-0a1f32c00010"",
+                    ""path"": ""<Keyboard>/n"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Light"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7b0c1d52-7a51-4f0e-9d6c-0a1f32c00011"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Light"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""7b0c1d52-7a51-4f0e-9d6c-0a1f32c00012"",
+                    ""path"": ""<Gamepad>/leftShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Light"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""7b0c1d52-7a51-4f0e-9d6c-0a1f32c00013"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Light"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
                     ""id"": ""b1000001-002b-4000-8000-000000000001"",
                     ""path"": ""<Keyboard>/y"",
                     ""interactions"": """",
@@ -2477,6 +2531,7 @@ namespace TenTides.Input
             m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
             m_Player_CycleQuality = m_Player.FindAction("CycleQuality", throwIfNotFound: true);
             m_Player_ToggleStats = m_Player.FindAction("ToggleStats", throwIfNotFound: true);
+            m_Player_Light = m_Player.FindAction("Light", throwIfNotFound: true);
             m_Player_SquadMove = m_Player.FindAction("SquadMove", throwIfNotFound: true);
             m_Player_SquadHold = m_Player.FindAction("SquadHold", throwIfNotFound: true);
             m_Player_SquadFollow = m_Player.FindAction("SquadFollow", throwIfNotFound: true);
@@ -2633,6 +2688,7 @@ namespace TenTides.Input
         private readonly InputAction m_Player_Pause;
         private readonly InputAction m_Player_CycleQuality;
         private readonly InputAction m_Player_ToggleStats;
+        private readonly InputAction m_Player_Light;
         private readonly InputAction m_Player_SquadMove;
         private readonly InputAction m_Player_SquadHold;
         private readonly InputAction m_Player_SquadFollow;
@@ -2832,6 +2888,10 @@ namespace TenTides.Input
             /// </summary>
             public InputAction @ToggleStats => m_Wrapper.m_Player_ToggleStats;
             /// <summary>
+            /// Provides access to the underlying input action "Player/Light".
+            /// </summary>
+            public InputAction @Light => m_Wrapper.m_Player_Light;
+            /// <summary>
             /// Provides access to the underlying input action "Player/SquadMove".
             /// </summary>
             public InputAction @SquadMove => m_Wrapper.m_Player_SquadMove;
@@ -3007,6 +3067,9 @@ namespace TenTides.Input
                 @ToggleStats.started += instance.OnToggleStats;
                 @ToggleStats.performed += instance.OnToggleStats;
                 @ToggleStats.canceled += instance.OnToggleStats;
+                @Light.started += instance.OnLight;
+                @Light.performed += instance.OnLight;
+                @Light.canceled += instance.OnLight;
                 @SquadMove.started += instance.OnSquadMove;
                 @SquadMove.performed += instance.OnSquadMove;
                 @SquadMove.canceled += instance.OnSquadMove;
@@ -3165,6 +3228,9 @@ namespace TenTides.Input
                 @ToggleStats.started -= instance.OnToggleStats;
                 @ToggleStats.performed -= instance.OnToggleStats;
                 @ToggleStats.canceled -= instance.OnToggleStats;
+                @Light.started -= instance.OnLight;
+                @Light.performed -= instance.OnLight;
+                @Light.canceled -= instance.OnLight;
                 @SquadMove.started -= instance.OnSquadMove;
                 @SquadMove.performed -= instance.OnSquadMove;
                 @SquadMove.canceled -= instance.OnSquadMove;
@@ -3976,6 +4042,13 @@ namespace TenTides.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnToggleStats(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Light" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLight(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "SquadMove" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

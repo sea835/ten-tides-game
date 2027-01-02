@@ -231,6 +231,7 @@ namespace TenTides.Weapons
             // Xử lý phím đổi súng, nạp, inspect, drop, chỉnh thước ngắm.
             HandleInputActions(nowMs, me, def, sightId, eff, serverMag, reserve, alive, connected);
             HealStep(nowMs, me); // hook WeaponController.Heal.cs
+            LightStep(nowMs, me, atts, alive); // WeaponController.Light.cs
 
             // Rải giật vào LookController mỗi khung.
             StepRecoilFrame(dt, nowMs, def);
@@ -379,6 +380,9 @@ namespace TenTides.Weapons
             }
 
             AttachmentStats eff = FittedStats(def, atts); // WeaponController.Gc.cs: nhớ kết quả, không dựng List mới mỗi khung
+            atts = LampAtts(atts); // -tt-light (WeaponController.Light.cs)
+            Flashlight.LocalFirstPerson = playerMotor.EffectiveFirstPerson;
+            viewModel.LampOn = _lightShown && alive && playerMotor.EffectiveFirstPerson;
             float wallFactor = def != null
                 ? viewModel.MeasureWallRaiseFactor(cam.transform.position, cam.transform.forward, def.Id, _shotWorld.WorldMask)
                 : 0f;

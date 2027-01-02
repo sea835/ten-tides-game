@@ -301,6 +301,51 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0009. Đợt W32 (02/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+Kế hoạch: `docs/W30-PLAN.md` mục 7. Đợt tiếp theo: W33 (công trình đáng để chiếm), `docs/W33-PLAN.md`.
+
+**Đã làm**
+- **Trường học ở Điện Biên (cờ D):** hai tầng, sân giữa, cổng và tường bao (`Map/School/*`).
+- **Khu nghiên cứu ở Stalingrad (cờ C, dời 35 m về nam):** gian máy, hành lang, phòng kín. Phá máy phát thì tối, có đèn khẩn cấp đỏ; giữ E 4 giây để sửa (`Map/Lab/*`, `apps/server/src/battle/power.ts`, dữ liệu `war.power`).
+- **Bến cảng ở Alamein (cờ G):** mê cung container, cần cẩu, kho, cầu cảng (`Map/Harbour/*`).
+- **Đèn pin gắn súng:** phụ kiện `flashlight`, 300 đồng, mọi súng trừ ống phóng. Phím **N** (bật nhạc chuyển sang **Alt+N**), tay cầm LB+RB. Người khác thấy luồng sáng. Trong vùng tối, bot nhìn gần hơn; ai bật đèn thì dễ bị thấy hơn. Đèn tự dịu khi soi tường gần.
+- **Cân Alamein:** trước đây lệch hẳn về phía tây (73 thắng, 6 thua), có từ trước W32. Nửa đông nay đối xứng nửa tây, bỏ gờ đất, thêm `front`.
+- **Sửa lỗi W31:** nhà chứa và đài chỉ huy sân bay bị mất vật liệu bề mặt trong bản build. Thời gian đặt công trình lúc tải cũng giảm.
+
+Va chạm của ba công trình chỉ có một nguồn là bảng `Boxes`, bản chép ở `packages/content/src/siteBoxes.ts`.
+
+**Kết quả kiểm (02/01):** EditMode 2318/2318, Core 726, pnpm 928 đạt / 1 bỏ qua, chuỗi 1245 khoá, build Mac 0 lỗi, 0 ngoại lệ. Ảnh duyệt từ bản build.
+**Đèn pin qua server thật** (ba máy giả): mua, bật, tắt, chống bấm dồn, đổi súng thì tắt, người khác thấy, người vào muộn thấy: đúng. Tin nhắn sai dạng không làm sập server.
+**Bot chiếm được cờ mới:** D 80/80 trận, G 80/80, C 40/40. Không có bot kẹt trong 200 trận.
+
+**Cân bằng hai phía bản đồ** (vé tây trừ đông)
+
+| Bản đồ | Số trận | Lệch | Thắng tây / đông |
+|---|---|---|---|
+| Alamein | 80 | +3,2 ± 4,3 | 40 / 39 |
+| Điện Biên, mẫu xác nhận | 80 | +3,3 ± 5,4 | 39 / 38 |
+| Điện Biên, gộp mọi mẫu | 140 | +8,9 ± 3,9 | 79 / 58 |
+| Stalingrad | 40 | −15,9 ± 9,9 | 19 / 21 |
+
+Điện Biên đạt ở mẫu đã hẹn trước, nhưng gộp lại thì hơi quá ngưỡng 7. Stalingrad mới có 40 trận, chưa kết luận được. Cân lại cùng luật mới ở W33.
+
+**fps** (99 bot, mưa, 1080p, Điện Biên, 3 cặp xen kẽ W31/W32): góc 118 ngang nhau: CPU luồng chính chênh +0,21, −0,13 và −0,01 ms, GPU −0,17, +0,30 và −0,43 ms. Góc 18, sát trường học: CPU +0,46, +0,06 và −0,08 ms, GPU +0,49, +0,33 và +1,09 ms.
+**Khựng còn sót, có từ trước W32:** thỉnh thoảng một chuỗi khung 50–90 ms, kẹt ở luồng chính trong `PostLateUpdate`, không do GC hay GPU, bộ ghi khựng để `việc=?`. Gặp ở 2/6 lượt W31 và 4/6 lượt W32, mẫu nhỏ nên chưa kết luận W32 làm nặng hơn. Việc đầu tiên của W33.
+**Đèn pin:** GPU thêm khoảng 1 ms mỗi khung ở góc nhìn một ban đêm (2 cặp, chỗ đứng không giống hệt nhau).
+
+**Chưa kiểm**
+- Bắn hỏng và sửa máy phát qua mạng thật; đèn tắt khi chết qua mạng thật (ba việc này đã có test đơn vị ở server).
+- fps ngay trong từng công trình so với góc 118; nhiều người cùng bật đèn trong bản build.
+- Bản Windows, 1440p, mức thấp, âm thanh, tay cầm.
+
+**Phát hiện để làm tiếp**
+- Kính khu nghiên cứu không cản đạn. Bot không dùng tầng trên của trường.
+- Cát Alamein nhìn từ trên cao thấy rõ ô lặp. Ở Điện Biên, sông cắt qua gờ núi rìa bản đồ thành vách dựng đứng.
+- Tên cờ chỉ có tiếng Việt, kể cả khi chọn tiếng Anh (mọi bản đồ).
+- Bến cảng ở Normandy chưa làm.
+
+**Công cụ mới:** `-tt-power off`, `-tt-light` (không dùng cùng `-tt-view`: góc nhìn tự do ẩn súng nên không có luồng sáng), `apps/server/src/tools/siteNav.ts`.
+
 ### E-0008. Đợt W31 (02/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 Kế hoạch: `docs/W30-PLAN.md` mục 6. Đợt tiếp theo: W32 (bến cảng, khu nghiên cứu, trường học), mục 7 của tệp đó.
 

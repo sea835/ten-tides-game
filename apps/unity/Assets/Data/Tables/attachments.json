@@ -76,6 +76,13 @@
     "recoilV": 0.9,
     "slot": "muzzle"
   },
+  "flashlight": {
+    "desc": "soi chỗ tối; đang bật thì địch thấy bạn từ xa hơn",
+    "id": "flashlight",
+    "name": "Đèn gắn súng",
+    "price": 300,
+    "slot": "light"
+  },
   "halfgrip": {
     "desc": "giảm cân bằng giật dọc và ngang",
     "id": "halfgrip",

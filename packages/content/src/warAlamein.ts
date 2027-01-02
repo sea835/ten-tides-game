@@ -25,7 +25,9 @@ import {
   type Pt,
   type Trench,
   type WarMapDef,
+  placeTable,
 } from "./warKit.ts";
+import { HARBOUR_BOXES } from "./siteBoxes.ts";
 
 // El Alamein (Ai Cập, 1942): sa mạc ven Địa Trung Hải. Bờ biển phía bắc có đường ven biển và đường sắt chạy đông
 // tây, ga El Alamein (A), đồi Tel el Eisa (B), cảng Mersa (G). Vào sâu là biển cát gợn sóng, sống núi đá Ruweisat (C)
@@ -63,13 +65,15 @@ function raw(x: number, z: number): number {
   const off = coastZ(x) - z;
   if (off < 0) return -1.6 * smooth(0, 10, -off) - 8 * smooth(10, 70, -off);
   let h = 1.6 * smooth(0, 30, off) + 2.2 * smooth(30, 90, off);
+  // Nửa đông soi gương nửa tây: địa hình lệch thì phe đứng phía tây thắng gần hết.
+  const ax = -Math.abs(x);
   // Đụn cát gợn sóng chạy chéo đông bắc – tây nam (đỉnh tròn, chân thoải).
-  const dune = Math.sin((x * 0.55 + z) * 0.034 + 0.8 * Math.sin(x * 0.011));
+  const dune = Math.sin((ax * 0.55 + z) * 0.034 + 0.8 * Math.sin(ax * 0.011));
   h += 3.4 * Math.pow(Math.max(0, dune), 1.6) * smooth(40, 110, off);
-  h += 0.9 * Math.sin(x * 0.05 + z * 0.02) * smooth(20, 60, off);
-  // Sống núi đá Ruweisat, đồi Kidney, đồi Tel el Eisa.
-  const dr = polyDist(RIDGE, x, z);
-  if (dr < 40) h += 11 * smooth(40, 8, dr) * smooth(-150, -110, x) * (1 - smooth(150, 175, x));
+  h += 0.9 * Math.sin(ax * 0.05 + z * 0.02) * smooth(20, 60, off);
+  // Gò đá Ruweisat (quanh cờ C), đồi Kidney, đồi Tel el Eisa.
+  const dr = polyDist(RIDGE, ax, z);
+  if (dr < 40) h += 5 * smooth(40, 8, dr) * (1 - smooth(20, 45, -ax));
   for (const hl of [KIDNEY, EISA]) {
     const d = Math.hypot(x - hl.x, z - hl.z);
     if (d < hl.r) h += hl.h * smooth(hl.r, hl.r * 0.2, d);
@@ -184,10 +188,8 @@ function buildDesertFort(b: Builder, s: number) {
   ammoCrates(b, s / 2, -s / 2, 0);
 }
 
-/** Cảng Mersa: cầu tàu bê tông chìa ra biển, kho hàng, cần cẩu, thùng phuy dầu. */
+/** Cảng Mersa: cầu tàu bê tông chìa ra biển, bãi container, cần cẩu, kho hàng. */
 function buildHarbour(b: Builder) {
-  tower(b, -12, 8, Math.PI, { floors: 2, w: 16, d: 10, mat: "plaster", tint: "#dccfb0", tier: 2 });
-  tower(b, 14, 8, Math.PI, { floors: 1, w: 12, d: 9, mat: "metal", tint: "#8a8b84", tier: 1 });
   b.add(10, -0.4, 34, 8, 0.8, 34, "concrete", { tint: "#a7a49a" });
   markDeck(b);
   // Cọc bê tông đóng xuống đáy biển dưới cầu tàu (hai hàng, cách 8 m), chân tới đáy thấp nhất dưới cọc.
@@ -197,9 +199,11 @@ function buildHarbour(b: Builder) {
       const floor = Math.min(height(w.x - 0.4, w.z - 0.4), height(w.x + 0.4, w.z + 0.4), height(w.x - 0.4, w.z + 0.4), height(w.x + 0.4, w.z + 0.4)) - 0.3;
       b.add(pu, (floor - b.site.h - 0.8) / 2, pv, 0.8, -0.8 - (floor - b.site.h), 0.8, "concrete", { tint: "#8f8c82" });
     }
-  // Thùng phuy dầu: khối to hơn phuy 200 L thật (giữ nguyên kích thước để không đổi bản đồ), client co giãn mô hình theo khối.
-  for (let k = 0; k < 6; k++) b.add(-20 + k * 2.4, 0.6, -10, 1.1, 1.2, 1.1, "metal", { tint: "#5d5446", prop: "barrel" });
-  heavyLoot(b, 14, 0.05, 8);
+  // Container, cần cẩu, kho (thêm sau markDeck: không phải mặt cầu).
+  placeTable(b, HARBOUR_BOXES);
+  // Thùng phuy dầu: khối to hơn phuy 200 L thật, client co giãn mô hình theo khối.
+  for (let k = 0; k < 6; k++) b.add(-18.5 + k * 2.4, 0.6, -9, 1.1, 1.2, 1.1, "metal", { tint: "#5d5446", prop: "barrel" });
+  heavyLoot(b, 15, 0.05, 8);
 }
 
 // ---------------------------------------------------------------------------- đường ray, bãi mìn, hào
@@ -271,9 +275,11 @@ export const ALAMEIN: WarMapDef = {
   biome: "desert",
   layoutSeed: 19421023,
   sites: SITES,
+  // Cửa sổ mở đầu trận A, C, G: không thì bến cảng nằm sâu trong đất Đỏ, không ai tới.
+  front: { order: ["B", "D", "A", "C", "G", "F", "E"], width: 3, start: 2 },
   height,
   inland,
-  ground: (x, z) => (Math.abs(z - ROAD_Z) < 4 && coastZ(x) - z > 20 ? "asphalt" : TF.inside(x, z) ? "dirt" : polyDist(RIDGE, x, z) < 14 ? "stone" : undefined),
+  ground: (x, z) => (Math.abs(z - ROAD_Z) < 4 && coastZ(x) - z > 20 ? "asphalt" : TF.inside(x, z) ? "dirt" : Math.abs(x) < 45 && polyDist(RIDGE, -Math.abs(x), z) < 14 ? "stone" : undefined),
   extra,
   trees,
   grass: (rand, world) => grassPatches(rand, world, 14, -260, -260, 260, 150, (x, z) => Math.hypot(x - OASIS.x, z - OASIS.z) < 60 || rand() < 0.15),
@@ -283,7 +289,7 @@ export const ALAMEIN: WarMapDef = {
     if (inBelt(x, z)) return "Vườn Quỷ (bãi mìn)";
     if (TF.inside(x, z)) return "Chiến hào";
     if (Math.abs(z - ROAD_Z) < 14 && coastZ(x) - z > 20) return "Đường ven biển";
-    if (polyDist(RIDGE, x, z) < 24) return "Sống núi Ruweisat";
+    if (Math.abs(x) < 45 && polyDist(RIDGE, -Math.abs(x), z) < 24) return "Sống núi Ruweisat";
     return "Sa mạc";
   },
   harbors: [

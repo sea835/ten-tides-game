@@ -149,6 +149,8 @@ namespace TenTides.UI
         public int FlashCount;
         public int MineCount;
         public int BandageCount;
+        /// <summary>Đèn gắn súng đang bật: biểu tượng cạnh ô đạn.</summary>
+        public bool LightOn;
         public int MedkitCount;
         public int ActiveItemSlot; // 4=frag, 5=smoke, 6=flash, 7=mine, 0=gun
         public int Money;

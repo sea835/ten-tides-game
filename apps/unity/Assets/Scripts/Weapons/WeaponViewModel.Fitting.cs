@@ -159,6 +159,10 @@ namespace TenTides.Weapons
                 Piece(h, PrimitiveType.Cylinder, new Vector3(-0.03f, 0f, 0f), new Vector3(0.012f, 0.07f, 0.012f), new Vector3(0f, 0f, -18f), metal);
                 Piece(h, PrimitiveType.Cylinder, new Vector3(0.03f, 0f, 0f), new Vector3(0.012f, 0.07f, 0.012f), new Vector3(0f, 0f, 18f), metal);
             }
+            else if (id == Flashlight.Id)
+            {
+                Flashlight.Build(h, Vector3.zero, metal, viewLayer);
+            }
             else if (id == "cheekpad")
             {
                 Piece(h, PrimitiveType.Cube, Vector3.zero, new Vector3(0.045f, 0.028f, 0.12f), Vector3.zero, metal);
@@ -220,6 +224,7 @@ namespace TenTides.Weapons
                 case "sight": return GunSpecs.RailMount(_weaponId) + Vector3.up * 0.02f;
                 case "muzzle": return _muzzleRef.localPosition;
                 case "grip": return spec.Support;
+                case "light": return Flashlight.Mount(spec.Muzzle, _weaponClass == "pistol");
                 case "mag": return _magGrip + PalmFromGrip;
                 default: return new Vector3(0f, spec.Muzzle.y - 0.045f, -spec.Stock * 0.65f);
             }
@@ -277,6 +282,7 @@ namespace TenTides.Weapons
             {
                 case "sight": away = new Vector3(-0.02f, 0.09f, -0.02f); break;
                 case "muzzle": away = new Vector3(0f, 0f, 0.1f); break;
+                case "light": away = new Vector3(0.09f, 0f, 0f); break;
                 case "stock": away = new Vector3(0f, -0.02f, -0.09f); break;
                 case "mag":
                     away = new Vector3(-0.02f, -0.11f, 0f);

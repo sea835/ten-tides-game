@@ -113,6 +113,8 @@ namespace TenTides.Core.Protocol
         public const string BagAct = "bagAct";
         public const string Aid = "aid";
         public const string Drag = "drag";
+        public const string Light = "light";
+        public const string RepairPower = "repairPower";
     }
 
     /// <summary>Tên message: VoiceMessages.</summary>
@@ -210,7 +212,7 @@ namespace TenTides.Core.Protocol
         public int? i;
         /// <summary>slot (zod: one of "primary1", "primary2", "pistol", optional (bỏ khi rỗng))</summary>
         public string slot;
-        /// <summary>part (zod: one of "sight", "muzzle", "grip", "mag", "stock", optional (bỏ khi rỗng))</summary>
+        /// <summary>part (zod: one of "sight", "muzzle", "grip", "mag", "stock", "light", optional (bỏ khi rỗng))</summary>
         public string part;
         /// <summary>from (zod: one of "primary1", "primary2", "pistol", optional (bỏ khi rỗng))</summary>
         public string from;
@@ -257,7 +259,8 @@ namespace TenTides.Core.Protocol
             public const string Grip = "grip";
             public const string Mag = "mag";
             public const string Stock = "stock";
-            public static readonly string[] All = { Sight, Muzzle, Grip, Mag, Stock };
+            public const string Light = "light";
+            public static readonly string[] All = { Sight, Muzzle, Grip, Mag, Stock, Light };
         }
 
         /// <summary>Giá trị hợp lệ của field From (zod enum/literal).</summary>
@@ -925,6 +928,23 @@ namespace TenTides.Core.Protocol
         }
     }
 
+    /// <summary>Bật / tắt đèn gắn súng (khẩu đang cầm phải có đèn). Trạng thái đọc ở bit `GAIT.light`.</summary>
+    /// <remarks>Message "light" (zod LightMessage). Gửi: Room.Send(MessageNames.Light, m.ToWire()).</remarks>
+    [Serializable]
+    public sealed class LightMessage
+    {
+        /// <summary>on (zod: boolean)</summary>
+        public bool on;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["on"] = this.on;
+            return w;
+        }
+    }
+
     /// <summary>Đâm dao: người bị đâm (máy mình dò trước, server kiểm tra lại tầm với, hướng, tường). Không trúng ai thì để trống.</summary>
     /// <remarks>Message "melee" (zod MeleeMessage). Gửi: Room.Send(MessageNames.Melee, m.ToWire()).</remarks>
     [Serializable]
@@ -1525,6 +1545,23 @@ namespace TenTides.Core.Protocol
             public const string Half = "half";
             public const string Skip = "skip";
             public static readonly string[] All = { Normal, Half, Skip };
+        }
+    }
+
+    /// <summary>Đứng cạnh máy phát hỏng: `hold` true khi bắt đầu giữ E, false khi thả.</summary>
+    /// <remarks>Message "repairPower" (zod RepairPowerMessage). Gửi: Room.Send(MessageNames.RepairPower, m.ToWire()).</remarks>
+    [Serializable]
+    public sealed class RepairPowerMessage
+    {
+        /// <summary>hold (zod: boolean)</summary>
+        public bool hold;
+
+        /// <summary>Dict gửi đi (MsgPack): bỏ field optional đang rỗng, giữ đúng tên trên dây. Gửi cái này, không gửi thẳng object.</summary>
+        public Dictionary<string, object> ToWire()
+        {
+            var w = new Dictionary<string, object>();
+            w["hold"] = this.hold;
+            return w;
         }
     }
 

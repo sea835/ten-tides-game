@@ -14,6 +14,9 @@ namespace TenTides.Core.Movement
         public const int GAIT_KIND = 3;
         public const int GAIT_AIR = 4;
 
+        /// <summary>Bit đèn đang bật (chỉ server đặt; SanitizeGait bỏ bit này).</summary>
+        public const int GAIT_LIGHT = 8;
+
         /// <summary>
         /// Bỏ bit lạ; lao người mà không nằm sấp thì không tính (lao người luôn kết thúc ở tư thế nằm).
         /// </summary>

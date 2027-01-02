@@ -220,12 +220,16 @@ namespace TenTides.Map.Airfield
         private readonly List<Material> _mats = new List<Material>(MaxDrawCalls);
         private readonly List<List<int>> _tris = new List<List<int>>(MaxDrawCalls);
 
+        private readonly int _maxSlots;
+
+        public AirfieldMeshBuilder(int maxSlots = MaxDrawCalls) => _maxSlots = maxSlots;
+
         public int AddSlot(Material mat)
         {
             for (int i = 0; i < _mats.Count; i++)
                 if (ReferenceEquals(_mats[i], mat)) return i;
-            if (_mats.Count >= MaxDrawCalls)
-                throw new InvalidOperationException($"Vượt quá giới hạn {MaxDrawCalls} draw call.");
+            if (_mats.Count >= _maxSlots)
+                throw new InvalidOperationException($"Vượt quá giới hạn {_maxSlots} draw call.");
             _mats.Add(mat);
             _tris.Add(new List<int>(512));
             return _mats.Count - 1;

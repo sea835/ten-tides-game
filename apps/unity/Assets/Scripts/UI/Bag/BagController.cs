@@ -48,7 +48,8 @@ namespace TenTides.UI.Bag
 
         private BagPanel _panel;
         private bool _open;
-        private int _focus = 5;
+        private const int PartCount = 6; // BagRules.Parts
+        private int _focus = PartCount;
         private string _shown;
         private string _message = "";
         private double _messageUntil;
@@ -200,7 +201,7 @@ namespace TenTides.UI.Bag
 
             _panel.style.display = DisplayStyle.Flex;
             _open = true;
-            _focus = 5;
+            _focus = PartCount;
             _shown = null;
             _message = "";
             HudModal.BagOpen = true;
@@ -329,7 +330,7 @@ namespace TenTides.UI.Bag
             _kit.Active = pistol ? 2 : 0;
             _kit.Sight[_kit.Active] = pistol ? "reddot" : "holo";
             _kit.Atts[_kit.Active] = pistol ? "" : "flashhider";
-            _items = new[] { "sight:x4", "att:comp", "att:vgrip", "att:extmag", "att:tacstock", "att:suppressor", "sight:reddot", "att:choke" };
+            _items = new[] { "sight:x4", "att:comp", "att:vgrip", "att:extmag", "att:tacstock", "att:suppressor", "sight:reddot", "att:choke", "att:flashlight" };
             _view.BagPreviewSight = _kit.Sight[_kit.Active];
             _view.BagPreviewAtts = _kit.Atts[_kit.Active];
             if (_sampleFit == null) return;
@@ -338,7 +339,7 @@ namespace TenTides.UI.Bag
             if (n < 0) return;
             if (fit.Length < 2 || !float.TryParse(fit[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float at)) at = 0.4f;
             _view.BagFitFreeze = at;
-            string[] sampleNew = { "x4", "comp", "vgrip", "extmag", "tacstock" };
+            string[] sampleNew = { "x4", "comp", "vgrip", "extmag", "tacstock", "flashlight" };
             _view.BeginFit(fit[0], Now, sampleNew[n], Fitted(_kit.Active, fit[0]));
         }
 
@@ -373,8 +374,8 @@ namespace TenTides.UI.Bag
             {
                 _focus = BagRules.Move(_focus, dx, dy);
                 // Bỏ qua điểm lắp khẩu này không có; khẩu không có điểm nào thì ở lại lưới túi.
-                for (int n = 0; n < 5 && _focus < 5 && !HasPart(_focus); n++) _focus = BagRules.Move(_focus, 0, dy < 0 ? -1 : 1);
-                if (_focus < 5 && !HasPart(_focus)) _focus = 5;
+                for (int n = 0; n < PartCount && _focus < PartCount && !HasPart(_focus); n++) _focus = BagRules.Move(_focus, 0, dy < 0 ? -1 : 1);
+                if (_focus < PartCount && !HasPart(_focus)) _focus = PartCount;
             }
             else if (Key(k => k.enterKey) || Key(k => k.numpadEnterKey) || Btn(g => g.buttonSouth)) HandleClick(_focus);
             else if (Key(k => k.rKey) || Btn(g => g.buttonWest)) MoveToOtherGun(_focus);
@@ -386,20 +387,20 @@ namespace TenTides.UI.Bag
         private void HandleClick(int index)
         {
             if (index >= BagPanel.TabTarget) SwitchGun(index - BagPanel.TabTarget);
-            else if (index < 5) Unequip(index);
-            else Equip(index - 5, _kit.Active);
+            else if (index < PartCount) Unequip(index);
+            else Equip(index - PartCount, _kit.Active);
         }
 
         private void HandleDrop(int from, int to)
         {
             bool tab = to >= BagPanel.TabTarget;
             int slot = tab ? to - BagPanel.TabTarget : _kit.Active;
-            if (from >= 5)
+            if (from >= PartCount)
             {
-                if (tab || to < 5) Equip(from - 5, slot);
+                if (tab || to < PartCount) Equip(from - PartCount, slot);
             }
             else if (tab) Swap(from, slot);
-            else if (to >= 5) Unequip(from);
+            else if (to >= PartCount) Unequip(from);
         }
 
         private void SwitchGun(int slot)
@@ -441,7 +442,7 @@ namespace TenTides.UI.Bag
         {
             if (_kit.Active < 0 || index >= BagPanel.TabTarget) return;
             string code;
-            if (index >= 5) code = index - 5 < _items.Length ? _items[index - 5] : null;
+            if (index >= PartCount) code = index - PartCount < _items.Length ? _items[index - PartCount] : null;
             else
             {
                 string id = Fitted(_kit.Active, BagRules.Parts[index]);
@@ -453,7 +454,7 @@ namespace TenTides.UI.Bag
             {
                 int slot = (_kit.Active + n) % 3;
                 if (!BagRules.Fits(code, Gun(slot), Catalog)) continue;
-                if (index >= 5) Equip(index - 5, slot);
+                if (index >= PartCount) Equip(index - PartCount, slot);
                 else Swap(index, slot);
                 return;
             }
@@ -478,8 +479,8 @@ namespace TenTides.UI.Bag
 
         private void DropItem(int index)
         {
-            if (index < 5 || index - 5 >= _items.Length) return;
-            Send(new BagActMessage { op = BagActMessage.OpValues.Drop, i = index - 5 }, null, "", "");
+            if (index < PartCount || index - PartCount >= _items.Length) return;
+            Send(new BagActMessage { op = BagActMessage.OpValues.Drop, i = index - PartCount }, null, "", "");
         }
 
         /// <summary>Gửi một lệnh; chờ server trả lời rồi mới nhận lệnh kế (khỏi dồn dập, chỉ số túi không bị lệch).</summary>
@@ -554,7 +555,8 @@ namespace TenTides.UI.Bag
                         case "mag": group = "mech_mag"; break;
                         case "muzzle": group = "mech_bolt"; break;
                         case "sight": group = "mech_lmg_cover"; break;
-                        case "grip": group = "mech_slide_release"; break;
+                        case "grip":
+                        case "light": group = "mech_slide_release"; break;
                         default: group = "mech_charge"; break;
                     }
                 }
@@ -596,7 +598,7 @@ namespace TenTides.UI.Bag
                 ? (float)((Now - _pendingStart) / 1000.0 / BagRules.Seconds(_pendingPart))
                 : -1f);
             string fitting = _view.FittingPart;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < PartCount; i++)
             {
                 Vector2? at = null;
                 if (ShowsPart(i, fitting) && _view.TryBagAnchor(BagRules.Parts[i], out Vector2 vp)) at = new Vector2(vp.x, 1f - vp.y);
@@ -615,7 +617,7 @@ namespace TenTides.UI.Bag
                 _panel.SetTab(i, (i + 1) + " " + (g != null ? Loc.Tr(g.Name) : "-"), i == _kit.Active);
             }
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < PartCount; i++)
             {
                 string part = BagRules.Parts[i];
                 string id = def != null ? Fitted(_kit.Active, part) : "";
@@ -626,14 +628,14 @@ namespace TenTides.UI.Bag
             {
                 if (i >= _items.Length)
                 {
-                    _panel.SetCell(i, "", "", "", false, _focus == 5 + i);
+                    _panel.SetCell(i, "", "", "", false, _focus == PartCount + i);
                     continue;
                 }
 
                 bool fits = def != null && BagRules.Fits(_items[i], def, Catalog);
                 BagRules.TryParse(_items[i], Catalog, out _, out string id);
                 string note = fits ? "" : UiText.T("ui.bag.noFit", "Không vừa", "Won't fit");
-                _panel.SetCell(i, id, ItemName(_items[i]), note, fits, _focus == 5 + i);
+                _panel.SetCell(i, id, ItemName(_items[i]), note, fits, _focus == PartCount + i);
             }
 
             string message = _message;
@@ -650,15 +652,15 @@ namespace TenTides.UI.Bag
         private void RenderCompare(WeaponDef def)
         {
             string part = null, id = "", code = null;
-            if (def != null && _focus < 5)
+            if (def != null && _focus < PartCount)
             {
                 part = BagRules.Parts[_focus];
                 string fitted = Fitted(_kit.Active, part);
                 if (fitted.Length > 0) code = Code(part, fitted);
             }
-            else if (def != null && _focus - 5 < _items.Length && BagRules.TryParse(_items[_focus - 5], Catalog, out part, out id))
+            else if (def != null && _focus - PartCount < _items.Length && BagRules.TryParse(_items[_focus - PartCount], Catalog, out part, out id))
             {
-                code = _items[_focus - 5];
+                code = _items[_focus - PartCount];
             }
 
             if (code == null)
@@ -667,7 +669,7 @@ namespace TenTides.UI.Bag
                 return;
             }
 
-            if (_focus >= 5 && !BagRules.Fits(code, def, Catalog))
+            if (_focus >= PartCount && !BagRules.Fits(code, def, Catalog))
             {
                 _panel.SetCompare(ItemName(code), null, Reason(code, def));
                 return;
@@ -693,10 +695,10 @@ namespace TenTides.UI.Bag
             }
 
             rows.RemoveAll(r => r.Before == r.After);
-            string title = _focus < 5
+            string title = _focus < PartCount
                 ? UiText.T("ui.bag.ifRemoved", "Tháo {0}", "Remove {0}", ItemName(code))
                 : UiText.T("ui.bag.ifFitted", "Lắp {0}", "Fit {0}", ItemName(code));
-            string note = part != "sight" ? BuyCatalog.AttachmentDesc(Catalog.Attachments[_focus < 5 ? Fitted(_kit.Active, part) : id]) : null;
+            string note = part != "sight" ? BuyCatalog.AttachmentDesc(Catalog.Attachments[_focus < PartCount ? Fitted(_kit.Active, part) : id]) : null;
             // Không con số nào đổi (giảm thanh, ống cùng độ phóng): chỉ một dòng.
             if (rows.Count == 0 && note == null) note = UiText.T("ui.bag.noChange", "Không đổi chỉ số bắn.", "No change to firing stats.");
             _panel.SetCompare(title, rows, note);

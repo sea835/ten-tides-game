@@ -5231,3 +5231,27 @@ MonoBehaviour:
     vi: "b\u1ED3n nhi\xEAn li\u1EC7u"
     en: fuel tank
     source: apps/unity/Assets/Scripts/Game/MatchRules.cs:245
+  - key: core.weapons.flashlight
+    vi: "\u0110\xE8n g\u1EAFn s\xFAng"
+    en: Weapon light
+    source: apps/unity/Assets/Data/Tables/attachments.json:79
+  - key: battle.shop.light
+    vi: "\u0110\xE8n"
+    en: Light
+    source: apps/unity/Assets/Scripts/UI/BuyCatalog.cs:181
+  - key: battle.light.none
+    vi: "S\xFAng ch\u01B0a g\u1EAFn \u0111\xE8n"
+    en: No light on this gun
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Light.cs:31
+  - key: battle.power.repairHint
+    vi: "Gi\u1EEF E: s\u1EEDa m\xE1y ph\xE1t"
+    en: 'Hold E: repair the generator'
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:89
+  - key: battle.power.repairing
+    vi: "\u0110ang s\u1EEDa m\xE1y ph\xE1t\u2026"
+    en: "Repairing the generator\u2026"
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:89
+  - key: settings.keys.light
+    vi: "B\u1EADt / t\u1EAFt \u0111\xE8n s\xFAng"
+    en: Toggle gun light
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:103

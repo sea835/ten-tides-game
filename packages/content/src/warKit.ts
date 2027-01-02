@@ -1,3 +1,4 @@
+import type { AirfieldBox } from "./airfieldBoxes.ts";
 import type { ZoneId } from "@tentides/rules";
 import type { GrassPatch } from "./island.ts";
 import { makeRand, subSeed, type Biome, type Surface, type Tree, type World } from "./worldgen.ts";
@@ -461,6 +462,11 @@ export function markDeck(b: Builder) {
   b.boxes[b.boxes.length - 1]!.deck = true;
 }
 
+/** Đặt nguyên một bảng khối (toạ độ riêng của công trình) vào gốc khu. */
+export function placeTable(b: Builder, table: readonly AirfieldBox[]) {
+  for (const [x, y, z, w, h, d, rot, pitch, mat, tint, part] of table) b.add(x, y, z, w, h, d, mat, { rot, pitch, tint, part });
+}
+
 /** Chỗ rơi vũ khí hạng nặng (súng máy, RPG, súng bắn tỉa hiếm). */
 export function heavyLoot(b: Builder, u: number, y: number, v: number) {
   b.lootAt(u, y, v, 3);
@@ -581,8 +587,8 @@ export function baseOf(site: BattleSite): WarBase {
 export interface WarSiteDef extends BattleSite {
   flag?: { u: number; v: number; r: number; letter: string };
   build: (b: Builder) => void;
-  /** Quanh cột cờ: "stronghold" (bao cát, lô cốt, tháp canh), "pole" (chỉ cột cờ: khu đã có tường), mặc định stronghold. */
-  fort?: "stronghold" | "pole" | "ring";
+  /** Quanh cột cờ: "stronghold" (bao cát, lô cốt, tháp canh), "pole" (chỉ cột cờ: khu đã có tường), "none" (công trình tự có cột cờ hay nóc kín), mặc định stronghold. */
+  fort?: "stronghold" | "pole" | "ring" | "none";
   /** Hòm đạn dã chiến (toạ độ riêng của khu). */
   supplies?: readonly (readonly [number, number])[];
 }
@@ -614,6 +620,7 @@ export interface WarMapDef {
   ahead?: WarInfo["ahead"];
   front?: WarInfo["front"];
   fixedDecks?: boolean;
+  power?: WarInfo["power"];
   /** Mìn chôn sẵn (bãi mìn). */
   mines?: (rand: () => number) => { x: number; z: number }[];
 }
@@ -636,7 +643,7 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
     s.build(b);
     if (s.flag) {
       if (s.fort === "pole") flagPole(b, s.flag.u, s.flag.v);
-      else stronghold(b, s.flag.u, s.flag.v, s.flag.r, { tower: s.fort !== "ring", bunkers: s.fort !== "ring" });
+      else if (s.fort !== "none") stronghold(b, s.flag.u, s.flag.v, s.flag.r, { tower: s.fort !== "ring", bunkers: s.fort !== "ring" });
       const p = toWorld(s, s.flag.u, s.flag.v);
       flags.push({ id: s.flag.letter, name: s.name, x: p.x, z: p.z, y: s.h, r: s.flag.r });
     }
@@ -715,6 +722,7 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
     ahead: def.ahead,
     front: def.front,
     fixedDecks: def.fixedDecks,
+    power: def.power,
   };
   const mines = def.mines ? def.mines(makeRand(subSeed(seed, `${def.id}:mines`))) : [];
   const map: BattleMap = { layout: "war", war, half: def.half, flags, world, sites: def.sites, boxes, loot, mines, supplies, index: treeIndex };

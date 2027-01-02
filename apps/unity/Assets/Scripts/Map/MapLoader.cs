@@ -299,7 +299,10 @@ namespace TenTides.Map
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
                 bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
                 var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
-                Airfield.AirfieldLayout.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded);
+                Airfield.AirfieldLayout.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded, options?.BoxMaterials);
+                School.SchoolLayout.Place(root.transform, placements.boxes, propPlaced, loaded, options?.BoxMaterials);
+                Lab.LabLayout.Place(root.transform, placements.boxes, propPlaced, loaded, options?.BoxMaterials);
+                Harbour.HarbourLayout.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded, options?.BoxMaterials);
                 // Địa danh nhận khối trước để tường thùng dầu / mái tôn không bị xếp bao cát.
                 LandmarkDress.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded, woodMats.Get("metal", null), terrain);
                 // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).

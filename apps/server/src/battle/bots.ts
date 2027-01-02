@@ -3,7 +3,7 @@ import {
   canSprint,
   canTwoHand,
   woundSpeed,
-  woundSway, ADRENALINE, FRAG, HELI, WAR_JET, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
+  woundSway, ADRENALINE, FRAG, HELI, WAR_JET, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, POWER, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, isGunSlot, magOf, receive, resetKit, weaponIn } from "./kit.ts";
@@ -484,6 +484,7 @@ export class Bots {
       receive(p.kit, gun, []);
       addAmmo(p.kit, def.ammo, def.mag * (def.class === "lmg" ? 2 : 4));
       if (spec?.sight) receive(p.kit, `sight:${spec.sight}`, []);
+      if (this.room.map.war?.power) receive(p.kit, "att:flashlight", []);
       receive(p.kit, `armor:${1 + Math.floor(Math.random() * 2)}`, []);
       receive(p.kit, `helmet:${1 + Math.floor(Math.random() * 2)}`, []);
       for (const extra of spec?.extras ?? ["bandage", "frag"]) receive(p.kit, extra, []);
@@ -808,7 +809,7 @@ export class Bots {
       const d = Math.hypot(dx, dz);
       // Ngồi xổm, nằm sấp, đứng yên thì khó phát hiện hơn; áo ghillie (lính Bắn Tỉa) giảm 70% tầm bị phát hiện.
       const stealth = stealthOf({ prone: o.prone, crouching: o.crouching, moving: o.moving, ghillie: o.kit.outfit === "ghillie", inGrass: this.room.map.world.inTallGrass(o.x, o.z), night });
-      if (d > r * (o.vehicle ? 1.6 : stealth)) return false;
+      if (d > r * (o.vehicle ? 1.6 : stealth * this.room.power.sight(p, o))) return false;
       if (cone && !inCone(dx, dz, fx, fz)) return false;
       return this.visible(eye, o.x, o.y + (o.vehicle ? 1.6 : o.prone ? 0.3 : o.crouching ? 0.8 : 1.2), o.z);
     };
@@ -1504,8 +1505,17 @@ export class Bots {
     } else {
       p.aiming = false;
       const z = s.zone;
-      const job = war && battle ? this.engineerJob(id, p, b, spot) : null;
-      if (job) {
+      const errand = war && battle ? this.powerJob(id, p, b, eye, dt) : null;
+      const job = !errand && war && battle ? this.engineerJob(id, p, b, spot) : null;
+      if (errand === "stay") {
+        faceMove = false;
+        p.crouching = true;
+        p.prone = false;
+      } else if (errand) {
+        goal = errand;
+        speed = 6;
+        p.crouching = p.prone = false;
+      } else if (job) {
         goal = job;
         speed = 6;
         p.crouching = p.prone = false;
@@ -1992,6 +2002,38 @@ export class Bots {
    * kích xe tăng địch đội vừa thấy (10 s qua, trong 220 m), cài 1–2 mìn chống tăng trên hướng địch tới cờ mình giữ.
    * Trả về chỗ phải tới, hay null nếu không có việc.
    */
+  /** Máy phát của khu (W32): phe công ở gần thì thỉnh thoảng bắn hỏng, phe giữ cờ ở gần thì tới sửa. */
+  private powerJob(id: string, p: PlayerState, b: Brain, eye: [number, number, number], dt: number): { x: number; z: number } | "stay" | null {
+    const room = this.room;
+    const power = room.map.war?.power;
+    if (!power || this.orderOf(id)) return null;
+    const { gen } = power;
+    const d = Math.hypot(gen.x - p.x, gen.z - p.z);
+    const mine = room.state.flags.get(power.flag)?.owner === p.team;
+    if (room.power.out) {
+      if (!mine || d >= 20) return null;
+      if (d > POWER.reach) return this.nav().nearestWalkable(gen.x, gen.z, 4);
+      room.power.repair(id, true);
+      return "stay";
+    }
+    if (mine || d >= 40 || d < 2 || !room.power.botMayCut) return null;
+    const slot = isGunSlot(p.kit.active) ? p.kit.active : null;
+    const def = slot ? weaponIn(p.kit, slot) : undefined;
+    if (!def || def.class === "launcher" || p.kit.reloading || magOf(p.kit, slot!) <= 0) return null;
+    const dir: [number, number, number] = [gen.x - eye[0], room.map.world.heightAt(gen.x, gen.z) + 0.7 - eye[1], gen.z - eye[2]];
+    // Tia dò dừng trước vỏ máy phát, không thì chính nó che.
+    const t = 1 - 1.5 / Math.hypot(...dir);
+    if (!this.visible(eye, eye[0] + dir[0] * t, eye[1] + dir[1] * t, eye[2] + dir[2] * t)) return null;
+    p.rotY = Math.atan2(dir[0], dir[2]);
+    p.aimPitch = Math.atan2(dir[1], d);
+    p.aiming = true;
+    if ((b.pause -= dt) <= 0) {
+      room.fire(id, def.id, eye, [dir], []);
+      b.pause = 60 / def.rpm + 0.1;
+    }
+    return "stay";
+  }
+
   private engineerJob(id: string, p: PlayerState, b: Brain, spot: Placement | null): { x: number; z: number } | null {
     if (p.role !== "antitank") return null;
     const s = this.room.state;

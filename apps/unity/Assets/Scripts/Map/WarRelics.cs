@@ -89,7 +89,7 @@ namespace TenTides.Map
         {
             Pt[] river = { new Pt(40, 340), new Pt(30, 165), new Pt(14, 62), new Pt(24, 0), new Pt(10, -82), new Pt(26, -172), new Pt(16, -340) };
             return CraterField.Scatter(new Rand(1954), 70, -110, -90, 140, 80, 1.6, 4.2,
-                (x, z, r) => Geo.PolyDist(river, x, z) < 22 || Math.Abs(x + 120) < 18 || Array.Exists(DienBienMap.Sites, s => Math.Sqrt((s.X - x) * (s.X - x) + (s.Z - z) * (s.Z - z)) < 14));
+                (x, z, r) => Geo.PolyDist(river, x, z) < 22 || Math.Abs(x + 120) < 18 || Array.Exists(DienBienMap.Sites, s => s.Id != "school" && Math.Sqrt((s.X - x) * (s.X - x) + (s.Z - z) * (s.Z - z)) < 14));
         }
 
         public static float DistanceToRoutes(Vector2 p)

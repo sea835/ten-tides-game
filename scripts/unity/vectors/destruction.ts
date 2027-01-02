@@ -18,6 +18,7 @@ import * as ITEMS from "../../../packages/content/src/battleItems.ts";
 import * as VEH from "../../../packages/content/src/vehicles.ts";
 import { warMapById } from "../../../packages/content/src/warMaps.ts";
 import * as KS from "../../../apps/client/src/game/battle/killStreak.ts";
+import { rejection, REJECTS } from "../../../apps/server/src/battle/rejects.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const OUT = join(REPO_ROOT, "apps/unity/CoreTests~/Vectors/destruction.json");
@@ -80,6 +81,7 @@ const MODS: Record<string, Record<string, unknown>> = {
     },
   },
   "./kit.ts": { GUN_SLOTS: ["primary1", "primary2", "pistol"], addAmmo: () => {}, giveWeapon: () => [], setMag: () => {} },
+  "./rejects.ts": { rejection, REJECTS },
 };
 
 /** Nạp một file server: bỏ import (ghi tên đã lấy), bỏ export, biên dịch, trả về các hàm/class được chỉ định. */

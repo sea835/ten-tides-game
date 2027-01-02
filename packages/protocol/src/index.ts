@@ -599,6 +599,8 @@ export const FlagState = schema(
     open: t.boolean().default(true),
     /** Cờ khoá sắp mở: còn chừng này giây (0 = không). */
     opensIn: t.uint8().default(0),
+    /** Cứ điểm có máy phát (`war.power.flag`): false là đang mất điện. Cứ điểm khác luôn true. */
+    power: t.boolean().default(true),
   },
   "FlagState",
 );
@@ -848,8 +850,11 @@ export type JoinOptions = z.infer<typeof JoinOptions>;
 const finite = z.number();
 const id = z.string().max(64);
 
-/** Các bit của `PlayerState.gait`: hai bit thấp là kiểu di chuyển (trượt, lao người), bit 4 là đang ở trên không. */
-export const GAIT = { slide: 1, dive: 2, kind: 3, air: 4 } as const;
+/**
+ * Các bit của `PlayerState.gait`: hai bit thấp là kiểu di chuyển (trượt, lao người), bit 4 là đang ở trên không,
+ * bit 8 là đèn gắn súng đang bật (chỉ server đặt, xem LightMessage).
+ */
+export const GAIT = { slide: 1, dive: 2, kind: 3, air: 4, light: 8 } as const;
 
 /** Client gửi lên khoảng 15 lần/giây khi đang di chuyển. */
 export const MoveMessage = z.object({
@@ -1338,7 +1343,7 @@ export interface BagMessage {
 }
 
 const bagSlot = z.enum(["primary1", "primary2", "pistol"]);
-const bagPart = z.enum(["sight", "muzzle", "grip", "mag", "stock"]);
+const bagPart = z.enum(["sight", "muzzle", "grip", "mag", "stock", "light"]);
 /** Chỉ số trong túi. */
 const bagIndex = z.int().min(0).max(11);
 /** Thao tác túi đồ: lắp món trong túi, tháo về túi, đổi giữa hai súng, vứt. */
@@ -1355,6 +1360,12 @@ export type AidMessage = z.infer<typeof AidMessage>;
 /** Bắt đầu kéo đồng đội; `target` rỗng là thả. */
 export const DragMessage = z.object({ target: id });
 export type DragMessage = z.infer<typeof DragMessage>;
+/** Bật / tắt đèn gắn súng (khẩu đang cầm phải có đèn). Trạng thái đọc ở bit `GAIT.light`. */
+export const LightMessage = z.object({ on: z.boolean() });
+export type LightMessage = z.infer<typeof LightMessage>;
+/** Đứng cạnh máy phát hỏng: `hold` true khi bắt đầu giữ E, false khi thả. */
+export const RepairPowerMessage = z.object({ hold: z.boolean() });
+export type RepairPowerMessage = z.infer<typeof RepairPowerMessage>;
 
 /** Phi công máy bay phản lực thả một quả bom, hay phóng tên lửa vào xe bay địch đang khoá (pháo dùng `vehicleGun`). */
 export const JetFireMessage = z.discriminatedUnion("w", [z.object({ w: z.literal("bomb") }), z.object({ w: z.literal("missile"), target: id })]);
@@ -1490,6 +1501,9 @@ export const Messages = {
   bagAct: "bagAct",
   aid: "aid",
   drag: "drag",
+  /** Đèn gắn súng và máy phát điện: LightMessage, RepairPowerMessage (client). */
+  light: "light",
+  repairPower: "repairPower",
 } as const;
 
 /** Sảnh hải chiến: chọn lớp tàu (`side`: chủ phòng chọn cho phe toàn máy), chọn vị trí trên tàu. */

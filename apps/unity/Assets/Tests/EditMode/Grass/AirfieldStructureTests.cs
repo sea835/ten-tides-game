@@ -16,7 +16,11 @@ namespace TenTides.Tests.EditMode.Grass
         {
             using (LoadedMap map = MapLoader.Load("dienbien"))
             {
-                Assert.AreEqual(7, map.Root.GetComponentsInChildren<AirfieldStructure>(true).Length);
+                Transform airfield = map.Root.GetComponentsInChildren<Transform>(true).Single(t => t.name == "AirfieldStructures");
+                AirfieldStructure[] mine = airfield.GetComponentsInChildren<AirfieldStructure>(true);
+                Assert.AreEqual(7, mine.Length);
+                // Trường học dùng chung thành phần AirfieldStructure.
+                Assert.AreEqual("SchoolStructure", map.Root.GetComponentsInChildren<AirfieldStructure>(true).Except(mine).Single().name);
                 AirfieldStructure hangar = Find(map, "Hangar");
                 Assert.AreEqual(25, hangar.OwnedBoxes.Count);
                 int whole = hangar.VisibleTriangles;

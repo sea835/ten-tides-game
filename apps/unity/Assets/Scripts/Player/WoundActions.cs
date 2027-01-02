@@ -2,6 +2,7 @@ using System;
 using TenTides.Core.Combat;
 using TenTides.Core.Movement;
 using TenTides.Core.Protocol;
+using TenTides.Map.Lab;
 using TenTides.Net;
 using TenTides.Net.Schema;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace TenTides.Player
         public bool ClaimsKey { get; private set; }
         public bool Dragging { get; private set; }
 
+        private readonly RepairHold _repair = new RepairHold();
         private string _aidTarget;
         private double _dragSentAt = -10;
 
@@ -37,6 +39,7 @@ namespace TenTides.Player
             ClaimsKey = false;
             Dragging = false;
             _aidTarget = null;
+            _repair.Cancel();
         }
 
         public void Tick(NetClient net, PlayerState me, InputAction aid, InputAction drag, bool busy, bool hurt, double lookYawWeb, float dt, double now)
@@ -112,8 +115,22 @@ namespace TenTides.Player
                 }
             }
 
+            bool generatorNear = GeneratorNear(me);
+            if (_repair.Holding)
+            {
+                bool? stop = _repair.Tick(false, aidHeld, generatorNear && !busy && !hurt, me.hp, dt);
+                if (stop == null)
+                {
+                    Act = WoundAct.Repair;
+                    Progress = _repair.Progress;
+                    ClaimsKey = true;
+                    return;
+                }
+                SendRepair(net, false);
+            }
+
             bool canDrag = dragMate != null && WoundActRules.LostLegSide(me.wounds) == 0;
-            Act = WoundActRules.Pick(WoundActRules.LimbBleeding(me.wounds), VehicleNear(state, me), aidMate != null, canDrag);
+            Act = WoundActRules.Pick(WoundActRules.LimbBleeding(me.wounds), VehicleNear(state, me), aidMate != null, canDrag, generatorNear);
             Progress = 0f;
             ClaimsKey = Act != WoundAct.None && (aidHeld || dragHeld);
             if (busy) return;
@@ -123,10 +140,29 @@ namespace TenTides.Player
                 _aidTarget = Act == WoundAct.AidSelf ? myId : aidMate;
                 SendAid(net, _aidTarget);
             }
+            else if (Act == WoundAct.Repair && _repair.Tick(aid.WasPressedThisFrame(), aidHeld, true, me.hp, dt) == true)
+            {
+                SendRepair(net, true);
+            }
             else if (Act == WoundAct.Drag && drag.WasPressedThisFrame())
             {
                 SendDrag(net, dragMate, now);
             }
+        }
+
+        /// <summary>Máy phát đang hỏng và trong tầm tay.</summary>
+        private static bool GeneratorNear(PlayerState me)
+        {
+            LabStructure lab = LabStructure.Current;
+            if (lab == null || lab.Powered || !string.IsNullOrEmpty(me.vehicle)) return false;
+            Vector3 d = NetClient.WebToUnityPosition(me.x, me.y, me.z) - lab.GeneratorPosition;
+            return d.x * d.x + d.z * d.z <= RepairHold.Reach * RepairHold.Reach && Mathf.Abs(d.y) < 2f;
+        }
+
+        private static void SendRepair(NetClient net, bool hold)
+        {
+            var m = new RepairPowerMessage { hold = hold };
+            if (MessageValidator.Validate(m) == null) _ = net.Room.Send(MessageNames.RepairPower, m.ToWire());
         }
 
         private static bool VehicleNear(IslandState state, PlayerState me)

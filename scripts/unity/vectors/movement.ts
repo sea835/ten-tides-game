@@ -42,6 +42,7 @@ const constants: Record<string, number> = {
   GAIT_DIVE: GAIT.dive,
   GAIT_KIND: GAIT.kind,
   GAIT_AIR: GAIT.air,
+  GAIT_LIGHT: GAIT.light,
   MAP_HALF_SIZE,
   CAMP_RADIUS,
   ADRENALINE_SPEED: ADRENALINE.speed,

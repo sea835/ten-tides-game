@@ -2,7 +2,7 @@
 // không che khuất; vòng nào cần ở pha hiện tại thì crossfade 2,5 s vào, vòng hết dùng thì mờ ra rồi trả về kho. Tiếng dâng ngẫu nhiên,
 // stinger thắng/thua, hạ nhạc −6 dB khi nổ gần hoặc trúng đạn nặng. Logic chọn lớp/mức/lịch nằm ở Core/Audio/MusicPlan.cs (đã có test).
 // Hook: Tick → MusicTick (AudioEngine.cs); PlayExplosion và OnHurtBus → DuckMusic; AudioDirector.Music.cs cấp pha và stinger.
-// Phím N bật/tắt nhạc: MatchFlow (ghi GameSettings.musicEnabled → SyncFromGameSettings → bus nhạc; MusicMixer tự thả các vòng khi tắt).
+// Alt+N bật/tắt nhạc: MatchFlow (ghi GameSettings.musicEnabled → SyncFromGameSettings → bus nhạc; MusicMixer tự thả các vòng khi tắt).
 using TenTides.Core.Audio;
 
 namespace TenTides.Audio
