@@ -22,7 +22,11 @@ export interface DestructionHost {
   crush(id: string, amount: number, attacker: string): void;
   /** Công sự dựng giữa trận (chỗ trống từ `index.dynamicFrom`) mất độ bền: còn `left` (0–1), 0 là vỡ. */
   dynamic?(i: number, left: number): void;
+  /** Bồn nhiên liệu số `tank` hết máu: nổ. */
+  fuelBoom?(tank: number, by: string): void;
 }
+
+export const FUEL_TANK = { hp: 300, radius: 7, damage: 110 } as const;
 
 interface Building {
   boxes: number[];
@@ -36,6 +40,7 @@ export class Destruction {
   private hp = new Float32Array(0);
   private full = new Float32Array(0);
   private treeHp = new Float32Array(0);
+  private fuel = new Map<number, number>();
   private buildings = new Map<number, Building>();
   constructor(private readonly host: DestructionHost) {}
 
@@ -47,8 +52,10 @@ export class Destruction {
     this.hp = new Float32Array(boxes.length);
     this.full = new Float32Array(boxes.length);
     this.buildings.clear();
+    this.fuel.clear();
     boxes.forEach((b, i) => {
-      const hp = b.deck && map.war?.fixedDecks ? 0 : boxDurability(b);
+      if (b.fuel !== undefined) this.fuel.set(b.fuel, FUEL_TANK.hp);
+      const hp = b.fuel !== undefined ? FUEL_TANK.hp : b.deck && map.war?.fixedDecks ? 0 : boxDurability(b);
       this.hp[i] = hp;
       this.full[i] = hp;
       if (b.building === undefined) return;
@@ -80,6 +87,17 @@ export class Destruction {
 
   /** Khối `i` chịu `amount` sát thương (đạn, nổ). `by`: người gây ra (để tính công khi nhà sập đè người). */
   hitBox(i: number, amount: number, by = "") {
+    // Thân bồn: mọi khối chung một bình máu (nổ trúng nhiều khối thì cộng dồn, bom hay lựu đạn sát là nổ luôn).
+    const tank = this.host.map.index.boxes[i]?.fuel;
+    if (tank !== undefined) {
+      const left = this.fuel.get(tank) ?? 0;
+      if (left <= 0 || amount <= 0) return;
+      this.fuel.set(tank, left - amount);
+      if (left > amount) return;
+      this.host.map.index.boxes.forEach((b, k) => b.fuel === tank && b.fuelTop && this.breakBox(k, by));
+      this.host.fuelBoom?.(tank, by);
+      return;
+    }
     const full = this.full[i] ?? 0;
     if (full <= 0 || amount <= 0 || this.host.map.index.dead?.[i]) return;
     const before = this.hp[i]!;

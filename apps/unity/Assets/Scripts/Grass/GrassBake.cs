@@ -29,6 +29,7 @@ namespace TenTides.GrassView
         public float[] Grass;
         public float[] Path;
         public IList<Footprint> Boxes;
+        public List<PavedAreas.Rect> Paved;
         public float SeaLevel;
         public float DefaultDensity;
         public float Dryness;
@@ -104,6 +105,7 @@ namespace TenTides.GrassView
                     float boxOk = blocked[i] ? 0f : 1f;
 
                     float density = grass * slopeOk * waterOk * pathOk * boxOk;
+                    if (input.Paved != null) density *= PavedAreas.Keep(input.Paved, input.Origin.x + (ix + 0.5f) * cellX, input.Origin.y + (iz + 0.5f) * cellZ);
                     float dry = input.Grass == null
                         ? input.Dryness
                         : Mathf.Clamp01(input.Dryness + 0.3f * (1f - grass));

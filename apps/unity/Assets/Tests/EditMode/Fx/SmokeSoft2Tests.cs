@@ -19,7 +19,7 @@ namespace TenTides.Tests.EditMode.Fx
     /// </summary>
     public class SmokeSoft2Tests
     {
-        private const string LitShader = "Universal Render Pipeline/Particles/Lit";
+        private const string LitShader = "TenTides/Fx/SmokeLit";
         private readonly List<Object> _created = new List<Object>();
         private AirModelBuilder _air;
         private VehicleModelBuilder _vehicles;

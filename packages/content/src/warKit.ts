@@ -608,6 +608,7 @@ export interface WarMapDef {
   /** Tên vùng ngoài các khu. */
   region: (x: number, z: number) => string;
   harbors?: readonly { x: number; z: number }[];
+  airfield?: WarInfo["airfield"];
   emplacements?: readonly WarEmplacement[];
   route?: WarInfo["route"];
   ahead?: WarInfo["ahead"];
@@ -708,6 +709,7 @@ export function assembleWarMap(def: WarMapDef, seed: number): BattleMap {
     bases: { blue: baseOf(hqb!), red: baseOf(hqr!) },
     helipads: { blue: helipadOf(hqb!), red: helipadOf(hqr!) },
     harbors: def.harbors ?? [],
+    airfield: def.airfield,
     emplacements: def.emplacements ?? [],
     route: def.route,
     ahead: def.ahead,

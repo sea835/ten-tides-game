@@ -86,6 +86,7 @@ namespace TenTides.AirView
 
 
         public bool IsBound => _bound;
+        public VisualElement Root => _bound ? _root : null;
         public HeliHudSnapshot CurrentHeliSnapshot => _heli;
         public AaHudSnapshot CurrentAaSnapshot => _aa;
 
@@ -358,7 +359,7 @@ namespace TenTides.AirView
                         ? Loc.Tr("ĐÃ KHOÁ — BẮN!")
                         : _aa.HasTarget
                             ? Loc.Tr("Đang khoá… {0}%", Mathf.RoundToInt(Mathf.Clamp01(_aa.Progress) * 100f))
-                            : Loc.Tr("Ngắm (chuột phải) giữ tâm lên trực thăng địch để khoá");
+                            : Loc.Tr("Ngắm (chuột phải) giữ tâm lên máy bay địch để khoá");
                 if (!string.Equals(_lastAaLabel, txt, StringComparison.Ordinal))
                 {
                     _lastAaLabel = txt;

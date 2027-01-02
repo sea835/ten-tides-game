@@ -63,9 +63,13 @@ namespace TenTides.Map
             _propGroups[boxIndex] = group;
         }
 
+        /// <summary>Khối được hiện (true) hay vỡ (false); hình gộp nhiều khối (công trình sân bay) tự cập nhật.</summary>
+        public event Action<int, bool> BoxShown;
+
         /// <summary>Ẩn / hiện mô hình đồ vật thay cho khối (khối vỡ thì mô hình biến mất theo, như khối).</summary>
         public void SetPropVisible(int boxIndex, bool visible)
         {
+            BoxShown?.Invoke(boxIndex, visible);
             if (_propGroups.TryGetValue(boxIndex, out GameObject group) && group != null)
             {
                 group.SetActive(visible);
@@ -295,6 +299,7 @@ namespace TenTides.Map
                 loaded.BoxCount = placements.boxes != null ? placements.boxes.Length : 0;
                 bool[] propPlaced = BoxProps.Place(root.transform, placements.boxes, loaded, options?.PropPrefabs);
                 var woodMats = new BoxMaterialCache(options?.BoxShader ?? ShaderLibrary.ResolveLit(), options, loaded);
+                Airfield.AirfieldLayout.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded);
                 // Địa danh nhận khối trước để tường thùng dầu / mái tôn không bị xếp bao cát.
                 LandmarkDress.Place(root.transform, normalizedId, placements.boxes, propPlaced, loaded, woodMats.Get("metal", null), terrain);
                 // Bao cát xếp thật thay khối trơn (chỉ phần vẽ; va chạm và phá huỷ vẫn theo khối).

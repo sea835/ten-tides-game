@@ -69,15 +69,15 @@
     "mines": true
   },
   "counts": {
-    "boxes": 2200,
+    "boxes": 2354,
     "buildings": 7,
-    "trees": 1171,
+    "trees": 1167,
     "tallGrass": 90,
     "clutter": 151,
     "flags": 7,
     "sites": 9,
-    "emplacements": 29,
-    "loot": 51,
+    "emplacements": 27,
+    "loot": 53,
     "supplies": 3
   }
 }

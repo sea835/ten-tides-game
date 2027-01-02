@@ -240,6 +240,24 @@
         ]
       ]
     },
+    "jet": {
+      "gunner": -1,
+      "mount": [
+        0,
+        1.2,
+        6
+      ],
+      "names": [
+        "Phi công"
+      ],
+      "seats": [
+        [
+          0,
+          1.9,
+          3
+        ]
+      ]
+    },
     "mortar": {
       "gunner": 0,
       "mount": [
@@ -346,7 +364,8 @@
     "hmg_nest",
     "mortar",
     "heli",
-    "rhib"
+    "rhib",
+    "jet"
   ],
   "WRECK_SECONDS": 75,
   "_skipped": [

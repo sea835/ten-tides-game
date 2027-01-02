@@ -258,7 +258,7 @@ namespace TenTides.AirView
 
             if (state.vehicles != null && state.vehicles.TryGetValue(best, out VehicleState tv) && tv != null)
             {
-                ProjectTarget(tv.x, tv.y + 1.2, tv.z, out onScreen, out sx, out sy);
+                ProjectTarget(tv.x, tv.y + (tv.kind == "jet" ? 1.0 : 1.2), tv.z, out onScreen, out sx, out sy);
             }
 
             hudController?.SetAaSnapshot(new AaHudSnapshot
@@ -323,7 +323,7 @@ namespace TenTides.AirView
             foreach (KeyValuePair<string, VehicleState> kv in state.vehicles)
             {
                 VehicleState v = kv.Value;
-                if (v == null || v.kind != "heli") continue;
+                if (v == null || (v.kind != "heli" && v.kind != "jet")) continue;
                 _heliBuffer.Add(new AirVehicle(kv.Key, v.hp)
                 {
                     Team = v.team ?? "",

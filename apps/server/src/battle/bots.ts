@@ -3,7 +3,7 @@ import {
   canSprint,
   canTwoHand,
   woundSpeed,
-  woundSway, ADRENALINE, FRAG, HELI, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
+  woundSway, ADRENALINE, FRAG, HELI, WAR_JET, M203, MAX_HP, ROLES, vehicleSpec, SMOKE_CLEAR, SMOKE_SIGHT, SQUAD_ROLES, START_MONEY, TANK, WATER_LEVEL, WEAPON, deckTop, flightTime, insideBox, isEmplacement, raycastBoxes, raycastTrunks, type SquadRole } from "@tentides/content";
 import type { PlayerState } from "@tentides/protocol";
 import type { BattleRoom } from "./BattleRoom.ts";
 import { addAmmo, ammoOf, isGunSlot, magOf, receive, resetKit, weaponIn } from "./kit.ts";
@@ -11,6 +11,7 @@ import { hurtBits, unstanched } from "./wounds.ts";
 import { NavGrid, type NavPoint } from "./nav.ts";
 import { coverNear, coverSpot, lookOut, mgSpot, overwatch, type TacticsHost } from "./tactics.ts";
 import { HeliPilots } from "./heliPilot.ts";
+import { JetPilots } from "./jetPilot.ts";
 import { DangerMap, Openness } from "./danger.ts";
 import { BotTeam, type TeamOrder } from "./botTeam.ts";
 import { FLANK_WAIT, GAP, charging, inContact, openGap, stepTurn, type SquadState } from "./squadTactics.ts";
@@ -236,6 +237,8 @@ class HeightGrid {
   }
 }
 
+/** Ụ súng được lấn ra ngoài vùng lệnh chừng này mét. */
+const ORDER_SLACK = 5;
 export class Bots {
   private brains = new Map<string, Brain>();
   private flip = false;
@@ -250,6 +253,18 @@ export class Bots {
   private nameSeq = 0;
   /** Lệnh vùng của người chơi cho từng máy (chiến trường). */
   commands = new Map<string, WarCommand>();
+
+  /** Lệnh còn hạn của người chơi cho máy này. */
+  orderOf(id: string): WarCommand | undefined {
+    const c = this.commands.get(id);
+    return c && c.until > Date.now() ? c : undefined;
+  }
+
+  /** Máy đang có lệnh mà (x, z) nằm ngoài vùng lệnh: không được ra đó ngồi ụ súng. */
+  outsideOrder(id: string, x: number, z: number): boolean {
+    const c = this.orderOf(id);
+    return !!c && Math.hypot(x - c.x, z - c.z) > c.r + ORDER_SLACK;
+  }
   private navGrid: NavGrid | null = null;
   private navMap: object | null = null;
   /** Hạn mức ô tìm đường còn lại trong nhịp này (chia đều cho các máy cần tìm đường). */
@@ -260,6 +275,7 @@ export class Bots {
   private time = 0;
   /** Máy lái trực thăng (heliPilot.ts); lúc mỗi trực thăng bắt đầu bỏ trống (giây trận). */
   readonly pilots: HeliPilots;
+  readonly jetPilots: JetPilots;
   private heliIdle = new Map<string, number>();
   /** Máy đang (hay vừa) khoá IGLA vào trực thăng nào, tới lúc nào (giây trận). */
   private aaClaim = new Map<string, { by: string; until: number }>();
@@ -283,6 +299,7 @@ export class Bots {
 
   constructor(private readonly room: BattleRoom) {
     this.pilots = new HeliPilots(room);
+    this.jetPilots = new JetPilots(room);
   }
 
   /** Lưới dẫn đường của bản đồ hiện tại (dựng lười, bản đồ đổi thì dựng lại). */
@@ -385,6 +402,7 @@ export class Bots {
     this.boarding.clear();
     this.commands.clear();
     this.pilots.clear();
+    this.jetPilots.clear();
     this.heliIdle.clear();
     this.aaClaim.clear();
     this.dangers.clear();
@@ -490,6 +508,7 @@ export class Bots {
     this.brains.delete(id);
     this.boarding.delete(id);
     this.pilots.forget(id);
+    this.jetPilots.forget(id);
   }
 
   /**
@@ -504,7 +523,7 @@ export class Bots {
     let best = "";
     let bestScore = Infinity;
     for (const [id, p] of s.players) {
-      if (!p.bot || !p.alive || p.team !== team || p.vehicle) continue;
+      if (!p.bot || !p.alive || p.team !== team || p.vehicle || ((v.kind === "jet" || v.kind === "heli") && this.orderOf(id))) continue;
       const score = Math.hypot(p.x - v.x, p.z - v.z) + (p.role === "tanker" ? 0 : 10000);
       if (score < bestScore) {
         bestScore = score;
@@ -520,11 +539,11 @@ export class Bots {
     const vid = this.boarding.get(id);
     if (!vid) return null;
     const v = this.room.state.vehicles.get(vid);
-    if (!v || v.hp <= 0 || v.driver || p.vehicle || (v.team && v.team !== p.team)) {
+    if (!v || v.hp <= 0 || v.driver || p.vehicle || (v.team && v.team !== p.team) || ((v.kind === "jet" || v.kind === "heli") && this.orderOf(id))) {
       this.boarding.delete(id);
       return null;
     }
-    if (Math.hypot(v.x - p.x, v.z - p.z) < (v.kind === "heli" ? HELI.enter * 0.7 : TANK.enter * 0.8)) {
+    if (Math.hypot(v.x - p.x, v.z - p.z) < (v.kind === "heli" ? HELI.enter * 0.7 : v.kind === "jet" ? WAR_JET.enter * 0.7 : TANK.enter * 0.8)) {
       this.boarding.delete(id);
       this.room.vehicles.board(id, vid);
       v.team = p.team;
@@ -543,8 +562,8 @@ export class Bots {
     // Máy được giao lên xe mà đã gục: bỏ lệnh, để giao cho máy khác.
     for (const [bid] of this.boarding) if (!s.players.get(bid)?.alive) this.boarding.delete(bid);
     for (const [vid, v] of s.vehicles) {
-      if (v.kind !== "heli" || v.hp <= 0 || !v.team) continue;
-      const home = this.room.vehicles.air.homeOf(vid);
+      if ((v.kind !== "heli" && v.kind !== "jet") || v.hp <= 0 || !v.team) continue;
+      const home = v.kind === "jet" ? this.room.vehicles.jets.homeOf(vid) : this.room.vehicles.air.homeOf(vid);
       const landed = v.y - this.height(v.x, v.z) < 1.5;
       let human = Infinity;
       for (const q of s.players.values()) if (!q.bot && q.alive && q.team === v.team && !q.vehicle) human = Math.min(human, Math.hypot(q.x - v.x, q.z - v.z));
@@ -567,7 +586,7 @@ export class Bots {
       let best = "";
       let bestD = 420;
       for (const [id, p] of s.players) {
-        if (!p.bot || !p.alive || p.vehicle || p.team !== v.team || p.role === "tanker" || p.role === "sniper" || this.boarding.has(id)) continue;
+        if (!p.bot || !p.alive || p.vehicle || p.team !== v.team || p.role === "tanker" || p.role === "sniper" || this.boarding.has(id) || this.orderOf(id)) continue;
         const d = Math.hypot(p.x - v.x, p.z - v.z);
         if (d < bestD) {
           bestD = d;
@@ -767,6 +786,7 @@ export class Bots {
       if (tank && tank.hp > 0) {
         // Máy lái xe tăng, trực thăng (ghế lái); ngồi xe khác (xe trinh sát, thuyền) thì ngồi yên theo xe.
         if (tank.kind === "tank") this.tickTanker(id, p, b, tank, alive, dt);
+        else if (tank.kind === "jet" && tank.driver === id) this.jetPilots.tick(id, p.vehicle, tank, dt);
         else if (tank.kind === "heli" && tank.driver === id) this.pilots.tick(id, p, p.vehicle, tank, room.vehicles.air.homeOf(p.vehicle), dt);
         // Vũ khí cố định: ngồi ổ đại liên canh, quét đạn vào địch (emplacements.ts).
         else if (isEmplacement(tank.kind)) this.room.vehicles.emplacements.tickBot(id, p, tank, dt);
@@ -796,7 +816,7 @@ export class Bots {
     // Pháo xe tăng không ngóc lên bắn trực thăng đang bay.
     const airborne = (o: PlayerState) => {
       const v = o.vehicle ? s.vehicles.get(o.vehicle) : undefined;
-      return !!v && v.kind === "heli" && (v.y - this.height(v.x, v.z) > 6 || this.heliShielded(v, o.vehicle));
+      return !!v && (v.kind === "heli" || v.kind === "jet") && (v.y - this.height(v.x, v.z) > 6 || this.heliShielded(v, o.vehicle));
     };
     const usable = (o: PlayerState) => o.alive && this.hostile(p, o) && ((tanks && !airborne(o)) || !o.vehicle || this.room.vehicles.emplacements.exposed(o));
     const cur = b.target ? s.players.get(b.target) : undefined;
@@ -2107,6 +2127,8 @@ export class Bots {
           const d = Math.hypot(v.x - p.x, v.z - p.z);
           // RPG không điều khiển: chỉ bắn trực thăng đang lơ lửng thấp (đáp, cất cánh) trong tầm gần.
           if (v.kind === "heli" && (v.y - this.height(v.x, v.z) > 10 || d > 90 || this.heliShielded(v, driver.vehicle))) continue;
+          // RPG không bắn máy bay đang bay.
+          if (v.kind === "jet" && v.y - this.height(v.x, v.z) > 3) continue;
           // Xe tăng trong 220 m thấy được: báo cả đội (máy chống tăng khác ra sườn phục kích), gần hơn 150 m thì bắn.
           if (d > (v.kind === "tank" && p.team ? 220 : bestD) || d < 8 || !this.visible(eye, v.x, v.y + 1.4, v.z)) continue;
           if (v.kind === "tank" && p.team) this.tankIntel.set(p.team, { x: v.x, z: v.z, rot: v.rotY, t: this.time });
@@ -2179,7 +2201,7 @@ export class Bots {
       b.at = "";
       if (missiles > 0)
         for (const [vid, v] of s.vehicles) {
-          if (v.kind !== "heli" || v.hp <= 0 || !v.driver) continue;
+          if ((v.kind !== "heli" && v.kind !== "jet") || v.hp <= 0 || !v.driver) continue;
           const driver = s.players.get(v.driver);
           // Máy chỉ khoá trong tầm gần hơn người (260 m), không đụng trực thăng còn trong vùng trời nhà, và mỗi trực
           // thăng chỉ một máy khoá cùng lúc (không bị cả chục tên lửa từ khắp nơi bay tới một lúc).

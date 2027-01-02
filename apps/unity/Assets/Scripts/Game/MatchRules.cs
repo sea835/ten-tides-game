@@ -242,6 +242,10 @@ namespace TenTides.Game
                 case "mine": return Loc.Tr("mìn");
                 case "frag": return Loc.Tr("lựu đạn");
                 case "tank": return Loc.Tr("pháo xe tăng");
+                case "fueltank": return Loc.Tr("bồn nhiên liệu");
+                case "jetbomb": return Loc.Tr("bom máy bay");
+                case "jetmissile": return Loc.Tr("tên lửa máy bay");
+                case "jetcannon": return Loc.Tr("pháo máy bay");
                 default: return null;
             }
         }

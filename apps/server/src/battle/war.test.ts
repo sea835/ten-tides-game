@@ -3,13 +3,15 @@ import { WATER_LEVEL, floorBelow, insideBox, warSquadLeader } from "@tentides/co
 import { PlayerState } from "@tentides/protocol";
 import { BattleRoom } from "./BattleRoom.ts";
 import { Bots } from "./bots.ts";
+import { FUEL_TANK } from "./destruction.ts";
 import { Vehicles } from "./vehicles.ts";
 import { WAR_TICKETS, War, bleedOf } from "./war.ts";
 
-function makeWar(humans = 1, perSide = 50) {
+function makeWar(humans = 1, perSide = 50, warMap = "") {
   const room = new BattleRoom();
   room.broadcast = (() => {}) as typeof room.broadcast;
   room.state.battleMode = "war";
+  if (warMap) room.state.settings.warMap = warMap;
   room.bots = new Bots(room);
   room.vehicles = new Vehicles(room);
   room.war = new War(room);
@@ -140,4 +142,22 @@ describe("chiến trường 50 vs 50", () => {
     expect(room.state.phase).toBe("ended");
     expect(avg).toBeLessThan(25);
   }, 300000);
+});
+
+describe("sân bay Điện Biên", () => {
+  it("cứ điểm sân bay khớp với dải đỗ; bắn nổ bồn thì người đứng gần bị thương, người ở xa thì không", () => {
+    const room = makeWar(2, 0, "dienbien");
+    expect(room.state.flags.has(room.map.war!.airfield!.flag)).toBe(true);
+    const i = room.map.index.boxes.findIndex((b) => b.fuel === 0);
+    const tank = room.map.index.boxes[i]!;
+    const near = room.state.players.get("human0")!;
+    const far = room.state.players.get("human1")!;
+    for (const [p, dx] of [[near, 4], [far, 12]] as const) {
+      Object.assign(p, { alive: true, vehicle: "", x: tank.x - dx, z: tank.z, y: room.map.world.heightAt(tank.x - dx, tank.z), hp: 100 });
+    }
+    room.destruction.hitBox(i, FUEL_TANK.hp);
+    expect(near.hp).toBeLessThan(100);
+    expect(far.hp).toBe(100);
+    expect(room.map.index.dead![i]).toBe(0);
+  });
 });

@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "TenTides.GrassView",
         "TenTides.Map",
-        "TenTides.TerrainView"
+        "TenTides.TerrainView",
+        "TenTides.Core"
     ],
     "includePlatforms": [
         "Editor"

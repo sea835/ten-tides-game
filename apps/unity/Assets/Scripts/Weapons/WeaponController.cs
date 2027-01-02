@@ -370,7 +370,7 @@ namespace TenTides.Weapons
             bool alive = true;
             if (netClient != null && netClient.TryGetMyServerPlayer(out PlayerState me) && me != null)
             {
-                alive = me.alive && string.IsNullOrEmpty(me.vehicle);
+                alive = me.alive && string.IsNullOrEmpty(me.vehicle) && !playerMotor.PreviewSeated;
                 if (me.kit != null) atts = GetSlotAtts(me.kit, _fireState.Gun.Slot);
             }
             else if (netClient != null && netClient.IsConnected)
@@ -756,6 +756,7 @@ namespace TenTides.Weapons
         {
             if (m == null || fxPool == null || m.o == null || m.o.Length < 3 || m.e == null) return;
             if (netClient != null && m.id == netClient.MyPlayerId) return;
+            if (m.w == "jetbomb") return; // bom rơi do AirView vẽ: không chớp nòng, vệt đạn hay tiếng súng
 
             float nowSec = Time.realtimeSinceStartup;
             Vector3 origin = new Vector3((float)-m.o[0], (float)m.o[1], (float)m.o[2]);
@@ -779,7 +780,7 @@ namespace TenTides.Weapons
             fxPool.SpawnMuzzleFx(origin, shotFwd, wd != null ? wd.Class : "ar", firstPerson: false, flashless: m.s != 0, nowSec);
 
             // Xe tăng người khác phát tiếng pháo riêng (AUD-VEH: VehicleAudioDriver.PlayCannon), không phát tiếng súng chung.
-            if (m.w == AudioEngine.MountWeaponId) AudioEngine.Instance?.PlayMountGunshot(origin, false); // đại liên gắn xe / trực thăng / ụ súng: AudioEngine.Mounts.cs
+            if (m.w == AudioEngine.MountWeaponId || m.w == "jetcannon") AudioEngine.Instance?.PlayMountGunshot(origin, false); // đại liên gắn xe / trực thăng / ụ súng: AudioEngine.Mounts.cs
             else if (m.w != "tank") PlayRemoteShotAudio(m, wd, origin); // AUD-GUNS: nhiều lớp + bolt/bơm gần (WeaponController.Audio.cs)
 
             Vector3 listenerPos = AudioEngine.Instance != null

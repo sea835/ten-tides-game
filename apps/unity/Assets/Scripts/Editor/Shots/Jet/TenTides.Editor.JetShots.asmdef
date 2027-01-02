@@ -1,0 +1,23 @@
+{
+    "name": "TenTides.Editor.JetShots",
+    "rootNamespace": "TenTides.EditorTools.JetShots",
+    "references": [
+        "TenTides.AirView",
+        "TenTides.Core",
+        "TenTides.Settings",
+        "TenTides.WreckSmoke",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

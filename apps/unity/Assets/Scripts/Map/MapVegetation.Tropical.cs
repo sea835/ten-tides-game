@@ -183,7 +183,7 @@ namespace TenTides.Map
                 }
             }
             if (spots.Count == 0) return;
-            Material charMat = Mat(c, "VegCharBark", new Color(0.42f, 0.37f, 0.33f, 1f), 0.15f, 0f, 1f);
+            Material charMat = Mat(c, "VegCharBark", new Color(0.42f, 0.37f, 0.33f, 1f), 0.15f, 0f, 1f, unityConvertsColour: true); // đổi .linear hai lần thành đen tuyền
             Bind(charMat, c.Art?.barkAlbedo, c.Art?.barkNormal, c.Art?.barkArm, cutoff: 0f, translucency: 0f, barkMapping: true, rigidSway: 1f);
             charMat.SetFloat("_FadeFar", StumpCull);
             Scatter(c, spots, TropicalMeshes.Stump, charMat, StumpCull, 0x57Au, 0.85f, 1.15f);

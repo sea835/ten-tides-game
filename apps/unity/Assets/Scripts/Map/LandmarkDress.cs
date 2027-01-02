@@ -146,12 +146,12 @@ namespace TenTides.Map
 
             // Hai vệt đầu nằm dưới hai xác máy bay.
             var burns = new Batch();
-            foreach (var (x, z) in new[] { (127f, -14f), (112f, -48f), (116f, 20f), (124f, -70f), (119f, 4f) })
+            foreach (var (x, z) in new[] { (95f, -52f), (95f, 0f), (99f, -44f), (91f, 8f), (97f, -8f) })
                 scorch.Drape(burns, terrain, x, z, 0f);
             art.EmitDecal(field, "Scorch", burns, "scorch");
 
             var planks = new Batch();
-            foreach (var (x, z, yaw) in new[] { (117f, -26f, 0.4f), (123f, -41f, 2f), (115f, 4f, 1.1f), (125f, -6f, 2.8f) })
+            foreach (var (x, z, yaw) in new[] { (98f, -26f, 0.4f), (93f, -41f, 2f), (99f, 8f, 1.1f), (103f, -12f, 2.8f) })
                 planks.Add(art.Data("planks"), Matrix4x4.TRS(new Vector3(x, Ground(terrain, x, z) + 0.02f, z),
                     Quaternion.Euler(0f, -yaw * Mathf.Rad2Deg, 0f), Vector3.one));
             art.Emit(field, "Planks", art.Build("planks", planks), false);

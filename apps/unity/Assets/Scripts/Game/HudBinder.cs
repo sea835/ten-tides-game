@@ -189,6 +189,7 @@ namespace TenTides.Game
         private void PushFrame(HudModel m, IslandState s, PlayerState me)
         {
             FillVitals(m, me);
+            if (playerMotor != null && playerMotor.PreviewSeated) m.InVehicle = true;
             ResetEffectsOnDeath(m);
 
             if (weapon != null)

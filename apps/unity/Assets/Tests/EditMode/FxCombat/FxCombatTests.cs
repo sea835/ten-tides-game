@@ -154,11 +154,11 @@ namespace TenTides.Tests.EditMode.FxCombat
                 Material m = CombatFxAssets.Mat(n);
                 Assert.NotNull(m, n + " phải nằm trong Resources/CombatFx");
                 Assert.IsTrue(m.shader.isSupported, n);
-                StringAssert.StartsWith("Universal Render Pipeline/Particles/", m.shader.name, n);
+                if (!n.StartsWith("Mat_Cfx_Smoke")) StringAssert.StartsWith("Universal Render Pipeline/Particles/", m.shader.name, n);
             }
 
             Material smoke = CombatFxAssets.Mat(CombatFxAssets.SmokeLit);
-            Assert.AreEqual("Universal Render Pipeline/Particles/Lit", smoke.shader.name, "khói lit theo ánh sáng cảnh");
+            Assert.AreEqual("TenTides/Fx/SmokeLit", smoke.shader.name, "khói lit rẻ: đèn ở đỉnh, không trở lại Particles/Lit (GPU 100+ ms khi khói che màn)");
             Assert.IsTrue(smoke.IsKeywordEnabled("_SOFTPARTICLES_ON"), "soft particles / depth fade");
             Assert.IsTrue(smoke.IsKeywordEnabled("_FADING_ON"), "mờ khi sát camera");
             Assert.IsTrue(smoke.IsKeywordEnabled("_NORMALMAP"));

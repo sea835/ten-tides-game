@@ -114,6 +114,8 @@ namespace TenTides.Player
                 ApplyVisualVisibility();
             }
         }
+        /// <summary>Chế độ xem thử <c>-tt-jet</c>: coi như đang ngồi phương tiện dù server không ghi.</summary>
+        public bool PreviewSeated { get; set; }
         public UnityMovementWorld World => _world;
         public LookController LookController => lookController;
         public Transform FollowCamera => followCamera;

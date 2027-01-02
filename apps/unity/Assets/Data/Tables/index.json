@@ -126,8 +126,8 @@
     {
       "name": "vehicles",
       "file": "vehicles.json",
-      "sha1": "970239993aff2e2c21eb9f48ff8c129d92d89e5a",
-      "bytes": 5719,
+      "sha1": "896671328f63525597bc05a48ef466fedbba281f",
+      "bytes": 5961,
       "count": 12,
       "skipped": [
         "armorFactor",

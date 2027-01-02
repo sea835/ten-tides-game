@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Colyseus;
 using Colyseus.Schema;
+using TenTides.Core;
 using TenTides.Core.Air;
+using TenTides.Core.Combat;
 using TenTides.Core.Protocol;
 using TenTides.Core.Vehicles;
 using TenTides.Map;
@@ -34,6 +36,8 @@ namespace TenTides.AirView
             public float Spin;
             public float RotorAngle;
             public float DustAccum;
+            public JetView Jet;
+            public float JetSpeed;
 
             public bool HasLocalOverride;
             public HeliPose LocalPose;
@@ -65,6 +69,7 @@ namespace TenTides.AirView
         public int SpawnedCount => _entries.Count;
         public int HeliCount => CountKind(isHeli: true);
         public int AaCount => CountKind(isHeli: false);
+        public RoomMapLoader MapLoader => roomMapLoader;
         public IReadOnlyDictionary<string, AirEntry> Entries => _entries;
         public AirFxPool FxPool => fxPool;
         public VehicleMap CurrentVehicleMap => EnsureVehicleMap();
@@ -87,6 +92,7 @@ namespace TenTides.AirView
                 netClient.OnRoomLeft += HandleRoomLeft;
                 netClient.OnStateUpdated += HandleStateUpdated;
                 netClient.OnBoomReceived += HandleBoom;
+                netClient.OnShotReceived += HandleShot;
 
                 if (netClient.Room != null)
                 {
@@ -104,6 +110,7 @@ namespace TenTides.AirView
                 netClient.OnRoomLeft -= HandleRoomLeft;
                 netClient.OnStateUpdated -= HandleStateUpdated;
                 netClient.OnBoomReceived -= HandleBoom;
+                netClient.OnShotReceived -= HandleShot;
             }
             UnbindRoom();
         }
@@ -111,12 +118,14 @@ namespace TenTides.AirView
         private void OnDestroy()
         {
             ClearAll();
+            _bombs?.Dispose();
             _builder?.Dispose();
             _builder = null;
         }
 
         private void Update()
         {
+            _bombs?.Step(Time.deltaTime);
             IslandState state = _boundRoom?.State ?? _manualState;
             if (state != null)
             {
@@ -137,6 +146,9 @@ namespace TenTides.AirView
         {
             _builder ??= new AirModelBuilder();
             _builder.Prewarm();
+            // Ảnh vân tiêm kích vẽ bằng mã (~1 s): dựng một chiếc rồi bỏ để lúc lên trận không khựng.
+            // Huỷ ngay: Destroy trễ tới cuối khung thì MapPrewarm (cùng khung) còn nhặt lưới ẩn của chiếc này, khung sau vật liệu đã huỷ.
+            DestroyImmediate(JetView.Build("blue", 0).gameObject);
         }
 
         public void SetVehicleMapOverride(VehicleMap map)
@@ -275,6 +287,12 @@ namespace TenTides.AirView
                 e.AnimRoll += (targetRoll - e.AnimRoll) * kPos;
 
                 Transform root = e.Visuals.Root.transform;
+                if (e.Jet != null)
+                {
+                    // Máy mình do JetController đặt ngay trong khung tính camera; đặt ở đây sẽ trễ một khung và rung.
+                    if (!mine) StepJet(e, v, map, dt);
+                    continue;
+                }
                 root.position = NetClient.WebToUnityPosition(e.AnimX, e.AnimY, e.AnimZ);
 
                 if (e.IsHeli)
@@ -367,6 +385,47 @@ namespace TenTides.AirView
             fxPool?.Step((float)nowSec, dt);
         }
 
+        private static void StepJet(AirEntry e, VehicleState v, VehicleMap map, float dt)
+        {
+            double kAtt = Math.Min(1.0, dt * 10.0);
+            e.AnimTilt += (v.tilt - e.AnimTilt) * kAtt;
+            e.AnimRoll += (v.roll - e.AnimRoll) * kAtt;
+
+            JetFlight.ViewTransform(e.AnimX, e.AnimY, e.AnimZ, e.AnimRotY, e.AnimTilt, e.AnimRoll, out Vector3 pos, out Quaternion rot);
+            Transform root = e.Visuals.Root.transform;
+            float moved = dt > 1e-4f ? Vector3.Distance(root.position, pos) / dt : 0f;
+            // Dời tức thời (vào trận, hồi lại) không phải tốc độ.
+            e.JetSpeed += (Mathf.Min(moved, 130f) - e.JetSpeed) * Mathf.Min(1f, dt * 4f);
+
+            double alt = e.AnimY - HeliFlight.Ground(map, e.AnimX, e.AnimZ);
+            bool wreck = v.hp <= 0;
+            bool visible = !(wreck && alt > 5);
+            if (e.Visuals.Root.activeSelf != visible) e.Visuals.Root.SetActive(visible);
+            if (!visible)
+            {
+                e.Jet.Silence();
+                return;
+            }
+
+            e.Jet.SetTeam(v.team);
+            bool manned = !string.IsNullOrEmpty(v.driver) && !wreck;
+            var jp = new JetPose
+            {
+                Position = pos,
+                Rotation = rot,
+                Speed = e.JetSpeed,
+                Throttle = manned ? Mathf.Clamp01((e.JetSpeed - 20f) / 92f) : 0f,
+                Afterburner = manned && e.JetSpeed > 100f,
+                Gear = alt < 15 && e.JetSpeed < 75f ? 1f : 0f,
+                Roll = Mathf.Clamp((float)-v.roll, -1f, 1f),
+                Bombs = v.bombs,
+                Missiles = v.rockets,
+                Health = Mathf.Clamp01(v.hp / (float)WarJetSpec.Hp),
+                EngineOff = !manned,
+            };
+            e.Jet.Apply(in jp, dt);
+        }
+
         private void ReconcileIfCountsChanged(IslandState state)
         {
             ReconcileVehicles(state);
@@ -404,9 +463,12 @@ namespace TenTides.AirView
         private void SpawnAirVehicle(string id, VehicleState v)
         {
             bool isHeli = AirUtils.IsHeliKind(v.kind);
-            AirVisualRefs visuals = isHeli
-                ? _builder.BuildHeli(id, v.team, v.hp <= 0)
-                : _builder.BuildAaEmplacement(id, v.team, v.hp <= 0);
+            JetView jet = AirUtils.IsJetKind(v.kind) ? JetView.Build(v.team, _entries.Count) : null;
+            AirVisualRefs visuals = jet != null
+                ? new AirVisualRefs { Kind = "jet", Root = jet.gameObject }
+                : isHeli
+                    ? _builder.BuildHeli(id, v.team, v.hp <= 0)
+                    : _builder.BuildAaEmplacement(id, v.team, v.hp <= 0);
 
             visuals.Root.transform.SetParent(transform, false);
             visuals.Root.transform.position = NetClient.WebToUnityPosition(v.x, v.y, v.z);
@@ -414,8 +476,15 @@ namespace TenTides.AirView
                 ? AirUtils.WebHeliRotation(v.rotY, v.tilt, v.roll)
                 : NetClient.WebToUnityRotation(v.rotY);
 
+            if (jet != null)
+            {
+                JetFlight.ViewTransform(v.x, v.y, v.z, v.rotY, v.tilt, v.roll, out Vector3 jetPos, out Quaternion jetRot);
+                jet.transform.SetPositionAndRotation(jetPos, jetRot);
+            }
+
             var entry = new AirEntry
             {
+                Jet = jet,
                 Id = id,
                 RawKind = v.kind ?? "heli",
                 IsHeli = isHeli,
@@ -467,7 +536,7 @@ namespace TenTides.AirView
             int count = 0;
             foreach (var e in _entries.Values)
             {
-                if (e.IsHeli == isHeli) count++;
+                if (e.Jet == null && e.IsHeli == isHeli) count++;
             }
             return count;
         }
@@ -497,6 +566,7 @@ namespace TenTides.AirView
             }
             fxPool.Prewarm();
             if (GetComponent<AirAudioDriver>() == null) gameObject.AddComponent<AirAudioDriver>(); // hook AUD-VEH
+            if (Application.isPlaying && GetComponent<JetController>() == null) gameObject.AddComponent<JetController>();
         }
 
         private void HandleRoomReady(Room<IslandState> room) => BindRoom(room);
@@ -512,6 +582,28 @@ namespace TenTides.AirView
             ReconcileState(state);
             PushNetSample(state, Time.realtimeSinceStartupAsDouble);
         }
+
+        private JetBombFx _bombs;
+
+        /// <summary>Server chỉ báo bom một lần lúc thả (`shot` w = jetbomb): vẽ quả bom rơi cho mọi người, kể cả phi công.</summary>
+        private void HandleShot(ShotMessage m)
+        {
+            if (m == null || m.w != "jetbomb" || m.o == null || m.o.Length < 3 || m.e == null || m.e.Length == 0 || m.e[0] == null || m.e[0].Length < 3) return;
+            double vy = 0;
+            foreach (var kv in _entries)
+            {
+                AirEntry e = kv.Value;
+                if (e.Jet == null || e.State == null || e.State.driver != m.id) continue;
+                JetController own = e.HasLocalOverride ? GetComponent<JetController>() : null;
+                vy = own != null
+                    ? JetFlight.ReleaseSpeed(own.Body.Pose.Speed) * Math.Sin(own.Body.Pose.Pitch)
+                    : JetFlight.ReleaseSpeed(e.JetSpeed) * Math.Sin(-e.AnimTilt);
+                break;
+            }
+            DropBomb(new V3(m.o[0], m.o[1], m.o[2]), new V3(m.e[0][0], m.e[0][1], m.e[0][2]), vy);
+        }
+
+        public void DropBomb(in V3 from, in V3 to, double vy) => (_bombs ??= new JetBombFx(transform)).Drop(in from, in to, vy);
 
         private void HandleAirFx(AirFxMessage msg)
         {

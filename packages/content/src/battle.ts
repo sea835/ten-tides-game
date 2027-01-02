@@ -51,6 +51,9 @@ export interface BattleBox {
    * chơi bỏ qua trường này: va chạm, chặn đạn, phá huỷ vẫn theo khối.
    */
   prop?: PropId;
+  /** Thân bồn nhiên liệu số mấy: chung một bình máu, hết thì nổ; `fuelTop` là phần trên bị mất khi nổ. */
+  fuel?: number;
+  fuelTop?: boolean;
 }
 
 export type BoxPart = "base" | "wall" | "floor" | "roof" | "prop";
@@ -117,6 +120,8 @@ export interface WarInfo {
   id: string;
   bases: { blue: WarBase; red: WarBase };
   helipads: { blue: { x: number; y: number; z: number; rotY: number }; red: { x: number; y: number; z: number; rotY: number } };
+  /** Đường băng bắc nam (x, z0 < z1) và id cứ điểm giữ nó; không có thì máy bay chỉ bay vào từ ngoài biên. */
+  airfield?: { flag: string; x: number; z0: number; z1: number };
   /** Chỗ thả thuyền tuần tra / xuồng cao tốc (gần bờ biển, sông lớn); rỗng là bản đồ không có thuyền. */
   harbors: readonly { x: number; z: number }[];
   /** Ổ đại liên, cối đặt thêm (chiến hào, pháo đài). */

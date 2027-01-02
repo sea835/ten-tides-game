@@ -77,7 +77,7 @@ namespace TenTides.Core.Air
         public static bool LockedNow(LockState lk, double now) => MissileMath.LockReady(lk, now) && lk.Held >= IglaLock.Time;
 
         /// <summary>
-        /// Chọn mục tiêu IGLA theo tâm ngắm (AirDefense.tsx:44-65): trực thăng địch còn sống, bay đủ cao, trong [2, Range] m,
+        /// Chọn mục tiêu IGLA theo tâm ngắm (AirDefense.tsx:44-65): trực thăng / máy bay địch còn sống, bay đủ cao, trong [2, Range] m,
         /// nằm trong nón Cone quanh hướng nhìn, không bị đồi / nhà che (dò tia). Lấy cái gần tâm nhất. Trả id hay rỗng.
         /// </summary>
         public static string PickTarget(VehicleMap map, V3 cam, V3 fwd, IReadOnlyList<AirVehicle> vehicles, bool solo, string myTeam)
@@ -86,10 +86,10 @@ namespace TenTides.Core.Air
             double bestCos = Math.Cos(IglaLock.Cone);
             foreach (var v in vehicles)
             {
-                if (v.Kind != "heli" || v.Hp <= 0) continue;
+                if ((v.Kind != "heli" && v.Kind != "jet") || v.Hp <= 0) continue;
                 if (!solo && myTeam != "" && v.Team == myTeam) continue;
                 if (v.Y - HeliFlight.Ground(map, v.X, v.Z) < IglaLock.MinAlt) continue;
-                double px = v.X - cam.X, py = v.Y + 1.2 - cam.Y, pz = v.Z - cam.Z;
+                double px = v.X - cam.X, py = v.Y + (v.Kind == "jet" ? 1.0 : 1.2) - cam.Y, pz = v.Z - cam.Z;
                 double dist = JsMath.Hypot(px, py, pz);
                 if (dist > IglaLock.Range || dist < 2) continue;
                 double cos = (px * fwd.X + py * fwd.Y + pz * fwd.Z) / dist;

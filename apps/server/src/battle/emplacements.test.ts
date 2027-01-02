@@ -216,4 +216,27 @@ describe("máy ngồi ổ đại liên (chiến trường)", () => {
     const want = Math.atan2(ex - v.x, ez - v.z);
     expect(Math.abs(Math.atan2(Math.sin(want - v.turret), Math.cos(want - v.turret)))).toBeLessThan(0.3);
   });
+
+  it("máy có lệnh không nhận ụ ngoài vùng lệnh; đang ngồi mà nhận lệnh đi chỗ khác thì rời ghế", () => {
+    const room = makeRoom();
+    const { vid, v } = first(room, "hmg_nest");
+    const bot = addPlayer(room, "bot1", "blue", v.x + 3, v.z);
+    bot.bot = true;
+    bot.role = "rifle";
+    const order = (x: number) => room.bots.commands.set("bot1", { kind: "attack", x, z: v.z, r: 16, by: "h", until: Date.now() + 60_000 });
+    const wait = () => {
+      for (let k = 0; k < 20 && !bot.vehicle; k++) tick(room, 2.05);
+    };
+    order(v.x + 120);
+    wait();
+    expect(bot.vehicle).toBe("");
+    order(v.x + 10);
+    wait();
+    expect(bot.vehicle).toBe(vid);
+    order(v.x + 120);
+    room.vehicles.emplacements.tickBot("bot1", bot, v, 0.05);
+    expect(bot.vehicle).toBe("");
+    expect(v.driver).toBe("");
+  });
 });
+

@@ -15,6 +15,9 @@
         "TenTides.WreckSmoke",
         "TenTides.FxGuards",
         "TenTides.Camera",
+        "TenTides.UI",
+        "TenTides.AtmosphereView",
+        "TenTides.TerrainView",
         "ColyseusSDK",
         "Unity.InputSystem"
     ],

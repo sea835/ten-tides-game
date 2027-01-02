@@ -9,11 +9,13 @@ import { boxAt, boxesNear, type BattleMap } from "./battle.ts";
 import { WEAPON, type WeaponDef } from "./battleItems.ts";
 import { TANK, tankFits, tankGround, tankStep, type TankPose } from "./squad.ts";
 import { MORTAR, NEST, emplacementSpec, isEmplacement } from "./emplacements.ts";
+import { WAR_JET } from "./warJet.ts";
+import { JET } from "./naval.ts";
 import { DOOR_PITCH, HELI, clampDoor, heliFits, heliGround, inDoorArc } from "./aircraft.ts";
 
 type V3 = readonly [number, number, number];
 
-export const VEHICLE_KINDS = ["tank", "jeep", "boat", "hmg_nest", "mortar", "heli", "rhib"] as const;
+export const VEHICLE_KINDS = ["tank", "jeep", "boat", "hmg_nest", "mortar", "heli", "rhib", "jet"] as const;
 export type VehicleKind = (typeof VEHICLE_KINDS)[number];
 
 /**
@@ -204,6 +206,8 @@ export const SEATS: Record<VehicleKind, { seats: readonly V3[]; names: readonly 
     gunner2: 2,
     mount2: [-1.45, 1.35, 0.35],
   },
+  // Máy bay phản lực (warJet.ts): một ghế phi công, không súng xoay (mount chỉ là mũi).
+  jet: { seats: [[0, 1.9, 3]], names: ["Phi công"], gunner: -1, mount: [0, 1.2, 6] },
   // Vũ khí cố định (emplacements.ts): một ghế, cũng là ghế xạ thủ.
   hmg_nest: { seats: [NEST.seat], names: ["Xạ thủ đại liên"], gunner: 0, mount: NEST.mount },
   mortar: { seats: [MORTAR.seat], names: ["Pháo thủ cối"], gunner: 0, mount: MORTAR.mount },
@@ -215,6 +219,7 @@ export function vehicleSpec(kind: string): { hp: number; half: readonly [number,
   if (kind === "boat") return { hp: BOAT.hp, half: BOAT.half, enter: BOAT.enter, bulletFactor: BOAT.bulletFactor, blastFactor: BOAT.blastFactor, forward: BOAT.forward, seats: SEATS.boat.seats.length };
   if (kind === "rhib") return { hp: RHIB.hp, half: RHIB.half, enter: RHIB.enter, bulletFactor: RHIB.bulletFactor, blastFactor: RHIB.blastFactor, forward: RHIB.forward, seats: SEATS.rhib.seats.length };
   if (kind === "heli") return { hp: HELI.hp, half: HELI.half, enter: HELI.enter, bulletFactor: HELI.bulletFactor, blastFactor: HELI.blastFactor, forward: HELI.maxSpeed, seats: SEATS.heli.seats.length };
+  if (kind === "jet") return { hp: WAR_JET.hp, half: WAR_JET.half, enter: WAR_JET.enter, bulletFactor: WAR_JET.bulletFactor, blastFactor: WAR_JET.blastFactor, forward: JET.max, seats: SEATS.jet.seats.length };
   if (isEmplacement(kind)) return emplacementSpec(kind);
   return { hp: TANK.hp, half: TANK.half, enter: TANK.enter, bulletFactor: TANK.bulletFactor, blastFactor: TANK.blastFactor, forward: TANK.forward, seats: 1 };
 }

@@ -23,6 +23,7 @@ import {
   clampMount,
   gunnerSeat,
   heliGround,
+  WEAPON,
   inMountArc,
   isBoat,
   isGunnerSeat,
@@ -48,6 +49,7 @@ import type { BattleRoom } from "./BattleRoom.ts";
 import { Air } from "./air.ts";
 import { Emplacements } from "./emplacements.ts";
 import { Fleet } from "./fleet.ts";
+import { Jets } from "./jets.ts";
 import { parseSeat } from "./naval.ts";
 
 // Xe tăng: server giữ máu, người lái, hướng tháp pháo; người lái là người chơi thì máy họ tự lái (server kiểm tra tốc
@@ -102,11 +104,14 @@ export class Vehicles {
   readonly emplacements: Emplacements;
   /** Trực thăng (bay, rocket, pháo sáng) và tên lửa phòng không IGLA; xem air.ts. */
   readonly air: Air;
+  /** Máy bay phản lực chiến trường; xem jets.ts. */
+  readonly jets: Jets;
 
   constructor(private readonly room: BattleRoom) {
     this.fleet = new Fleet(room, this);
     this.emplacements = new Emplacements(room, this);
     this.air = new Air(room, this);
+    this.jets = new Jets(room, this);
   }
 
   clear() {
@@ -121,6 +126,7 @@ export class Vehicles {
     this.fleet.clear();
     this.emplacements.clear();
     this.air.clear();
+    this.jets.clear();
   }
 
   /** Mọi người đang ngồi trên xe (ghế lái trước). */
@@ -223,6 +229,7 @@ export class Vehicles {
     p.kit.reloading = false;
     p.kit.healing = "";
     this.syncOccupant(p, v, seat);
+    if (v.kind === "jet") this.jets.boarded(vid, v);
     this.room.clientOf(pid)?.send(Messages.correct, { x: p.x, y: p.y, z: p.z } satisfies CorrectMessage);
   }
 
@@ -243,7 +250,7 @@ export class Vehicles {
   }
 
   /** Mọi người trên xe đi theo xe. */
-  private syncCrew(v: VehicleState) {
+  syncCrew(v: VehicleState) {
     const s = this.room.state;
     if (v.driver) {
       const d = s.players.get(v.driver);
@@ -269,6 +276,11 @@ export class Vehicles {
     if (v.kind === "heli" && v.y - heliGround(map, v.x, v.z) > 2.5) {
       const u = hw + 1.2;
       return { x: v.x + c * u, y: v.y, z: v.z - s * u };
+    }
+    // Bung ghế khỏi máy bay đang bay: rơi tại chỗ (kéo về trong bản đồ nếu đang ngoài biên).
+    if (v.kind === "jet" && v.y - heliGround(map, v.x, v.z) > 2.5) {
+      const half = (map.half ?? 240) - 6;
+      return { x: Math.max(-half, Math.min(half, v.x)), y: v.y, z: Math.max(-half, Math.min(half, v.z)) };
     }
     const spots: readonly (readonly [number, number])[] =
       isBoat(v.kind)
@@ -409,6 +421,10 @@ export class Vehicles {
       if (this.air.move(pid, p.vehicle, v, m)) this.syncCrew(v);
       return;
     }
+    if (v.kind === "jet") {
+      if (this.jets.move(pid, p.vehicle, v, m)) this.syncCrew(v);
+      return;
+    }
     const now = Date.now();
     const elapsed = Math.max(100, now - (this.lastMoveAt.get(pid) ?? now - 100));
     const dist = Math.hypot(m.x - v.x, m.z - v.z);
@@ -468,6 +484,8 @@ export class Vehicles {
     const vid = p?.vehicle ?? "";
     const v = vid ? s.vehicles.get(vid) : undefined;
     if (!p || !v || !p.alive || v.hp <= 0 || v.kind === "tank" || v.kind === "mortar" || !this.room.fighting() || this.room.wounding.oneHanded(pid, p)) return;
+    // Pháo máy bay: phi công bắn, dùng chung tin vehicleGun.
+    if (v.kind === "jet") return this.jets.cannon(pid, vid, v, m);
     const seat = this.seatOf(v, pid);
     if (!isGunnerSeat(v.kind, seat)) return;
     const second = seat !== gunnerSeat(v.kind);
@@ -534,7 +552,9 @@ export class Vehicles {
     const v = this.room.state.vehicles.get(vid);
     if (!v || v.hp <= 0) return;
     const k = armorFactor(v.kind, face, cos, 1).mult;
-    this.damage(vid, raw * vehicleSpec(v.kind).bulletFactor * k, attacker, weapon);
+    // Máy bay: súng máy, đại liên, pháo máy bay ăn đủ; súng khác chỉ 25% (bulletFactor).
+    const factor = v.kind === "jet" && (weapon === "hmg" || WEAPON.get(weapon)?.class === "lmg") ? 1 : vehicleSpec(v.kind).bulletFactor;
+    this.damage(vid, raw * factor * k, attacker, weapon);
   }
 
   /** Bắn pháo theo hướng tháp pháo, góc nòng: dò đường đạn một lần, hẹn giờ nổ. */
@@ -562,13 +582,12 @@ export class Vehicles {
    * báo mọi máy vẽ vệt đạn, hẹn giờ nổ đúng lúc đạn tới nơi. `skip` là xe của chính người bắn. `boost`: rocket có động
    * cơ (RPG-7) rời ống chậm rồi tăng tốc: đường bay, độ rơi và giờ nổ tính theo thời gian bay thật (flightTime).
    */
-  launch(owner: string, o: [number, number, number], d: [number, number, number], velocity: number, spec: { radius: number; damage: number; armor: number }, weapon: string, skip = "", boost?: Boost) {
+  launch(owner: string, o: [number, number, number], d: [number, number, number], velocity: number, spec: { radius: number; damage: number; armor: number }, weapon: string, skip = "", boost?: Boost, maxRange = weapon === HYDRA.id ? HYDRA.range : 450, minFuse = 0) {
     const s = this.room.state;
     const shooter = s.players.get(owner);
     // Rocket trực thăng bay xa hơn RPG (tầm HYDRA.range), các loại khác 450 m.
-    const max = weapon === HYDRA.id ? HYDRA.range : 450;
-    const steps = bulletSteps(velocity, max);
-    let hitS = max;
+    const steps = bulletSteps(velocity, maxRange);
+    let hitS = maxRange;
     let direct = "";
     let face: ArmorFace = "side";
     let cos = 1;
@@ -608,7 +627,9 @@ export class Vehicles {
       }
     }
     const e = projectileAt(o, d, velocity, hitS, boost);
-    this.shells.push({ left: flightTime(velocity, hitS, boost), x: e[0], y: e[1], z: e[2], owner, direct, face, cos, ...spec, weapon });
+    const fall = flightTime(velocity, hitS, boost);
+    // `minFuse`: bom thả sát đất vẫn phải rơi đủ lâu để người bên dưới kịp chạy.
+    this.shells.push({ left: Math.max(minFuse, fall), x: e[0], y: e[1], z: e[2], owner, direct, face, cos, ...spec, weapon });
     this.room.broadcast(Messages.shot, { id: owner, w: weapon, o, e: [e] } satisfies ShotMessage);
   }
 
@@ -743,6 +764,7 @@ export class Vehicles {
         else this.syncOccupant(q, v, Number(k));
       }
     }
+    this.jets.tick(dt);
     // Xích đứt nối lại dần; xác xe cháy hết thì dọn đi.
     for (const [vid, left] of this.tracksLeft) {
       const v = s.vehicles.get(vid);

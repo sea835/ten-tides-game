@@ -9,6 +9,7 @@
         "TenTides.Core",
         "TenTides.Net",
         "TenTides.Map",
+        "TenTides.TerrainView",
         "TenTides.Player",
         "TenTides.Input",
         "TenTides.Settings",

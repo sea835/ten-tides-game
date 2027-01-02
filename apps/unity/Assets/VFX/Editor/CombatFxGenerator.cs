@@ -38,6 +38,7 @@ namespace TenTides.VFX.Editor
         private const string RingTex = "Assets/Textures/Fx/fx_shockwave_ring.png";
 
         private const string LitP = "Universal Render Pipeline/Particles/Lit";
+        private const string SmokeP = "TenTides/Fx/SmokeLit"; // Particles/Lit quá đắt khi khói chồng lớp
         private const string UnlitP = "Universal Render Pipeline/Particles/Unlit";
         private const string Lit = "Universal Render Pipeline/Lit";
 
@@ -74,8 +75,8 @@ namespace TenTides.VFX.Editor
             var ring = AssetDatabase.LoadAssetAtPath<Texture2D>(RingTex);
 
             // Khói lit: alpha thường (không premultiply), soft particles, mờ khi sát camera, nhận nắng + bóng.
-            ParticleMat("Mat_Cfx_SmokeLit", LitP, smoke, Color.white, additive: false, soft: 1.2f, camFade: new Vector2(BigSmokeCameraNear, BigSmokeCameraFar), normal: smokeN);
-            ParticleMat("Mat_Cfx_SmokeNear", LitP, smoke, Color.white, additive: false, soft: 0.35f, camFade: new Vector2(0.12f, 0.45f), normal: smokeN);
+            ParticleMat("Mat_Cfx_SmokeLit", SmokeP, smoke, Color.white, additive: false, soft: 1.2f, camFade: new Vector2(BigSmokeCameraNear, BigSmokeCameraFar), normal: smokeN);
+            ParticleMat("Mat_Cfx_SmokeNear", SmokeP, smoke, Color.white, additive: false, soft: 0.35f, camFade: new Vector2(0.12f, 0.45f), normal: smokeN);
             // Trộn alpha, không cộng sáng: lửa cộng lên trời xanh thành hồng tím.
             ParticleMat("Mat_Cfx_Fire", UnlitP, fire, FireTint, additive: false, soft: 0.6f, camFade: Vector2.zero, flipbook: true);
             ParticleMat("Mat_Cfx_FlashWorld", UnlitP, flash, new Color(3.2f, 2.3f, 1.4f, 1f), additive: true, soft: 0.08f, camFade: Vector2.zero);
