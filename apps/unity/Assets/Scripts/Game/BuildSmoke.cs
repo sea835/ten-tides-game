@@ -56,6 +56,10 @@ namespace TenTides.Game
         public bool ShotDeploy;
         /// <summary>Hàng lính hai phe trước camera -tt-view: "khoảng cách[:trang phục],..." (vd "5,60,100" hoặc "8:snow").</summary>
         public string Soldiers = "";
+        /// <summary>Vết thương cho lính mẫu -tt-soldiers: "vùng,bên,tuổi[;...]" (SoldierWoundSystem.ApplyPreview).</summary>
+        public string Wound = "";
+        /// <summary>Bit wounds cho lính mẫu; thêm 65536 = đang bị kéo, 131072 = đang kéo.</summary>
+        public int Wounds;
         /// <summary>Quét vật liệu hồng và đếm điểm ảnh magenta của ảnh chụp.</summary>
         public bool Pink;
         /// <summary>blast | shell | bullets | walk: tự kích hiệu ứng nước ở điểm nhìn rồi chụp lúc 0,15 / 0,5 / 1,2 / 3 s.</summary>
@@ -69,6 +73,13 @@ namespace TenTides.Game
         public float PerfSplitSeconds = 3f;
         /// <summary>Bảng thời gian theo ProfilerMarker (luồng chính / luồng khác) + kiểm kê renderer (xem Bench/ProfDump.cs).</summary>
         public bool Prof;
+        /// <summary>Trạng thái HUD giả để chụp: idle | hurt | lostlegs | tourniquet | tab.</summary>
+        public string HudState = "";
+        /// <summary>Mức phóng bản đồ nhỏ 0..2 (−1 = theo cài đặt); hậu tố n = hướng bắc cố định.</summary>
+        public int MinimapZoom = -1;
+        public bool MinimapNorthUp;
+        /// <summary>Ngôn ngữ giao diện: vi | en (rỗng = theo cài đặt).</summary>
+        public string Lang = "";
 
         private static readonly HashSet<string> Weathers = new HashSet<string> { "sunny", "cloudy", "fog", "rain", "snow", "storm" };
         private static readonly HashSet<string> Times = new HashSet<string> { "dawn", "day", "dusk", "night" };
@@ -127,13 +138,25 @@ namespace TenTides.Game
                         if (next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int st)) o.Stress = Mathf.Clamp(st, 0, 40);
                         if (next != null) i++;
                         break;
+                    case "-tt-wound": if (next != null) { o.Wound = next.ToLowerInvariant(); i++; } break;
                     case "-tt-soldiers": if (next != null) { o.Soldiers = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-wounds": if (next != null) { int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out o.Wounds); i++; } break;
                     case "-tt-shot-deploy": o.ShotDeploy = true; break;
                     case "-tt-pink": o.Pink = true; break;
                     case "-tt-waterfx": if (next != null) { o.WaterFx = next.ToLowerInvariant(); i++; } break;
                     case "-tt-hideui": o.HideUi = true; break;
                     case "-tt-terrain": if (next != null) { o.TerrainTest = next; i++; } break;
                     case "-tt-prof": o.Prof = true; break;
+                    case "-tt-hudstate": if (next != null) { o.HudState = next.ToLowerInvariant(); i++; } break;
+                    case "-tt-minimap":
+                        if (next != null && next.Length > 0 && next[0] >= '0' && next[0] <= '2')
+                        {
+                            o.MinimapZoom = next[0] - '0';
+                            o.MinimapNorthUp = next.EndsWith("n", StringComparison.OrdinalIgnoreCase);
+                        }
+                        if (next != null) i++;
+                        break;
+                    case "-tt-lang": if (next != null) { o.Lang = next.ToLowerInvariant(); i++; } break;
                     case "-tt-perfsplit": o.PerfSplit = true; break;
                     case "-tt-perfsplit-seconds":
                         if (next != null && float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float ps)) o.PerfSplitSeconds = Mathf.Clamp(ps, 1f, 30f);
@@ -389,6 +412,13 @@ namespace TenTides.Game
                 case "high": d.quality = GraphicsQuality.High; break;
             }
             d.vsync = false;
+            if (_opt.MinimapZoom >= 0)
+            {
+                d.minimapZoom = _opt.MinimapZoom;
+                d.minimapNorthUp = _opt.MinimapNorthUp;
+            }
+            TenTides.UI.HudPreview.State = _opt.HudState;
+            if (_opt.Lang.Length > 0) TenTides.Localization.Loc.SetLanguage(_opt.Lang, persist: false);
             d.fpsCap = _opt.FpsCap;
             if (_opt.ResW > 0 && _opt.ResH > 0)
             {
@@ -476,6 +506,17 @@ namespace TenTides.Game
             }
         }
 
+        /// <summary>Bit mất chi thành chuỗi xem trước của lớp vết thương (bên -1 = trái).</summary>
+        private static string LostSpec(int bits)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if ((bits & TenTides.Core.Combat.WoundState.Bits.LostArmL) != 0) parts.Add("lostarm,-1");
+            if ((bits & TenTides.Core.Combat.WoundState.Bits.LostArmR) != 0) parts.Add("lostarm,1");
+            if ((bits & TenTides.Core.Combat.WoundState.Bits.LostLegL) != 0) parts.Add("lostleg,-1");
+            if ((bits & TenTides.Core.Combat.WoundState.Bits.LostLegR) != 0) parts.Add("lostleg,1");
+            return string.Join(";", parts);
+        }
+
         /// <summary>Mỗi hàng 4 lính Xanh bên trái, 4 lính Đỏ bên phải, quay chéo về camera; tên khác nhau nên ra đủ biến thể.</summary>
         private void SpawnSoldiers()
         {
@@ -492,8 +533,14 @@ namespace TenTides.Game
                     bool red = i >= 4;
                     Vector3 at = _viewPos + fwd * dist + right * ((i - 3.5f) * 1.1f);
                     at.y = ground.SampleHeight(at) + ground.GetPosition().y;
-                    players.SpawnPreview($"Smoke_{row}_{i}", at, Quaternion.LookRotation(-fwd) * Quaternion.Euler(0f, i % 2 == 0 ? 30f : -30f, 0f),
-                        red ? "red" : "blue", part.Length > 1 ? part[1] : "", i % 4 == 3 ? "m249" : "m416");
+                    GameObject soldier = players.SpawnPreview($"Smoke_{row}_{i}", at, Quaternion.LookRotation(-fwd) * Quaternion.Euler(0f, i % 2 == 0 ? 30f : -30f, 0f),
+                        red ? "red" : "blue", part.Length > 1 ? part[1] : "",
+                        // mất tay thì chỉ còn súng lục
+                        !TenTides.Core.Combat.WoundState.CanTwoHand(_opt.Wounds) || (_opt.Wounds & 0x20000) != 0 || ((_opt.Wounds & 0x10000) != 0 && i % 2 == 1) ? "p92" : i % 4 == 3 ? "m249" : "m416", _opt.Wounds);
+                    if (!string.IsNullOrEmpty(_opt.Wound)) TenTides.Core.Combat.GoreBus.RaisePreview(soldier, _opt.Wound);
+                    // Bit mất chi của -tt-wounds cũng ẩn chi như lính thật.
+                    string lost = LostSpec(_opt.Wounds);
+                    if (lost.Length > 0) TenTides.Core.Combat.GoreBus.RaisePreview(soldier, lost);
                 }
             }
             Log($"soldiers: {_opt.Soldiers}");

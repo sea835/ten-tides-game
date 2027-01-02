@@ -437,6 +437,7 @@ export class War {
     const money = p.kit.money;
     const outfit = p.kit.outfit;
     resetKit(p.kit, money);
+    this.room.wounding.reset(p);
     p.kit.outfit = role === "sniper" ? "ghillie" : outfit === "ghillie" ? "woodland" : outfit;
     const spec = ROLES[role];
     const gun = spec.guns[Math.floor(Math.random() * spec.guns.length)]!;

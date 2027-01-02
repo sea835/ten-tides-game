@@ -69,6 +69,11 @@ namespace TenTides.Settings
         public bool screenShakeDisabled;
         // W24 gore: true = "Máu: Giảm" (ít hạt, không vệt/vũng/giọt trên bề mặt, không vệt máu mép màn hình); mặc định false = đầy đủ.
         public bool bloodReduced;
+        // W30: true = không vẽ phần cụt chi (mỏm, chi rơi, ẩn xương); luật chơi vẫn vậy.
+        public bool limbLossHidden;
+        // W30: bản đồ nhỏ: false = xoay theo hướng nhìn, true = hướng bắc cố định; mức phóng 0–2 (MinimapMath.ZoomSpans).
+        public bool minimapNorthUp;
+        public int minimapZoom;
 
         // --- Hiệu ứng cảm giác (gun-feel, B-GUN-4/5, B-VIS-7): mỗi hiệu ứng một công tắc (mặc định BẬT) + cường độ 0–1.5 ---
         // Nòng nóng (khí méo hình + khói), rung vai khi bắn, cảm giác bị thương (vignette máu + mất màu), chromatic aberration
@@ -124,6 +129,9 @@ namespace TenTides.Settings
                 hudFontScale = GameSettings.DefaultHudFontScale,
                 screenShakeDisabled = GameSettings.DefaultScreenShakeDisabled,
                 bloodReduced = GameSettings.DefaultBloodReduced,
+                limbLossHidden = GameSettings.DefaultLimbLossHidden,
+                minimapNorthUp = false,
+                minimapZoom = GameSettings.DefaultMinimapZoom,
 
                 feelBarrelHeat = GameSettings.DefaultFeelEnabled,
                 feelBarrelHeatAmount = GameSettings.DefaultFeelAmount,
@@ -171,6 +179,7 @@ namespace TenTides.Settings
                 c.fullscreenMode = FullScreenMode.FullScreenWindow;
             }
 
+            c.minimapZoom = Mathf.Clamp(c.minimapZoom, 0, 2);
             c.resolutionWidth = c.resolutionWidth <= 0 ? 0 : Mathf.Clamp(c.resolutionWidth, GameSettings.MinResolutionWidth, GameSettings.MaxResolutionWidth);
             c.resolutionHeight = c.resolutionHeight <= 0 ? 0 : Mathf.Clamp(c.resolutionHeight, GameSettings.MinResolutionHeight, GameSettings.MaxResolutionHeight);
             c.fpsCap = c.fpsCap <= 0 ? 0 : Mathf.Clamp(c.fpsCap, GameSettings.MinFpsCap, GameSettings.MaxFpsCap);
@@ -227,6 +236,9 @@ namespace TenTides.Settings
                 && Mathf.Approximately(hudFontScale, other.hudFontScale)
                 && screenShakeDisabled == other.screenShakeDisabled
                 && bloodReduced == other.bloodReduced
+                && limbLossHidden == other.limbLossHidden
+                && minimapNorthUp == other.minimapNorthUp
+                && minimapZoom == other.minimapZoom
                 && feelBarrelHeat == other.feelBarrelHeat
                 && Mathf.Approximately(feelBarrelHeatAmount, other.feelBarrelHeatAmount)
                 && feelGunKick == other.feelGunKick
@@ -265,6 +277,7 @@ namespace TenTides.Settings
                 hash = (hash * 397) ^ hudFontScale.GetHashCode();
                 hash = (hash * 397) ^ screenShakeDisabled.GetHashCode();
                 hash = (hash * 397) ^ bloodReduced.GetHashCode();
+                hash = (hash * 397) ^ limbLossHidden.GetHashCode();
                 hash = (hash * 397) ^ feelBarrelHeat.GetHashCode();
                 hash = (hash * 397) ^ feelGunKick.GetHashCode();
                 hash = (hash * 397) ^ feelHurt.GetHashCode();
@@ -350,6 +363,8 @@ namespace TenTides.Settings
         public const float MaxHudFontScale = 1.35f;
         public const bool DefaultScreenShakeDisabled = false;
         public const bool DefaultBloodReduced = false;
+        public const bool DefaultLimbLossHidden = false;
+        public const int DefaultMinimapZoom = 1;
 
         // Hiệu ứng cảm giác (gun-feel): mặc định BẬT theo quyết định chủ dự án số 9, cường độ 1 = chuẩn.
         public const bool DefaultFeelEnabled = true;
@@ -422,6 +437,9 @@ namespace TenTides.Settings
             public float hudFontScale = DefaultHudFontScale;
             public bool screenShakeDisabled = DefaultScreenShakeDisabled;
             public bool bloodReduced = DefaultBloodReduced;
+            public bool limbLossHidden = DefaultLimbLossHidden;
+            public bool minimapNorthUp = false;
+            public int minimapZoom = DefaultMinimapZoom;
 
             public bool feelBarrelHeat = DefaultFeelEnabled;
             public float feelBarrelHeatAmount = DefaultFeelAmount;
@@ -469,6 +487,9 @@ namespace TenTides.Settings
                 hudFontScale = hudFontScale,
                 screenShakeDisabled = screenShakeDisabled,
                 bloodReduced = bloodReduced,
+                limbLossHidden = limbLossHidden,
+                minimapNorthUp = minimapNorthUp,
+                minimapZoom = minimapZoom,
                 feelBarrelHeat = feelBarrelHeat,
                 feelBarrelHeatAmount = feelBarrelHeatAmount,
                 feelGunKick = feelGunKick,

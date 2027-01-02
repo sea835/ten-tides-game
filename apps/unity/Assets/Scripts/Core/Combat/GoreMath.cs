@@ -8,7 +8,9 @@ namespace TenTides.Core.Combat
         // ---- ngân sách decal máu (không cấp phát mỗi khung; cũ nhất mất trước)
         public const int SplatterSlots = 80;
         public const int PuddleSlots = 16;
-        public const int MaxDecals = SplatterSlots + PuddleSlots; // 96
+        /// <summary>Vệt máu nhỏ giọt lần theo người bị thương (W30); vòng riêng để không đẩy mất vệt văng.</summary>
+        public const int TrailSlots = 64;
+        public const int MaxDecals = SplatterSlots + PuddleSlots + TrailSlots; // 160
 
         // ---- văng lên bề mặt
         public const float BodyReachMax = 2.5f;
@@ -67,18 +69,20 @@ namespace TenTides.Core.Combat
         /// <summary>Bán kính cuối của vũng (m): 0,55–0,8 theo hạt giống 0–1.</summary>
         public static float PuddleFinalRadius(float r01) => 0.55f + 0.25f * Clamp01(r01);
 
-        // ---- rỉ máu
-        public const float BleedHpFraction = 0.35f;
-        public const float BleedSeconds = 5f;
+        // ---- vệt giọt theo mức chảy máu 0–3 (bit 10–11 của PlayerState.wounds)
+        public const float TrailLifeSeconds = 60f;
+        /// <summary>Đứng yên thì không chồng giọt: phải đi chừng này (m) hoặc chờ <see cref="TrailStillSeconds"/>.</summary>
+        public const float TrailStep = 0.35f;
+        /// <summary>Cạnh hộp decal của một giọt (mét); giọt chính trong ảnh chỉ rộng 13–25 % cạnh này, tức ≈ 5–15 cm.</summary>
+        public static float TrailSize(float r01, int level) => 0.32f + 0.1f * r01 + 0.06f * level;
+        public const float TrailStillSeconds = 3f;
 
-        public static bool IsBleeding(float hp, float maxHp) => maxHp > 0f && hp > 0f && hp / maxHp <= BleedHpFraction;
+        /// <summary>Giây giữa hai giọt; mức 0 = không nhỏ.</summary>
+        public static float TrailInterval(int level) => level <= 0 ? float.PositiveInfinity : level == 1 ? 1.6f : level == 2 ? 0.9f : 0.45f;
 
-        /// <summary>Giây giữa hai giọt khi đang rỉ: máu càng thấp càng nhanh (0,5 s ở 0, 1,4 s ở ngưỡng).</summary>
-        public static float DripInterval(float hpFraction)
-        {
-            float u = Clamp01(hpFraction / BleedHpFraction);
-            return 0.5f + 0.9f * u;
-        }
+        /// <summary>Mức nhỏ giọt thật: garô chặn chi; thân còn chảy thì vẫn nhỏ.</summary>
+        public static int DripLevel(int bits) =>
+            (bits & WoundState.Bits.Tourniquet) != 0 && (bits & WoundState.Bits.Torso) == 0 ? 0 : WoundState.BleedLevel(bits);
 
         // ---- nổ
         public static float BlastRadius(string kind)

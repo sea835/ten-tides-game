@@ -21,15 +21,23 @@ namespace TenTides.Core.Character
         public int Side { get; private set; } = 1;
         public double Remaining { get; private set; }
         private double _peak;
+        private double _chronic; // khập khiễng kéo dài theo bit wounds, tới khi băng
 
-        public bool Active => Remaining > 0;
+        public bool Active => Remaining > 0 || _chronic > 0;
 
-        public void Reset() { Remaining = 0; _peak = 0; }
+        public void Reset() { Remaining = 0; _peak = 0; _chronic = 0; }
+
+        /// <summary>Khập khiễng không tự hồi. severity 0 = bỏ (side không dùng).</summary>
+        public void SetChronic(int side, double severity)
+        {
+            _chronic = Math.Max(0.0, Math.Min(1.0, severity));
+            if (_chronic > 0) Side = side >= 0 ? 1 : -1;
+        }
 
         /// <summary>side dương = chân trái. power ~0,5–1,5 (mức nặng của phát đạn) quyết định mức tối đa 0,55–1.</summary>
         public void Hit(int side, double power)
         {
-            Side = side >= 0 ? 1 : -1;
+            if (_chronic <= 0) Side = side >= 0 ? 1 : -1; // chân đã bị thương thì giữ bên
             Remaining = Duration;
             _peak = Math.Min(1.0, 0.4 + 0.4 * Math.Max(0.0, power));
         }
@@ -44,10 +52,10 @@ namespace TenTides.Core.Character
         {
             get
             {
-                if (Remaining <= 0) return 0;
+                if (Remaining <= 0) return _chronic;
                 double u = Remaining / Duration / (1 - HoldFrac);
-                if (u >= 1) return _peak;
-                return _peak * u * u * (3 - 2 * u);
+                if (u >= 1) return Math.Max(_chronic, _peak);
+                return Math.Max(_chronic, _peak * u * u * (3 - 2 * u));
             }
         }
 

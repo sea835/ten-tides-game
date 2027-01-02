@@ -191,12 +191,13 @@ namespace TenTides.Character
             // Tính cả chân đang bay thấp: đích ngoài tầm thì IK kéo cổ chân lên, người trông bay cao.
             bool lowL = _contactL || _targetL.y - transform.position.y < ANKLE_Y + 0.1f;
             bool lowR = _contactR || _targetR.y - transform.position.y < ANKLE_Y + 0.1f;
-            float need = Mathf.Max(ReachDrop(_rig.ThighL, _targetL, _ikL * ikW, lowL), ReachDrop(_rig.ThighR, _targetR, _ikR * ikW, lowR)) * _gaitK;
+            // Chân đã mất: không đặt bàn chân, không kéo hông xuống theo nó.
+            float need = Mathf.Max(_lostLeg == 1 ? 0f : ReachDrop(_rig.ThighL, _targetL, _ikL * ikW, lowL), _lostLeg == -1 ? 0f : ReachDrop(_rig.ThighR, _targetR, _ikR * ikW, lowR)) * _gaitK;
             // Xuống ngay, lên êm: hông không nảy lại giữa hai bước.
             _gaitDrop = need > _gaitDrop ? need : _gaitDrop + (need - _gaitDrop) * Mathf.Min(1f, dt * 8f);
             _rig.Body.position -= new Vector3(0f, _gaitDrop, 0f);
-            GaitLeg(1, _rig.ThighL, _rig.ShinL, _rig.FootL, _targetL, _toeL, _ikL * ikW, _pitchL * ikW, _rollL * ikW, ref _lockL, crouch);
-            GaitLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, _targetR, _toeR, _ikR * ikW, _pitchR * ikW, _rollR * ikW, ref _lockR, crouch);
+            if (_lostLeg != 1) GaitLeg(1, _rig.ThighL, _rig.ShinL, _rig.FootL, _targetL, _toeL, _ikL * ikW, _pitchL * ikW, _rollL * ikW, ref _lockL, crouch);
+            if (_lostLeg != -1) GaitLeg(-1, _rig.ThighR, _rig.ShinR, _rig.FootR, _targetR, _toeR, _ikR * ikW, _pitchR * ikW, _rollR * ikW, ref _lockR, crouch);
         }
 
         private static float ReachDrop(Transform thigh, Vector3 target, float ground, bool low)

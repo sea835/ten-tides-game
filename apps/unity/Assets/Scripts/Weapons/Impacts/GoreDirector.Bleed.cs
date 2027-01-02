@@ -6,7 +6,7 @@ using UnityEngine;
 namespace TenTides.Weapons.Impacts
 {
     /// <summary>
-    /// Theo dõi lính qua <see cref="GoreBus"/>: chết → vũng máu; bị thương nặng (máu ≤ 35%) → rỉ giọt vài giây, để lại chấm trên đất;
+    /// Theo dõi lính qua <see cref="GoreBus"/>: chết → vũng máu; đang chảy máu (bit 10–11 của wounds) → nhỏ giọt thành vệt lần theo được;
     /// nổ gần → phun máu theo hướng nổ.
     /// </summary>
     public sealed partial class GoreDirector
@@ -20,9 +20,8 @@ namespace TenTides.Weapons.Impacts
             public bool Alive;
             public bool Self;
             public float Hp;
-            public float BleedUntil;
             public float NextDrip;
-            public int Drips;
+            public Vector3 LastDrip;
             public float LastSeen;
         }
 
@@ -34,12 +33,14 @@ namespace TenTides.Weapons.Impacts
         private void BleedEnable()
         {
             GoreBus.Soldier += OnSoldier;
+            GoreBus.Body += OnBody;
             GoreBus.Blast += OnBlast;
         }
 
         private void BleedDisable()
         {
             GoreBus.Soldier -= OnSoldier;
+            GoreBus.Body -= OnBody;
             GoreBus.Blast -= OnBlast;
         }
 
@@ -65,34 +66,28 @@ namespace TenTides.Weapons.Impacts
                 return; // thấy lần đầu (vừa vào phòng): không suy ra chết / bị thương
             }
 
-            if (t.Alive && !alive)
-            {
-                Puddle(pos);
-                t.BleedUntil = 0f;
-            }
-            else if (alive && hp < t.Hp - 0.5f && GoreMath.IsBleeding(hp, maxHp))
-            {
-                t.BleedUntil = now + GoreMath.BleedSeconds;
-                t.NextDrip = now + 0.2f;
-            }
-            else if (alive && !GoreMath.IsBleeding(hp, maxHp))
-            {
-                t.BleedUntil = 0f; // đã băng bó / hồi sinh
-            }
-
-            // Giọt của chính mình không nhìn thấy (góc nhìn thứ nhất) nên bỏ.
-            if (alive && !isSelf && !GoreBus.Reduced && now < t.BleedUntil && now >= t.NextDrip)
-            {
-                t.NextDrip = now + GoreMath.DripInterval(hp / maxHp);
-                if (Fx != null) Fx.SpawnBloodDrip(pos + Vector3.up * Random.Range(0.8f, 1.2f));
-                if ((t.Drips++ & 1) == 0) FloorSpot(pos + Vector3.up * 0.3f, Random.Range(0.08f, 0.26f));
-            }
+            if (t.Alive && !alive) Puddle(pos);
 
             t.Pos = pos;
             t.Alive = alive;
             t.Self = isSelf;
             t.Hp = hp;
             t.LastSeen = now;
+        }
+
+        private void OnBody(string id, object soldier, int bits, bool alive, bool isSelf)
+        {
+            int level = GoreMath.DripLevel(bits);
+            if (level <= 0 || !alive || GoreBus.Reduced || !_tracks.TryGetValue(id, out Track t)) return;
+            float now = Time.time;
+            if (now < t.NextDrip) return;
+            Vector3 moved = t.Pos - t.LastDrip;
+            if (moved.sqrMagnitude < GoreMath.TrailStep * GoreMath.TrailStep && now < t.NextDrip + GoreMath.TrailStillSeconds) return;
+            t.NextDrip = now + GoreMath.TrailInterval(level);
+            t.LastDrip = t.Pos;
+            // Giọt rơi của chính mình không nhìn thấy (góc nhìn thứ nhất); vệt trên đất thì có.
+            if (!isSelf && Fx != null) Fx.SpawnBloodDrip(t.Pos + Vector3.up * Random.Range(0.8f, 1.2f));
+            TrailSpot(t.Pos + Vector3.up * 0.3f, GoreMath.TrailSize(Random.value, level));
         }
 
         private void OnBlast(double webX, double webY, double webZ, string kind)

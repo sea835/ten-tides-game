@@ -9,7 +9,7 @@ namespace TenTides.Core.Tests
         [Test]
         public void Budget_ReachAndPuddle()
         {
-            Assert.AreEqual(96, GoreMath.MaxDecals);
+            Assert.AreEqual(160, GoreMath.MaxDecals);
             Assert.LessOrEqual(GoreMath.Reach(false, 999), GoreMath.BodyReachMax);
             Assert.Greater(GoreMath.Reach(true, 90), GoreMath.Reach(false, 90));
             Assert.Greater(GoreMath.SplatterSize(true, 50), GoreMath.SplatterSize(false, 50));
@@ -22,10 +22,11 @@ namespace TenTides.Core.Tests
         [Test]
         public void Bleed_And_EdgeSmear()
         {
-            Assert.IsTrue(GoreMath.IsBleeding(20, 100));
-            Assert.IsFalse(GoreMath.IsBleeding(80, 100));
-            Assert.IsFalse(GoreMath.IsBleeding(0, 100));
-            Assert.Less(GoreMath.DripInterval(0.05f), GoreMath.DripInterval(0.3f));
+            Assert.Less(GoreMath.TrailInterval(3), GoreMath.TrailInterval(1));
+            Assert.AreEqual(1, GoreMath.DripLevel(1 << WoundState.Bits.BleedShift));
+            Assert.AreEqual(0, GoreMath.DripLevel((1 << WoundState.Bits.BleedShift) | WoundState.Bits.Tourniquet), "garô thì ngừng");
+            Assert.AreEqual(2, GoreMath.DripLevel((2 << WoundState.Bits.BleedShift) | WoundState.Bits.Tourniquet | WoundState.Bits.Torso));
+            Assert.GreaterOrEqual(GoreMath.TrailSize(0f, 1) * 0.13f, 0.045f, "giọt chính ≥ ~5 cm mới thấy từ 3–5 m");
             Assert.Greater(GoreMath.EdgePeak(30, false, GoreMath.Lowness(10, 100)), GoreMath.EdgePeak(30, false, GoreMath.Lowness(100, 100)));
             GoreMath.EdgeAnchor(0f, out float x, out float y);
             Assert.AreEqual(50f, x, 1e-3f);

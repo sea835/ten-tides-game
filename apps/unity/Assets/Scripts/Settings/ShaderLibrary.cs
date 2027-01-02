@@ -42,6 +42,7 @@ namespace TenTides.Settings
             SkyboxProceduralName, VegetationInstancedName, DecalName,
             "TenTides/Water/River", "Hidden/TenTides/HeightFog", "Sprites/Default", "Hidden/TenTides/RainGlass",
             "TenTides/Surfaces/PuddleLit", "Hidden/TenTides/Underwater", "Hidden/TenTides/RippleSim",
+            "TenTides/Soldier/Wound",
         };
 
         [SerializeField] private Shader urpLit;

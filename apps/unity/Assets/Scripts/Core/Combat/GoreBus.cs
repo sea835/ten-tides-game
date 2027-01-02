@@ -17,6 +17,17 @@ namespace TenTides.Core.Combat
         public static void Report(string id, float x, float y, float z, bool alive, float hp, float maxHp, bool isSelf)
             => Soldier?.Invoke(id, x, y, z, alive, hp, maxHp, isSelf);
 
+        // W30: object là GameObject (Core không tham chiếu UnityEngine).
+        /// <summary>Mỗi khung sau <see cref="Soldier"/>: id, thân lính, bit PlayerState.wounds, sống?, là mình?</summary>
+        public static event Action<string, object, int, bool, bool> Body;
+
+        /// <summary>Ảnh chụp bản build (-tt-wound): lính mẫu và chuỗi "vùng,bên,giây tuổi".</summary>
+        public static event Action<object, string> Preview;
+
+        public static void ReportBody(string id, object go, int wounds, bool alive, bool isSelf) => Body?.Invoke(id, go, wounds, alive, isSelf);
+
+        public static void RaisePreview(object go, string spec) => Preview?.Invoke(go, spec);
+
         public static void RaiseBlast(double webX, double webY, double webZ, string kind) => Blast?.Invoke(webX, webY, webZ, kind);
     }
 }

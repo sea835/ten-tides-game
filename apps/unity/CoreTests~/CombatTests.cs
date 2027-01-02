@@ -97,7 +97,7 @@ namespace TenTides.Core.Tests
         public void DragGroup() => RunGroup("bulletDragOf", "bulletSpeed", "bulletTime", "bulletEnergy");
 
         [Test]
-        public void WoundsGroup() => RunGroup("hitZone", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage");
+        public void WoundsGroup() => RunGroup("hitZone", "woundState", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage");
 
         [Test]
         public void RayFamilyGroup() => RunGroup("raycastBoxes", "raycastBoxesHit", "bulletThrough", "boxSpan");
@@ -139,7 +139,7 @@ namespace TenTides.Core.Tests
                 "bulletPasses", "boxDurability", "bulletWallFactor", "caliberOf", "bulletAt", "bulletDrop", "bulletSteps",
                 "flightTime", "flightDistance", "projectileAt", "weaponDrop", "hitboxHeight", "hitPart",
                 "bulletDragOf", "bulletSpeed", "bulletTime", "bulletEnergy", "penCost",
-                "hitZone", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage",
+                "hitZone", "zoneMult", "zoneArmor", "energyFactor", "damageAt", "shotDamage", "woundState",
             };
             var unknown = _cases.Select(c => c.GetProperty("fn").GetString()).Where(f => !known.Contains(f)).Distinct().ToList();
             Assert.That(unknown, Is.Empty);
@@ -282,7 +282,32 @@ namespace TenTides.Core.Tests
                         Crouch = Bool(pe, "crouch"), Prone = Bool(pe, "prone"), Lean = Num(pe, "lean"),
                     };
                     string got = Wounds.HitZoneOf(Vec(c, "p"), pose, Bool(c, "head")).ToString().ToLowerInvariant();
-                    return got == exp.GetString() ? null : $"got {got} want {exp.GetString()}";
+                    if (got != exp.GetString()) return $"got {got} want {exp.GetString()}";
+                    int side = Wounds.HitSideOf(Vec(c, "p"), pose, Wounds.HitZoneOf(Vec(c, "p"), pose, Bool(c, "head")));
+                    return side == c.GetProperty("side").GetInt32() ? null : $"side got {side} want {c.GetProperty("side").GetInt32()}";
+                }
+                case "woundState":
+                {
+                    // Bảng số chép tay trong WoundState phải khớp WOUND.
+                    foreach (var n in c.GetProperty("wound").EnumerateObject())
+                    {
+                        var field = typeof(WoundState).GetField(char.ToUpperInvariant(n.Name[0]) + n.Name.Substring(1));
+                        if (field == null || Convert.ToDouble(field.GetValue(null)) != n.Value.GetDouble()) return $"WoundState lệch WOUND.{n.Name}";
+                    }
+                    int bits = 0;
+                    foreach (var row in exp.EnumerateArray())
+                    {
+                        var want = row.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+                        var have = new[]
+                        {
+                            WoundState.WoundSpeed(bits), WoundState.WoundSway(bits), WoundState.WoundReload(bits),
+                            WoundState.CanSprint(bits) ? 1 : 0, WoundState.CanJump(bits) ? 1 : 0,
+                            WoundState.CanTwoHand(bits) ? 1 : 0, WoundState.CanClimb(bits) ? 1 : 0, WoundState.BleedLevel(bits),
+                        };
+                        if (!have.SequenceEqual(want)) return $"bits {bits}: got {string.Join(",", have)} want {string.Join(",", want)}";
+                        bits++;
+                    }
+                    return bits == 4096 ? null : $"chỉ có {bits} dòng";
                 }
                 case "zoneMult":
                     return NumErr(Wounds.ZoneMult(WeaponOf(c), ZoneOf(c)), exp);

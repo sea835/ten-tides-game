@@ -49,6 +49,7 @@ namespace TenTides.Character
             public Vector3 MagGrip, ActionGrip;   // điểm nắm trong hệ súng
             public Vector3 MagPivot, ActionPivot; // gốc bộ phận trong hệ súng
             public float Butt;                    // đế báng cách tay cầm bao xa (đo trên mesh)
+            public float Muzzle;                  // đầu nòng cách tay cầm (đo khi cần chống nạng)
         }
 
         private readonly Dictionary<string, GunParts> _gunParts = new Dictionary<string, GunParts>(StringComparer.Ordinal);

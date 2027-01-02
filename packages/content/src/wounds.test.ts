@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ARMOR, HELMETS, WEAPON, bulletDragOf, bulletEnergy, bulletSpeed, bulletTime, falloff, type WeaponDef } from "./battleItems.ts";
-import { ENERGY_FULL, ZONE_MULT, damageAt, energyFactor, hitZone, shotDamage, zoneArmor, zoneMult, type HitZone } from "./wounds.ts";
+import { ENERGY_FULL, ZONE_MULT, damageAt, energyFactor, hitZone, shotDamage, zoneArmor, zoneMult, WOUND, WOUND_BITS, bleedLevel, canClimb, canJump, canSprint, canTwoHand, hitSide, woundReload, woundSpeed, woundSway, type HitZone } from "./wounds.ts";
 import type { BodyPose } from "./squad.ts";
 
 // Luật bắn 09/12 (docs/SERVER-RULES-1209.md): lực cản, sát thương theo bộ phận, cân bằng TTK súng trường ở 50 m.
@@ -169,4 +169,27 @@ describe("cân bằng (TTK súng trường 50 m không đổi quá ±20%)", () =
       }
     });
   }
+});
+
+describe("vết thương (W30)", () => {
+  const B = WOUND_BITS;
+  it("hệ số theo bit", () => {
+    expect([woundSpeed(0), woundSway(0), woundReload(0)]).toEqual([1, 1, 1]);
+    expect(woundSpeed(B.legL)).toBe(WOUND.legSpeed);
+    expect(woundSpeed(B.legL | B.legR)).toBe(WOUND.bothLegsSpeed);
+    expect(woundSpeed(B.lostLegR | B.legL)).toBe(WOUND.lostLegSpeed);
+    expect([woundSway(B.armL), woundReload(B.lostArmR)]).toEqual([WOUND.armSway, WOUND.armReload]);
+    expect([canSprint(B.legL), canJump(B.legL), canJump(B.lostLegL)]).toEqual([false, true, false]);
+    expect([canTwoHand(B.armL), canTwoHand(B.lostArmL), canClimb(B.lostArmR)]).toEqual([true, false, false]);
+    expect(bleedLevel(2 << B.bleedShift)).toBe(2);
+  });
+
+  it("bên trúng là của người bị trúng, tay chân không có bên giữa, vùng không đổi", () => {
+    // rotY = 0: mặt nhìn +z, bên phải là −x (rightOf).
+    expect(hitSide([0.3, 1.2, 0], stand, "arm")).toBe(-1);
+    expect(hitSide([-0.3, 1.2, 0], stand, "arm")).toBe(1);
+    expect(hitSide([0.02, 1.2, 0], stand, "chest")).toBe(0);
+    expect(hitSide([0, 0.4, 0], stand, "leg")).not.toBe(0);
+    expect(hitZone([0.3, 1.2, 0], stand, false)).toBe("arm");
+  });
 });

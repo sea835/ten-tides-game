@@ -387,6 +387,7 @@ namespace TenTides.Character
             _turn.T = -1;
             SecondaryReset();
             GaitReset();
+            WoundsReset();
             HideActiveGun();
         }
 
@@ -482,6 +483,8 @@ namespace TenTides.Character
                 _hasPos = false;
                 _rig.ResetToRestPose();
             }
+
+            WoundsPrepare(dt); // SoldierAnimator.Wounds.cs
 
             // 2. Hành động một lần, bắn, trúng đạn.
             float yawNow = -transform.eulerAngles.y * Mathf.Deg2Rad;
@@ -698,7 +701,7 @@ namespace TenTides.Character
             }
             if (!_motion.Self)
             {
-                (_footsteps ??= SoldierFootsteps.For(gameObject)).Feed(_phase, spd, crouching, proning, (upright || proning) && !airNow && moving, _motion.Team); // AUD-STEPS
+                (_footsteps ??= SoldierFootsteps.For(gameObject)).Feed(_phase, spd, crouching, proning, (upright || proning) && !airNow && moving, _motion.Team, _lostLeg); // AUD-STEPS
             }
 
             Gait.UpdateTurn(_turn, yaw, !(upright && !airNow && _amount < 0.1f), dt, _turnOut);
@@ -737,11 +740,12 @@ namespace TenTides.Character
             ComputeFootTarget(1, limp ? len * _limp.LenScale(1) : len, dK, limp ? lift * _limp.LiftScale(1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftL, ref need, ref comp);
             ComputeFootTarget(-1, limp ? len * _limp.LenScale(-1) : len, dK, limp ? lift * _limp.LiftScale(-1) : lift, runK, cosR, sinR, stanceK, shift, go, ref _ftR, ref need, ref comp);
             GaitTargets(dt, spd, _hipYaw + (float)_turnOut.Offset, limp, ref need, ref comp);
+            WoundStance();
             LimpStep(dt, upright, go);
 
             double targetHipY = (Math.Min(0.0, Math.Max(-0.12, need) + CROUCH_DROP * crouch) - comp * (1.0 - crouch) - 0.022 * stanceK - (_sec.StopDrop + _sec.StrikeDip * (1.0 - crouch) + _sec.StaggerDrop + _limp.Drop(_limpW))) * (upright ? 1.0 : 0.0);
             _hipY += ((float)targetHipY - _hipY) * Ease(18f);
-            float dip = upright ? _flinchDip : 0f; // trúng chân: khuỵu gối
+            float dip = (upright ? _flinchDip : 0f) + DRAG_DROP * _dragW; // trúng chân: khuỵu gối; kéo người: chùng gối
             double hipH = HIP_Y + _hipY - dip - CROUCH_DROP * crouch;
             double cpb = Math.Cos(pitchBody);
             double spb = Math.Sin(pitchBody);
@@ -783,6 +787,9 @@ namespace TenTides.Character
             {
                 _probeValid = false;
             }
+            // Chân đã mất không có bàn chân để đặt.
+            if (_lostLeg == 1) _ikL = _pitchL = _rollL = 0f;
+            else if (_lostLeg == -1) _ikR = _pitchR = _rollR = 0f;
             _ikW += (ikTarget - _ikW) * Ease(8f);
             if (ikTarget == 0f)
             {
@@ -802,8 +809,8 @@ namespace TenTides.Character
             // Hạt dưới chân khi chạy: chỉ khi đứng thẳng, chạm đất thật, không bơi (B-MOV-4).
             if ((_ftL.strike || _ftR.strike) && upright && !airNow && !airborne && !_motion.Swimming && crouch < 0.3f && prone < 0.1f)
             {
-                if (_ftL.strike) EmitFootFx(_rig.FootL, spd, nowSeconds);
-                if (_ftR.strike) EmitFootFx(_rig.FootR, spd, nowSeconds);
+                if (_ftL.strike && _lostLeg != 1) EmitFootFx(_rig.FootL, spd, nowSeconds);
+                if (_ftR.strike && _lostLeg != -1) EmitFootFx(_rig.FootR, spd, nowSeconds);
             }
 
             // 10. Tay không súng / hành động một lần.
@@ -907,13 +914,16 @@ namespace TenTides.Character
             float dizzyOff = _motion.Dizzy > 0f ? Mathf.Sin((float)(nowSeconds * (1000.0 / 260.0))) * 0.12f : 0f;
             float bodyRz = cosP * 0.045f * gaitW * (1f - _gaitK) + _gaitRoll + shift * 0.035f * idle + _bank - sinP * 0.07f * crawl * prone * (1f - _dive) + dizzyOff;
 
+            WoundBody(ref bodyX, ref bodyY, ref bodyRz, (1f - prone) * (1f - swim) * (1f - climb) * (1f - sit) * (1f - slide));
+
             _rig.Body.localPosition = new Vector3(-bodyX, bodyY, bodyZ);
             _rig.Body.localRotation = WebEulerXYZ(bodyRx, twist, bodyRz);
             GaitLegs(dt, crouch, ikW);
+            WoundStump(go);
 
             // Hông không để đế giày lún dưới đất: đo đế thấp nhất sau khi đặt tư thế chân, nâng thân đúng phần lún
             // (tư thế ngồi xổm cố định góc đùi/gối nên không tự theo IK).
-            float sink = Mathf.Max(0f, Mathf.Max((float)rootWy + _ikL * ikW - SoleLowY(_rig.FootL), (float)rootWy + _ikR * ikW - SoleLowY(_rig.FootR))) * (1f - swim); // dưới nước chân buông tự do, không có "đất" để đỡ thân
+            float sink = Mathf.Max(0f, Mathf.Max(_lostLeg == 1 ? 0f : (float)rootWy + _ikL * ikW - SoleLowY(_rig.FootL), _lostLeg == -1 ? 0f : (float)rootWy + _ikR * ikW - SoleLowY(_rig.FootR))) * (1f - swim); // dưới nước chân buông tự do, không có "đất" để đỡ thân
             if (sink > 0f)
             {
                 _rig.Body.localPosition += new Vector3(0f, sink, 0f);
@@ -921,6 +931,15 @@ namespace TenTides.Character
 
             bool longGun = withGun && !pistol && !shoulder && !string.Equals(gunId, "minigun", StringComparison.Ordinal);
             UpdateActions(dt, span, withGun ? gunId : "");
+            // Mất tay hay đang kéo người thì không cầm súng dài.
+            if (withGun && !pistol && (_lostArm != 0 || _motion.Dragging))
+            {
+                withGun = false;
+                longGun = false;
+                aimW = 0f;
+            }
+
+            if (withGun && _dragW > 0f) aimW = Mathf.Lerp(aimW, 1f, _dragW); // vừa kéo vừa chĩa súng lục ra trước
 
             float look = Mathf.Clamp(_pitch, -1.2f, 1.2f);
             float pitch = look + PRONE_TILT * prone;
@@ -930,11 +949,12 @@ namespace TenTides.Character
             float blade = longGun ? -Mathf.Lerp(Mathf.Lerp(BLADE, BLADE_RUN, _run), BLADE_AIM, aimW) : withGun && !pistol ? -0.22f * aimW - 0.1f * (1f - aimW) : 0f;
             float torsoRy = blade * (longGun ? 1f - 0.6f * prone : 1f) * (1f - _throwW) + _throwYaw + (float)_hitY.X * HIT_TWIST_GAIN + twist * 0.3f - sinP * (0.1f + 0.08f * runK) * gaitW * (1f - 0.7f * aimW) * (1f - _gaitK) + _gaitChestYaw * (1f - 0.7f * aimW) + (float)Gait.IdleNoise(tb, 6.1) * 0.035f * idle + (float)_sec.ShoulderTwist * gaitW;
             float torsoRz = _gaitChestRoll + sinP * 0.03f * gaitW * (1f - _gaitK) - shift * 0.025f * idle + (float)_hitZ.X * 0.2f + _lean * (float)Locomotion.LEAN_TORSO - cosP * 0.036f * gaitW + sinP * 0.16f * crawl * prone + (float)_sec.StaggerRoll * 0.5f + (float)_limp.Roll(_limpW) + _flinchTorso.y;
+            torsoRx += WoundTorsoPitch();
             _rig.Torso.localPosition = new Vector3(0f, WAIST_Y + (float)_sec.PouchY * (1f - 0.8f * aimW), (float)_sec.PouchZ * (1f - 0.8f * aimW)) - _rig.TorsoParentOffset;
             Quaternion torsoQ_w = WebEulerXYZ_W(torsoRx, torsoRy, torsoRz);
             _rig.Torso.localRotation = WebToUnityQuat(torsoQ_w);
 
-            float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f - (float)_hitH.X * 0.5f + _flinchHead.x + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle;
+            float headRx = -look * (0.55f + 0.25f * aimW) - torsoRx * 0.85f + (pistol ? 0.02f : 0.3f) * aimW - (PRONE_TILT - 0.4f) * prone + 0.35f * slide - (float)_hit.X * 0.3f - (float)_hitH.X * 0.5f + _flinchHead.x + (float)Gait.IdleNoise(tb + 1.3, 4.1) * 0.035f * idle + WoundHeadPitch();
             float headRy = -torsoRy * (longGun ? Mathf.Lerp(0.8f, 1f, aimW) : 0.8f) + (float)Gait.IdleNoise(tb + 3.7, 5.3) * 0.1f * idle + (float)_sec.HeadYaw;
             float headRz = (longGun ? HEAD_ROLL * aimW : withGun && !pistol ? 0.14f * aimW : 0f) - _lean * (float)Locomotion.LEAN_HEAD - _bank * 0.5f + (float)_hitHZ.X * 0.5f + _flinchHead.y;
             float cheek = longGun ? aimW : 0f; // má áp báng: đầu sang phải, thấp và nhô trước
@@ -1043,6 +1063,8 @@ namespace TenTides.Character
                     gunQ = WebAxisAngle(Vector3.forward, _lean * (float)Locomotion.LEAN_TORSO * 0.6f) * gunQ;
                 }
 
+                WoundGun(dt, ref gunPos, ref gunQ, pistol);
+
                 if (_activeGunGo != null)
                 {
                     _activeGunGo.transform.localPosition = new Vector3(-gunPos.x, gunPos.y, gunPos.z);
@@ -1075,16 +1097,20 @@ namespace TenTides.Character
                 {
                     shR = ShoulderWeb(_rig.UpperR);
                     shL = ShoulderWeb(_rig.UpperL);
-                    if (!acting) FitGunToHands(shL, shR);
+                    if (!acting && _lostArm == 0 && _crutchW <= 0f && _dragW <= 0f && _tqW <= 0f) FitGunToHands(shL, shR);
                 }
 
                 _rig.HandR.localRotation = WebEulerXYZ(0.2f, 0f, -0.35f);
-                if (!acting)
+                if (!acting && _lostArm != -1)
                 {
                     if (_activeGunGo != null) SolveTriggerArm(shR, poleR);
                     else SolveArm(_rig.UpperR, _rig.ForeR, shR, grip, poleR);
                 }
-                if (_activeGunGo != null)
+                if (_lostArm == 1)
+                {
+                    // Mất tay trái: chỉ tay cò.
+                }
+                else if (_activeGunGo != null)
                 {
                     SolveSupportArm(shL, poleL);
                 }
@@ -1122,6 +1148,8 @@ namespace TenTides.Character
             UpdateVault(dt, airborne || _motion.Climbing || _motion.Swimming || proning || sliding || diving, withGun, torsoQ_w);
             SecondaryPost(withGun, acting);
             PoseHandsFor(withGun, acting, pistol);
+            WoundArms(withGun);
+            PoseDragged(withGun);
             if (!_motion.Self)
             {
                 (_glint ??= ScopeGlint.For(gameObject)).Feed(in _motion, withGun ? _activeGunGo : null); // B-GUN-6: chớp kính ống địch

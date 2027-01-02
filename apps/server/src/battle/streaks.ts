@@ -1,6 +1,7 @@
 import {
   ARTILLERY,
   JUGGERNAUT,
+  canTwoHand,
   MAX_POINTS,
   MINIGUN,
   SPECIAL_DROP,
@@ -323,7 +324,8 @@ export class Streaks {
    * bỏ xuống (khẩu bị Minigun thay chỗ), hay null nếu không nhặt được.
    */
   wear(p: PlayerState): string[] | null {
-    if (p.gear.jugg || !p.alive) return null;
+    // Minigun cần đủ hai tay.
+    if (p.gear.jugg || !p.alive || !canTwoHand(p.wounds)) return null;
     p.gear.jugg = true;
     const dropped = giveWeapon(p.kit, WEAPON.get("minigun")!);
     addAmmo(p.kit, "556", JUGGERNAUT.ammo);

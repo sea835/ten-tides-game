@@ -223,6 +223,7 @@ namespace TenTides.Weapons
                 ? foundDef
                 : null;
             AttachmentStats eff = FittedStats(def, atts); // WeaponController.Gc.cs: nhớ kết quả, không dựng List mới mỗi khung
+            WoundHudStep(); // WeaponController.Wounds.cs
 
             // Tốc độ di chuyển theo súng đang cầm -> PlayerMotor.
             playerMotor.GunSpeed = def != null ? def.Speed : 1.0;
@@ -282,6 +283,7 @@ namespace TenTides.Weapons
                 _fireState.Input.PressedAt = nowMs;
             }
             _fireState.Input.Held = fireHeld;
+            WoundGate(nowMs, me, def, connected); // WeaponController.Wounds.cs
 
             bool reloadRequestedThisFrame = playerMotor.Input != null && playerMotor.Input.Player.Reload.WasPressedThisFrame();
             if (reloadRequestedThisFrame)
@@ -298,7 +300,7 @@ namespace TenTides.Weapons
             _frameInput.Def = def;
             _frameInput.ServerMag = serverMag;
             _frameInput.KitReloading = kitReloading;
-            _frameInput.AimIntent = playerMotor.ReadAimIntent();
+            _frameInput.AimIntent = !viewModel.BagOpen && playerMotor.ReadAimIntent(); // đang mở túi đồ thì không ngắm (kể cả ngắm kiểu bật/tắt)
             _frameInput.Stance = _stance;
             _frameInput.AttSpread = eff != null ? eff.Spread : 1.0;
 
@@ -384,6 +386,7 @@ namespace TenTides.Weapons
             float yawDeg = playerMotor.LookController != null ? playerMotor.LookController.SmoothedYawDeg : cam.transform.eulerAngles.y;
             float pitchDeg = playerMotor.LookController != null ? playerMotor.LookController.SmoothedPitchDeg : 0f;
 
+            if (viewModel.ArmsRig != null) viewModel.ArmsRig.Wounds = WoundBits; // mất tay: ẩn tay, cầm một tay
             viewModel.UpdateViewModel(
                 nowMs,
                 HitStopDt(nowMs, Time.deltaTime), // hitstop: WeaponController.HitStop.cs
@@ -402,6 +405,7 @@ namespace TenTides.Weapons
                 _swapDurSec,
                 wallFactor,
                 eff != null && eff.Flashless);
+            WoundViewPose(nowMs, Time.deltaTime); // WeaponController.Wounds.cs
 
             StepImpacts(nowMs / 1000.0); // B-GUN-1: phát va chạm tới giờ (WeaponController.Impacts.cs)
             fxPool?.Step(nowSec, Time.deltaTime, cam.transform.position, _shotWorld.WorldMask);

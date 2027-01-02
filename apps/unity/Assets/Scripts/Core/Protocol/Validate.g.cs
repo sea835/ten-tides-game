@@ -51,11 +51,17 @@ namespace TenTides.Core.Protocol
         /// <summary>Kiểm AaLockMessage (message "aaLock").</summary>
         public static string Validate(AaLockMessage m) => Check_AaLockMessage(m, "aaLock");
 
+        /// <summary>Kiểm AidMessage (message "aid").</summary>
+        public static string Validate(AidMessage m) => Check_AidMessage(m, "aid");
+
         /// <summary>Kiểm AssassinateMessage (message "assassinate").</summary>
         public static string Validate(AssassinateMessage m) => Check_AssassinateMessage(m, "assassinate");
 
         /// <summary>Kiểm AttackMessage (message "attack").</summary>
         public static string Validate(AttackMessage m) => Check_AttackMessage(m, "attack");
+
+        /// <summary>Kiểm BagActMessage (message "bagAct").</summary>
+        public static string Validate(BagActMessage m) => Check_BagActMessage(m, "bagAct");
 
         /// <summary>Kiểm BallotMessage (message "ballot").</summary>
         public static string Validate(BallotMessage m) => Check_BallotMessage(m, "ballot");
@@ -92,6 +98,9 @@ namespace TenTides.Core.Protocol
 
         /// <summary>Kiểm CreateCharacterMessage (message "createCharacter").</summary>
         public static string Validate(CreateCharacterMessage m) => Check_CreateCharacterMessage(m, "createCharacter");
+
+        /// <summary>Kiểm DragMessage (message "drag").</summary>
+        public static string Validate(DragMessage m) => Check_DragMessage(m, "drag");
 
         /// <summary>Kiểm FireMessage (message "fire").</summary>
         public static string Validate(FireMessage m) => Check_FireMessage(m, "fire");
@@ -248,6 +257,14 @@ namespace TenTides.Core.Protocol
             return null;
         }
 
+        private static string Check_AidMessage(AidMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            if (!(m.target != null)) return WireUtil.Err(p + ".target", "required");
+            if (WireUtil.CpLength(m.target) > 64) return WireUtil.Err(p + ".target", "length must be <= 64");
+            return null;
+        }
+
         private static string Check_AssassinateMessage(AssassinateMessage m, string p)
         {
             if (m == null) return WireUtil.Err(p, "payload missing");
@@ -265,6 +282,51 @@ namespace TenTides.Core.Protocol
             if (double.IsNaN(m.pitch) || double.IsInfinity(m.pitch)) return WireUtil.Err(p + ".pitch", "must be a finite number");
             if (m.pitch < (-100)) return WireUtil.Err(p + ".pitch", "must be >= -100");
             if (m.pitch > 100) return WireUtil.Err(p + ".pitch", "must be <= 100");
+            return null;
+        }
+
+        private static string Check_BagActMessage(BagActMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            if (m.op == null) return WireUtil.Err(p + ".op", "required");
+            switch (m.op)
+            {
+                case BagActMessage.OpValues.Equip:
+                {
+                    if (!(m.i.HasValue)) return WireUtil.Err(p + ".i", "required");
+                    if (m.i.Value < 0) return WireUtil.Err(p + ".i", "must be >= 0");
+                    if (m.i.Value > 11) return WireUtil.Err(p + ".i", "must be <= 11");
+                    if (!(m.slot != null)) return WireUtil.Err(p + ".slot", "required");
+                    if (System.Array.IndexOf(BagActMessage.SlotValues.All, m.slot) < 0) return WireUtil.Err(p + ".slot", "not one of the allowed values");
+                    break;
+                }
+                case BagActMessage.OpValues.Unequip:
+                {
+                    if (!(m.slot != null)) return WireUtil.Err(p + ".slot", "required");
+                    if (System.Array.IndexOf(BagActMessage.SlotValues.All, m.slot) < 0) return WireUtil.Err(p + ".slot", "not one of the allowed values");
+                    if (!(m.part != null)) return WireUtil.Err(p + ".part", "required");
+                    if (System.Array.IndexOf(BagActMessage.PartValues.All, m.part) < 0) return WireUtil.Err(p + ".part", "not one of the allowed values");
+                    break;
+                }
+                case BagActMessage.OpValues.Swap:
+                {
+                    if (!(m.from != null)) return WireUtil.Err(p + ".from", "required");
+                    if (System.Array.IndexOf(BagActMessage.FromValues.All, m.from) < 0) return WireUtil.Err(p + ".from", "not one of the allowed values");
+                    if (!(m.to != null)) return WireUtil.Err(p + ".to", "required");
+                    if (System.Array.IndexOf(BagActMessage.ToValues.All, m.to) < 0) return WireUtil.Err(p + ".to", "not one of the allowed values");
+                    if (!(m.part != null)) return WireUtil.Err(p + ".part", "required");
+                    if (System.Array.IndexOf(BagActMessage.PartValues.All, m.part) < 0) return WireUtil.Err(p + ".part", "not one of the allowed values");
+                    break;
+                }
+                case BagActMessage.OpValues.Drop:
+                {
+                    if (!(m.i.HasValue)) return WireUtil.Err(p + ".i", "required");
+                    if (m.i.Value < 0) return WireUtil.Err(p + ".i", "must be >= 0");
+                    if (m.i.Value > 11) return WireUtil.Err(p + ".i", "must be <= 11");
+                    break;
+                }
+                default: return WireUtil.Err(p + ".op", "not one of the allowed values");
+            }
             return null;
         }
 
@@ -431,6 +493,14 @@ namespace TenTides.Core.Protocol
             if (m.charisma > 5) return WireUtil.Err(p + ".charisma", "must be <= 5");
             if (m.nerve < 1) return WireUtil.Err(p + ".nerve", "must be >= 1");
             if (m.nerve > 5) return WireUtil.Err(p + ".nerve", "must be <= 5");
+            return null;
+        }
+
+        private static string Check_DragMessage(DragMessage m, string p)
+        {
+            if (m == null) return WireUtil.Err(p, "payload missing");
+            if (!(m.target != null)) return WireUtil.Err(p + ".target", "required");
+            if (WireUtil.CpLength(m.target) > 64) return WireUtil.Err(p + ".target", "length must be <= 64");
             return null;
         }
 

@@ -3,6 +3,7 @@
 // nghiêng người, và gói move gửi server. Ngoài phạm vi (do Unity lo): camera, âm thanh, HUD, leo cây, tàu chiến,
 // xe tăng, súng và hiệu ứng. Vật lý (địa hình, quét khối trụ, tia) đi qua IMovementWorld.
 using System;
+using TenTides.Core.Combat;
 using static TenTides.Core.Movement.LocalKinematics;
 using static TenTides.Core.Movement.MoveProtocol;
 
@@ -151,6 +152,10 @@ namespace TenTides.Core.Movement
         public bool FirstPersonCam;
         /// <summary>Hướng và thời điểm ngắm/đánh gần nhất (localAim.yaw / localAim.at, :976-977).</summary>
         public double AimYaw, AimAtMs;
+        /// <summary>PlayerState.wounds của mình (0 = lành).</summary>
+        public int Wounds;
+        /// <summary>Đang kéo đồng đội: chậm một nửa, không chạy, không nhảy (server siết cùng hệ số).</summary>
+        public bool Dragging;
     }
 
     /// <summary>Gói move gửi server (MoveMessage). Các trường battle chỉ gửi khi Battle = true (:1243).</summary>
@@ -228,7 +233,10 @@ namespace TenTides.Core.Movement
             int strafe = i.Strafe;
             double inputScale = frozen ? 0 : 1;                           // :526
             bool moveKey = forward != 0 || strafe != 0;
-            bool shift = i.Shift;
+            bool canSprint = WoundState.CanSprint(i.Wounds) && !i.Dragging;
+            bool canJump = WoundState.CanJump(i.Wounds) && !i.Dragging;
+            bool canClimb = WoundState.CanClimb(i.Wounds) && !i.Dragging;
+            bool shift = i.Shift && canSprint;
 
             // Bấm đi, nhảy hay Shift khi đang ngồi thì đứng dậy (:528). Ngồi xổm trong battle giữ đến khi bấm Space (:529).
             if (s.Sitting && !frozen && (moveKey || i.Space)) s.Sitting = false;
@@ -330,11 +338,12 @@ namespace TenTides.Core.Movement
             double drag = s.Swimming || s.Prone ? 0 : Math.Max(0, Math.Min(1, i.GroundDrag));
             landSpeed *= SurfaceFactor(drag, running || runAndGun);
             double baseSpeed = s.Swimming ? (running ? SWIM_SPRINT_SPEED : SWIM_SPEED) : landSpeed; // :618
-            if (s.Swimming) s.Hop = 0;                                    // :619
+            if (s.Swimming || !canJump) s.Hop = 0;                        // :619
             if (battle) s.Hop = Math.Min(s.Hop, 0.3);                     // :620
             double adrenaline = battle && !s.Swimming && i.GearBoost ? ADRENALINE_SPEED : 1; // :622
             double heavy = battle && i.GearJugg ? JUGGERNAUT_SPEED : 1;   // :624
             double speed = Math.Min(TOP_SPEED, baseSpeed * (1 + s.Hop)) * adrenaline * heavy * (i.Overweight ? OVERWEIGHT_SPEED : 1); // :625
+            speed *= WoundState.WoundSpeed(i.Wounds) * (i.Dragging ? WoundState.DragSpeed : 1); // server nhân cùng hệ số
 
             // Hướng đi theo hướng camera; chóng mặt thì hướng bị lắc (:629-650).
             s.Wobble += dt;                                               // :629
@@ -402,7 +411,7 @@ namespace TenTides.Core.Movement
                     else s.Sitting = !s.Sitting;                          // :678
                 }
             }
-            if (s.Slide != null && (frozen || s.Swimming)) s.Slide = null; // :681
+            if (s.Slide != null && (frozen || s.Swimming || !canSprint)) s.Slide = null; // :681
 
             if (s.Dive != null)                                           // :682-706 (lao người)
             {
@@ -492,7 +501,7 @@ namespace TenTides.Core.Movement
                     // Bờ đứng, bục, mố cầu cao hơn mặt nước thì bơi tới đâu cũng không lên được (Vy bị chặn ở mặt nước, quét
                     // trụ chỉ trượt dọc vách): bị chặn một lúc hoặc bấm Space thì chống tay trèo lên như vượt vật cản.
                     bool heave = i.Space && s.JumpPressAt == s.Clock;
-                    if (!frozen && moveKey && s.Vault == null && (heave || s.BlockedT > MANTLE_BLOCK_TIME))
+                    if (canClimb && !frozen && moveKey && s.Vault == null && (heave || s.BlockedT > MANTLE_BLOCK_TIME))
                     {
                         VaultCurve m = TryVault(world, s.Pos, i.WaterLevel, i.LookYaw, MANTLE_FRONT_Y, MANTLE_MIN, MANTLE_MAX, allowThick: true);
                         if (m != null)
@@ -507,7 +516,7 @@ namespace TenTides.Core.Movement
                 else
                 {
                     // Vượt vật cản: chống tay thay vì nhảy (:798-810).
-                    if (battle && s.Grounded && !frozen && s.Vault == null && s.Slide == null && i.Space && s.JumpPressAt == s.Clock)
+                    if (canJump && canClimb && battle && s.Grounded && !frozen && s.Vault == null && s.Slide == null && i.Space && s.JumpPressAt == s.Clock)
                     {
                         VaultCurve v = TryVault(world, s.Pos, feetNow, i.LookYaw);
                         if (v != null)
@@ -521,7 +530,7 @@ namespace TenTides.Core.Movement
                         }
                     }
                     if (s.Vault != null) { /* đang vượt: không nhảy (:812) */ }
-                    else if ((s.Grounded || s.Coyote > 0) && !frozen && i.Space && !s.StanceProne && now - s.SwapAt > 150) // :813
+                    else if (canJump && (s.Grounded || s.Coyote > 0) && !frozen && i.Space && !s.StanceProne && now - s.SwapAt > 150) // :813
                     {
                         // Nhảy thỏ: bấm lại đúng lúc vừa đáp đất thì được thêm đà (:815-820).
                         bool timed = s.HopReady && s.Clock - s.LandAt <= BHOP_WINDOW && s.JumpPressAt >= s.LandAt - BHOP_BUFFER; // :815

@@ -162,7 +162,7 @@ export class Gadgets {
     const p = this.room.state.players.get(id);
     const slot = p?.kit.active;
     if (!p || (slot !== "gadget1" && slot !== "gadget2")) return false;
-    return this.trigger(id, p, slot, m);
+    return !this.room.wounding.oneHanded(id, p) && this.trigger(id, p, slot, m);
   }
 
   /**
@@ -173,7 +173,7 @@ export class Gadgets {
     const p = this.room.state.players.get(id);
     if (!p?.bot) return false;
     const slot = this.gadgetOf(p, "gadget1") === m.use ? "gadget1" : this.gadgetOf(p, "gadget2") === m.use ? "gadget2" : null;
-    return !!slot && this.trigger(id, p, slot, m);
+    return !!slot && !this.room.wounding.oneHanded(id, p) && this.trigger(id, p, slot, m);
   }
 
   /** Còn dùng được khí tài `use` ngay lúc này không (đúng lớp, còn lượt, hết thời gian chờ): máy hỏi trước khi tính đường ném. */

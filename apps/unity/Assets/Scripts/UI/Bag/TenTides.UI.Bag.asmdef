@@ -1,0 +1,26 @@
+{
+    "name": "TenTides.UI.Bag",
+    "rootNamespace": "TenTides.UI.Bag",
+    "references": [
+        "TenTides.Localization",
+        "TenTides.UI",
+        "TenTides.UI.Frame",
+        "TenTides.Audio",
+        "TenTides.Core",
+        "TenTides.Net",
+        "TenTides.Player",
+        "TenTides.Input",
+        "TenTides.Weapons",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

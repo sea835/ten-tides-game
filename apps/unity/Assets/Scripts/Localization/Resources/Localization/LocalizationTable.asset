@@ -4954,3 +4954,189 @@ MonoBehaviour:
     vi: "C\u1EA1nh {0}"
     en: Beside {0}
     source: apps/unity/Assets/Scripts/Game/MatchFlow.cs:690
+  - key: ui.bag.noArm
+    vi: "M\u1EA5t tay, kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c ph\u1EE5 ki\u1EC7n."
+    en: You lost an arm and cannot fit attachments.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:160
+  - key: ui.bag.noOther
+    vi: "Kh\xF4ng kh\u1EA9u n\xE0o kh\xE1c l\u1EAFp \u0111\u01B0\u1EE3c m\xF3n n\xE0y."
+    en: No other gun takes this item.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:449
+  - key: ui.bag.noReply
+    vi: "M\xE1y ch\u1EE7 kh\xF4ng ph\u1EA3n h\u1ED3i, \u0111\u1ED3 v\u1EABn \u1EDF
+      ch\u1ED7 c\u0169."
+    en: No reply from the server, nothing changed.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:512
+  - key: ui.bag.fittingSight
+    vi: "\u0110ang l\u1EAFp \u1ED1ng ng\u1EAFm"
+    en: Fitting sight
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:517
+  - key: ui.bag.fitting
+    vi: "\u0110ang l\u1EAFp ph\u1EE5 ki\u1EC7n"
+    en: Fitting attachment
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:518
+  - key: ui.bag.launcher
+    vi: "S\xFAng ph\xF3ng kh\xF4ng l\u1EAFp ph\u1EE5 ki\u1EC7n."
+    en: Launchers take no attachments.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:563
+  - key: ui.bag.maxZoom
+    vi: "{0}: \u1ED1ng t\u1ED1i \u0111a {1}x."
+    en: '{0}: scopes up to {1}x.'
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:565
+  - key: ui.bag.notThisGun
+    vi: "Kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c l\xEAn {0}."
+    en: Does not fit the {0}.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:568
+  - key: ui.bag.onlyFor
+    vi: "Ch\u1EC9 l\u1EAFp cho: {0}."
+    en: 'Only fits: {0}.'
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:572
+  - key: ui.bag.noFit
+    vi: "Kh\xF4ng v\u1EEBa"
+    en: Won't fit
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:618
+  - key: ui.bag.noGun
+    vi: "C\u1EA7m m\u1ED9t kh\u1EA9u s\xFAng (1, 2, 3)."
+    en: Hold a gun (1, 2, 3).
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:623
+  - key: ui.bag.title
+    vi: "T\xDAI \u0110\u1ED2 {0}/{1}"
+    en: BAG {0}/{1}
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:625
+  - key: ui.bag.hintPad
+    vi: "A l\u1EAFp/th\xE1o \xB7 X sang s\xFAng kh\xE1c \xB7 RB v\u1EE9t \xB7 B \u0111\xF3ng"
+    en: "A fit/remove \xB7 X other gun \xB7 RB drop \xB7 B close"
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:628
+  - key: ui.bag.hintKeys
+    vi: "Enter l\u1EAFp/th\xE1o \xB7 R sang s\xFAng kh\xE1c \xB7 Del v\u1EE9t \xB7
+      J \u0111\xF3ng"
+    en: "Enter fit/remove \xB7 R other gun \xB7 Del drop \xB7 J close"
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:629
+  - key: ui.bag.spread
+    vi: "\u0110\u1ED9 t\u1EA3n"
+    en: Spread
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:666
+  - key: ui.bag.mag
+    vi: "S\u1ED1 \u0111\u1EA1n"
+    en: Magazine
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:667
+  - key: ui.bag.zoom
+    vi: "\u0110\u1ED9 ph\xF3ng"
+    en: Zoom
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:674
+  - key: ui.bag.ifRemoved
+    vi: "Th\xE1o {0}"
+    en: Remove {0}
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:681
+  - key: ui.bag.ifFitted
+    vi: "L\u1EAFp {0}"
+    en: Fit {0}
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:682
+  - key: ui.bag.keybind
+    vi: "T\xFAi \u0111\u1ED3"
+    en: Bag
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:100
+  - key: hud.wound.tourniquetHint
+    vi: "Gi\u1EEF E \u0111\u1EC3 gar\xF4"
+    en: Hold E to apply a tourniquet
+    source: apps/unity/Assets/Scripts/UI/HudView.Context.cs:79
+  - key: settings.access.limbLossHidden
+    vi: "\u1EA8n ph\u1EA7n c\u1EE5t chi"
+    en: Hide limb loss
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:572
+  - key: settings.access.limbLossHiddenDesc
+    vi: "Kh\xF4ng v\u1EBD m\u1ECFm c\u1EE5t v\xE0 chi r\u01A1i; lu\u1EADt ch\u01A1i
+      kh\xF4ng \u0111\u1ED5i"
+    en: No stumps or severed limbs are drawn; game rules are unchanged
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:573
+  - key: wound.aid.self
+    vi: "\u0110ang gar\xF4\u2026"
+    en: "Applying tourniquet\u2026"
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:73
+  - key: wound.aid.mate
+    vi: "\u0110ang gar\xF4 \u0111\u1ED3ng \u0111\u1ED9i\u2026"
+    en: "Applying tourniquet to teammate\u2026"
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:74
+  - key: wound.aid.mateHint
+    vi: "Gi\u1EEF E \u0111\u1EC3 gar\xF4 \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Hold E to tourniquet teammate
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:74
+  - key: wound.drag.doing
+    vi: "\u0110ang k\xE9o \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Dragging teammate
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:75
+  - key: wound.drag.hint
+    vi: "Gi\u1EEF E \u0111\u1EC3 k\xE9o \u0111\u1ED3ng \u0111\u1ED9i"
+    en: Hold E to drag teammate
+    source: apps/unity/Assets/Scripts/Weapons/WeaponController.Wounds.cs:75
+  - key: wound.key.aid
+    vi: "Gar\xF4 (gi\u1EEF)"
+    en: Tourniquet (hold)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:79
+  - key: wound.key.drag
+    vi: "K\xE9o \u0111\u1ED3ng \u0111\u1ED9i (gi\u1EEF)"
+    en: Drag teammate (hold)
+    source: apps/unity/Assets/Scripts/UI/Settings/SettingsCatalog.cs:80
+  - key: ui.bag.noChange
+    vi: "Kh\xF4ng \u0111\u1ED5i ch\u1EC9 s\u1ED1 b\u1EAFn."
+    en: No change to firing stats.
+    source: apps/unity/Assets/Scripts/UI/Bag/BagController.cs:697
+  - key: settings.minimap.head
+    vi: "B\u1EA2N \u0110\u1ED2 NH\u1ECE"
+    en: MINIMAP
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:581
+  - key: settings.minimap.northUp
+    vi: "H\u01B0\u1EDBng b\u1EAFc c\u1ED1 \u0111\u1ECBnh"
+    en: North always up
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:585
+  - key: settings.minimap.northUpDesc
+    vi: "T\u1EAFt th\xEC b\u1EA3n \u0111\u1ED3 nh\u1ECF xoay theo h\u01B0\u1EDBng
+      nh\xECn; trong tr\u1EADn \u0111\u1ED5i b\u1EB1ng ph\xEDm g\u1EA1ch ch\xE9o
+      ng\u01B0\u1EE3c"
+    en: 'Off: the minimap turns with your view; press backslash in a match to switch'
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:586
+  - key: settings.minimap.zoom
+    vi: "M\u1EE9c ph\xF3ng b\u1EA3n \u0111\u1ED3 nh\u1ECF"
+    en: Minimap zoom
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:596
+  - key: settings.minimap.zoomDesc
+    vi: "Trong tr\u1EADn \u0111\u1ED5i b\u1EB1ng ph\xEDm - v\xE0 =; l\xEAn xe t\u1EF1
+      nh\xECn r\u1ED9ng h\u01A1n"
+    en: Change in a match with - and =; vehicles zoom out automatically
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:597
+  - key: settings.minimap.zoomFar
+    vi: Xa
+    en: Far
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:600
+  - key: settings.minimap.zoomMid
+    vi: "V\u1EEBa"
+    en: Medium
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:601
+  - key: settings.minimap.zoomNear
+    vi: "G\u1EA7n"
+    en: Near
+    source: apps/unity/Assets/UI/Settings/SettingsMenu.uxml:602
+  - key: server.bag.unavailable
+    vi: "L\xFAc n\xE0y kh\xF4ng d\xF9ng t\xFAi \u0111\u1ED3 \u0111\u01B0\u1EE3c."
+    en: You cannot use the bag right now.
+    source: apps/server/src/battle/rejects.ts:22
+  - key: server.bag.busy
+    vi: "\u0110ang l\u1EAFp m\xF3n kh\xE1c."
+    en: Still fitting another part.
+    source: apps/server/src/battle/rejects.ts:23
+  - key: server.bag.oneHand
+    vi: "M\u1ED9t tay th\xEC kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c ph\u1EE5 ki\u1EC7n."
+    en: You cannot fit attachments with one hand.
+    source: apps/server/src/battle/rejects.ts:24
+  - key: server.bag.cannot
+    vi: "Kh\xF4ng l\u1EAFp \u0111\u01B0\u1EE3c m\xF3n n\xE0y \u1EDF \u0111\xF3."
+    en: That part cannot go there.
+    source: apps/server/src/battle/rejects.ts:25
+  - key: server.bag.full
+    vi: "T\xFAi \u0111\xE3 \u0111\u1EA7y."
+    en: Your bag is full.
+    source: apps/server/src/battle/rejects.ts:26
+  - key: server.bag.interrupted
+    vi: "\u0110ang l\u1EAFp th\xEC b\u1ECB ng\u1EAFt."
+    en: Fitting was interrupted.
+    source: apps/server/src/battle/rejects.ts:27

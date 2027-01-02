@@ -235,7 +235,7 @@ export class Emplacements {
       const v = s.vehicles.get(slot.vid);
       if (!v || v.hp <= 0 || v.driver) continue;
       for (const [id, p] of s.players) {
-        if (!p.bot || !p.alive || p.vehicle || p.role === "tanker" || p.role === "sniper") continue;
+        if (!p.bot || !p.alive || p.vehicle || p.role === "tanker" || p.role === "sniper" || this.room.wounding.oneHanded(id, p)) continue;
         if (Math.hypot(p.x - v.x, p.z - v.z) > BOT_MAN_RANGE || Math.random() < 0.5) continue;
         this.vehicles.board(id, slot.vid);
         v.team = p.team;

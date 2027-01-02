@@ -195,7 +195,7 @@ namespace TenTides.AirView
             else
             {
                 ExitAaEmplacement();
-                if (string.IsNullOrEmpty(vid) && input.EnterExitPressed && !input.Typing)
+                if (string.IsNullOrEmpty(vid) && input.EnterExitPressed && !input.Typing && !(playerMotor != null && playerMotor.WoundKeyBusy))
                 {
                     string nearAa = FindNearestEnterableAa(state, me);
                     if (!string.IsNullOrEmpty(nearAa)) SendEnterVehicle();

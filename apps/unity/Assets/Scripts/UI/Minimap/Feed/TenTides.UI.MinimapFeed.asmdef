@@ -1,0 +1,23 @@
+{
+    "name": "TenTides.UI.MinimapFeed",
+    "rootNamespace": "TenTides.UI",
+    "references": [
+        "TenTides.UI",
+        "TenTides.Map",
+        "TenTides.Net",
+        "TenTides.Core",
+        "TenTides.Settings",
+        "TenTides.Localization",
+        "ColyseusSDK",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

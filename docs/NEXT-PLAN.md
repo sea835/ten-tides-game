@@ -301,6 +301,28 @@ Mỗi đợt Unity xong thì Claude Code nghiệm thu như §2b: Core `dotnet te
 ### E-00000. Kế hoạch lên mức A (25/12, Q1–Q5 đã chốt)
 Phê bình kiểu reviewer + kế hoạch theo giai đoạn, có tiêu chí đo: `docs/A-GAME-PLAN.md`. Q1–Q5 đã chốt 25/12 (mục 6): hướng hiện đại, thật nhất có thể. Trạng thái từng đợt ở mục 10 của tệp đó.
 
+### E-0007. Đợt W30 (01–02/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
+Kế hoạch: `docs/W30-PLAN.md`. Đợt tiếp theo: W31 (máy bay phản lực, sân bay), mục 6 của tệp đó.
+
+**Đã làm**
+- **Vết thương đúng chỗ trúng:** server báo vùng, bên, điểm trúng (`wound`); máu loang trên vải, giọt và vệt trên đất, khô dần (`SoldierWound*`, `GoreDirector.Bleed.cs`). Cài đặt "Máu: Giảm" và "Ẩn mất chi" chỉ đổi hình, không đổi luật.
+- **Mất tay, mất chân:** đạn từ 60 sát thương vào chi, nổ từ 40, hoặc đại liên trúng lại chi đã bị thương. Mất tay chỉ còn súng lục; mất chân thì chậm, không nhảy, không chạy nhanh. Giữ E để garô cho mình hoặc đồng đội, kéo đồng đội vào chỗ nấp. Luật ở `apps/server/src/battle/wounds.ts`, số ở `packages/content/src/wounds.ts` và `Core/Combat/Wounds.cs`.
+- **Túi đồ (phím J):** 12 ô, lắp và tháo phụ kiện khi đang chơi, có hoạt ảnh tay và súng (`UI/Bag/*`, `WeaponViewModel.Fitting.cs`, server `bag.ts`).
+- **HUD và bản đồ nhỏ:** ẩn bớt khi không cần, hình người báo chi bị thương, bản đồ nhỏ có ba mức phóng.
+
+**Kết quả kiểm (02/01):** EditMode 2257/2257, Core 723, pnpm 896 đạt / 1 bỏ qua, chuỗi 1219 khoá, build Mac 0 lỗi. Ảnh duyệt từ bản build. Phòng thật với 3–5 máy giả qua WebSocket: lắp, tháo, từ chối, mất chi, garô, kéo, người vào muộn đều đúng. Bản build chạy 180 giây với 99 bot không có ngoại lệ.
+**Cân bằng** (Điện Biên, 99 bot): mất chi 5,79% số lần trúng mà còn sống (mục tiêu 3–8%). 160 trận, nửa số trận đổi chỗ hai phe: phía đông bản đồ hơn vé 101 trận, phía tây 57. Lệch do bản đồ, sửa ở W31.
+**fps** (99 bot, mưa, 1080p, 3 cặp xen kẽ W29/W30): góc 118 chậm hơn khoảng 0,6 ms mỗi khung (80,5 → 76,6 fps), vượt trần 0,5 ms đã đặt. Góc 18 trung vị ngang nhau.
+
+**Chưa kiểm:** bản Windows; 1440p; bảng màu cho người mù màu trong ảnh; mạng 200 ms / mất 3% với luật mới; trúng đạn thật qua mạng (mới gọi thẳng hàm server); nguồn gây mất chi theo từng loại súng (công cụ đo chưa tách).
+
+**Phát hiện để làm tiếp**
+- Khói dày ngay trước ống kính làm GPU tốn 50–80 ms mỗi khung. Có từ trước W30.
+- Tay cầm và báng lắp vào chưa có mô hình trên súng. Băng đạn rút ra lúc thay đạn thường còn vệt nâu (ảnh nướng), cần nướng lại ở `guns_bake.py`.
+- Gói tin sai định dạng thì Colyseus ngắt kết nối máy gửi (thiết kế của thư viện). Client phải kiểm trước khi gửi.
+
+**Công cụ mới:** `-tt-wound`, `-tt-wounds`, `-tt-bag [fit:<điểm>[@0..1]]`, `-tt-hudstate`, `-tt-minimap 0..2[n]`.
+
 ### E-0006. Đợt W29 (01/01/2027, xong, commit và push trên `test/code-with-openCode`, gộp `feat/unity`)
 Đợt tiếp theo: `docs/W30-PLAN.md`.
 

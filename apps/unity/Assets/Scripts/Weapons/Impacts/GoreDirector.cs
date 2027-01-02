@@ -42,6 +42,8 @@ namespace TenTides.Weapons.Impacts
         private readonly Slot[] _slots = new Slot[GoreMath.MaxDecals];
         private int _nextSplat;
         private int _nextPuddle;
+        private int _nextTrail;
+        private const int TrailStart = GoreMath.SplatterSlots + GoreMath.PuddleSlots;
         private bool _built;
         private float _tick;
 
@@ -52,7 +54,7 @@ namespace TenTides.Weapons.Impacts
 
         public int ActivePuddles
         {
-            get { int n = 0; for (int i = GoreMath.SplatterSlots; i < _slots.Length; i++) if (_slots[i].Active) n++; return n; }
+            get { int n = 0; for (int i = GoreMath.SplatterSlots; i < TrailStart; i++) if (_slots[i].Active) n++; return n; }
         }
 
         public static GoreDirector Ensure()
@@ -118,7 +120,7 @@ namespace TenTides.Weapons.Impacts
                 if (GoreAssets.Get((GoreShape)shape, false) == null || GoreAssets.Get((GoreShape)shape, true) == null) return false;
             for (int i = 0; i < _proj.Length; i++)
             {
-                var go = new GameObject(i < GoreMath.SplatterSlots ? "Splat_" + i : "Puddle_" + (i - GoreMath.SplatterSlots));
+                var go = new GameObject(i < GoreMath.SplatterSlots ? "Splat_" + i : i < TrailStart ? "Puddle_" + (i - GoreMath.SplatterSlots) : "Trail_" + (i - TrailStart));
                 go.transform.SetParent(transform, false);
                 var p = go.AddComponent<DecalProjector>();
                 p.drawDistance = DrawDistance;
@@ -238,6 +240,20 @@ namespace TenTides.Weapons.Impacts
             Put(slot, GoreShape.Floor, hit.point, hit.normal, up, size, size, 0f);
         }
 
+        /// <summary>Một giọt trên đất của vệt máu người bị thương (vòng riêng, ≤ <see cref="GoreMath.TrailSlots"/>).</summary>
+        public void TrailSpot(Vector3 above, float size)
+        {
+            if (GoreBus.Reduced || !Build()) return;
+            if (!Physics.Raycast(above, Vector3.down, out RaycastHit hit, 2.4f, WorldMask, QueryTriggerInteraction.Ignore)) return;
+            if (hit.normal.y < 0.35f) return;
+            TagHit(hit.collider); // sàn công trình chưa từng dính máu cũng phải nhận decal
+            int slot = TrailStart + _nextTrail;
+            _nextTrail = (_nextTrail + 1) % GoreMath.TrailSlots;
+            Vector3 up = Quaternion.AngleAxis(Random.Range(0f, 360f), hit.normal) * Perp(hit.normal);
+            // Nâng hộp chiếu 12 cm: sàn lưới không collider (ghi sắt sân bay) phủ trên địa hình tới 14 cm vẫn nhận giọt.
+            Put(slot, GoreShape.Floor, hit.point + hit.normal * 0.12f, hit.normal, up, size, size, 0f, 0.35f);
+        }
+
         /// <summary>Vũng loang dưới xác tại <paramref name="feet"/> (toạ độ Unity).</summary>
         public void Puddle(Vector3 feet)
         {
@@ -267,7 +283,7 @@ namespace TenTides.Weapons.Impacts
         {
             if (!_built) return;
 
-            for (int i = GoreMath.SplatterSlots; i < _slots.Length; i++)
+            for (int i = GoreMath.SplatterSlots; i < TrailStart; i++)
             {
                 if (!_slots[i].Active) continue;
                 float age = now - _slots[i].Born;
@@ -297,6 +313,13 @@ namespace TenTides.Weapons.Impacts
             if (now >= _tick)
             {
                 _tick = now + 0.25f;
+                for (int i = TrailStart; i < _slots.Length; i++)
+                {
+                    if (!_slots[i].Active) continue;
+                    float age = now - _slots[i].Born;
+                    if (age >= GoreMath.TrailLifeSeconds) Kill(i);
+                    else if (!_slots[i].Dry && age >= GoreMath.SplatterDrySeconds) { _proj[i].material = GoreAssets.Get(GoreShape.Floor, true); _slots[i].Dry = true; }
+                }
                 for (int i = 0; i < GoreMath.SplatterSlots; i++)
                 {
                     if (!_slots[i].Active) continue;

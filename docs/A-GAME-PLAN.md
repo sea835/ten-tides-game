@@ -280,7 +280,7 @@ Nên cho 3–5 người chưa từng thấy game chơi cùng câu hỏi này. Ng
 4. **W27** (xong 27/12): 1A.4, 1A.5, 1B.3, 1B.5, 1C.2, 1C.3, 1D.4, cộng **nước thật** (chủ dự án yêu cầu 26/12: mặt nước có khối, môi trường dưới nước, bom đạn làm văng nước) và giảm tải luồng chính CPU.
 5. **W28** (xong 28/12): 1A.6, 1B.4, 1C.4, 1C.5, 1D.3, 1E.2, cộng mô hình cho các khẩu còn mượn hình và thước ngắm/kính chấm đỏ.
 6. **W29** (xong 01/01/2027): 1C.6, 1D.5, 1E.3, 3.1. Còn 1B.6 và buổi chơi thử để quyết định lát cắt đạt hay chưa.
-7. **W30** (chủ dự án yêu cầu 01/01/2027, chi tiết ở `W30-PLAN.md`): vết thương đúng chỗ trúng, mất tay chân, túi đồ và lắp phụ kiện trong trận, bản đồ nhỏ, cộng 2.1 và 2.2.
+7. **W30** (xong 02/01/2027, chi tiết ở `W30-PLAN.md`): vết thương đúng chỗ trúng, mất tay chân, túi đồ và lắp phụ kiện trong trận, bản đồ nhỏ, 2.1. 2.2 mới đo tương phản ở ô món đồ (1080p).
 8. **W31**: máy bay phản lực trên bản đồ đất liền, sân bay quân sự.
 9. **W32**: bến cảng, khu nghiên cứu, trường học.
 10. **W33 trở đi**: phần còn lại của giai đoạn 2 và 3, sau đó mới tới giai đoạn 4.

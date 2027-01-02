@@ -45,6 +45,13 @@ namespace TenTides.Net
         public string Team;
         /// <summary>Thân của chính người chơi ở góc 3.</summary>
         public bool Self;
+        /// <summary>PlayerState.wounds.</summary>
+        public int Wounds;
+        /// <summary>Đang kéo người / đang bị kéo; Partner là chỗ người kia (Unity).</summary>
+        public bool Dragging;
+        public bool Tightening; // chỉ ảnh chụp kiểm: giữ động tác siết garô
+        public bool Dragged;
+        public Vector3 Partner;
     }
 
     public interface IRemoteSoldierAnimator
@@ -103,6 +110,8 @@ namespace TenTides.Net
             public double SwapStartedAt;
             public string LastTeam = "";
             public string LastOutfit = "";
+            public int DragFrame = -10; // khung gần nhất có người bị mình kéo
+            public Vector3 DragVictim;
         }
 
         private readonly Dictionary<string, SoldierEntry> _soldiers = new Dictionary<string, SoldierEntry>();
@@ -313,6 +322,7 @@ namespace TenTides.Net
                 pos = go.transform.position;
             }
             TenTides.Core.Combat.GoreBus.Report(id, pos.x, pos.y, pos.z, alive, player.hp, player.maxHp, isSelf); // W24 gore
+            TenTides.Core.Combat.GoreBus.ReportBody(id, go, player.wounds, alive, isSelf); // W30 vết thương
 
             if (entry.HasPrevPos && dt > 1e-5f)
             {
@@ -389,7 +399,25 @@ namespace TenTides.Net
                 Stun = (float)player.stun,
                 Team = team,
                 Self = isSelf,
+                Wounds = player.wounds,
             };
+            if (alive && !string.IsNullOrEmpty(player.dragBy))
+            {
+                SoldierEntry puller = string.Equals(player.dragBy, _selfId, StringComparison.Ordinal) ? _self
+                    : _soldiers.TryGetValue(player.dragBy, out SoldierEntry other) ? other : null;
+                if (puller?.Go != null)
+                {
+                    motion.Dragged = true;
+                    motion.Partner = puller.Go.transform.position;
+                    puller.DragFrame = Time.frameCount;
+                    puller.DragVictim = pos;
+                }
+            }
+            if (alive && Time.frameCount - entry.DragFrame <= 1)
+            {
+                motion.Dragging = true;
+                motion.Partner = entry.DragVictim;
+            }
 
             entry.Animator?.ApplyMotion(in motion);
         }
@@ -793,14 +821,20 @@ namespace TenTides.Net
         }
 
         /// <summary>Lính đứng yên để chụp kiểm bản build (-tt-soldiers); cùng prefab, bộ đồ và hoạt ảnh như lính trong trận.</summary>
-        public GameObject SpawnPreview(string soldierName, Vector3 pos, Quaternion rot, string team, string outfit, string weapon)
+        public GameObject SpawnPreview(string soldierName, Vector3 pos, Quaternion rot, string team, string outfit, string weapon, int wounds = 0)
         {
             if (soldierPrefab == null) return null;
             GameObject go = Instantiate(soldierPrefab, pos, rot, transform);
             go.name = soldierName;
             ApplySuit(go, team, outfit);
             go.SetActive(true);
-            go.GetComponent<IRemoteSoldierAnimator>()?.ApplyMotion(new RemoteSoldierMotion { Hp = 100f, Team = team, Weapon = weapon, Reload = -1f });
+            go.GetComponent<IRemoteSoldierAnimator>()?.ApplyMotion(new RemoteSoldierMotion
+            {
+                Hp = 100f, Team = team, Weapon = weapon, Reload = -1f, Wounds = wounds & 0xFFFF,
+                Dragged = (wounds & 0x10000) != 0, Dragging = (wounds & 0x20000) != 0, Tightening = (wounds & 0x40000) != 0,
+                // Người bị kéo thì người kéo ở sau lưng, người kéo thì người nằm ở trước mặt.
+                Partner = pos + rot * ((wounds & 0x10000) != 0 ? Vector3.back : Vector3.forward),
+            });
             return go;
         }
 

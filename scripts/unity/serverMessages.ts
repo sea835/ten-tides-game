@@ -25,6 +25,8 @@ const existingGen = path.join(repoRoot, "apps/unity/Assets/Scripts/Core/Protocol
 
 // Tên payload TS có sẵn trong packages/protocol (kiểu có tên). Mỗi message server gửi phải có trong một trong hai bảng.
 const NAMED: Record<string, string> = {
+  "Messages.wound": "WoundMessage",
+  "Messages.bag": "BagMessage",
   "Messages.correct": "CorrectMessage",
   "Messages.fx": "FxMessage",
   "Messages.chat": "ChatBroadcast",
@@ -59,6 +61,7 @@ const INLINE = new Set(["Messages.starred", "Messages.flag", "Messages.rtt", "Me
 // Số nguyên có chứng cứ từ mã server (Class.field → kiểu C#). Số khác để double: Convert.ToInt32 làm tròn im lặng
 // số thực và ném lỗi với NaN, nên `Math.round(...)` (HitMessage.amount, HurtMessage.amount) vẫn để double.
 const INT_FIELDS: Record<string, "int" | "long"> = {
+  "WoundMessage.n": "int", // sát thương sau giáp 0–255
   "StarredPayload.count": "int", // IslandRoom.ts: số khoảnh khắc = filter(...).length
   "HitMessage.crew": "int", // battle/vehicles.ts: crew.length
   "RttPayload.t": "long", // BattleRoom.ts: Date.now() (ms từ 1970, quá int32)

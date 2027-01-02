@@ -1,3 +1,4 @@
+using TenTides.Core.Combat;
 using TenTides.UI;
 using UnityEngine;
 
@@ -14,16 +15,20 @@ namespace TenTides.Weapons
         /// <summary>Góc lắc đang áp lên camera (độ; yaw, pitch), cho test/chẩn đoán.</summary>
         public Vector2 ScopeSwayDeg { get; private set; }
 
-        /// <summary>Biên độ lắc (rad) cho tư thế hiện tại; 0 khi không nhìn qua ống.</summary>
+        /// <summary>Không qua ống mà tay bị thương: rung bằng chừng này phần rung ống.</summary>
+        private const float WoundHipSway = 0.35f;
+
+        /// <summary>Biên độ lắc (rad) cho tư thế hiện tại; 0 khi không nhìn qua ống (trừ khi tay bị thương).</summary>
         private float ScopeSwayAmplitude()
         {
             bool scopedNow = _stance.FirstPerson && _stance.Aiming && _stance.Scoped && _stance.AdsT > ScopeBreath.ScopedAdsT;
-            if (!scopedNow)
+            float wound = (float)WoundState.WoundSway(WoundBits);
+            if (!scopedNow && !(wound > 1f && _stance.FirstPerson))
             {
                 return 0f;
             }
 
-            return ScopeSway.Amplitude(_stance.Prone, _stance.Crouching, _stance.Moving);
+            return ScopeSway.Amplitude(_stance.Prone, _stance.Crouching, _stance.Moving) * wound * (scopedNow ? 1f : WoundHipSway);
         }
 
         /// <summary>Xoay camera theo lắc tay (gọi trong LateUpdate, sau punch của Core Recoil, trước khi ghi tư thế nhắm sạch).</summary>

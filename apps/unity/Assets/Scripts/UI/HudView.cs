@@ -211,7 +211,6 @@ namespace TenTides.UI
         private HitmarkerKind _lastDamageKind;
         private bool _lastDamageArmor;
         private string _lastToastText;
-        private string _lastActionProgressText;
         private int _lastOutsideDistInt = -1;
         private bool _lastKillerActive;
         private string _lastKillerName;
@@ -554,6 +553,7 @@ namespace TenTides.UI
             BuildKillFeel(); // W23 (HudView.KillFeel.cs)
             BindTactical(root);
             BuildAccess(); // U4-ACCESS (HudView.Access.cs)
+            BuildContext(); // W30 (HudView.Context.cs)
 
             _isBound = true;
         }
@@ -748,6 +748,8 @@ namespace TenTides.UI
                 return;
             }
 
+            HudPreview.Apply(_model); // chỉ có tác dụng khi chụp duyệt (-tt-hudstate)
+
             HudModel m = _model;
             UpdateCompass(m);
             UpdateTopBar(m);
@@ -763,6 +765,7 @@ namespace TenTides.UI
             UpdateKillFeel(m); // W23 (HudView.KillFeel.cs)
             UpdateTactical(m);
             UpdateAccess(m); // U4-ACCESS (HudView.Access.cs)
+            UpdateContext(m); // W30 (HudView.Context.cs)
             if (_overlays != null)
             {
                 Rect hudRect = _hudRoot.layout;
@@ -994,7 +997,6 @@ namespace TenTides.UI
                     badge.LastLocked = flag.Locked;
                     badge.Lock.style.display = flag.Locked ? DisplayStyle.Flex : DisplayStyle.None;
                     badge.Root.EnableInClassList("locked", flag.Locked);
-                    badge.Root.style.opacity = flag.Locked ? 0.5f : 1f;
                     badge.Root.style.scale = new Scale(flag.Locked ? new Vector3(0.85f, 0.85f, 1f) : Vector3.one);
                 }
 
@@ -1288,7 +1290,7 @@ namespace TenTides.UI
         private void UpdateReticleAndHitmarker(HudModel m)
         {
             bool canShowReticle = m.IsAlive && !m.InVehicle;
-            bool showCrosshair = canShowReticle && !m.IsScoped && !(m.IsAiming && m.IsFirstPerson);
+            bool showCrosshair = canShowReticle && !HudModal.BagOpen && !m.IsScoped && !(m.IsAiming && m.IsFirstPerson);
 
             if (_crosshair != null)
             {
@@ -1642,23 +1644,6 @@ namespace TenTides.UI
                 }
             }
 
-            // Action progress (reloading / healing)
-            string progress = m.ActionProgressText ?? string.Empty;
-            if (!string.Equals(_lastActionProgressText, progress, StringComparison.Ordinal))
-            {
-                _lastActionProgressText = progress;
-                bool show = !string.IsNullOrEmpty(progress) && m.IsAlive;
-                if (_actionProgressBox != null)
-                {
-                    _actionProgressBox.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-                }
-
-                if (_actionProgressLabel != null && show)
-                {
-                    _actionProgressLabel.text = progress;
-                }
-            }
-
             // Outside zone warning
             int outsideDist = m.IsAlive && m.OutsideZoneDistanceMeters > 0.5f
                 ? Mathf.RoundToInt(m.OutsideZoneDistanceMeters)
@@ -1771,7 +1756,6 @@ namespace TenTides.UI
             _lastDamageKind = HitmarkerKind.None;
             _lastDamageArmor = false;
             _lastToastText = null;
-            _lastActionProgressText = null;
             _lastOutsideDistInt = -1;
             _lastKillerActive = false;
             _lastKillerName = null;

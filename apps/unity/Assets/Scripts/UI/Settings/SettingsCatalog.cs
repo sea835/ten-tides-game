@@ -76,6 +76,8 @@ namespace TenTides.UI.Settings
 
             // Trang bị & Ô đồ
             new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Interact", "Tương tác / Lên xuống xe"),
+            new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Aid", "Garô (giữ)"),
+            new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Drag", "Kéo đồng đội (giữ)"),
             new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Slot1", "Vũ khí chính 1"),
             new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Slot2", "Vũ khí chính 2"),
             new KeybindEntrySpec("TRANG BỊ & Ô ĐỒ", "Player", "Slot3", "Súng lục"),
@@ -97,6 +99,7 @@ namespace TenTides.UI.Settings
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "SquadFollow", "Lệnh đội: Theo tôi"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "CameraView", "Đổi góc nhìn 1P / 3P"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "BuyMenu", "Mở cửa hàng"),
+            new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Bag", "Túi đồ"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "StreakMenu", "Chi viện chiến thuật"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Map", "Bản đồ lớn"),
             new KeybindEntrySpec("GIAO TIẾP & GIAO DIỆN", "Player", "Scoreboard", "Bảng điểm"),

@@ -18,11 +18,11 @@ namespace TenTides.Weapons.Impacts
 
         private static readonly Material[] Mats = new Material[8]; // [shape*2 + dry]
 
-        /// <summary>Màu theo độ dày: mép mỏng đỏ hơn, chỗ dày sẫm hơn (ướt) / nâu (khô).</summary>
+        /// <summary>Màu theo độ dày: đỏ nâu sẫm cùng tông máu thấm trên vải (shader lính); khô thì nâu tối hơn.</summary>
         public static Color32 Shade(float a, float thickness, bool dry)
         {
-            Color thin = dry ? new Color(0.26f, 0.055f, 0.04f) : new Color(0.55f, 0.025f, 0.02f);
-            Color thick = dry ? new Color(0.14f, 0.032f, 0.026f) : new Color(0.27f, 0.004f, 0.008f);
+            Color thin = dry ? new Color(0.17f, 0.058f, 0.038f) : new Color(0.34f, 0.055f, 0.035f);
+            Color thick = dry ? new Color(0.10f, 0.036f, 0.027f) : new Color(0.20f, 0.022f, 0.016f);
             Color c = Color.Lerp(thin, thick, Mathf.Clamp01(thickness));
             return new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), (byte)(Mathf.Clamp01(a * (dry ? 0.9f : 0.97f)) * 255f));
         }
